@@ -1090,7 +1090,7 @@ const sel = (id, l, v, o) => `<label class="field" style="display:block"><span>$
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:24px;height:24px;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
 function profForm(p) {
   const n = !p; p = p || {};
-  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen und die Bio nur, wenn du sie freigibst. Alles außer dem Benutzernamen wird verschlüsselt gespeichert.') +
+  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
     fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
     `<label class="field" style="display:block"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
     fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
