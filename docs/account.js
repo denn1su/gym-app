@@ -111,7 +111,7 @@ P.users = '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4.5 3-6 7-6s7 1.5 7 6
 TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; SUB.friends = 'tools';
 
 const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:22px;margin-top:10px;font-weight:500"></p>';
-const fld = (l, id, attrs, v = '') => `<label class="field"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
+const fld = (l, id, attrs, v = '') => `<label class="field" style="display:block"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
 const pw = (l, id, ac) => fld(l, id, `type="password" autocomplete="${ac}" maxlength="72"`);
 const mail = () => fld('E-Mail', 'acMail', 'type="email" autocomplete="email" autocapitalize="none" maxlength="254"', X.email);
 const pri = l => `<button class="btn pri full" type="submit" style="margin-top:4px">${l}</button>`;
@@ -127,13 +127,13 @@ const STEP = {
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="color:var(--tx)">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
 };
 const codeFld = () => fld('6-stelliger Code', 'acCode', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="num" style="font:800 34px var(--fd);letter-spacing:.35em;text-align:center"');
-const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const sel = (id, l, v, o) => `<label class="field" style="display:block"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:24px;height:24px;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
 function profForm(p) {
   const n = !p; p = p || {};
   return form('profile', head(n ? 'Dein Profil' : 'Profil', 'Freunde sehen deinen Benutzernamen und die Bio nur, wenn du sie freigibst. Alles andere siehst nur du.') +
     fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', p.username) +
-    `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
+    `<label class="field" style="display:block"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
     fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
     sel('pfGoal', 'Ziel', p.goal, [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']]) +
     sel('pfExp', 'Erfahrung', p.experience, [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']]) +
