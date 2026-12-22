@@ -191,6 +191,14 @@ table.t b{font-weight:800}
 .tool .ic{flex:none}
 .tool b{display:block;font-weight:800}
 .tool small{display:block;color:var(--mu);font-size:14px}
+.avb{position:relative;flex:none;border-radius:12px}
+.avb .cam{position:absolute;right:-8px;bottom:-8px;width:36px;height:36px;border-radius:50%;background:var(--tx);color:#fff;display:flex;align-items:center;justify-content:center}
+.avb .cam svg{width:20px;height:20px}
+.ava{overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ava.big{width:160px;height:160px;background:var(--acc);color:#fff;font-size:72px}
+.ava.s{width:46px;height:46px;border-radius:8px;background:var(--acc);color:#fff;font-size:20px}
+.crop{display:block;width:min(240px,64vw);height:min(240px,64vw);margin:0 auto;border-radius:12px;background:var(--line);touch-action:none;cursor:grab}
 .ava{width:96px;height:96px;border-radius:12px;background:#fff;color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none;font:900 44px/1 var(--fd);font-stretch:125%}
 .plband{background:var(--acc);color:#fff;margin:0 calc(50% - 50vw);padding:34px max(20px,calc(50vw - 300px)) 30px}
 .plband .stepper{grid-template-columns:50px minmax(0,1fr) 50px}
@@ -935,7 +943,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit};
 if(S.current)UI.r='workout';
 render();
 })();
@@ -972,15 +980,20 @@ async function derive(email, pass) {
   return { login: b64(await hkdf(m, 'eisen login')), key: b64(await hkdf(m, 'eisen daten')) };
 }
 // "bind" legt fest, wofür der Text gilt. Er lässt sich dann nicht an anderer Stelle einsetzen.
-async function seal(key, o, bind) {
+async function sealRaw(key, bytes, bind) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const d = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(bind) }, key, te.encode(JSON.stringify(o))));
+  const d = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(bind) }, key, bytes));
   const a = new Uint8Array(12 + d.length); a.set(iv); a.set(d, 12); return b64(a);
 }
-async function unseal(key, t, bind) {
+async function unsealRaw(key, t, bind) {
   const a = ub64(t);
-  return JSON.parse(td.decode(await sub.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12), additionalData: te.encode(bind) }, key, a.slice(12))));
+  return new Uint8Array(await sub.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12), additionalData: te.encode(bind) }, key, a.slice(12)));
 }
+const seal = (key, o, bind) => sealRaw(key, te.encode(JSON.stringify(o)), bind);
+const unseal = async (key, t, bind) => JSON.parse(td.decode(await unsealRaw(key, t, bind)));
+// Bilder sind kleine JPEGs. Alles andere wird verworfen.
+const PIC_MAX = 4600;
+const unsealPic = async (key, t, bind) => { const u = await unsealRaw(key, t, bind); return u[0] === 255 && u[1] === 216 && u.length <= PIC_MAX ? b64(u) : ''; };
 const EC = { name: 'ECDH', namedCurve: 'P-256' };
 async function newPair() {
   const k = await sub.generateKey(EC, true, ['deriveBits']);
@@ -994,7 +1007,7 @@ async function shared(pub) {
 }
 
 /* ================= Verbindung ================= */
-const SKEY = 'eisen.session', WISH = 'eisen.wish';
+const SKEY = 'eisen.session', WISH = 'eisen.wish', MEKEY = 'eisen.me';
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) {} } };
 let ses = store.get(SKEY);
 function setSes(d) { ses = d; store.set(SKEY, d); }
@@ -1088,7 +1101,8 @@ const MSG = {
   self: 'Das bist du selbst.',
   already_friends: 'Ihr seid schon befreundet.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
-  too_many: 'Dein Freund hat noch 10 offene Pläne von dir.',
+  too_many: 'Dein Freund hat noch 9 offene Pläne von dir.',
+  pic: 'Dieses Bild lässt sich nicht öffnen. Bitte nimm ein anderes.',
   too_big: 'Dieser Plan ist zu groß zum Teilen.',
   reauth_required: 'Bitte melde dich zum Löschen neu an.',
 };
@@ -1097,8 +1111,11 @@ const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal
 /* ================= Zustand ================= */
 const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '', loading: false };
 const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '' });
-function signedOut() { setSes(null); clear(); X.step = 'login'; if (here()) render(); }
-const here = () => UI.r === 'account' || UI.r === 'friends';
+// Was oben im Profil steht. Liegt auf dem Gerät, damit es sofort und offline da ist.
+let me = ses ? store.get(MEKEY) : null;
+function setMe(o) { me = o; store.set(MEKEY, o); }
+function signedOut() { setSes(null); setMe(null); clear(); X.step = 'login'; if (here()) render(); }
+const here = () => ['account', 'friends', 'tools'].includes(UI.r);
 async function load() {
   if (X.loading || !ses) return;
   X.loading = true; X.err = '';
@@ -1115,19 +1132,37 @@ async function load() {
 async function loadProfile() {
   const [u, p] = await Promise.all([get('users/' + ses.uid), get('public/' + ses.uid)]);
   X.pub = p;
-  if (!u) { X.prof = null; return; }
+  if (!u) { X.prof = null; setMe(null); return; }
   // Nach einem neuen Passwort passt der alte Schlüssel nicht mehr.
-  try { X.prof = { ...await unseal(await aes(ub64(ses.key)), u.enc, ses.uid), consentAt: u.consentAt }; }
-  catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
+  // "enc" besteht aus den Angaben und, wenn es ein Bild gibt, dahinter dem Bild.
+  const [text, pic] = u.enc.split('|');
+  try {
+    const k = await aes(ub64(ses.key));
+    X.prof = { ...await unseal(k, text, ses.uid), pic: pic ? await unsealPic(k, pic, ses.uid + '|bild').catch(() => '') : '', consentAt: u.consentAt };
+  } catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
+  const { bio, goal, experience, birth_year, pic: img } = X.prof;
+  setMe({ username: p ? p.username : '', bio, goal, experience, birth_year, pic: img });
+}
+// Bilder für Freunde liegen verschlüsselt auf dem Platz _9 zwischen zwei Freunden, Pläne auf _0 bis _8.
+const isPic = p => p.id.endsWith('_9');
+async function syncPic(f, old) {
+  const id = `${ses.uid}_${f.id}_9`, want = X.prof.share_pic ? X.prof.pic || '' : '';
+  if (want === (old ? await unsealPic(f.key, old.enc, id).catch(() => null) : '')) return;
+  if (old) await commit(del('plans/' + id));
+  if (want) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc: await sealRaw(f.key, ub64(want), id) }, NEW));
 }
 async function loadFriends() {
   const me = ses.uid;
-  const [fs, plans] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me)]);
+  const [fs, all_, sent] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me), find('plans', 'from', 'EQUAL', me)]);
+  const plans = all_.filter(p => !isPic(p));
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
-    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', key: await shared(p.pub).catch(() => null) };
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', key: await shared(p.pub).catch(() => null) };
     if (f.status === 'accepted' && o.key) {
+      const pic = all_.find(x => isPic(x) && x.from === uid);
+      if (pic) o.pic = await unsealPic(o.key, pic.enc, pic.id).catch(() => '');
+      syncPic(o, sent.find(x => isPic(x) && x.to === uid)).catch(() => {});
       if (f.bio[uid]) o.bio = await unseal(o.key, f.bio[uid], uid + '>' + me).then(b => String(b).slice(0, 200)).catch(() => '');
       // Eigene Bio für diesen Freund aktuell halten.
       const want = X.prof.share_bio ? X.prof.bio : '', have = f.bio[me] ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : '';
@@ -1158,6 +1193,7 @@ const fail = c => { throw new ApiError(c); };
 const val = id => { const i = $('#' + id); return i ? i.value : ''; };
 
 /* ================= Ansichten ================= */
+P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4.5 3-6 7-6s7 1.5 7 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.5 4 5.5"/>';
 TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
@@ -1175,7 +1211,7 @@ const head = (t, s) => { TITLES.account = t; return `<p>${s}</p>`; };
 const STEP = {
   login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
   signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten und Pläne bei Google gespeichert werden.') + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
-  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Bio, Geburtsjahr, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
+  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Profilbild, Bio, Geburtsjahr, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
 };
 const GATE = {
@@ -1186,14 +1222,17 @@ const GATE = {
 const codeFld = () => fld('6-stelliger Code', 'acCode', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="num" style="font:900 34px var(--fd);font-stretch:125%;letter-spacing:.2em;text-align:center"');
 const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
+const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']];
+const LEVELS = [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']];
+const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${pic}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
 function profForm(p) {
   const n = !p; p = p || {};
-  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
+  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, dein Bild und deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
     fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
     `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
     fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
-    sel('pfGoal', 'Ziel', p.goal, [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']]) +
-    sel('pfExp', 'Erfahrung', p.experience, [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']]) +
+    sel('pfGoal', 'Ziel', p.goal, GOALS) +
+    sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
     errBox + pri(n ? 'Profil anlegen' : 'Speichern'));
 }
 const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
@@ -1209,7 +1248,7 @@ V.account = () => {
 };
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns) => `<div class="li"><div class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</div>${btns}</div>`;
+const person = (f, btns) => `<div class="li">${face(f.username, f.pic, ' s')}<div class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</div>${btns}</div>`;
 V.friends = () => {
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
@@ -1228,6 +1267,10 @@ const goodPw = () => { if (val('acPw').length < 10) fail('weak_password'); if (v
 const takeMail = () => { X.email = val('acMail').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(X.email)) fail('email_address_invalid'); };
 const code = () => { const c = val('acCode').replace(/\D/g, ''); if (c.length !== 6) fail('otp_expired'); return c; };
 const step = s => { X.step = s; go('account'); };
+const profDoc = async (o, pic) => {
+  const k = await aes(ub64(ses.key));
+  return put('users/' + ses.uid, { enc: await seal(k, o, ses.uid) + (pic ? '|' + await sealRaw(k, ub64(pic), ses.uid + '|bild') : ''), consentAt: X.prof ? X.prof.consentAt : Date.now() });
+};
 const F = {
   async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); },
   async signup() {
@@ -1259,12 +1302,19 @@ const F = {
     if (y && !/^(19|20)\d\d$/.test(y)) fail('year');
     if (y && new Date().getFullYear() - y < 16) fail('too_young');
     const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
-    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, birth_year: y ? +y : null, goal: val('pfGoal'), experience: val('pfExp'), priv: pair.priv };
-    const w = [put('users/' + me, { enc: await seal(await aes(ub64(ses.key)), o, me), consentAt: X.prof ? X.prof.consentAt : Date.now() }), put('public/' + me, { username: name, pub: pair.pub })];
+    const was = X.prof && !X.prof.lost ? X.prof : {};
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, birth_year: y ? +y : null, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, priv: pair.priv };
+    const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
     if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
     try { await commit(...w); }
     catch (e) { if (name !== old && (e.status === 403 || e.status === 409) && await get('usernames/' + name)) fail('username_taken'); throw e; }
-    store.set(WISH, null); clear(); toast('Gespeichert'); render();
+    store.set(WISH, null); clear(); await load(); toast('Gespeichert'); go('tools');
+  },
+  async pic() {
+    const { pic: old, consentAt, ...o } = X.prof;
+    o.share_pic = $('#picShare').checked;
+    await commit(await profDoc(o, crop ? crop.jpeg() : old));
+    closeSheet(true); clear(); await load(); toast('Gespeichert'); render();
   },
   async add() {
     const name = val('frName').trim().toLowerCase();
@@ -1288,6 +1338,51 @@ const F = {
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault(); run(f.querySelector('[type=submit]'), F[f.dataset.form]);
+});
+/* ---- Profilbild ---- */
+let crop = null;
+// Ausschnitt wählen: ziehen zum Verschieben, Regler zum Vergrößern. Das Neuzeichnen entfernt auch Aufnahmeort und Kameradaten.
+async function openCrop(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try { img.src = url; await img.decode(); } catch (e) { fail('pic'); } finally { URL.revokeObjectURL(url); }
+  const f = Math.min(1, 1000 / Math.min(img.naturalWidth, img.naturalHeight)), src = document.createElement('canvas');
+  src.width = Math.max(1, Math.round(img.naturalWidth * f)); src.height = Math.max(1, Math.round(img.naturalHeight * f));
+  src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+  const cv = $('#picCv'); if (!cv) return;
+  const base = Math.min(src.width, src.height); let size = base, x = (src.width - base) / 2, y = (src.height - base) / 2;
+  const paint = c => {
+    x = Math.max(0, Math.min(src.width - size, x)); y = Math.max(0, Math.min(src.height - size, y));
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(src, x, y, size, size, 0, 0, c.width, c.height);
+  };
+  let last = null;
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; };
+  cv.onpointermove = e => { if (!last) return; const k = size / cv.clientWidth; x -= (e.clientX - last[0]) * k; y -= (e.clientY - last[1]) * k; last = [e.clientX, e.clientY]; paint(cv); };
+  cv.onpointerup = cv.onpointercancel = () => { last = null; };
+  $('#picZoom').oninput = e => { const s = base / e.target.value; x += (size - s) / 2; y += (size - s) / 2; size = s; paint(cv); };
+  $('#picZoom').value = 1; $('#picNow').style.display = 'none'; $('#picEdit').hidden = false; paint(cv);
+  crop = { jpeg() {
+    const c = document.createElement('canvas');
+    for (const px of [160, 128, 96]) {
+      c.width = c.height = px; paint(c);
+      for (let q = .9; q > .3; q -= .06) { const d = c.toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= PIC_MAX * 4 / 3) return d; }
+    }
+    fail('pic');
+  } };
+}
+A.picOpen = () => {
+  if (X.prof === undefined) { toast(X.err || 'Lädt noch …'); X.err = ''; load(); return; }
+  if (!X.prof || X.prof.lost) { go('account'); return; }
+  crop = null;
+  sheet('Profilbild', form('pic', `<div id="picNow" style="display:flex;justify-content:center">${face(me.username, me.pic, ' big')}</div><div id="picEdit" hidden><canvas id="picCv" class="crop" width="480" height="480"></canvas><label class="field"><span>Größe</span><input id="picZoom" type="range" min="1" max="4" step="0.02" value="1" style="padding:0;accent-color:var(--acc)"></label><p class="sm mu">Zieh das Bild an die richtige Stelle.</p></div>` +
+    `<input id="picFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn full" type="button" style="margin-top:16px" data-a="picPick">${me.pic ? 'Anderes Bild wählen' : 'Bild wählen'}</button>` +
+    chk('picShare', 'Freunde dürfen mein Bild sehen', X.prof.share_pic) + '<p class="sm mu" style="margin-top:12px">Das Bild wird auf deinem Handy verschlüsselt. Ohne Häkchen siehst nur du es.</p>' + errBox + pri('Speichern') + (me.pic ? '<button class="btn bad full" type="button" style="margin-top:8px" data-a="picDel">Bild entfernen</button>' : '')));
+  $('#picFile').onchange = e => { const f = e.target.files[0]; if (f) run($('[data-a=picPick]'), () => openCrop(f)); };
+};
+A.picPick = () => $('#picFile').click();
+A.picDel = (d, b) => run(b, async () => {
+  const { pic, consentAt, ...o } = X.prof;
+  await commit(await profDoc(o, '')); closeSheet(true); clear(); await load(); toast('Bild entfernt'); render();
 });
 A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
 A.acReload = () => { X.err = ''; X.state = ''; render(); };
@@ -1325,7 +1420,7 @@ A.toFriends = () => { closeSheet(true); go('friends'); };
 A.shareGo = (d, b) => run(b, async () => {
   const f = X.fr.friends.find(x => x.id === d.f); if (!f || !f.key) fail('not_friends');
   const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
-  const n = [...Array(10).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
+  const n = [...Array(9).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
   const enc = await seal(f.key, E.planPayload(d.v), pre + n); if (enc.length > 60000) fail('too_big');
   try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
   closeSheet(true); toast('Plan gesendet');
@@ -1333,13 +1428,22 @@ A.shareGo = (d, b) => run(b, async () => {
 
 E.shareMenu = id => `<button data-a="shareTo" data-v="${esc(id)}">${ic('users')}An Freund senden</button>`;
 const tools = V.tools;
+const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
+  if (ses && !X.state && !X.err) load();
   const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button></div>`;
-  return tools().replace('<h2 class="lbl">Werkzeug', row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf bleibt auf deinem Handy.');
+  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf bleibt auf deinem Handy.');
+  if (ses && me && me.username) {
+    const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience), me.birth_year ? 'Jahrgang ' + me.birth_year : ''].filter(Boolean).join(', ');
+    const top = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 28, 160)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
+      (me.bio ? `<p style="margin-top:22px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + (info ? `<p class="sm b" style="margin-top:${me.bio ? 6 : 22}px">${esc(info)}</p>` : '');
+    h = h.replace(/(<section class="hero">)[\s\S]*?(<div class="stats")/, (m, a, b) => a + top + b);
+  }
+  return h;
 };
 const openTab = A.tab;
 // Freunde bei jedem Öffnen frisch laden.
-A.tab = d => { if (d.v === 'friends') X.fr = null; openTab(d); };
+A.tab = d => { if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; openTab(d); };
 render();
 })();
 </script>
