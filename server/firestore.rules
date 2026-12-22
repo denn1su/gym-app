@@ -1,0 +1,91 @@
+rules_version = '2';
+// EISEN: Wer darf was in der Datenbank. Grundregel: nichts, außer es steht hier.
+// Zugang haben nur Konten mit bestätigter E-Mail, die der Betreiber zugelassen hat ("approved" setzt nur Code.gs).
+// Inhalte (Bio, Geburtsjahr, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ok() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.get('approved', false) == true;
+    }
+    function me() { return request.auth.uid; }
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function friends(a, b) {
+      return get(/databases/$(db)/documents/friendships/$(pair(a, b))).data.status == 'accepted';
+    }
+
+    // Eigenes Profil, verschlüsselt. Nur für einen selbst.
+    match /users/{uid} {
+      allow get, delete: if ok() && uid == me();
+      allow create, update: if ok() && uid == me()
+        && request.resource.data.keys().hasOnly(['enc', 'consentAt'])
+        && str(request.resource.data.enc, 8000) && request.resource.data.consentAt is int;
+    }
+
+    // Benutzername und öffentlicher Schlüssel. Einzeln abrufbar, aber keine Liste aller Nutzer.
+    match /public/{uid} {
+      allow get: if ok();
+      allow create, update: if ok() && uid == me()
+        && request.resource.data.keys().hasOnly(['username', 'pub'])
+        && str(request.resource.data.pub, 400)
+        && request.resource.data.username is string
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.username)).data.uid == me();
+    }
+
+    // Jeder Name genau einmal, jedes Konto genau ein Name.
+    match /usernames/{name} {
+      allow get: if ok();
+      allow create: if ok() && name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
+        && getAfter(/databases/$(db)/documents/public/$(me())).data.username == name;
+      allow delete: if ok() && resource.data.uid == me()
+        && getAfter(/databases/$(db)/documents/public/$(me())).data.username != name;
+    }
+
+    match /friendships/{id} {
+      allow get: if ok() && me() in id.split('_');
+      allow list: if ok() && me() in resource.data.users;
+      allow create: if ok()
+        && request.resource.data.keys().hasOnly(['users', 'from', 'status', 'bio'])
+        && request.resource.data.users is list && request.resource.data.users.size() == 2
+        && me() in request.resource.data.users
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.from == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.bio == {}
+        && exists(/databases/$(db)/documents/public/$(request.resource.data.users[0]))
+        && exists(/databases/$(db)/documents/public/$(request.resource.data.users[1]));
+      allow update: if ok() && me() in resource.data.users && (
+        // annehmen oder ablehnen: nur wer gefragt wurde
+        (resource.data.status == 'pending' && resource.data.from != me()
+          && changed().hasOnly(['status']) && request.resource.data.status in ['accepted', 'declined'])
+        // früher abgelehnt, jetzt selbst anfragen
+        || (resource.data.status == 'declined' && resource.data.from != me()
+          && changed().hasOnly(['status', 'from'])
+          && request.resource.data.status == 'pending' && request.resource.data.from == me())
+        // eigene, verschlüsselte Bio für diesen Freund ablegen
+        || (resource.data.status == 'accepted' && changed().hasOnly(['bio'])
+          && request.resource.data.bio.diff(resource.data.bio).affectedKeys().hasOnly([me()])
+          && (!(me() in request.resource.data.bio) || str(request.resource.data.bio[me()], 2000))));
+      // Abgelehnte Anfragen kann der Absender nicht löschen, sonst könnte er endlos neu fragen.
+      allow delete: if ok() && me() in resource.data.users
+        && (resource.data.status == 'accepted' || resource.data.from != me() || resource.data.status == 'pending');
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    }
+
+    // Pläne unterwegs: höchstens 10 je Richtung, die Kennung ist absender_empfänger_0 bis _9.
+    match /plans/{id} {
+      allow read, delete: if ok() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if ok()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'enc'])
+        && request.resource.data.from == me()
+        && request.resource.data.to is string && request.resource.data.to != me()
+        && id.matches('^[^_]+_[^_]+_[0-9]$')
+        && id.split('_')[0] == me() && id.split('_')[1] == request.resource.data.to
+        && str(request.resource.data.enc, 60000)
+        && friends(me(), request.resource.data.to);
+    }
+  }
+}

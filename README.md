@@ -1,6 +1,6 @@
 # EISEN – Trainingslog
 
-Trainings-App als PWA. Sie läuft offline, und alle Trainingsdaten bleiben auf dem Gerät.
+Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt immer auf dem Gerät.
 
 - App: https://denn1su.github.io/gym-app/
 - `docs/` ist die veröffentlichte App. GitHub Pages veröffentlicht jeden Push auf `main` automatisch.
@@ -9,3 +9,19 @@ Trainings-App als PWA. Sie läuft offline, und alle Trainingsdaten bleiben auf d
 
 - **iPhone:** Link in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Android:** Link in Chrome öffnen, Menü, „App installieren“.
+
+## Konto und Freunde
+
+Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. In der Testphase ist der Bereich nur sichtbar, wenn die App mit `?konto-test` am Ende der Adresse geöffnet wird. Zum Freischalten die eine Zeile unter `EISEN_CONFIG` löschen. Der Dienst dahinter ist ein kostenloses Firebase-Projekt (Anmeldung und Datenbank) mit einem Google Apps Script für die E-Mails.
+
+- `server/firestore.rules`: wer was lesen und schreiben darf
+- `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
+- `server/tests/`: Tests gegen den Firebase-Emulator
+
+Bio, Geburtsjahr, Ziel, Erfahrung und geteilte Pläne werden auf dem Gerät verschlüsselt. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
+
+Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie in dieses Repository.
+
+### Tests
+
+Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).

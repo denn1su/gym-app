@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#1D3CF2">
 <title>EISEN – Trainingslog</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -449,6 +450,7 @@ function render(){
   if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button></div>${head('h1',titleOf(r),34,90)}`;
   else if(r==='plans')top=`<div class="act"><button class="ib" data-a="addMenu" aria-label="Plan hinzufügen">${ic('plus')}</button></div>${head('h1','Pläne',46,90)}`;
   else if(r==='history')top=`<div class="act"><button class="ib" data-a="mon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button>${UI.mon<0?`<button class="ib" data-a="mon" data-v="1" aria-label="Nächster Monat">${ic('right')}</button>`:''}</div>${head('h1',dDE(monStart(),{month:'long',year:'numeric'}),40,130)}`;
+  else if(r==='friends')top=head('h1','Freunde',46);
   else if(r==='stats')top=head('h1',{mus:'Muskeln',body:'Gewicht'}[UI.statTab]||'Übungen',46);
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
@@ -753,25 +755,43 @@ A.addMenu=()=>sheet('Neuer Plan',`<div class="menu"><button data-a="newPlan">${i
 A.tplMenu=()=>sheet('Vorlagen',tplList());
 A.myName=async()=>{const n=await input('Dein Name',S.settings.name);if(n===null)return;S.settings.name=n.slice(0,24);save();render()};
 A.activate=d=>{S.activePlanId=d.v;save();toast('Aktiver Plan gesetzt');render()};
-A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Mit Gym Bro teilen</button><button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
+A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Mit Gym Bro teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
 A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
 A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=S.plans[0]?S.plans[0].id:null;save();render()};
 A.sharePlan=d=>{
-  const p=planById(d.v);const ex={};p.days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
-  const code='EISEN1:'+b64e(JSON.stringify({n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex}));
+  const p=planById(d.v);const code='EISEN1:'+b64e(JSON.stringify(planPayload(d.v)));
   sheet('Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne → Code einfügen</b> ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
   $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`Mein Trainingsplan „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
   $('#shc').onclick=e=>e.target.select();
 };
+function planPayload(id){
+  const p=planById(id);const ex={};p.days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
+  return{n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
+}
+// Pläne kommen von anderen Leuten: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
+function importPlan(o){
+  const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
+  const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
+  const int=(v,lo,hi,d)=>Math.round(num(v,lo,hi,d));
+  if(!o||!Array.isArray(o.d))throw new Error('Plan ungültig');
+  const map=new Map(),add=[];
+  Object.entries(o.x||{}).slice(0,200).forEach(([id,v])=>{
+    const n=txt(Array.isArray(v)&&v[0],50,'Übung'),mu=Array.isArray(v)?v[1]:'';
+    let e=S.exercises.find(x=>x.id===id&&!x.custom)||S.exercises.concat(add).find(x=>x.name.toLowerCase()===n.toLowerCase());
+    if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};add.push(e)}
+    map.set(id,e.id);
+  });
+  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w])=>{
+    const lo=int(a,1,100,8);return{id:uid(),exId:map.get(x),sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,S.settings.rest),weight:w==null?null:num(w,0,2000,null)}})}))};
+  S.exercises.push(...add);S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();return p;
+}
 A.importPlan=()=>{
   sheet('Plan importieren',`<textarea class="code" id="imc" placeholder="EISEN1:…"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Importieren</button>`);
   $('#imok').onclick=()=>{
     try{
       const raw=$('#imc').value.trim();const m=raw.match(/EISEN1:([A-Za-z0-9+/=]+)/);if(!m)throw 0;
-      const o=JSON.parse(b64d(m[1]));const map={};
-      Object.entries(o.x||{}).forEach(([id,[n,mu]])=>{let e=S.exercises.find(x=>x.id===id)||S.exercises.find(x=>x.name.toLowerCase()===String(n).toLowerCase());if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};S.exercises.push(e)}map[id]=e.id});
-      const p={id:uid(),name:o.n||'Importierter Plan',days:o.d.map(([n,items])=>({id:uid(),name:n,items:items.map(([x,s,a,b,r,w])=>({id:uid(),exId:map[x]||x,sets:s||3,repMin:a||8,repMax:b||a||12,rest:r||S.settings.rest,weight:w==null?null:w}))}))};
-      S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();closeSheet(true);toast('Plan importiert');UI.planId=p.id;UI.dayIx=0;go('plan');
+      const p=importPlan(JSON.parse(b64d(m[1])));
+      closeSheet(true);toast('Plan importiert');UI.planId=p.id;UI.dayIx=0;go('plan');
     }catch(e){toast('Code ungültig')}
   };
 };
@@ -914,7 +934,412 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
+// Bausteine für den Block "Konto und Freunde" weiter unten
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan};
 if(S.current)UI.r='workout';
+render();
+})();
+</script>
+<script>
+// Kennungen des Firebase-Projekts und Adresse des Mail-Skripts (server/Code.gs).
+// Alle drei dürfen öffentlich sein: Zugriff regeln server/firestore.rules und die Freigabe.
+// Fehlt eine davon, bleiben Konto und Freunde in der App ausgeblendet.
+window.EISEN_CONFIG = { key: 'AIzaSyBTSJuHd9OgFlv6nB_AHQY79z6FCMGtdpo', project: 'gym-app-bc6f4', script: 'https://script.google.com/macros/s/AKfycbzM5oJqUtp40IAqNMPQea9MlbOJ56B5PDw1Ym_EMRP8Rzbt-cujw3yyqzeb9HxGd8-q/exec' };
+// Testphase: nur sichtbar, wenn die App mit "?konto-test" geöffnet wird. Zum Freischalten diese Zeile löschen.
+if (!new URLSearchParams(location.search).has('konto-test')) window.EISEN_CONFIG = {};
+</script>
+<script>
+// Konto, Profil, Freunde und geteilte Pläne. Nutzt die Bausteine von oben (window.EISEN).
+// Der Trainingsverlauf wird nie übertragen. Profil und Pläne verlassen das Gerät nur verschlüsselt.
+(function () {
+'use strict';
+const E = window.EISEN, C = window.EISEN_CONFIG || {};
+if (!E || !C.key || !C.project || !C.script) return;
+const { V, A, UI, TABS, TITLES, SUB, P, $, esc, ic, sheet, closeSheet, ask, toast, go, render } = E;
+const AUTH = C.auth || 'https://identitytoolkit.googleapis.com', TOKEN = C.token || 'https://securetoken.googleapis.com', DB = C.db || 'https://firestore.googleapis.com';
+
+/* ================= Verschlüsselung ================= */
+const te = new TextEncoder(), td = new TextDecoder(), sub = crypto.subtle;
+const b64 = u => { let r = ''; new Uint8Array(u).forEach(x => { r += String.fromCharCode(x); }); return btoa(r); };
+const ub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const aes = raw => sub.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+const hkdf = async (raw, info) => new Uint8Array(await sub.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode(info) }, await sub.importKey('raw', raw, 'HKDF', false, ['deriveBits']), 256));
+// Aus dem Passwort entstehen zwei unabhängige Werte: einer zum Anmelden, einer zum Verschlüsseln.
+// Google bekommt nur den ersten und kann daraus weder das Passwort noch den zweiten berechnen.
+async function derive(email, pass) {
+  const k = await sub.importKey('raw', te.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const m = await sub.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode('eisen|' + email) }, k, 256);
+  return { login: b64(await hkdf(m, 'eisen login')), key: b64(await hkdf(m, 'eisen daten')) };
+}
+// "bind" legt fest, wofür der Text gilt. Er lässt sich dann nicht an anderer Stelle einsetzen.
+async function seal(key, o, bind) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const d = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(bind) }, key, te.encode(JSON.stringify(o))));
+  const a = new Uint8Array(12 + d.length); a.set(iv); a.set(d, 12); return b64(a);
+}
+async function unseal(key, t, bind) {
+  const a = ub64(t);
+  return JSON.parse(td.decode(await sub.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12), additionalData: te.encode(bind) }, key, a.slice(12))));
+}
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+async function newPair() {
+  const k = await sub.generateKey(EC, true, ['deriveBits']);
+  return { pub: b64(await sub.exportKey('raw', k.publicKey)), priv: b64(await sub.exportKey('pkcs8', k.privateKey)) };
+}
+// Gemeinsamer Schlüssel zweier Freunde, den nur ihre beiden Geräte berechnen können.
+async function shared(pub) {
+  const mine = await sub.importKey('pkcs8', ub64(X.prof.priv), EC, false, ['deriveBits']);
+  const bits = await sub.deriveBits({ name: 'ECDH', public: await sub.importKey('raw', ub64(pub), EC, false, []) }, mine, 256);
+  return aes(await hkdf(bits, 'eisen freunde'));
+}
+
+/* ================= Verbindung ================= */
+const SKEY = 'eisen.session', WISH = 'eisen.wish';
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) {} } };
+let ses = store.get(SKEY);
+function setSes(d) { ses = d; store.set(SKEY, d); }
+const claims = () => { try { return JSON.parse(td.decode(ub64(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return {}; } };
+class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
+async function http(url, { method = 'POST', body, token, type = 'application/json' } = {}) {
+  let r;
+  try {
+    r = await fetch(url, { method, cache: 'no-store', referrerPolicy: 'no-referrer', headers: { ...(body === undefined ? {} : { 'Content-Type': type }), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) { throw new ApiError('offline', 0); }
+  const t = await r.text(); let d = null;
+  try { d = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) { const x = Array.isArray(d) ? d[0] : d; throw new ApiError(x && x.error ? String(x.error.message || x.error).split(' ')[0] : 'error', r.status); }
+  return d;
+}
+const auth = (fn, body) => http(`${AUTH}/v1/accounts:${fn}?key=${C.key}`, { body });
+// Apps Script beantwortet nur einfache Anfragen, deshalb text/plain.
+async function script(what, args = {}) {
+  const r = await http(C.script, { body: { do: what, ...args }, type: 'text/plain' });
+  if (!r || r.error) throw new ApiError(r ? r.error : 'error', 400);
+  return r;
+}
+let refreshing = null;
+function refresh(force) {
+  const run = async () => {
+    const n = store.get(SKEY); if (n && ses && n.uid === ses.uid) ses = n;
+    if (!ses) throw new ApiError('not_signed_in', 401);
+    if (!force && ses.exp - 60e3 > Date.now()) return;
+    let d;
+    try { d = await http(`${TOKEN}/v1/token?key=${C.key}`, { body: { grant_type: 'refresh_token', refresh_token: ses.rt } }); }
+    catch (e) {
+      if (e.status !== 400 && e.status !== 403) throw e;
+      const waiting = !claims().approved; signedOut();
+      throw new ApiError(waiting && /USER_NOT_FOUND|TOKEN_EXPIRED/.test(e.code) ? 'declined' : 'not_signed_in', 401);
+    }
+    setSes({ ...ses, at: d.id_token, rt: d.refresh_token, exp: Date.now() + d.expires_in * 1000 });
+  };
+  if (!refreshing) refreshing = (navigator.locks ? navigator.locks.request(SKEY, run) : run()).finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function token() {
+  if (!ses) throw new ApiError('not_signed_in', 401);
+  if (ses.exp - 60e3 <= Date.now()) await refresh();
+  return ses.at;
+}
+async function signIn(email, d) {
+  const r = await auth('signInWithPassword', { email, password: d.login, returnSecureToken: true });
+  setSes({ at: r.idToken, rt: r.refreshToken, exp: Date.now() + r.expiresIn * 1000, uid: r.localId, email, key: d.key });
+}
+
+/* ---- Datenbank (Firestore) ---- */
+const ROOT = `projects/${C.project}/databases/(default)/documents`;
+const toV = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'number' ? { integerValue: String(v) } : Array.isArray(v) ? { arrayValue: { values: v.map(toV) } } : { mapValue: { fields: toF(v) } };
+const toF = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toV(v)]));
+const ofV = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : v.arrayValue ? (v.arrayValue.values || []).map(ofV) : v.mapValue ? ofF(v.mapValue.fields) : null;
+const ofF = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, ofV(v)]));
+const doc = d => ({ id: d.name.split('/').pop(), ...ofF(d.fields) });
+const db = async (path, o = {}) => http(`${DB}/v1/${ROOT}${path}`, { ...o, token: await token() });
+async function get(path) { try { return doc(await db('/' + path, { method: 'GET' })); } catch (e) { if (e.status === 404) return null; throw e; } }
+const find = async (col, field, op, v) => (await db(':runQuery', { body: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op, value: toV(v) } } } } })).filter(x => x.document).map(x => doc(x.document));
+const put = (path, o, x) => ({ update: { name: ROOT + '/' + path, fields: toF(o) }, ...x });
+const NEW = { currentDocument: { exists: false } }, only = f => ({ updateMask: { fieldPaths: f }, currentDocument: { exists: true } });
+const del = path => ({ delete: ROOT + '/' + path });
+const commit = (...writes) => db(':commit', { body: { writes } });
+const pairId = u => [ses.uid, u].sort().join('_');
+
+const MSG = {
+  offline: 'Keine Verbindung. Bitte prüfe dein Internet.',
+  not_signed_in: 'Bitte melde dich neu an.',
+  declined: 'Dein Konto wurde nicht zugelassen oder ist abgelaufen. Deine Daten wurden gelöscht.',
+  INVALID_LOGIN_CREDENTIALS: 'E-Mail oder Passwort stimmt nicht.',
+  INVALID_PASSWORD: 'E-Mail oder Passwort stimmt nicht.',
+  EMAIL_NOT_FOUND: 'E-Mail oder Passwort stimmt nicht.',
+  EMAIL_EXISTS: 'Für diese E-Mail gibt es schon ein Konto. Melde dich an oder nutze „Passwort vergessen“.',
+  INVALID_EMAIL: 'Diese E-Mail-Adresse ist ungültig.',
+  email_address_invalid: 'Diese E-Mail-Adresse ist ungültig.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Zu viele Versuche. Bitte warte kurz.',
+  otp_expired: 'Der Code ist falsch oder abgelaufen.',
+  wait: 'Ein Code ist schon unterwegs. Bitte warte eine Minute.',
+  over_email_send_rate_limit: 'Zu viele E-Mails. Bitte versuch es in einer Stunde.',
+  mail_limit: 'Heute können keine E-Mails mehr verschickt werden. Bitte versuch es morgen.',
+  weak_password: 'Das Passwort braucht mindestens 10 Zeichen.',
+  pw2: 'Die Passwörter sind nicht gleich.',
+  consent_missing: 'Bitte bestätige Alter und Datennutzung.',
+  username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9 und _.',
+  username_taken: 'Dieser Benutzername ist schon vergeben.',
+  msg_missing: 'Schreib bitte kurz, wer du bist.',
+  year: 'Bitte gib das Geburtsjahr vierstellig ein.',
+  too_young: 'EISEN-Konten gibt es ab 16 Jahren.',
+  nouser: 'Diesen Benutzernamen gibt es nicht.',
+  self: 'Das bist du selbst.',
+  already_friends: 'Ihr seid schon befreundet.',
+  not_friends: 'Ihr seid nicht mehr befreundet.',
+  too_many: 'Dein Freund hat noch 10 offene Pläne von dir.',
+  too_big: 'Dieser Plan ist zu groß zum Teilen.',
+  reauth_required: 'Bitte melde dich zum Löschen neu an.',
+};
+const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
+
+/* ================= Zustand ================= */
+const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '', loading: false };
+const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '' });
+function signedOut() { setSes(null); clear(); X.step = 'login'; if (here()) render(); }
+const here = () => UI.r === 'account' || UI.r === 'friends';
+async function load() {
+  if (X.loading || !ses) return;
+  X.loading = true; X.err = '';
+  try {
+    if (!claims().email_verified || !claims().approved) await refresh(true);
+    const c = claims();
+    if (!c.email_verified) X.state = 'code';
+    else if (!c.approved) X.state = (await script('state', { token: await token() })).waiting ? 'wait' : 'intro';
+    else { X.state = 'ok'; await loadProfile(); if (X.prof && !X.prof.lost) await loadFriends(); }
+  } catch (e) { X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
+  X.loading = false;
+  if (here() && !$('#bd')) render();
+}
+async function loadProfile() {
+  const [u, p] = await Promise.all([get('users/' + ses.uid), get('public/' + ses.uid)]);
+  X.pub = p;
+  if (!u) { X.prof = null; return; }
+  // Nach einem neuen Passwort passt der alte Schlüssel nicht mehr.
+  try { X.prof = { ...await unseal(await aes(ub64(ses.key)), u.enc, ses.uid), consentAt: u.consentAt }; }
+  catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
+}
+async function loadFriends() {
+  const me = ses.uid;
+  const [fs, plans] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me)]);
+  const all = await Promise.all(fs.map(async f => {
+    const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
+    if (!p) return null;
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', key: await shared(p.pub).catch(() => null) };
+    if (f.status === 'accepted' && o.key) {
+      if (f.bio[uid]) o.bio = await unseal(o.key, f.bio[uid], uid + '>' + me).then(b => String(b).slice(0, 200)).catch(() => '');
+      // Eigene Bio für diesen Freund aktuell halten.
+      const want = X.prof.share_bio ? X.prof.bio : '', have = f.bio[me] ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : '';
+      if (want !== have) commit(put('friendships/' + f.id, { bio: want ? { [me]: await seal(o.key, want, me + '>' + uid) } : {} }, only(['bio.`' + me + '`']))).catch(() => {});
+    }
+    return o;
+  }));
+  const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
+  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
+  X.inbox = (await Promise.all(plans.map(async p => {
+    const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
+    const o = await unseal(f.key, p.enc, p.id).catch(() => null);
+    return { id: p.id, from: f.username, name: o && typeof o.n === 'string' ? o.n.slice(0, 60) : 'Nicht lesbarer Plan', payload: o };
+  }))).filter(Boolean);
+}
+// Sperrt den Knopf während der Anfrage und zeigt Fehler direkt darunter.
+async function run(btn, fn) {
+  if (btn && btn.disabled) return;
+  // Der Dialog liegt über der Seite, deshalb gilt das Fehlerfeld des eigenen Formulars.
+  const f = btn && btn.closest('form'), box = () => f && f.isConnected ? $('#acErr', f) : null;
+  if (box()) box().textContent = '';
+  if (btn) btn.disabled = true;
+  try { await fn(); }
+  catch (e) { const t = msg(e.code), b = box(); if (b) b.textContent = t; else toast(t); }
+  if (btn) btn.disabled = false;
+}
+const fail = c => { throw new ApiError(c); };
+const val = id => { const i = $('#' + id); return i ? i.value : ''; };
+
+/* ================= Ansichten ================= */
+P.users = '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4.5 3-6 7-6s7 1.5 7 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.5 4 5.5"/>';
+TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools';
+TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
+
+const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24px;margin-top:12px;font-weight:700"></p>';
+const fld = (l, id, attrs, v = '') => `<label class="field"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
+const pw = (l, id, ac) => fld(l, id, `type="password" autocomplete="${ac}" maxlength="72"`);
+const mail = () => fld('E-Mail', 'acMail', 'type="email" autocomplete="email" autocapitalize="none" maxlength="254"', X.email);
+const pri = l => `<button class="btn pri full" type="submit" style="margin-top:4px">${l}</button>`;
+const link = (s, l) => `<button class="btn full" type="button" style="margin-top:8px" data-a="acStep" data-v="${s}">${l}</button>`;
+const form = (a, h) => `<form data-form="${a}" novalidate>${h}</form>`;
+// Die Überschrift steht oben in der Kopfzeile, hier folgt nur der Text dazu.
+const head = (t, s) => { TITLES.account = t; return `<p>${s}</p>`; };
+
+const STEP = {
+  login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
+  signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten und Pläne bei Google gespeichert werden.') + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
+  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Bio, Geburtsjahr, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
+  reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
+};
+const GATE = {
+  code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
+  intro: () => form('intro', head('Stell dich vor', 'EISEN ist privat. Der Betreiber schaut sich jede Anmeldung an und lässt dich zu oder lehnt ab. Bei einem Nein werden deine Daten gelöscht.') + fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', store.get(WISH) || '') + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
+  wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
+};
+const codeFld = () => fld('6-stelliger Code', 'acCode', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="num" style="font:900 34px var(--fd);font-stretch:125%;letter-spacing:.2em;text-align:center"');
+const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
+function profForm(p) {
+  const n = !p; p = p || {};
+  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
+    fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
+    `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
+    fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
+    sel('pfGoal', 'Ziel', p.goal, [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']]) +
+    sel('pfExp', 'Erfahrung', p.experience, [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']]) +
+    errBox + pri(n ? 'Profil anlegen' : 'Speichern'));
+}
+const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
+
+V.account = () => {
+  TITLES.account = 'Konto';
+  if (!ses) return STEP[X.step]();
+  if (!X.state || X.err || (X.state === 'ok' && X.prof === undefined)) { if (!X.err) load(); return spin(); }
+  const out = `<button class="btn full" style="margin-top:12px" data-a="acOut">Abmelden</button>` + danger();
+  if (GATE[X.state]) return GATE[X.state]() + out;
+  if (!X.prof || X.prof.lost) return profForm(X.prof) + out;
+  return profForm(X.prof) + `<h2 class="lbl">Angemeldet als</h2><p style="overflow-wrap:anywhere">${esc(ses.email)}</p>` + out;
+};
+const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
+
+const person = (f, btns) => `<div class="li"><div class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</div>${btns}</div>`;
+V.friends = () => {
+  if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
+  if (!X.fr) { if (!X.err) load(); return spin(); }
+  const { friends, incoming, outgoing } = X.fr;
+  let h = '';
+  if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Pläne für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload ? '' : 'disabled'}>Übernehmen</button></div></div>`).join('')}`;
+  if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
+  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `<button class="ib" data-a="frDel" data-v="${esc(f.id)}" aria-label="${esc(f.username)} entfernen">${ic('trash')}</button>`)).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
+  if (outgoing.length) h += `<h2 class="lbl">Gesendet</h2>${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}`;
+  h += `<h2 class="lbl">Freund hinzufügen</h2>` + form('add', fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
+  return h;
+};
+
+/* ================= Aktionen ================= */
+const goodPw = () => { if (val('acPw').length < 10) fail('weak_password'); if (val('acPw') !== val('acPw2')) fail('pw2'); };
+const takeMail = () => { X.email = val('acMail').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(X.email)) fail('email_address_invalid'); };
+const code = () => { const c = val('acCode').replace(/\D/g, ''); if (c.length !== 6) fail('otp_expired'); return c; };
+const step = s => { X.step = s; go('account'); };
+const F = {
+  async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); },
+  async signup() {
+    takeMail(); goodPw(); if (!$('#acOk').checked) fail('consent_missing');
+    const d = await derive(X.email, val('acPw'));
+    await auth('signUp', { email: X.email, password: d.login, returnSecureToken: true });
+    await signIn(X.email, d); clear();
+    try { await script('sendCode', { token: ses.at }); } catch (e) { toast(msg(e.code)); }
+    X.state = 'code'; go('account');
+  },
+  async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
+  async intro() {
+    const name = val('pfName').trim().toLowerCase();
+    await script('request', { token: await token(), name, msg: val('inMsg') });
+    store.set(WISH, name); X.state = ''; render();
+  },
+  async forgot() { takeMail(); await script('sendReset', { email: X.email }); step('reset'); },
+  async reset() {
+    goodPw();
+    // Der Code gilt nur einmal: scheitert danach etwas, wird nicht erneut nach ihm gefragt.
+    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, code: code() })).oob;
+    const d = await derive(X.email, val('acPw'));
+    await auth('resetPassword', { oobCode: X.oob, newPassword: d.login });
+    X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
+  },
+  async profile() {
+    const y = val('pfYear').trim(), name = val('pfName').trim().toLowerCase(), old = X.pub && X.pub.username, me = ses.uid;
+    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
+    if (y && !/^(19|20)\d\d$/.test(y)) fail('year');
+    if (y && new Date().getFullYear() - y < 16) fail('too_young');
+    const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, birth_year: y ? +y : null, goal: val('pfGoal'), experience: val('pfExp'), priv: pair.priv };
+    const w = [put('users/' + me, { enc: await seal(await aes(ub64(ses.key)), o, me), consentAt: X.prof ? X.prof.consentAt : Date.now() }), put('public/' + me, { username: name, pub: pair.pub })];
+    if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
+    try { await commit(...w); }
+    catch (e) { if (name !== old && (e.status === 403 || e.status === 409) && await get('usernames/' + name)) fail('username_taken'); throw e; }
+    store.set(WISH, null); clear(); toast('Gespeichert'); render();
+  },
+  async add() {
+    const name = val('frName').trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('nouser');
+    const n = await get('usernames/' + name); if (!n) fail('nouser');
+    if (n.uid === ses.uid) fail('self');
+    const id = 'friendships/' + pairId(n.uid), f = await get(id);
+    let t = 'Anfrage gesendet';
+    if (!f) await commit(put(id, { users: [ses.uid, n.uid].sort(), from: ses.uid, status: 'pending', bio: {} }, NEW));
+    else if (f.status === 'accepted') fail('already_friends');
+    else if (f.from !== ses.uid && f.status === 'pending') { await commit(put(id, { status: 'accepted' }, only(['status']))); t = 'Ihr seid jetzt befreundet'; }
+    else if (f.from !== ses.uid) await commit(put(id, { status: 'pending', from: ses.uid }, only(['status', 'from'])));
+    toast(t); X.fr = null; render();
+  },
+  async del() {
+    await signIn(ses.email, await derive(ses.email, val('delPw')));
+    await script('deleteAccount', { token: ses.at });
+    store.set(WISH, null); closeSheet(true); signedOut(); toast('Konto gelöscht'); go('account');
+  },
+};
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form]'); if (!f) return;
+  e.preventDefault(); run(f.querySelector('[type=submit]'), F[f.dataset.form]);
+});
+A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
+A.acReload = () => { X.err = ''; X.state = ''; render(); };
+A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
+A.acOut = () => { signedOut(); go('account'); };
+A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften und geteilte Pläne werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+const again = t => { if (t) toast(t); X.fr = null; render(); };
+A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
+A.ibDel = (d, b) => run(b, async () => { await commit(del('plans/' + d.v)); again('Abgelehnt'); });
+A.frDel = async d => {
+  const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
+  if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?`, 'Entfernen', true)) run(null, async () => {
+    const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
+    await commit(del('friendships/' + pairId(d.v)), ...a.filter(p => p.to === d.v).concat(b.filter(p => p.from === d.v)).map(p => del('plans/' + p.id)));
+    again();
+  });
+};
+A.ibAdd = (d, b) => run(b, async () => {
+  const p = X.inbox.find(x => x.id === d.v); if (!p || !p.payload) return;
+  E.importPlan(p.payload);
+  X.inbox = X.inbox.filter(x => x !== p); toast('Plan übernommen'); render();
+  await commit(del('plans/' + p.id));
+});
+A.shareTo = d => {
+  if (!ses) { closeSheet(true); go('account'); return; }
+  run(null, async () => {
+    await load();
+    if (X.err) { toast(X.err); return; }
+    if (!X.fr) { closeSheet(true); go('account'); return; }
+    const fs = X.fr.friends;
+    sheet('An Freund senden', fs.length ? `<div class="menu">${fs.map(f => `<button data-a="shareGo" data-v="${esc(d.v)}" data-f="${esc(f.id)}">${ic('me')}${esc(f.username)}</button>`).join('')}</div>` : `<p class="mu" style="margin-bottom:14px">Du hast noch keine Freunde hinzugefügt.</p><button class="btn pri full" data-a="toFriends">Freunde hinzufügen</button>`);
+  });
+};
+A.toFriends = () => { closeSheet(true); go('friends'); };
+A.shareGo = (d, b) => run(b, async () => {
+  const f = X.fr.friends.find(x => x.id === d.f); if (!f || !f.key) fail('not_friends');
+  const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
+  const n = [...Array(10).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
+  const enc = await seal(f.key, E.planPayload(d.v), pre + n); if (enc.length > 60000) fail('too_big');
+  try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
+  closeSheet(true); toast('Plan gesendet');
+});
+
+E.shareMenu = id => `<button data-a="shareTo" data-v="${esc(id)}">${ic('users')}An Freund senden</button>`;
+const tools = V.tools;
+V.tools = () => {
+  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button></div>`;
+  return tools().replace('<h2 class="lbl">Werkzeug', row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf bleibt auf deinem Handy.');
+};
+const openTab = A.tab;
+// Freunde bei jedem Öffnen frisch laden.
+A.tab = d => { if (d.v === 'friends') X.fr = null; openTab(d); };
 render();
 })();
 </script>

@@ -1,0 +1,46 @@
+const {chromium}=require('playwright');const B='http://localhost:8099/';
+(async()=>{const br=await chromium.launch();const errs=[];
+const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('response',async r=>{if(r.status()>=400&&!r.url().includes('favicon'))errs.push(r.status()+' '+r.url().slice(0,90)+(await r.text().catch(()=>'')).slice(0,300))});await p.goto(B);return p};
+const J=async u=>(await fetch(B+u)).json(),mails=()=>J('mails'),last=async to=>(await mails()).filter(m=>m.to===to).pop();
+const codeOf=async m=>/Code: (\d{6})/.exec((await last(m)).body)[1];
+const nav=async(p,v)=>{if(v==='friends')return p.click('[data-a=tab][data-v=friends]');await p.click('[data-a=tab][data-v=tools]');await p.click(`[data-a=sub][data-v=${v}]`)};
+const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
+const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/${n}.png`});
+const err=async(p,re)=>{await p.waitForFunction(r=>new RegExp(r).test([...document.querySelectorAll('#acErr')].map(x=>x.textContent).join()),re)};
+const PW='langes-passwort';const seen=[];
+const reg=async(p,m,u)=>{p.on('request',r=>{const d=r.postData()||'';if(d.includes(PW)||d.includes('Brusttag')||d.includes('1995')||d.includes('neues-passwort1'))seen.push(r.url())});
+ await nav(p,'account');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw','kurz');await p.fill('#acPw2','kurz');await p.click('[type=submit]');await err(p,'10 Zeichen');
+ await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.click('[type=submit]');await err(p,'bestätige');await p.check('#acOk');await p.click('[type=submit]');
+ await p.waitForSelector('#acCode');const c=await codeOf(m);await p.fill('#acCode',c==='000000'?'111111':'000000');await p.click('[type=submit]');await err(p,'falsch');if(u==='anna')await shot(p,'code');
+ await p.fill('#acCode',c);await p.click('[type=submit]');await p.waitForSelector('#inMsg');await p.fill('#pfName',u);await p.fill('#inMsg',process.env.MSG||'<b>Max</b> aus dem Gym');if(u==='anna')await shot(p,'vorstellen');await p.click('[type=submit]');await p.waitForSelector('text=Warte auf Freigabe');if(u==='anna')await shot(p,'warten');ok('Code und Anfrage '+u,true)};
+const decide=async(yes,u)=>{const m=(await mails()).filter(x=>x.to==='owner@test').pop();const l=/http\S+\?a=\w+/.exec(m.body)[0];const p=await(await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2})).newPage();await p.goto(l);await p.waitForSelector('#y');ok('Freigabeseite zeigt Text ohne HTML',await p.locator('dd b').count()===0);if(u==='anna')await shot(p,'freigabe');return{p,l,go:async()=>{await p.click(yes?'#y':'#n');await p.waitForFunction(()=>/zugelassen|gelöscht/.test(document.querySelector('#s').textContent))}}};
+const prof=async(p,u,bio)=>{await p.click('[data-a=acReload]');await p.waitForSelector('#pfBio');ok('Name vorausgefüllt',await p.inputValue('#pfName')===u);await p.fill('#pfBio',bio);await p.check('#pfShare');await p.fill('#pfYear','2020');await p.click('[type=submit]');await err(p,'16 Jahren');await p.fill('#pfYear','1995');if(u==='anna')await shot(p,'profil');await p.click('[type=submit]');await p.waitForSelector('text=Angemeldet als').catch(async e=>{console.log(await p.textContent('main'));throw e});await p.waitForSelector('[data-a=acDel]')};
+const [a,b,c]=await Promise.all([mk(),mk(),mk()]);
+await reg(a,'anna@test.de','anna');let d=await decide(true,'anna');
+await a.click('[data-a=acReload]');await a.waitForSelector('text=Warte auf Freigabe');ok('Öffnen der Freigabeseite gibt nicht frei',true);await d.go();
+await d.p.goto(d.l);ok('Link gilt nur einmal',await d.p.locator('#y').count()===0);
+await prof(a,'anna','Montag ist Brusttag');ok('Anna angelegt',true);
+await reg(b,'bob@test.de','bob');d=await decide(true);await d.go();await prof(b,'bob','Hi');
+await reg(c,'carl@test.de','carl');d=await decide(false);await d.go();await c.click('[data-a=acReload]');await c.waitForSelector('[data-v=signup]');ok('Abgelehnt: abgemeldet, Mail kam',/nicht zugelassen/.test((await last('carl@test.de')).body)&&!await c.evaluate(()=>localStorage.getItem('eisen.session')));
+await c.fill('#acMail','carl@test.de');await c.fill('#acPw',PW);await c.click('[type=submit]');await err(c,'stimmt nicht');ok('Abgelehnt: Konto weg',true);
+await nav(a,'friends');await a.fill('#frName','gibtsnicht');await a.click('[type=submit]');await err(a,'nicht');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Offen');
+await nav(b,'friends');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('[data-a=frDel]');
+await nav(a,'friends');await a.waitForSelector('[data-a=frDel]');await a.waitForTimeout(600);
+await a.click('[data-a=tab][data-v=plans]');await a.click('[data-a=useTpl][data-v="0"]');await a.click('[data-a=back]');await a.click('[data-a=planMenu]');await a.click('[data-a=shareTo]');await a.click('[data-a=shareGo]');await a.waitForSelector('text=Plan gesendet');
+await nav(b,'friends');await b.waitForSelector('[data-a=ibAdd]');ok('Bob liest Annas Bio',await b.locator('text=Montag ist Brusttag').count()===1);await b.waitForTimeout(2100);await shot(b,'freunde');
+const raw=JSON.stringify(await(await fetch('http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents:runQuery',{method:'POST',headers:{authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'users'},{collectionId:'plans'}].slice(0,1)}})})).json())+JSON.stringify(await(await fetch('http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents/plans',{headers:{authorization:'Bearer owner'}})).json())+JSON.stringify(await(await fetch('http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents/friendships',{headers:{authorization:'Bearer owner'}})).json());
+ok('Admin sieht in der Datenbank nur Verschlüsseltes',raw.length>1500&&!/Brusttag|1995|Push|bank|anna@/.test(raw));
+await b.click('[data-a=ibAdd]');await b.waitForSelector('text=Plan übernommen');const st=await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans);ok('Plan bei Bob',st.length===1&&st[0].days[0].items.length===6);
+await nav(b,'friends');await b.waitForSelector('[data-a=frDel]');ok('Eingang leer',await b.locator('[data-a=ibAdd]').count()===0);
+// Passwort vergessen
+await fetch(B+'skip?s=70');await nav(b,'account');await b.click('[data-a=acOut]');await b.click('[data-v=forgot]');await b.fill('#acMail','bob@test.de');await b.click('[type=submit]');await b.waitForSelector('#acCode');await b.fill('#acCode',await codeOf('bob@test.de'));await b.fill('#acPw','neues-passwort1');await b.fill('#acPw2','neues-passwort1');await b.click('[type=submit]');await b.waitForSelector('text=neues Passwort');await b.fill('#pfBio','Hi 2');await b.check('#pfShare');await b.click('[type=submit]');await b.waitForSelector('text=Angemeldet als');await b.waitForSelector('#pfBio');ok('Neues Passwort, Profil neu',await b.inputValue('#pfName')==='bob');
+await nav(b,'friends');await b.waitForSelector('[data-a=frDel]');await b.waitForTimeout(500);await nav(a,'friends');await a.waitForSelector('[data-a=frDel]');ok('Anna liest Bobs neue Bio',await a.locator('text=Hi 2').count()===1);
+// Löschen
+await nav(b,'account');await b.click('[data-a=acDel]');await b.fill('#delPw','falsch');await b.click('.sheet [type=submit]');await err(b,'stimmt nicht');await b.fill('#delPw','neues-passwort1');await b.click('.sheet [type=submit]');await b.waitForSelector('text=Konto gelöscht');ok('Konto gelöscht, lokale Pläne bleiben',await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans.length===1&&!localStorage.getItem('eisen.session')));
+await nav(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('Bob bei Anna weg',true);
+ok('Passwort, Bio, Alter nie im Klartext gesendet',seen.length===0);if(seen.length)console.log(seen);
+// Aufräumen nach 7 Tagen
+await reg(c,'dora@test.de','dora');await fetch(B+'cleanup');await c.click('[data-a=acReload]');await c.waitForSelector('text=Warte auf Freigabe');await fetch(B+'skip?s='+8*86400);await fetch(B+'cleanup');await c.click('[data-a=acReload]');await c.waitForSelector('text=Neues Konto erstellen');ok('ohne Antwort nach 7 Tagen gelöscht',true);
+await nav(a,'account');await a.waitForSelector('[data-a=acDel]');ok('zugelassenes Konto bleibt',true);
+const o=await mk();await o.goto(B+'?off');await o.click('[data-a=tab][data-v=tools]');ok('ohne Einrichtung ausgeblendet',await o.locator('[data-v=account],[data-v=friends]').count()===0);
+console.log('Antworten mit Fehlercode / Konsole:',errs);await br.close()})().catch(e=>{console.error(e.message.slice(0,300),'');process.exit(1)});
