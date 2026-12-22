@@ -818,6 +818,34 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('in
 document.addEventListener('focusin',e=>{if(e.target.matches('input.win'))setTimeout(()=>e.target.select(),0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();if(UI.r==='workout')keepAwake(true)}else save()});
 
+/* ================= Update-Fenster =================
+   Vergleicht Code und Design dieser Seite mit der veröffentlichten Version. Braucht keine Versionsnummer.
+   Der Service Worker legt die neue Version dabei schon in den Cache, darum reicht zum Aktualisieren ein Neuladen. */
+let updOwn=null,updSeen=null,updLast=0,updWait=null;
+async function checkUpdate(){
+  if(!updOwn||updWait||!navigator.serviceWorker||!navigator.serviceWorker.controller||Date.now()-updLast<60000)return;
+  updLast=Date.now();
+  try{
+    const res=await fetch('./',{cache:'no-store'});if(!res.ok)return;
+    const html=(await res.text()).replace(/\r\n?/g,'\n');
+    if(!html.includes('id="app"')||updOwn.every(t=>html.includes(t)))return;
+    const id=(res.headers.get('etag')||'')+html.length;
+    if(id===updSeen||id===sessionStorage.getItem('eisen.update'))return;
+    updWait=setInterval(()=>showUpdate(id),1000);showUpdate(id);
+  }catch(e){}
+}
+function showUpdate(id){
+  // Nicht beim Training, in einer Pause, beim Tippen oder über einem offenen Fenster stören.
+  if(document.visibilityState!=='visible'||UI.r==='workout'||timer||$('#bd')||document.activeElement.matches('input,textarea,select'))return;
+  clearInterval(updWait);updWait=null;updSeen=id;
+  sheet('Update verfügbar',`<p class="mu" style="margin:4px 0 18px">Es gibt eine neue Version von EISEN. Deine Trainingsdaten bleiben erhalten.</p><div class="two"><button class="btn ghost" data-a="close">Später</button><button class="btn pri" id="updOk">Aktualisieren</button></div>`);
+  $('#updOk').onclick=()=>{try{sessionStorage.setItem('eisen.update',id)}catch(e){}save();location.reload()};
+}
+document.addEventListener('DOMContentLoaded',()=>{updOwn=[...document.querySelectorAll('style,script')].map(x=>x.textContent);checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+window.addEventListener('online',checkUpdate);
+setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000);
+
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 if(S.current)UI.r='workout';

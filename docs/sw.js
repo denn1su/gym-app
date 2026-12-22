@@ -1,5 +1,5 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
-// Eine neue Version erscheint beim nächsten Öffnen nach dem Laden der App.
+// Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
 const CACHE = 'eisen-v1';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
@@ -26,5 +26,6 @@ self.addEventListener('fetch', e => {
     return res;
   });
   e.waitUntil(update.catch(() => {}));
+  if (r.mode !== 'navigate' && r.cache === 'no-store') return e.respondWith(update);
   e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(hit => hit || update));
 });
