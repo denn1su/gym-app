@@ -943,8 +943,10 @@ render();
 <script>
 // Kennungen des Firebase-Projekts und Adresse des Mail-Skripts (server/Code.gs).
 // Alle drei dürfen öffentlich sein: Zugriff regeln server/firestore.rules und die Freigabe.
-// Solange key leer ist, bleiben Konto und Freunde in der App ausgeblendet.
-window.EISEN_CONFIG = { key: 'AIzaSyBTSJuHd9OgFlv6nB_AHQY79z6FCMGtdpo', project: 'gym-app-bc6f4', script: '' };
+// Fehlt eine davon, bleiben Konto und Freunde in der App ausgeblendet.
+window.EISEN_CONFIG = { key: 'AIzaSyBTSJuHd9OgFlv6nB_AHQY79z6FCMGtdpo', project: 'gym-app-bc6f4', script: 'https://script.google.com/macros/s/AKfycbzM5oJqUtp40IAqNMPQea9MlbOJ56B5PDw1Ym_EMRP8Rzbt-cujw3yyqzeb9HxGd8-q/exec' };
+// Testphase: nur sichtbar, wenn die App mit "?konto-test" geöffnet wird. Zum Freischalten diese Zeile löschen.
+if (!new URLSearchParams(location.search).has('konto-test')) window.EISEN_CONFIG = {};
 </script>
 <script>
 // Konto, Profil, Freunde und geteilte Pläne. Nutzt die Bausteine von oben (window.EISEN).
