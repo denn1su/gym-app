@@ -1,7 +1,7 @@
 rules_version = '2';
 // EISEN: Wer darf was in der Datenbank. Grundregel: nichts, außer es steht hier.
 // Zugang haben nur Konten mit bestätigter E-Mail, die der Betreiber zugelassen hat ("approved" setzt nur Code.gs).
-// Inhalte (Bio, Geburtsjahr, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
+// Inhalte (Bild, Bio, Geburtsjahr, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
 service cloud.firestore {
   match /databases/{db}/documents {
     function ok() {
@@ -76,6 +76,7 @@ service cloud.firestore {
     }
 
     // Pläne unterwegs: höchstens 10 je Richtung, die Kennung ist absender_empfänger_0 bis _9.
+    // Auf Platz 9 liegt das Profilbild für diesen Freund, ebenfalls verschlüsselt.
     match /plans/{id} {
       allow read, delete: if ok() && (resource.data.from == me() || resource.data.to == me());
       allow create: if ok()
