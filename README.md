@@ -12,7 +12,7 @@ Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt immer
 
 ## Konto und Freunde
 
-`docs/account.js` ist die Oberfläche, `supabase/migrations/` die Datenbank mit den Zugriffsregeln. Solange `docs/account-config.js` leer ist, bleibt der Bereich in der App ausgeblendet.
+Die Oberfläche steht als eigener Skriptblock in `docs/index.html`, damit die App als eine Version aktualisiert wird. `supabase/migrations/` enthält die Datenbank mit den Zugriffsregeln. Solange `EISEN_CONFIG` dort leer ist, bleibt der Bereich in der App ausgeblendet.
 
 - Auf dem Server liegen nur E-Mail, Profil, Freundschaften und Pläne, bis der Empfänger sie übernimmt.
 - Freunde sehen den Benutzernamen und eine freigegebene Bio, sonst nichts.
