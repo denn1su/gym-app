@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0E0E0C">
 <title>EISEN – Trainingslog</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -845,52 +846,94 @@ render();
 })();
 </script>
 <script>
-// Adresse und öffentlicher Schlüssel ("publishable"/"anon") des Supabase-Projekts.
-// Beide dürfen öffentlich sein: Zugriff regelt die Datenbank. NIEMALS den
-// geheimen Schlüssel ("secret"/"service_role") oder Mail-Zugangsdaten hier eintragen.
-// Solange die Felder leer sind, bleiben Konto und Freunde in der App ausgeblendet.
-window.EISEN_CONFIG = { url: '', key: '' };
+// Kennungen des Firebase-Projekts und Adresse des Mail-Skripts (server/Code.gs).
+// Alle drei dürfen öffentlich sein: Zugriff regeln server/firestore.rules und die Freigabe.
+// Solange key leer ist, bleiben Konto und Freunde in der App ausgeblendet.
+window.EISEN_CONFIG = { key: '', project: '', script: '' };
 </script>
 <script>
-// Konto, Profil, Freunde und geteilte Pläne. Nutzt die Bausteine aus index.html (window.EISEN).
-// Der Trainingsverlauf wird hier nie übertragen, er bleibt auf dem Gerät.
+// Konto, Profil, Freunde und geteilte Pläne. Nutzt die Bausteine von oben (window.EISEN).
+// Der Trainingsverlauf wird nie übertragen. Profil und Pläne verlassen das Gerät nur verschlüsselt.
 (function () {
 'use strict';
 const E = window.EISEN, C = window.EISEN_CONFIG || {};
-if (!E || !C.url || !C.key) return;
+if (!E || !C.key || !C.project || !C.script) return;
 const { V, A, UI, TITLES, SUB, P, $, esc, ic, sheet, closeSheet, ask, toast, go, render } = E;
+const AUTH = C.auth || 'https://identitytoolkit.googleapis.com', TOKEN = C.token || 'https://securetoken.googleapis.com', DB = C.db || 'https://firestore.googleapis.com';
+
+/* ================= Verschlüsselung ================= */
+const te = new TextEncoder(), td = new TextDecoder(), sub = crypto.subtle;
+const b64 = u => { let r = ''; new Uint8Array(u).forEach(x => { r += String.fromCharCode(x); }); return btoa(r); };
+const ub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const aes = raw => sub.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+const hkdf = async (raw, info) => new Uint8Array(await sub.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode(info) }, await sub.importKey('raw', raw, 'HKDF', false, ['deriveBits']), 256));
+// Aus dem Passwort entstehen zwei unabhängige Werte: einer zum Anmelden, einer zum Verschlüsseln.
+// Google bekommt nur den ersten und kann daraus weder das Passwort noch den zweiten berechnen.
+async function derive(email, pass) {
+  const k = await sub.importKey('raw', te.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const m = await sub.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode('eisen|' + email) }, k, 256);
+  return { login: b64(await hkdf(m, 'eisen login')), key: b64(await hkdf(m, 'eisen daten')) };
+}
+// "bind" legt fest, wofür der Text gilt. Er lässt sich dann nicht an anderer Stelle einsetzen.
+async function seal(key, o, bind) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const d = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(bind) }, key, te.encode(JSON.stringify(o))));
+  const a = new Uint8Array(12 + d.length); a.set(iv); a.set(d, 12); return b64(a);
+}
+async function unseal(key, t, bind) {
+  const a = ub64(t);
+  return JSON.parse(td.decode(await sub.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12), additionalData: te.encode(bind) }, key, a.slice(12))));
+}
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+async function newPair() {
+  const k = await sub.generateKey(EC, true, ['deriveBits']);
+  return { pub: b64(await sub.exportKey('raw', k.publicKey)), priv: b64(await sub.exportKey('pkcs8', k.privateKey)) };
+}
+// Gemeinsamer Schlüssel zweier Freunde, den nur ihre beiden Geräte berechnen können.
+async function shared(pub) {
+  const mine = await sub.importKey('pkcs8', ub64(X.prof.priv), EC, false, ['deriveBits']);
+  const bits = await sub.deriveBits({ name: 'ECDH', public: await sub.importKey('raw', ub64(pub), EC, false, []) }, mine, 256);
+  return aes(await hkdf(bits, 'eisen freunde'));
+}
 
 /* ================= Verbindung ================= */
-const SKEY = 'eisen.session';
-let ses = null;
-try { ses = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
-function setSes(d) {
-  ses = d ? { at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, email: d.user ? d.user.email : ses && ses.email } : null;
-  try { ses ? localStorage.setItem(SKEY, JSON.stringify(ses)) : localStorage.removeItem(SKEY); } catch (e) {}
-}
+const SKEY = 'eisen.session', WISH = 'eisen.wish';
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) {} } };
+let ses = store.get(SKEY);
+function setSes(d) { ses = d; store.set(SKEY, d); }
+const claims = () => { try { return JSON.parse(td.decode(ub64(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return {}; } };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
-async function http(path, { method = 'POST', body, token } = {}) {
+async function http(url, { method = 'POST', body, token, type = 'application/json' } = {}) {
   let r;
   try {
-    r = await fetch(C.url + path, {
-      method, cache: 'no-store', referrerPolicy: 'no-referrer',
-      headers: { apikey: C.key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    r = await fetch(url, { method, cache: 'no-store', referrerPolicy: 'no-referrer', headers: { ...(body === undefined ? {} : { 'Content-Type': type }), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) { throw new ApiError('offline', 0); }
   const t = await r.text(); let d = null;
   try { d = t ? JSON.parse(t) : null; } catch (e) {}
-  if (!r.ok) throw new ApiError((d && (d.error_code || d.message || d.code || d.msg)) || 'error', r.status);
+  if (!r.ok) { const x = Array.isArray(d) ? d[0] : d; throw new ApiError(x && x.error ? String(x.error.message || x.error).split(' ')[0] : 'error', r.status); }
   return d;
 }
+const auth = (fn, body) => http(`${AUTH}/v1/accounts:${fn}?key=${C.key}`, { body });
+// Apps Script beantwortet nur einfache Anfragen, deshalb text/plain.
+async function script(what, args = {}) {
+  const r = await http(C.script, { body: { do: what, ...args }, type: 'text/plain' });
+  if (!r || r.error) throw new ApiError(r ? r.error : 'error', 400);
+  return r;
+}
 let refreshing = null;
-function refresh() {
-  // Nur ein Tab und nur ein Aufruf erneuert: das Erneuerungs-Token gilt genau einmal.
+function refresh(force) {
   const run = async () => {
-    try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && s.rt !== ses.rt) ses = s; } catch (e) {}
-    if (ses.exp - 60e3 > Date.now()) return;
-    try { setSes(await http('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: ses.rt } })); }
-    catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) { signedOut(); throw new ApiError('not_signed_in', 401); } throw e; }
+    const n = store.get(SKEY); if (n && ses && n.uid === ses.uid) ses = n;
+    if (!ses) throw new ApiError('not_signed_in', 401);
+    if (!force && ses.exp - 60e3 > Date.now()) return;
+    let d;
+    try { d = await http(`${TOKEN}/v1/token?key=${C.key}`, { body: { grant_type: 'refresh_token', refresh_token: ses.rt } }); }
+    catch (e) {
+      if (e.status !== 400 && e.status !== 403) throw e;
+      const waiting = !claims().approved; signedOut();
+      throw new ApiError(waiting && /USER_NOT_FOUND|TOKEN_EXPIRED/.test(e.code) ? 'declined' : 'not_signed_in', 401);
+    }
+    setSes({ ...ses, at: d.id_token, rt: d.refresh_token, exp: Date.now() + d.expires_in * 1000 });
   };
   if (!refreshing) refreshing = (navigator.locks ? navigator.locks.request(SKEY, run) : run()).finally(() => { refreshing = null; });
   return refreshing;
@@ -898,52 +941,110 @@ function refresh() {
 async function token() {
   if (!ses) throw new ApiError('not_signed_in', 401);
   if (ses.exp - 60e3 <= Date.now()) await refresh();
-  if (!ses) throw new ApiError('not_signed_in', 401);
   return ses.at;
 }
-async function rpc(fn, args = {}) {
-  try { return await http('/rest/v1/rpc/' + fn, { body: args, token: await token() }); }
-  catch (e) { if (e.status === 401 || e.code === 'not_signed_in') { signedOut(); throw new ApiError('not_signed_in', 401); } throw e; }
+async function signIn(email, d) {
+  const r = await auth('signInWithPassword', { email, password: d.login, returnSecureToken: true });
+  setSes({ at: r.idToken, rt: r.refreshToken, exp: Date.now() + r.expiresIn * 1000, uid: r.localId, email, key: d.key });
 }
+
+/* ---- Datenbank (Firestore) ---- */
+const ROOT = `projects/${C.project}/databases/(default)/documents`;
+const toV = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'number' ? { integerValue: String(v) } : Array.isArray(v) ? { arrayValue: { values: v.map(toV) } } : { mapValue: { fields: toF(v) } };
+const toF = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toV(v)]));
+const ofV = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : v.arrayValue ? (v.arrayValue.values || []).map(ofV) : v.mapValue ? ofF(v.mapValue.fields) : null;
+const ofF = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, ofV(v)]));
+const doc = d => ({ id: d.name.split('/').pop(), ...ofF(d.fields) });
+const db = async (path, o = {}) => http(`${DB}/v1/${ROOT}${path}`, { ...o, token: await token() });
+async function get(path) { try { return doc(await db('/' + path, { method: 'GET' })); } catch (e) { if (e.status === 404) return null; throw e; } }
+const find = async (col, field, op, v) => (await db(':runQuery', { body: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op, value: toV(v) } } } } })).filter(x => x.document).map(x => doc(x.document));
+const put = (path, o, x) => ({ update: { name: ROOT + '/' + path, fields: toF(o) }, ...x });
+const NEW = { currentDocument: { exists: false } }, only = f => ({ updateMask: { fieldPaths: f }, currentDocument: { exists: true } });
+const del = path => ({ delete: ROOT + '/' + path });
+const commit = (...writes) => db(':commit', { body: { writes } });
+const pairId = u => [ses.uid, u].sort().join('_');
 
 const MSG = {
   offline: 'Keine Verbindung. Bitte prüfe dein Internet.',
   not_signed_in: 'Bitte melde dich neu an.',
-  invalid_credentials: 'E-Mail oder Passwort stimmt nicht.',
-  email_not_confirmed: 'Bitte bestätige zuerst deine E-Mail.',
-  otp_expired: 'Der Code ist falsch oder abgelaufen.',
-  weak_password: 'Dieses Passwort ist zu schwach.',
-  same_password: 'Nimm bitte ein anderes Passwort als bisher.',
+  declined: 'Dein Konto wurde nicht zugelassen oder ist abgelaufen. Deine Daten wurden gelöscht.',
+  INVALID_LOGIN_CREDENTIALS: 'E-Mail oder Passwort stimmt nicht.',
+  INVALID_PASSWORD: 'E-Mail oder Passwort stimmt nicht.',
+  EMAIL_NOT_FOUND: 'E-Mail oder Passwort stimmt nicht.',
+  EMAIL_EXISTS: 'Für diese E-Mail gibt es schon ein Konto. Melde dich an oder nutze „Passwort vergessen“.',
+  INVALID_EMAIL: 'Diese E-Mail-Adresse ist ungültig.',
   email_address_invalid: 'Diese E-Mail-Adresse ist ungültig.',
-  over_email_send_rate_limit: 'Zu viele E-Mails. Bitte warte kurz.',
-  over_request_rate_limit: 'Zu viele Versuche. Bitte warte kurz.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Zu viele Versuche. Bitte warte kurz.',
+  otp_expired: 'Der Code ist falsch oder abgelaufen.',
+  wait: 'Ein Code ist schon unterwegs. Bitte warte eine Minute.',
+  over_email_send_rate_limit: 'Zu viele E-Mails. Bitte versuch es in einer Stunde.',
+  mail_limit: 'Heute können keine E-Mails mehr verschickt werden. Bitte versuch es morgen.',
+  weak_password: 'Das Passwort braucht mindestens 10 Zeichen.',
+  pw2: 'Die Passwörter sind nicht gleich.',
+  consent_missing: 'Bitte bestätige Alter und Datennutzung.',
   username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9 und _.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
+  msg_missing: 'Schreib bitte kurz, wer du bist.',
+  year: 'Bitte gib das Geburtsjahr vierstellig ein.',
   too_young: 'EISEN-Konten gibt es ab 16 Jahren.',
-  bio_too_long: 'Die Bio darf höchstens 200 Zeichen haben.',
-  consent_missing: 'Bitte bestätige Alter und Datennutzung.',
-  no_profile: 'Bitte lege zuerst dein Profil an.',
-  not_found: 'Nicht gefunden.',
+  nouser: 'Diesen Benutzernamen gibt es nicht.',
   self: 'Das bist du selbst.',
   already_friends: 'Ihr seid schon befreundet.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
+  too_many: 'Dein Freund hat noch 10 offene Pläne von dir.',
+  too_big: 'Dieser Plan ist zu groß zum Teilen.',
   reauth_required: 'Bitte melde dich zum Löschen neu an.',
 };
-const msg = c => MSG[c] || (c === 'too_many' ? 'Zu viele auf einmal. Bitte später noch einmal.' : 'Das hat nicht geklappt. Bitte versuch es noch einmal.');
+const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
 
 /* ================= Zustand ================= */
-const X = { step: 'login', email: '', prof: undefined, fr: null, inbox: [], err: '', loading: false };
-function signedOut() { setSes(null); Object.assign(X, { step: 'login', prof: undefined, fr: null, inbox: [], err: '' }); if (here()) render(); }
+const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '', loading: false };
+const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '' });
+function signedOut() { setSes(null); clear(); X.step = 'login'; if (here()) render(); }
 const here = () => UI.r === 'account' || UI.r === 'friends';
 async function load() {
   if (X.loading || !ses) return;
   X.loading = true; X.err = '';
   try {
-    X.prof = await rpc('my_profile');
-    if (X.prof) { [X.fr, X.inbox] = await Promise.all([rpc('my_friends'), rpc('my_inbox')]); }
-  } catch (e) { X.err = msg(e.code); }
+    if (!claims().email_verified || !claims().approved) await refresh(true);
+    const c = claims();
+    if (!c.email_verified) X.state = 'code';
+    else if (!c.approved) X.state = (await script('state', { token: await token() })).waiting ? 'wait' : 'intro';
+    else { X.state = 'ok'; await loadProfile(); if (X.prof && !X.prof.lost) await loadFriends(); }
+  } catch (e) { X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
   X.loading = false;
   if (here() && !$('#bd')) render();
+}
+async function loadProfile() {
+  const [u, p] = await Promise.all([get('users/' + ses.uid), get('public/' + ses.uid)]);
+  X.pub = p;
+  if (!u) { X.prof = null; return; }
+  // Nach einem neuen Passwort passt der alte Schlüssel nicht mehr.
+  try { X.prof = { ...await unseal(await aes(ub64(ses.key)), u.enc, ses.uid), consentAt: u.consentAt }; }
+  catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
+}
+async function loadFriends() {
+  const me = ses.uid;
+  const [fs, plans] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me)]);
+  const all = await Promise.all(fs.map(async f => {
+    const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
+    if (!p) return null;
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', key: await shared(p.pub).catch(() => null) };
+    if (f.status === 'accepted' && o.key) {
+      if (f.bio[uid]) o.bio = await unseal(o.key, f.bio[uid], uid + '>' + me).then(b => String(b).slice(0, 200)).catch(() => '');
+      // Eigene Bio für diesen Freund aktuell halten.
+      const want = X.prof.share_bio ? X.prof.bio : '', have = f.bio[me] ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : '';
+      if (want !== have) commit(put('friendships/' + f.id, { bio: want ? { [me]: await seal(o.key, want, me + '>' + uid) } : {} }, only(['bio.`' + me + '`']))).catch(() => {});
+    }
+    return o;
+  }));
+  const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
+  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
+  X.inbox = (await Promise.all(plans.map(async p => {
+    const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
+    const o = await unseal(f.key, p.enc, p.id).catch(() => null);
+    return { id: p.id, from: f.username, name: o && typeof o.n === 'string' ? o.n.slice(0, 60) : 'Nicht lesbarer Plan', payload: o };
+  }))).filter(Boolean);
 }
 // Sperrt den Knopf während der Anfrage und zeigt Fehler direkt darunter.
 async function run(btn, fn) {
@@ -975,31 +1076,36 @@ const head = (t, s) => `<div class="h-l">${t}</div><p class="mu" style="margin-t
 
 const STEP = {
   login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
-  signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
-  code: () => form('code', head('Code eingeben', `Wenn für <b style="color:var(--tx)">${esc(X.email)}</b> noch kein Konto besteht, ist dein Code unterwegs. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn ghost full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>` + link('login', 'Zur Anmeldung')),
-  forgot: () => form('forgot', head('Passwort vergessen', 'Du bekommst einen 6-stelligen Code per E-Mail.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
+  signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten und Pläne bei Google gespeichert werden.') + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
+  forgot: () => form('forgot', head('Passwort vergessen', 'Du bekommst einen 6-stelligen Code per E-Mail. Bio, Geburtsjahr, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="color:var(--tx)">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
+};
+const GATE = {
+  code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="color:var(--tx)">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn ghost full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
+  intro: () => form('intro', head('Stell dich vor', 'EISEN ist privat. Der Betreiber schaut sich jede Anmeldung an und lässt dich zu oder lehnt ab. Bei einem Nein werden deine Daten gelöscht.') + fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', store.get(WISH) || '') + `<label class="field" style="display:block"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
+  wait: () => `<div class="card">${head('Warte auf Freigabe', 'Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
 const codeFld = () => fld('6-stelliger Code', 'acCode', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="num" style="font:800 34px var(--fd);letter-spacing:.35em;text-align:center"');
 const sel = (id, l, v, o) => `<label class="field" style="display:block"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:24px;height:24px;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
 function profForm(p) {
   const n = !p; p = p || {};
-  return form('profile', head(n ? 'Dein Profil' : 'Profil', 'Freunde sehen deinen Benutzernamen und die Bio nur, wenn du sie freigibst. Alles andere siehst nur du.') +
-    fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', p.username) +
+  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen und die Bio nur, wenn du sie freigibst. Alles außer dem Benutzernamen wird verschlüsselt gespeichert.') +
+    fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
     `<label class="field" style="display:block"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
     fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
     sel('pfGoal', 'Ziel', p.goal, [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']]) +
     sel('pfExp', 'Erfahrung', p.experience, [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']]) +
-    (n ? chk('pfOk', 'Ich bin mindestens 16 und einverstanden, dass E-Mail, Profil, Freundschaften und geteilte Pläne für mein Konto gespeichert werden.') : '') +
     errBox + pri(n ? 'Profil anlegen' : 'Speichern'));
 }
-const wait = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
+const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
 
 V.account = () => {
   if (!ses) return STEP[X.step]();
-  if (X.prof === undefined) { load(); return wait(); }
-  if (!X.prof) return profForm(null) + `<button class="btn ghost full" style="margin-top:12px" data-a="acOut">Abmelden</button>` + danger();
+  if (!X.state || X.err || (X.state === 'ok' && X.prof === undefined)) { if (!X.err) load(); return spin(); }
+  const out = `<button class="btn ghost full" style="margin-top:12px" data-a="acOut">Abmelden</button>` + danger();
+  if (GATE[X.state]) return GATE[X.state]() + out;
+  if (!X.prof || X.prof.lost) return profForm(X.prof) + out;
   return `<button class="tool" data-a="sub" data-v="friends"><div class="ic">${ic('users')}</div><div class="grow"><b>Freunde</b><small>Pläne teilen und empfangen</small></div>${ic('right')}</button><div style="height:12px"></div>` + profForm(X.prof) +
     `<div class="lbl">Konto</div><div class="card"><p class="mu" style="margin-bottom:12px;overflow-wrap:anywhere">${esc(ses.email)}</p><button class="btn full" data-a="acOut">Abmelden</button></div>` + danger();
 };
@@ -1007,11 +1113,11 @@ const danger = () => `<button class="btn bad full" style="margin-top:12px" data-
 
 const person = (f, btns) => `<div class="card" style="padding:12px 14px"><div class="row"><div class="grow"><div class="h-m" style="text-transform:none">${esc(f.username)}</div>${f.bio ? `<div class="mu" style="font-size:15px;overflow-wrap:anywhere">${esc(f.bio)}</div>` : ''}</div>${btns}</div></div>`;
 V.friends = () => {
-  if (!ses || X.prof === null) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
-  if (!X.fr) { load(); return wait(); }
+  if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
+  if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
   let h = form('add', `<div class="h-m">Freund hinzufügen</div>` + fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
-  if (X.inbox.length) h += `<div class="lbl">Pläne für dich</div><div class="list">${X.inbox.map(p => `<div class="card"><div class="h-m">${esc(p.name)}</div><p class="mu" style="margin:4px 0 12px">von ${esc(p.from)}</p><div class="two"><button class="btn ghost sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}">Übernehmen</button></div></div>`).join('')}</div>`;
+  if (X.inbox.length) h += `<div class="lbl">Pläne für dich</div><div class="list">${X.inbox.map(p => `<div class="card"><div class="h-m">${esc(p.name)}</div><p class="mu" style="margin:4px 0 12px">von ${esc(p.from)}</p><div class="two"><button class="btn ghost sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload ? '' : 'disabled'}>Übernehmen</button></div></div>`).join('')}</div>`;
   if (incoming.length) h += `<div class="lbl">Anfragen</div><div class="list">${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}</div>`;
   h += `<div class="lbl">Deine Freunde</div>` + (friends.length ? `<div class="list">${friends.map(f => person(f, `<button class="ib" data-a="frDel" data-v="${esc(f.id)}" aria-label="${esc(f.username)} entfernen">${ic('trash')}</button>`)).join('')}</div>` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>');
   if (outgoing.length) h += `<div class="lbl">Gesendet</div><div class="list">${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}</div>`;
@@ -1019,84 +1125,110 @@ V.friends = () => {
 };
 
 /* ================= Aktionen ================= */
-const goodPw = () => { if (val('acPw').length < 10) fail('weak_password'); if (val('acPw') !== val('acPw2')) { const e = new ApiError('pw2'); MSG.pw2 = 'Die Passwörter sind nicht gleich.'; throw e; } };
+const goodPw = () => { if (val('acPw').length < 10) fail('weak_password'); if (val('acPw') !== val('acPw2')) fail('pw2'); };
 const takeMail = () => { X.email = val('acMail').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(X.email)) fail('email_address_invalid'); };
 const code = () => { const c = val('acCode').replace(/\D/g, ''); if (c.length !== 6) fail('otp_expired'); return c; };
 const step = s => { X.step = s; go('account'); };
 const F = {
-  async login() {
-    takeMail();
-    try { setSes(await http('/auth/v1/token?grant_type=password', { body: { email: X.email, password: val('acPw') } })); }
-    catch (e) { if (e.code === 'email_not_confirmed') { step('code'); await http('/auth/v1/resend', { body: { type: 'signup', email: X.email } }).catch(() => {}); return; } throw e; }
-    X.prof = undefined; X.fr = null; go('account');
+  async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); },
+  async signup() {
+    takeMail(); goodPw(); if (!$('#acOk').checked) fail('consent_missing');
+    const d = await derive(X.email, val('acPw'));
+    await auth('signUp', { email: X.email, password: d.login, returnSecureToken: true });
+    await signIn(X.email, d); clear();
+    try { await script('sendCode', { token: ses.at }); } catch (e) { toast(msg(e.code)); }
+    X.state = 'code'; go('account');
   },
-  async signup() { takeMail(); goodPw(); await http('/auth/v1/signup', { body: { email: X.email, password: val('acPw') } }); step('code'); },
-  async code() { setSes(await http('/auth/v1/verify', { body: { type: 'email', email: X.email, token: code() } })); X.prof = undefined; go('account'); },
-  async forgot() { takeMail(); await http('/auth/v1/recover', { body: { email: X.email } }); step('reset'); },
+  async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
+  async intro() {
+    const name = val('pfName').trim().toLowerCase();
+    await script('request', { token: await token(), name, msg: val('inMsg') });
+    store.set(WISH, name); X.state = ''; render();
+  },
+  async forgot() { takeMail(); await script('sendReset', { email: X.email }); step('reset'); },
   async reset() {
-    const c = X.rec ? '' : code(); goodPw();
-    // Der Code gilt nur einmal: scheitert danach das Passwort, wird nicht erneut nach ihm gefragt.
-    if (!X.rec) X.rec = await http('/auth/v1/verify', { body: { type: 'recovery', email: X.email, token: c } });
-    await http('/auth/v1/user', { method: 'PUT', body: { password: val('acPw') }, token: X.rec.access_token });
-    setSes(X.rec); X.rec = null;
-    await http('/auth/v1/logout?scope=others', { token: ses.at }).catch(() => {});
-    X.prof = undefined; toast('Passwort geändert'); go('account');
+    goodPw();
+    // Der Code gilt nur einmal: scheitert danach etwas, wird nicht erneut nach ihm gefragt.
+    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, code: code() })).oob;
+    const d = await derive(X.email, val('acPw'));
+    await auth('resetPassword', { oobCode: X.oob, newPassword: d.login });
+    X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
   },
   async profile() {
-    const y = val('pfYear').trim(), fresh = !X.prof;
-    if (y && !/^\d{4}$/.test(y)) { MSG.year = 'Bitte gib das Geburtsjahr vierstellig ein.'; fail('year'); }
-    const r = await rpc('save_profile', { p_username: val('pfName'), p_bio: val('pfBio'), p_share_bio: $('#pfShare').checked, p_birth_year: y ? +y : null, p_goal: val('pfGoal') || null, p_experience: val('pfExp') || null, p_consent: fresh ? $('#pfOk').checked : false });
-    if (r !== 'ok') fail(r);
-    X.prof = undefined; X.fr = null; toast('Gespeichert'); render();
+    const y = val('pfYear').trim(), name = val('pfName').trim().toLowerCase(), old = X.pub && X.pub.username, me = ses.uid;
+    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
+    if (y && !/^(19|20)\d\d$/.test(y)) fail('year');
+    if (y && new Date().getFullYear() - y < 16) fail('too_young');
+    const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, birth_year: y ? +y : null, goal: val('pfGoal'), experience: val('pfExp'), priv: pair.priv };
+    const w = [put('users/' + me, { enc: await seal(await aes(ub64(ses.key)), o, me), consentAt: X.prof ? X.prof.consentAt : Date.now() }), put('public/' + me, { username: name, pub: pair.pub })];
+    if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
+    try { await commit(...w); }
+    catch (e) { if (name !== old && (e.status === 403 || e.status === 409) && await get('usernames/' + name)) fail('username_taken'); throw e; }
+    store.set(WISH, null); clear(); toast('Gespeichert'); render();
   },
   async add() {
-    const r = await rpc('add_friend', { p_username: val('frName') });
-    if (r === 'not_found') { MSG.nouser = 'Diesen Benutzernamen gibt es nicht.'; fail('nouser'); }
-    if (r !== 'sent' && r !== 'accepted') fail(r);
-    toast(r === 'accepted' ? 'Ihr seid jetzt befreundet' : 'Anfrage gesendet'); X.fr = null; render();
+    const name = val('frName').trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('nouser');
+    const n = await get('usernames/' + name); if (!n) fail('nouser');
+    if (n.uid === ses.uid) fail('self');
+    const id = 'friendships/' + pairId(n.uid), f = await get(id);
+    let t = 'Anfrage gesendet';
+    if (!f) await commit(put(id, { users: [ses.uid, n.uid].sort(), from: ses.uid, status: 'pending', bio: {} }, NEW));
+    else if (f.status === 'accepted') fail('already_friends');
+    else if (f.from !== ses.uid && f.status === 'pending') { await commit(put(id, { status: 'accepted' }, only(['status']))); t = 'Ihr seid jetzt befreundet'; }
+    else if (f.from !== ses.uid) await commit(put(id, { status: 'pending', from: ses.uid }, only(['status', 'from'])));
+    toast(t); X.fr = null; render();
   },
   async del() {
-    const r1 = await http('/auth/v1/token?grant_type=password', { body: { email: ses.email, password: val('delPw') } });
-    setSes(r1);
-    const r = await rpc('delete_my_account'); if (r !== 'ok') fail(r);
-    closeSheet(true); signedOut(); toast('Konto gelöscht'); go('account');
+    await signIn(ses.email, await derive(ses.email, val('delPw')));
+    await script('deleteAccount', { token: ses.at });
+    store.set(WISH, null); closeSheet(true); signedOut(); toast('Konto gelöscht'); go('account');
   },
 };
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault(); run(f.querySelector('[type=submit]'), F[f.dataset.form]);
 });
-A.acStep = d => { X.rec = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
-A.acReload = () => { X.err = ''; load(); render(); };
-A.acResend = (d, b) => run(b, async () => { await http('/auth/v1/resend', { body: { type: 'signup', email: X.email } }); toast('Code gesendet'); });
-A.acOut = async () => { const t = ses && ses.at; signedOut(); go('account'); if (t) await http('/auth/v1/logout?scope=local', { token: t }).catch(() => {}); };
+A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
+A.acReload = () => { X.err = ''; X.state = ''; render(); };
+A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
+A.acOut = () => { signedOut(); go('account'); };
 A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften und geteilte Pläne werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
-const act = (fn, args, done) => async (d, b) => run(b, async () => { const r = await rpc(fn, args(d)); if (r !== 'ok') fail(r); if (done) toast(done(d)); X.fr = null; render(); });
-A.frAns = act('answer_friend', d => ({ p_id: d.v, p_accept: !!d.y }), d => d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt');
-A.ibDel = act('remove_shared_plan', d => ({ p_id: d.v }), () => 'Abgelehnt');
+const again = t => { if (t) toast(t); X.fr = null; render(); };
+A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
+A.ibDel = (d, b) => run(b, async () => { await commit(del('plans/' + d.v)); again('Abgelehnt'); });
 A.frDel = async d => {
   const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
-  if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?`, 'Entfernen', true)) run(null, async () => { await rpc('remove_friend', { p_id: d.v }); X.fr = null; render(); });
+  if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?`, 'Entfernen', true)) run(null, async () => {
+    const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
+    await commit(del('friendships/' + pairId(d.v)), ...a.filter(p => p.to === d.v).concat(b.filter(p => p.from === d.v)).map(p => del('plans/' + p.id)));
+    again();
+  });
 };
 A.ibAdd = (d, b) => run(b, async () => {
-  const p = X.inbox.find(x => x.id === d.v); if (!p) return;
-  E.importPlan({ ...p.payload, n: p.name });
-  X.inbox = X.inbox.filter(x => x !== p); X.fr = null;
-  toast('Plan übernommen'); render();
-  await rpc('remove_shared_plan', { p_id: p.id });
+  const p = X.inbox.find(x => x.id === d.v); if (!p || !p.payload) return;
+  E.importPlan(p.payload);
+  X.inbox = X.inbox.filter(x => x !== p); toast('Plan übernommen'); render();
+  await commit(del('plans/' + p.id));
 });
 A.shareTo = d => {
   if (!ses) { closeSheet(true); go('account'); return; }
   run(null, async () => {
-    X.fr = await rpc('my_friends');
+    await load();
+    if (X.err) { toast(X.err); return; }
+    if (!X.fr) { closeSheet(true); go('account'); return; }
     const fs = X.fr.friends;
     sheet('An Freund senden', fs.length ? `<div class="menu">${fs.map(f => `<button data-a="shareGo" data-v="${esc(d.v)}" data-f="${esc(f.id)}">${ic('user')}${esc(f.username)}</button>`).join('')}</div>` : `<p class="mu" style="margin-bottom:14px">Du hast noch keine Freunde hinzugefügt.</p><button class="btn pri full" data-a="toFriends">Freunde hinzufügen</button>`);
   });
 };
 A.toFriends = () => { closeSheet(true); go('friends'); };
 A.shareGo = (d, b) => run(b, async () => {
-  const p = E.planPayload(d.v);
-  const r = await rpc('share_plan', { p_friendship: d.f, p_name: p.n, p_payload: p }); if (r !== 'ok') fail(r);
+  const f = X.fr.friends.find(x => x.id === d.f); if (!f || !f.key) fail('not_friends');
+  const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
+  const n = [...Array(10).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
+  const enc = await seal(f.key, E.planPayload(d.v), pre + n); if (enc.length > 60000) fail('too_big');
+  try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
   closeSheet(true); toast('Plan gesendet');
 });
 
@@ -1106,9 +1238,9 @@ V.tools = () => {
   const t = (r, i, l, s) => `<button class="tool" data-a="sub" data-v="${r}"><div class="ic">${ic(i)}</div><div class="grow"><b>${l}</b><small>${s}</small></div>${ic('right')}</button>`;
   return `<div class="list" style="margin-bottom:10px">${t('account', 'user', 'Konto', ses ? 'Profil und Sicherheit' : 'Anmelden oder registrieren')}${t('friends', 'users', 'Freunde', 'Pläne teilen und empfangen')}</div>` + tools();
 };
-const sub = A.sub;
+const openSub = A.sub;
 // Freunde bei jedem Öffnen frisch laden.
-A.sub = d => { if (d.v === 'friends') X.fr = null; sub(d); };
+A.sub = d => { if (d.v === 'friends') X.fr = null; openSub(d); };
 if (UI.r === 'tools') render();
 })();
 </script>

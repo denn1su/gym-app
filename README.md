@@ -12,11 +12,16 @@ Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt immer
 
 ## Konto und Freunde
 
-Die Oberfläche steht als eigener Skriptblock in `docs/index.html`, damit die App als eine Version aktualisiert wird. `supabase/migrations/` enthält die Datenbank mit den Zugriffsregeln. Solange `EISEN_CONFIG` dort leer ist, bleibt der Bereich in der App ausgeblendet.
+Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Solange `EISEN_CONFIG` dort leer ist, bleibt der Bereich in der App ausgeblendet. Der Dienst dahinter ist ein kostenloses Firebase-Projekt (Anmeldung und Datenbank) mit einem Google Apps Script für die E-Mails.
 
-- Auf dem Server liegen nur E-Mail, Profil, Freundschaften und Pläne, bis der Empfänger sie übernimmt.
-- Freunde sehen den Benutzernamen und eine freigegebene Bio, sonst nichts.
-- Geheime Schlüssel und Mail-Zugangsdaten gehören nie in dieses Repository.
-- Zugriffsregeln testen: `supabase/tests/run.sh` (braucht ein lokales Postgres).
+- `server/firestore.rules`: wer was lesen und schreiben darf
+- `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
+- `server/tests/`: Tests gegen den Firebase-Emulator
 
-Einstellungen im Supabase-Projekt: Region Frankfurt, E-Mail-Bestätigung an, Code mit 6 Stellen und 10 Minuten Gültigkeit, Passwort ab 10 Zeichen, eigener SMTP-Versand. Die Mailvorlagen „Confirm signup“ und „Reset password“ enthalten `{{ .Token }}` statt eines Links.
+Bio, Geburtsjahr, Ziel, Erfahrung und geteilte Pläne werden auf dem Gerät verschlüsselt. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
+
+Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie in dieses Repository.
+
+### Tests
+
+Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
