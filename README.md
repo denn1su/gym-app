@@ -12,7 +12,7 @@ Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt immer
 
 ## Konto und Freunde
 
-Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Solange `EISEN_CONFIG` dort leer ist, bleibt der Bereich in der App ausgeblendet. Der Dienst dahinter ist ein kostenloses Firebase-Projekt (Anmeldung und Datenbank) mit einem Google Apps Script für die E-Mails.
+Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. In der Testphase ist der Bereich nur sichtbar, wenn die App mit `?konto-test` am Ende der Adresse geöffnet wird. Zum Freischalten die eine Zeile unter `EISEN_CONFIG` löschen. Der Dienst dahinter ist ein kostenloses Firebase-Projekt (Anmeldung und Datenbank) mit einem Google Apps Script für die E-Mails.
 
 - `server/firestore.rules`: wer was lesen und schreiben darf
 - `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
