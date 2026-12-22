@@ -690,25 +690,43 @@ A.useTpl=d=>{
 A.newPlan=async()=>{const n=await input('Neuer Plan','','z. B. Mein Push/Pull');if(!n)return;const p={id:uid(),name:n,days:[{id:uid(),name:'Tag 1',items:[]}]};S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();UI.planId=p.id;go('plan')};
 A.editPlan=d=>{UI.planId=d.v;go('plan')};
 A.activate=d=>{S.activePlanId=d.v;save();toast('Aktiver Plan gesetzt');render()};
-A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Mit Gym Bro teilen</button><button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
+A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Mit Gym Bro teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
 A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
 A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=S.plans[0]?S.plans[0].id:null;save();render()};
 A.sharePlan=d=>{
-  const p=planById(d.v);const ex={};p.days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
-  const code='EISEN1:'+b64e(JSON.stringify({n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex}));
+  const p=planById(d.v);const code='EISEN1:'+b64e(JSON.stringify(planPayload(d.v)));
   sheet('Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne → Code einfügen</b> ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
   $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`Mein Trainingsplan „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
   $('#shc').onclick=e=>e.target.select();
 };
+function planPayload(id){
+  const p=planById(id);const ex={};p.days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
+  return{n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
+}
+// Pläne kommen von anderen Leuten: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
+function importPlan(o){
+  const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
+  const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
+  const int=(v,lo,hi,d)=>Math.round(num(v,lo,hi,d));
+  if(!o||!Array.isArray(o.d))throw new Error('Plan ungültig');
+  const map=new Map(),add=[];
+  Object.entries(o.x||{}).slice(0,200).forEach(([id,v])=>{
+    const n=txt(Array.isArray(v)&&v[0],50,'Übung'),mu=Array.isArray(v)?v[1]:'';
+    let e=S.exercises.find(x=>x.id===id&&!x.custom)||S.exercises.concat(add).find(x=>x.name.toLowerCase()===n.toLowerCase());
+    if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};add.push(e)}
+    map.set(id,e.id);
+  });
+  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w])=>{
+    const lo=int(a,1,100,8);return{id:uid(),exId:map.get(x),sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,S.settings.rest),weight:w==null?null:num(w,0,2000,null)}})}))};
+  S.exercises.push(...add);S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();return p;
+}
 A.importPlan=()=>{
   sheet('Plan importieren',`<textarea class="code" id="imc" placeholder="EISEN1:…"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Importieren</button>`);
   $('#imok').onclick=()=>{
     try{
       const raw=$('#imc').value.trim();const m=raw.match(/EISEN1:([A-Za-z0-9+/=]+)/);if(!m)throw 0;
-      const o=JSON.parse(b64d(m[1]));const map={};
-      Object.entries(o.x||{}).forEach(([id,[n,mu]])=>{let e=S.exercises.find(x=>x.id===id)||S.exercises.find(x=>x.name.toLowerCase()===String(n).toLowerCase());if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};S.exercises.push(e)}map[id]=e.id});
-      const p={id:uid(),name:o.n||'Importierter Plan',days:o.d.map(([n,items])=>({id:uid(),name:n,items:items.map(([x,s,a,b,r,w])=>({id:uid(),exId:map[x]||x,sets:s||3,repMin:a||8,repMax:b||a||12,rest:r||S.settings.rest,weight:w==null?null:w}))}))};
-      S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();closeSheet(true);toast('Plan importiert');UI.planId=p.id;go('plan');
+      const p=importPlan(JSON.parse(b64d(m[1])));
+      closeSheet(true);toast('Plan importiert');UI.planId=p.id;go('plan');
     }catch(e){toast('Code ungültig')}
   };
 };
@@ -820,10 +838,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
+// Bausteine für account.js
+window.EISEN={V,A,UI,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan};
 if(S.current)UI.r='workout';
 render();
 })();
 </script>
+<script src="account-config.js"></script>
+<script src="account.js"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
