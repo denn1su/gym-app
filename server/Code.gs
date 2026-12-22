@@ -10,11 +10,20 @@ const AUTH = 'https://identitytoolkit.googleapis.com';
 const DB = 'https://firestore.googleapis.com';
 const CODE_SEC = 600, MAX_TRIES = 5, MAX_CODES = 5, WAIT_DAYS = 7;
 
-// Einmal im Editor ausführen: richtet das tägliche Aufräumen ein.
+// Einmal im Editor ausführen: richtet das tägliche Aufräumen ein und prüft die Verbindung.
+// Das Ergebnis steht im Ausführungsprotokoll.
 function setup() {
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cleanup')) {
     ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(4).create();
   }
+  const why = r => 'FEHLER ' + r.code + ' ' + String(r.data.error && r.data.error.message || '').slice(0, 200);
+  const auth = http_('GET', AUTH + '/v1/projects/' + PROJECT + '/accounts:batchGet?maxResults=1', null, true);
+  console.log('Anmeldung: ' + (auth.code === 200 ? 'OK' : why(auth)));
+  const db = http_('GET', DB + '/v1/projects/' + PROJECT + '/databases/(default)', null, true);
+  console.log('Datenbank: ' + (db.code === 200 ? 'OK, Standort ' + db.data.locationId : why(db)));
+  // Ein erfundenes Token: Ist der Schlüssel richtig, lehnt Google nur das Token ab.
+  const key = http_('POST', AUTH + '/v1/accounts:lookup?key=' + API_KEY, { idToken: 'x' });
+  console.log('Schlüssel: ' + (/INVALID_ID_TOKEN/.test(JSON.stringify(key.data)) ? 'OK' : why(key)));
 }
 
 // ---------- Eingang aus der App ----------
