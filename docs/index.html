@@ -2231,14 +2231,16 @@ async function saveShares() {
 
 /* ---- Admin-Bereich ---- */
 // Entscheidet nur, ob der Bereich zu sehen ist. Die Rechte prüft server/Code.gs bei jeder Anfrage.
-const isAdmin = () => !!ses && X.state === 'ok' && (claims().admin === true || ses.email === O.mail);
+// Gmail stellt eine Adresse mit und ohne Punkte in dasselbe Postfach zu, auch unter googlemail.com.
+const plainMail = m => { const [n, d] = String(m).trim().toLowerCase().split('@'); return /^(gmail|googlemail)\.com$/.test(d) ? n.replace(/\./g, '') + '@gmail.com' : n + '@' + d; };
+const isAdmin = () => !!ses && X.state === 'ok' && (claims().admin === true || plainMail(ses.email) === plainMail(O.mail));
 async function loadAdmin() {
   if (X.admLoad) return;
   X.admLoad = true; X.admErr = ''; const id = ses.uid;
   try {
     const r = await script('adminList', { token: await token() });
     if (ses && ses.uid === id) X.adm = r;
-  } catch (e) { X.admErr = e.code === 'error' ? 'Der Admin-Bereich ist bei Google noch nicht eingerichtet.' : msg(e.code); }
+  } catch (e) { X.admErr = e.code === 'error' ? 'Der Admin-Bereich ist bei Google noch nicht eingerichtet.' : e.code === 'not_allowed' && !claims().admin ? `Du bist als ${ses.email} angemeldet. Admin ist nur das Konto, dessen Adresse genau so geschrieben ist wie im Google-Konto der App, auch mit denselben Punkten.` : msg(e.code); }
   X.admLoad = false;
   if (UI.r === 'admin' && !$('#bd')) render();
 }
