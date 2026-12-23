@@ -196,6 +196,8 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .exh .ib{margin:-2px -12px 0 0}
 .sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0}
 .set{position:relative;min-height:70px;background:var(--s2);font:900 22px/1 var(--fd);padding:20px 2px 4px}
+.set .mt{display:block;font-size:17px;line-height:1.15;white-space:nowrap;letter-spacing:-.01em}
+.teile{justify-content:center;margin:0 0 14px}.teile .chip{padding:0 12px}
 .set>small{position:absolute;left:7px;top:4px;font:700 13px/1.2 var(--fb)}
 .set>svg.mk{position:absolute;right:6px;top:5px;width:15px;height:17px}
 .set.done{background:var(--c);color:var(--on)}
@@ -394,6 +396,9 @@ const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 const wkStart=t=>{const d=new Date(sod(t));const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return d.getTime()};
 const dDE=(t,o)=>new Date(t).toLocaleDateString('de-DE',o);
 const isWork=s=>s.type!=='W';
+// Ein Satz kann mehrere Gewichte haben: das erste steht im Satz selbst, weitere in drops, zum Beispiel 6 × 40 kg und 10 × 25 kg
+const parts=s=>[s,...(s.drops||[])];
+const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 
 /* ================= Speicher ================= */
 const KEY='eisen.v1';
@@ -419,7 +424,7 @@ function migrate(s){
   s.settings=Object.assign(f.settings,set);s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);
   s.exercises=s.exercises.filter(e=>e.id&&e.name);
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3))})})});
-  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets)});if(w.prs)w.prs=objs(w.prs);return w.start!=null};
+  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
     if(!Array.isArray(x.mit))x.mit=[];x.name=x.name||'Training';x.min=x.min||60;x.c=x.c|0;
@@ -454,35 +459,77 @@ const planById=id=>S.plans.find(p=>p.id===id);
 const activePlan=()=>planById(S.activePlanId)||S.plans[0]||null;
 
 /* ================= Logik ================= */
-function lastEntry(exId,beforeId){
-  for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i];if(w.id===beforeId)continue;const en=w.entries.find(e=>e.exId===exId&&e.sets.some(s=>s.done));if(en)return{en,w}}
+function lastEntry(exId,itemId){
+  for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i],en=w.entries.find(e=>e.exId===exId&&(!itemId||e.itemId===itemId)&&e.sets.some(s=>s.done));if(en)return{en,w}}
   return null;
 }
-function suggest(exId,it){
-  const L=lastEntry(exId);if(!L)return null;
-  const ws=L.en.sets.filter(s=>s.done&&isWork(s)&&s.w!=null);if(!ws.length)return null;
+// next: Sätze samt denen, die beim letzten Mal offen geblieben sind
+const setsOf=en=>en.next||en.sets;
+const even=l=>{const ws=l.filter(isWork);return ws.every(s=>s.w===ws[0].w&&!(s.drops||[]).some(d=>d.w>s.w))};
+// T: letztes Mal an genau dieser Stelle im Plan, sonst irgendwo. Danach richten sich Sätze, Gewichte und Notiz.
+// B: Grundlage für die Steigerung. Wurde die Übung mit gleichem Ziel oder ohne Plan zuletzt woanders trainiert, zählt das.
+function vorlage(exId,it){
+  const L=lastEntry(exId),T=(it&&it.id&&lastEntry(exId,it.id))||L;
+  return{T,B:T&&T.w!==L.w&&(!L.en.repMax||(L.en.repMin===it.repMin&&L.en.repMax===it.repMax))&&even(setsOf(T.en))&&even(setsOf(L.en))?L:T};
+}
+function suggest(B,it){
+  if(!B)return null;
+  const ws=B.en.sets.filter(s=>s.done&&isWork(s)&&s.w!=null);if(!ws.length)return null;
   const top=Math.max(...ws.map(s=>s.w));const atTop=ws.filter(s=>s.w===top);
-  const max=it&&it.repMax,min=it&&it.repMin;
-  if(max&&atTop.every(s=>s.r>=max)&&atTop.length>=Math.min(ws.length,(it.sets||1)))return{w:top+S.settings.step,up:true,t:`Alle Wdh. geschafft → ${fw(top+S.settings.step)} kg`};
-  if(min&&atTop.some(s=>s.r<min))return{w:top,up:false,t:`${fw(top)} kg halten · Ziel ${min}+ Wdh.`};
-  return{w:top,up:false,t:`${fw(top)} kg · schlag die Wdh. vom letzten Mal`};
+  const max=it&&it.repMax;
+  if(max&&atTop.every(s=>s.r>=max)&&atTop.length>=Math.min(ws.length,(it.sets||1)))return{w:top+S.settings.step,up:true};
+  return{w:top,up:false};
 }
 function mkEntry(exId,it){
-  const sg=suggest(exId,it);const L=lastEntry(exId);
-  let n=it?it.sets:(L?L.en.sets.filter(isWork).length:3);n=Math.max(1,Math.min(12,n||3));
-  const w=sg?sg.w:(it&&it.weight!=null?it.weight:null);
-  return{id:uid(),exId,repMin:it?it.repMin:null,repMax:it?it.repMax:null,rest:(it&&it.rest)||S.settings.rest,note:'',sets:Array.from({length:n},()=>({w,r:null,type:'N',rpe:null,done:false}))};
+  const{T,B}=vorlage(exId,it),sg=suggest(B,it);
+  let t=T?setsOf(T.en):[];const n=it?Math.max(1,Math.min(12,it.sets||3)):t.length||3,gleich=even(t);
+  if(t.length>n){const ws=t.filter(isWork);t=(ws.length>=n?ws:t).slice(0,n)}
+  const sets=t.map(s=>({w:gleich&&sg&&isWork(s)?sg.w:s.w,r:null,type:s.type||'N',rpe:null,done:false,...(s.drops&&s.drops.length?{drops:s.drops.map(d=>({w:d.w,r:null}))}:{})}));
+  while(sets.length<n)sets.push(nextSet(sets[sets.length-1]||{w:it&&it.weight!=null?it.weight:null,type:'N'}));
+  return{id:uid(),itemId:(it&&it.id)||null,exId,repMin:it?it.repMin:null,repMax:it?it.repMax:null,rest:(it&&it.rest)||S.settings.rest,note:(T&&T.en.note)||'',sets};
+}
+const nextSet=l=>({w:l.w,r:null,type:l.type==='W'?'N':l.type,rpe:null,done:false});
+const dayOf=c=>{const p=planById(c.planId);return p&&p.days.find(x=>x.id===c.dayId)};
+// Trainings von vor der Umstellung kennen ihre Stelle im Plan nicht, dort entscheidet die Übung
+const itemIdOf=en=>{if(en.itemId)return en.itemId;const d=dayOf(S.current),i=d&&en.repMax&&d.items.find(x=>x.exId===en.exId);return i?i.id:null};
+// Übernimmt am Ende des Trainings, was gegenüber dem Plan geändert wurde: Übungen, Reihenfolge, Zahl der Sätze, Pause.
+// Gewichte und Wiederholungen stehen im Training selbst, von dort holt sie mkEntry beim nächsten Mal.
+function syncPlan(c){
+  const d=dayOf(c),weg=c.weg||[];delete c.weg;if(!d)return null;
+  const alt=JSON.parse(JSON.stringify(d.items)),log=[],nm=id=>exById(id).name,used=new Map();
+  const take=(en,i)=>{if(i&&![...used.values()].includes(i))used.set(en,i)};
+  c.entries.forEach(en=>{if(en.itemId)take(en,d.items.find(i=>i.id===en.itemId))});
+  c.entries.forEach(en=>{if(!used.has(en))take(en,d.items.find(i=>i.exId===en.exId&&![...used.values()].includes(i)))});
+  const da=[...used.values()];
+  d.items=d.items.filter(i=>da.includes(i)||!weg.includes(i.id)||(log.push(nm(i.exId)+' entfernt'),false));
+  let k=0;const vor=d.items.map(i=>i.id).join(),folge=c.entries.filter(en=>used.has(en)).map(en=>used.get(en));
+  d.items=d.items.map(i=>da.includes(i)?folge[k++]:i);
+  if(d.items.map(i=>i.id).join()!==vor)log.push('Neue Reihenfolge');
+  let pos=0;
+  c.entries.forEach(en=>{
+    const sets=Math.min(12,en.sets.length);let i=used.get(en);
+    if(i){
+      if(i.exId!==en.exId){log.push(`${nm(en.exId)} statt ${nm(i.exId)}`);i.exId=en.exId;i.weight=null}
+      if(i.sets!==sets){log.push(`${nm(en.exId)}: ${plural(sets,'Satz','Sätze')} statt ${i.sets}`);i.sets=sets}
+      if((i.rest||S.settings.rest)!==en.rest){log.push(`${nm(en.exId)}: Pause ${mmss(en.rest)}`);i.rest=en.rest}
+    }else{
+      if(!en.sets.some(s=>s.done))return;
+      i={id:uid(),exId:en.exId,sets,repMin:8,repMax:12,weight:null,rest:en.rest};d.items.splice(pos,0,i);log.push(nm(en.exId)+' neu dabei');
+    }
+    en.itemId=i.id;pos=d.items.indexOf(i)+1;
+  });
+  return log.length?{w:c.id,p:c.planId,d:c.dayId,alt,log}:null;
 }
 function nextDay(plan){
   if(!plan||!plan.days.length)return null;
   for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i];if(w.planId===plan.id){const k=plan.days.findIndex(d=>d.id===w.dayId);if(k>=0)return plan.days[(k+1)%plan.days.length];break}}
   return plan.days[0];
 }
-function vol(w){let v=0;w.entries.forEach(e=>e.sets.forEach(s=>{if(s.done&&isWork(s)&&s.w&&s.r)v+=s.w*s.r}));return v}
+function vol(w){let v=0;w.entries.forEach(e=>e.sets.forEach(s=>{if(s.done&&isWork(s))parts(s).forEach(x=>{if(x.w&&x.r)v+=x.w*x.r})}));return v}
 function nSets(w){let n=0;w.entries.forEach(e=>e.sets.forEach(s=>{if(s.done&&isWork(s))n++}));return n}
 function bestOf(exId,uptoIdx){
   let be=0,bw=0;const lim=uptoIdx==null?S.workouts.length:uptoIdx;
-  for(let i=0;i<lim;i++)S.workouts[i].entries.forEach(e=>{if(e.exId!==exId)return;e.sets.forEach(s=>{if(s.done&&isWork(s)&&s.w){be=Math.max(be,e1(s.w,s.r));bw=Math.max(bw,s.w)}})});
+  for(let i=0;i<lim;i++)S.workouts[i].entries.forEach(e=>{if(e.exId!==exId)return;doneParts(e).forEach(s=>{if(s.w){be=Math.max(be,e1(s.w,s.r));bw=Math.max(bw,s.w)}})});
   return{be,bw};
 }
 function streak(){
@@ -498,14 +545,15 @@ function startWorkout(planId,dayId){
 }
 function finishWorkout(){
   const c=S.current;if(!c)return;
-  c.entries.forEach(e=>e.sets=e.sets.filter(s=>s.done&&s.r!=null));
+  UI.sync=syncPlan(c);
+  c.entries.forEach(e=>{const t=e.sets;e.sets=t.filter(s=>s.done&&s.r!=null);if(e.sets.length<t.length)e.next=JSON.parse(JSON.stringify(t))});
   c.entries=c.entries.filter(e=>e.sets.length);
   c.end=Date.now();
   const idx=S.workouts.length;
   c.prs=[];
   c.entries.forEach(e=>{
     const prev=bestOf(e.exId,idx);if(!prev.bw)return;
-    let be=0,bw=0,bs=null;e.sets.forEach(s=>{if(!isWork(s)||!s.w)return;const x=e1(s.w,s.r);if(x>be){be=x;bs=s}bw=Math.max(bw,s.w)});
+    let be=0,bw=0,bs=null;doneParts(e).forEach(s=>{if(!s.w)return;const x=e1(s.w,s.r);if(x>be){be=x;bs=s}bw=Math.max(bw,s.w)});
     if(bw>prev.bw)c.prs.push({exId:e.exId,kind:'Gewicht',v:bw,txt:`${fw(bw)} kg`});
     else if(be>prev.be+0.01)c.prs.push({exId:e.exId,kind:'1RM',v:be,txt:`${fw(bs.w)} kg × ${bs.r} → ${fw(Math.round(be*10)/10)} kg`});
   });
@@ -662,7 +710,7 @@ const dayIc=n=>{
 };
 const rng=it=>it.repMin===it.repMax?String(it.repMin):it.repMin+'–'+it.repMax;
 const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
-const topSet=en=>en.sets.filter(s=>s.done&&isWork(s)).reduce((a,s)=>!a||(s.w||0)>(a.w||0)||((s.w||0)===(a.w||0)&&s.r>a.r)?s:a,null);
+const topSet=en=>doneParts(en).reduce((a,s)=>!a||(s.w||0)>(a.w||0)||((s.w||0)===(a.w||0)&&s.r>a.r)?s:a,null);
 const load1=(w,r)=>w?`${fw(w)} kg`:`${r} Wdh.`;
 const dayMin=d=>Math.max(5,Math.round(d.items.reduce((a,i)=>a+i.sets*((i.rest||S.settings.rest)+45),0)/300)*5);
 const senk=n=>{
@@ -706,7 +754,7 @@ V.home=()=>{
     const n=nd.items.length,it=nd.items[0];
     h=bild(heute?`Heute um ${hm(heute.t)} Uhr`:'Nächstes Training',heute&&NR.test(nd.name)?heute.name:nd.name,n?[plural(n,'Übung','Übungen'),`etwa ${dayMin(nd)} Minuten`]:['Noch keine Übungen'])+slide('Training starten',`data-p="${p.id}" data-d="${nd.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderer Tag</button>`;
     if(it){
-      const L=lastEntry(it.exId),b=L&&topSet(L.en),sg=suggest(it.exId,it),w=sg?sg.w:it.weight;
+      const{B}=vorlage(it.exId,it),b=B&&topSet(B.en),w=Math.max(0,...mkEntry(it.exId,it).sets.filter(isWork).flatMap(parts).map(s=>s.w||0));
       erste=`<h2 class="lbl">${esc(exById(it.exId).name)}</h2><div class="duel">${b?`<div><small>Letztes Mal</small><span class="d">${load1(b.w,b.r)}</span></div>`:''}<div class="h"><small>Heute</small><span class="d">${w?fw(w)+' kg':it.sets+' × '+rng(it)}</span></div></div>`;
     }
   }else{
@@ -755,22 +803,26 @@ function wPos(){
   if(UI.ei==null||UI.ei>=n){const k=c.entries.findIndex(e=>e.sets.some(s=>!s.done));UI.ei=k<0?n-1:k;UI.si=null}
   const en=c.entries[UI.ei];if(UI.si!=null&&UI.si>=en.sets.length)UI.si=null;
   const k=en.sets.findIndex(s=>!s.done);
-  return{en,ei:UI.ei,si:UI.si!=null?UI.si:k<0?en.sets.length-1:k,all:k<0};
+  const si=UI.si!=null?UI.si:k<0?en.sets.length-1:k;
+  return{en,ei:UI.ei,si,pi:partIx(en,si),all:k<0};
 }
-// Vorgeschlagene Wiederholungen: letzter Satz von heute, sonst letztes Training mit gleichem Gewicht, sonst Ziel
-function planR(en,si){
-  const s=en.sets[si];if(s.r!=null)return s.r;
-  if(s.type==='N')for(let j=si-1;j>=0;j--)if(en.sets[j].done&&en.sets[j].type==='N')return en.sets[j].r;
-  const L=lastEntry(en.exId,S.current.id),l=L&&L.en.sets[si];
+// Gewählter Teil im Satz, wenn der Satz mehrere Gewichte hat
+const partIx=(en,si)=>UI.pi&&UI.pi.e===en.id&&UI.pi.s===si&&UI.pi.p<parts(en.sets[si]).length?UI.pi.p:0;
+// Vorgeschlagene Wiederholungen: letztes Mal im selben Satz mit gleichem Gewicht, sonst letzter Satz von heute, sonst Ziel
+function planR(en,si,pi=0){
+  const s=parts(en.sets[si])[pi];if(s.r!=null)return s.r;
+  const{T}=vorlage(en.exId,{id:en.itemId}),a=T&&setsOf(T.en)[si],l=a&&parts(a)[pi];
   if(l&&l.r&&(l.w||0)===(s.w||0))return l.r;
-  return en.repMin||(l&&l.r)||8;
+  if(en.sets[si].type==='N')for(let j=si-1;j>=0;j--){const x=en.sets[j],y=parts(x)[pi];if(x.done&&x.type==='N'&&y)return y.r}
+  return pi?(l&&l.r)||10:en.repMin||(l&&l.r)||8;
 }
 function platesOf(w){
   const bar=S.settings.bar,used=[];let side=(w-bar)/2;
   if(side>0)[...S.settings.plates].sort((a,b)=>b-a).forEach(p=>{while(side>=p-1e-9){used.push(p);side=Math.round((side-p)*1000)/1000}});
   return{used,real:bar+used.reduce((a,b)=>a+b,0)*2};
 }
-const setTxt=(en,k)=>`${en.sets[k].w==null?'–':fw(en.sets[k].w)}<br>× ${planR(en,k)}`;
+const setTxt=(en,k)=>{const l=parts(en.sets[k]);return l.length>1?l.map((x,p)=>`<span class="mt">${fw(x.w)} × ${planR(en,k,p)}</span>`).join(''):`${fw(l[0].w)}<br>× ${planR(en,k)}`};
+const partTxt=(en,k,p)=>`${fw(parts(en.sets[k])[p].w)} kg × ${planR(en,k,p)}`;
 // Scheiben: Gewicht, Höhe und Breite im Verhältnis zur größten Scheibe
 const PL={25:[1,.16],20:[1,.131],15:[.867,.116],10:[.711,.098],5:[.534,.081],2.5:[.423,.066],1.25:[.381,.05],.5:[.3,.04]};
 let rodOld=[];
@@ -791,13 +843,14 @@ function vWorkout(){
   let h=`<main class="tr"><div class="wtop"><button class="ib" data-a="home" aria-label="Zur Übersicht">${ic('left')}</button><div class="grow"><span>${esc(c.name)}</span><span class="mu">${n?`Übung ${q.ei+1} von ${n}`:'Noch keine Übung'}</span></div><span id="elapsed" class="num">0:00</span><button class="ib" data-a="wMenu" aria-label="Trainings-Optionen">${ic('more')}</button><button class="end" data-a="finish">Beenden</button></div>`;
   if(!S.settings.hintSeen)h+=`<div class="hint">Stell Gewicht und Wiederholungen ein und tipp auf „Satz fertig“${S.settings.timer?', dann startet die Pause':''}. Tipp auf ein Kästchen, um einen anderen Satz zu wählen.<br><button class="link" data-a="hintOk">Verstanden</button></div>`;
   if(q){
-    const{en,ei,si,all}=q,s=en.sets[si],e=exById(en.exId),L=lastEntry(en.exId,c.id),b=L&&topSet(L.en),ds=`data-e="${ei}" data-s="${si}"`;
+    const{en,ei,si,pi,all}=q,s=en.sets[si],ps=parts(s),x=ps[pi],e=exById(en.exId),it={id:en.itemId,repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length},{T,B}=vorlage(en.exId,it),b=B&&topSet(B.en),ds=`data-e="${ei}" data-s="${si}" data-p="${pi}"`;
     const tgt=en.repMax?`Ziel ${en.sets.filter(isWork).length} × ${rng(en)}`:S.settings.timer?`Pause ${mmss(en.rest)}`:'';
-    const sg=suggest(en.exId,en.repMax?{repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length}:null);
+    const sg=T&&even(setsOf(T.en))?suggest(B,it):null;
     h+=`<div class="exh">${head('h1',e.name,50,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div>`;
-    h+=`<div id="rod">${isBar(e.name)?rodHtml(s.w):''}</div>`;
-    h+=`<div class="st2"><div>Kilogramm<div class="stepper"><button data-a="wStep" ${ds} data-v="-1" aria-label="Gewicht verringern">${ic('minus')}</button><input class="win num" inputmode="decimal" ${ds} value="${s.w==null?'':fw(s.w)}" placeholder="–" aria-label="Gewicht in kg"><button data-a="wStep" ${ds} data-v="1" aria-label="Gewicht erhöhen">${ic('plus')}</button></div></div><div>Wiederholungen<div class="stepper"><button data-a="rStep" ${ds} data-v="-1" aria-label="Eine Wiederholung weniger">${ic('minus')}</button><input class="rin num" inputmode="numeric" ${ds} value="${planR(en,si)}" aria-label="Wiederholungen"><button data-a="rStep" ${ds} data-v="1" aria-label="Eine Wiederholung mehr">${ic('plus')}</button></div></div></div>`;
-    h+=`<div class="duel">${b?`<div><small>Letztes Mal</small><span class="d">${b.w?fw(b.w):b.r+' Wdh.'}</span><small>${L.en.sets.filter(x=>x.done&&isWork(x)).map(x=>x.r).join(', ')} Wdh.</small></div>`:''}<div class="h"><small>Heute</small><span class="d" id="today">${s.w?fw(s.w):planR(en,si)+' Wdh.'}</span><small>${tgt}</small></div></div>`;
+    h+=`<div id="rod">${isBar(e.name)?rodHtml(x.w):''}</div>`;
+    h+=`<div class="st2"><div>Kilogramm<div class="stepper"><button data-a="wStep" ${ds} data-v="-1" aria-label="Gewicht verringern">${ic('minus')}</button><input class="win num" inputmode="decimal" ${ds} value="${x.w==null?'':fw(x.w)}" placeholder="–" aria-label="Gewicht in kg"><button data-a="wStep" ${ds} data-v="1" aria-label="Gewicht erhöhen">${ic('plus')}</button></div></div><div>Wiederholungen<div class="stepper"><button data-a="rStep" ${ds} data-v="-1" aria-label="Eine Wiederholung weniger">${ic('minus')}</button><input class="rin num" inputmode="numeric" ${ds} value="${planR(en,si,pi)}" aria-label="Wiederholungen"><button data-a="rStep" ${ds} data-v="1" aria-label="Eine Wiederholung mehr">${ic('plus')}</button></div></div></div>`;
+    h+=ps.length>1?`<div class="chips teile" role="group" aria-label="Gewichte in Satz ${si+1}">${ps.map((_,p)=>`<button class="chip ${p===pi?'on':''}" aria-pressed="${p===pi}" data-a="part" data-e="${ei}" data-s="${si}" data-v="${p}" id="pt${p}">${partTxt(en,si,p)}</button>`).join('')}${ps.length<5?`<button class="chip" data-a="partAdd" ${ds} aria-label="Weiteres Gewicht im selben Satz">${ic('plus')}</button>`:''}<button class="chip" data-a="partDel" ${ds} aria-label="Gewähltes Gewicht entfernen">${ic('trash')}</button></div>`:'';
+    h+=`<div class="duel">${b?`<div><small>Letztes Mal</small><span class="d">${b.w?fw(b.w):b.r+' Wdh.'}</span><small>${B.en.sets.filter(x=>x.done&&isWork(x)).map(x=>parts(x).map(y=>y.r).join('+')).join(', ')} Wdh.</small></div>`:''}<div class="h"><small>Heute</small><span class="d" id="today">${x.w?fw(x.w):planR(en,si,pi)+' Wdh.'}</span><small>${tgt}</small></div></div>`;
     if(sg&&sg.up&&!all)h+=`<p class="sm b" style="margin-top:12px">Letztes Mal alles geschafft. Heute ${fw(sg.w)} kg.</p>`;
     if(en.note)h+=`<p class="hint">${esc(en.note)}</p>`;
     const neu=UI.neu&&UI.neu.e===ei&&Date.now()-UI.neu.t<400?UI.neu.s:-1;
@@ -805,6 +858,7 @@ function vWorkout(){
     const nx=nextOpen(ei);
     h+=s.done?(all&&nx<0?`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="finish">Training beenden</button>`:all?`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="toEx" data-e="${nx}"><span style="font-size:25px">Weiter: ${esc(exById(c.entries[nx].exId).name)}</span></button>`:`<button class="btn full" style="min-height:72px;font-size:30px" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`):`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="done" ${ds}>Satz ${si+1} fertig</button>`;
     h+=`<div class="g3" style="margin-top:10px"><button class="btn sm" data-a="setMenu" ${ds}>${s.type==='N'?'Satzart':TYPE[s.type]}</button><button class="btn sm" data-a="addSet" data-e="${ei}">+ Satz</button><button class="btn sm" data-a="delSet" data-e="${ei}">− Satz</button></div>`;
+    if(ps.length<2)h+=`<button class="btn full sm" style="margin-top:8px" data-a="partAdd" ${ds}>${ic('plus')}Gewicht im selben Satz</button>`;
     if(s.done&&all)h+=`<button class="link" style="margin-top:6px" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`;
     h+=`<h2 class="lbl">Alle Übungen</h2><div class="list">${c.entries.map((x,k)=>{const dn=x.sets.filter(y=>y.done).length;return `<button class="li" data-a="toEx" data-e="${k}" ${k===ei?'aria-current="true"':''}><span class="grow" style="font-weight:${k===ei?700:500}">${esc(exById(x.exId).name)}</span>${dn===x.sets.length?`<span style="color:var(--acc)">${mk}</span>`:`<span class="sm b">${dn} von ${x.sets.length}</span>`}</button>`}).join('')}</div>`;
   }else h+=`<div class="empty" style="margin-top:20px">Füg deine erste Übung hinzu.</div>`;
@@ -814,9 +868,10 @@ function vWorkout(){
 function nextOpen(ei){const a=S.current.entries;for(let i=1;i<=a.length;i++){const k=(ei+i)%a.length;if(a[k].sets.some(s=>!s.done))return k}return -1}
 // Anzeige nach dem Tippen auffrischen, ohne die Seite neu zu bauen (sonst ginge der nächste Tipp verloren)
 function wSync(){
-  const q=wPos();if(!q)return;const{en,si}=q,s=en.sets[si];
+  const q=wPos();if(!q)return;const{en,si,pi}=q,s=parts(en.sets[si])[pi];
   en.sets.forEach((x,k)=>{const b=$('#bx'+k);if(b)b.innerHTML=setTxt(en,k)});
-  $('#today').textContent=s.w?fw(s.w):planR(en,si)+' Wdh.';
+  parts(en.sets[si]).forEach((x,p)=>{const b=$('#pt'+p);if(b)b.textContent=partTxt(en,si,p)});
+  $('#today').textContent=s.w?fw(s.w):planR(en,si,pi)+' Wdh.';
   $('#rod').innerHTML=isBar(exById(en.exId).name)?rodHtml(s.w):'';
 }
 function vSummary(){
@@ -824,14 +879,15 @@ function vSummary(){
   const prs=w.prs||[],one=prs.length===1;
   let h=`<section class="hero ende"><img src="img/scheibe.webp" alt=""><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><h1 class="d" style="font-size:min(68px,17vw);margin-top:52px">Training<br>beendet</h1>`;
   if(prs.length)h+=`<h2 class="lbl">${one?'Neuer Rekord':prs.length+' neue Rekorde'}</h2><div class="${one?'':'two'}">${prs.map(r=>{const pv=bestOf(r.exId,ix),g=r.kind!=='1RM',f=v=>fw(g?v:Math.round(v*10)/10);return `<div class="card" style="padding:14px"><div style="font-weight:700;line-height:1.25;hyphens:auto">${esc(exById(r.exId).name)}</div><div class="sm b" style="margin-top:10px">${g?'Bisher':'Maximum bisher'}</div><div style="font-weight:700;font-size:19px">${f(g?pv.bw:pv.be)} kg</div><div class="sm b" style="margin-top:8px">Heute</div><div class="d" style="font-size:56px;color:var(--acc)">${f(r.v)}</div></div>`}).join('')}</div>`;
-  h+=`</section><div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
+  const y=UI.sync&&UI.sync.w===w.id?UI.sync:null;
+  h+=`</section>${y?`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
   return h;
 }
 const facts=w=>[['Dauer',mins(w)],['Sätze',nSets(w)],['Bewegt',fk(vol(w))]].map(([a,b])=>`<div class="li"><span class="grow">${a}</span><b class="num">${b}</b></div>`).join('');
 const mins=w=>Math.max(1,Math.round((w.end-w.start)/60000))+' Min.';
 function detailTable(w){
   if(!w.entries.length)return `<div class="empty">Keine Sätze gespeichert.</div>`;
-  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${esc(exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
+  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${esc(exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
 }
 
 const subNav=()=>`<nav class="sub" aria-label="Verlauf">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Körper']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
@@ -867,7 +923,7 @@ function statEx(){
   const ids=[...seen.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   if(!UI.statEx||!seen.has(UI.statEx))UI.statEx=ids[0];
   const id=UI.statEx;
-  const ses=[];S.workouts.forEach(w=>w.entries.forEach(e=>{if(e.exId!==id)return;const ws=e.sets.filter(s=>s.done&&isWork(s));if(!ws.length)return;let be=0,bs=ws[0],v=0;ws.forEach(s=>{const x=e1(s.w||0,s.r);if(x>=be&&(x>be||s.r>bs.r)){be=x;bs=s}v+=(s.w||0)*s.r});ses.push({t:w.start,be,bs,v,top:Math.max(...ws.map(s=>s.w||0)),n:ws.length,reps:ws.reduce((a,s)=>a+s.r,0)})}));
+  const ses=[];S.workouts.forEach(w=>w.entries.forEach(e=>{if(e.exId!==id)return;const ws=e.sets.filter(s=>s.done&&isWork(s));if(!ws.length)return;const ps=doneParts(e);let be=0,bs=ws[0],v=0;ps.forEach(s=>{const x=e1(s.w||0,s.r);if(x>=be&&(x>be||s.r>bs.r)){be=x;bs=s}v+=(s.w||0)*s.r});ses.push({t:w.start,be,bs,v,top:Math.max(...ps.map(s=>s.w||0)),n:ws.length,reps:ps.reduce((a,s)=>a+s.r,0)})}));
   let h=`<select id="stSel" aria-label="Übung wählen">${ids.map(x=>`<option value="${x}" ${x===id?'selected':''}>${esc(exById(x).name)}</option>`).join('')}</select>`;
   if(!ses.length)return h+`<div class="empty" style="margin-top:20px">Für diese Übung gibt es nur Aufwärmsätze.</div>`;
   const heavy=Math.max(...ses.map(s=>s.top)),noW=heavy===0,y=s=>noW?s.reps:s.be,best=Math.max(...ses.map(y));
@@ -915,7 +971,7 @@ const monName=(k,o={month:'long'})=>dDE(new Date(Math.floor(k/12),k%12,1),o);
 const avg=l=>l.reduce((a,b)=>a+b,0)/l.length;
 function monat(k){
   const ws=S.body.filter(x=>monKey(x.t)===k),tr=S.workouts.filter(w=>monKey(w.start)===k),best={},m={};
-  tr.forEach(w=>w.entries.forEach(e=>e.sets.forEach(s=>{if(s.done&&isWork(s)&&s.w&&s.r)best[e.exId]=Math.max(best[e.exId]||0,e1(s.w,s.r))})));
+  tr.forEach(w=>w.entries.forEach(e=>doneParts(e).forEach(s=>{if(s.w&&s.r)best[e.exId]=Math.max(best[e.exId]||0,e1(s.w,s.r))})));
   sorted(S.meas).filter(x=>monKey(x.t)===k).forEach(x=>MEAS.forEach(([f])=>{if(x[f]!=null)m[f]=x[f]}));
   return{k,w:ws.length?avg(ws.map(x=>x.w)):null,t:ws.length?avg(ws.map(x=>x.t)):null,n:tr.length,best,m};
 }
@@ -1102,7 +1158,7 @@ A.dayRen=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet
 A.dayMove=d=>{const p=planById(UI.planId);const i=+d.v,j=i+(+d.d);[p.days[i],p.days[j]]=[p.days[j],p.days[i]];UI.dayIx=j;save();closeSheet(true);render()};
 A.dayDup=d=>{const p=planById(UI.planId);const x=JSON.parse(JSON.stringify(p.days[+d.v]));x.id=uid();x.name+=' (Kopie)';x.items.forEach(i=>i.id=uid());p.days.splice(+d.v+1,0,x);UI.dayIx=+d.v+1;save();closeSheet(true);render()};
 A.dayDel=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);if(!await ask(`Tag „${esc(day.name)}“ mit ${day.items.length} Übungen löschen?`,'Löschen',true))return;p.days.splice(+d.v,1);save();render()};
-A.addItem=d=>{const p=planById(UI.planId);const day=p.days[+d.v];pickExercise(id=>{const L=lastEntry(id);day.items.push({id:uid(),exId:id,sets:3,repMin:8,repMax:12,weight:null,rest:BIG.has(id)?150:S.settings.rest});save();render();A.editItem({d:d.v,i:day.items.length-1})})};
+A.addItem=d=>{const p=planById(UI.planId);const day=p.days[+d.v];pickExercise(id=>{day.items.push({id:uid(),exId:id,sets:3,repMin:8,repMax:12,weight:null,rest:BIG.has(id)?150:S.settings.rest});save();render();A.editItem({d:d.v,i:day.items.length-1})})};
 A.editItem=d=>{
   const p=planById(UI.planId);const day=p.days[+d.d];const ii=+d.i;const it=day.items[ii];const e=exById(it.exId);
   const draw=()=>`<div class="mu" style="margin:-4px 0 6px">${esc(e.muscle)}</div><div class="field"><span>Sätze</span><div class="stepper"><button data-ie="sets" data-v="-1">−</button><input class="num" readonly value="${it.sets}"><button data-ie="sets" data-v="1">+</button></div></div><div class="two"><div class="field"><span>Wdh. von</span><div class="stepper"><button data-ie="repMin" data-v="-1">−</button><input class="num" readonly value="${it.repMin}"><button data-ie="repMin" data-v="1">+</button></div></div><div class="field"><span>Wdh. bis</span><div class="stepper"><button data-ie="repMax" data-v="-1">−</button><input class="num" readonly value="${it.repMax}"><button data-ie="repMax" data-v="1">+</button></div></div></div>${S.settings.timer?`<div class="field"><span>Pause</span><div class="chips">${[45,60,90,120,150,180,240].map(v=>`<button class="chip ${it.rest===v?'on':''}" data-ir="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<label class="field"><span>Startgewicht (optional, kg)</span><input id="iw" inputmode="decimal" class="num" value="${it.weight==null?'':fw(it.weight)}" placeholder="wie beim letzten Mal"></label><div class="row" style="margin-top:18px;gap:8px">${ii>0?`<button class="btn sm" data-im="-1" aria-label="nach oben">${ic('up')}</button>`:''}${ii<day.items.length-1?`<button class="btn sm" data-im="1" aria-label="nach unten">${ic('down')}</button>`:''}<button class="btn sm bad" data-idel="1">${ic('trash')} Entfernen</button><button class="btn sm pri grow" data-a="close">Fertig</button></div>`;
@@ -1124,28 +1180,43 @@ const cur=(d)=>S.current.entries[+d.e];
 A.hintOk=()=>{S.settings.hintSeen=true;save();render()};
 A.pick=d=>{UI.si=+d.s;render()};
 A.toEx=d=>{UI.ei=+d.e;UI.si=null;go('workout')};
-A.rStep=d=>{const en=cur(d),k=+d.s;en.sets[k].r=Math.max(1,Math.min(999,planR(en,k)+(+d.v)));save();render()};
+A.rStep=d=>{const en=cur(d),k=+d.s,p=+d.p;parts(en.sets[k])[p].r=Math.max(1,Math.min(999,planR(en,k,p)+(+d.v)));save();render()};
+A.part=d=>{UI.si=+d.s;UI.pi={e:cur(d).id,s:+d.s,p:+d.v};render()};
+A.partAdd=d=>{
+  const en=cur(d),k=+d.s,s=en.sets[k],l=parts(s),st=S.settings.step||2.5,p=l.length;
+  // Vorschlag: ein Drittel leichter, die Wiederholungen aus einem früheren Satz von heute
+  const x={w:Math.max(0,Math.round((l[p-1].w||0)*.67/st)*st),r:10};x.w=Math.round(x.w*100)/100;
+  for(let j=k-1;j>=0;j--){const y=parts(en.sets[j])[p];if(y){x.w=y.w;x.r=planR(en,j,p);break}}
+  s.drops=[...(s.drops||[]),x];UI.si=k;UI.pi={e:en.id,s:k,p};save();render();
+};
+A.partDel=d=>{
+  const en=cur(d),k=+d.s,s=en.sets[k],l=parts(s),p=+d.p;if(l.length<2)return;
+  const w=l.map((x,i)=>({w:x.w,r:planR(en,k,i)}));w.splice(p,1);
+  Object.assign(s,w[0]);if(w.length>1)s.drops=w.slice(1);else delete s.drops;UI.si=k;UI.pi=null;save();render();
+};
+// Neues Gewicht gilt auch für die offenen Sätze danach, die bisher gleich waren
+function setW(en,si,p,w){const x=parts(en.sets[si])[p],old=x.w;x.w=w;en.sets.forEach((s,j)=>{const y=parts(s)[p];if(j>si&&!s.done&&y&&y.w===old)y.w=w})}
 A.setMenu=d=>{
   const s=cur(d).sets[+d.s],ds=`data-e="${d.e}" data-s="${d.s}"`;
   sheet('Satz '+(+d.s+1),`<div class="field" style="margin-top:0"><span>Satzart</span><div class="two">${Object.keys(TYPE).map(k=>`<button class="chip ${s.type===k?'on':''}" data-a="setSet" ${ds} data-k="type" data-v="${k}">${TYPE[k]}</button>`).join('')}</div></div><p class="mu sm" style="margin-top:8px">Aufwärmsätze zählen nicht für Rekorde und Verlauf.</p><div class="field"><span>Anstrengung von 1 bis 10 (RPE)</span><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${[6,7,8,9,10].map(v=>`<button class="chip ${s.rpe===v?'on':''}" data-a="setSet" ${ds} data-k="rpe" data-v="${v}">${v}</button>`).join('')}</div></div><button class="btn pri full" style="margin-top:22px" data-a="close">Fertig</button>`);
 };
 A.setSet=d=>{const s=cur(d).sets[+d.s];if(d.k==='type')s.type=d.v;else s.rpe=s.rpe===+d.v?null:+d.v;UI.si=+d.s;save();render();A.setMenu(d)};
 A.wStep=d=>{
-  const en=cur(d);const si=+d.s;const s=en.sets[si];const old=s.w;const st=S.settings.step;
+  const en=cur(d),si=+d.s,p=+d.p,old=parts(en.sets[si])[p].w,st=S.settings.step;
   let nw=(old==null?(d.v>0?S.settings.bar:0):old+(+d.v)*st);nw=Math.max(0,Math.round(nw*100)/100);
-  s.w=nw;en.sets.forEach((x,j)=>{if(j>si&&!x.done&&x.w===old)x.w=nw});save();render();
+  setW(en,si,p,nw);save();render();
 };
-A.addSet=d=>{const en=cur(d);const l=en.sets[en.sets.length-1];en.sets.push({w:l?l.w:null,r:null,type:l&&l.type==='W'?'N':(l?l.type:'N'),rpe:null,done:false});save();render()};
+A.addSet=d=>{const en=cur(d);en.sets.push(nextSet(en.sets[en.sets.length-1]||{w:null,type:'N'}));save();render()};
 A.delSet=d=>{const en=cur(d);if(en.sets.length<=1){toast('Mindestens 1 Satz – oder Übung entfernen');return}let k=-1;for(let i=en.sets.length-1;i>=0;i--)if(!en.sets[i].done){k=i;break}en.sets.splice(k<0?en.sets.length-1:k,1);UI.si=null;save();render()};
-A.done=d=>{const en=cur(d);const s=en.sets[+d.s];if(s.done){s.done=false;UI.si=+d.s;save();render();return}s.r=planR(en,+d.s);UI.si=null;UI.neu={e:+d.e,s:+d.s,t:Date.now()};markDone(en,s)};
+A.done=d=>{const en=cur(d);const s=en.sets[+d.s];if(s.done){s.done=false;UI.si=+d.s;save();render();return}s.r=planR(en,+d.s);(s.drops||[]).forEach((x,p)=>{x.r=planR(en,+d.s,p+1);if(x.w==null)x.w=0});UI.si=null;UI.neu={e:+d.e,s:+d.s,t:Date.now()};markDone(en,s)};
 function markDone(en,s){s.done=true;if(s.w==null)s.w=0;save();if(S.settings.timer)startTimer(en.rest);vib(30);render()}
 A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(exById(en.exId).name),`<div class="menu"><button data-a="exNote" data-e="${ei}">${ic('edit')}Notiz${en.note?' bearbeiten':' hinzufügen'}</button>${S.settings.timer?`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>${ei>0?`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
 A.exNote=async d=>{const en=cur(d);closeSheet(true);const v=await input('Notiz',en.note,'z. B. Sitzhöhe 4, enger Griff');if(v===null)return;en.note=v;save();render()};
 A.exRest=d=>{const en=cur(d);sheet('Pause',`<div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${en.rest===v?'on':''}" data-a="exRestSet" data-e="${d.e}" data-v="${v}">${mmss(v)}</button>`).join('')}</div>`)};
 A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
-A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.','Tauschen',true))return;pickExercise(id=>{const en=cur(d);const ne=mkEntry(id,en.repMax?{sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
+A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.','Tauschen',true))return;pickExercise(id=>{const en=cur(d);const ne=mkEntry(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
 A.exMove=d=>{const a=S.current.entries;const i=+d.e,j=i+(+d.v);[a[i],a[j]]=[a[j],a[i]];UI.ei=j;save();closeSheet(true);render()};
-A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?','Entfernen',true))return;S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
+A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?','Entfernen',true))return;const i=itemIdOf(en);if(i)(S.current.weg=S.current.weg||[]).push(i);S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
 A.exHist=d=>{UI.statEx=cur(d).exId;UI.statTab='ex';closeSheet(true);go('stats')};
 A.wAddEx=()=>pickExercise(id=>{S.current.entries.push(mkEntry(id,null));UI.ei=S.current.entries.length-1;UI.si=null;save();go('workout')});
 A.wMenu=()=>sheet('Training',`<div class="menu"><button data-a="wRename">${ic('edit')}Umbenennen</button><button data-a="finish">${ic('flag')}Training beenden</button><button class="bad" data-a="wDiscard">${ic('trash')}Training verwerfen</button></div>`);
@@ -1158,6 +1229,7 @@ A.finish=async()=>{
   finishWorkout();
 };
 A.sumDone=()=>go('home');
+A.syncUndo=()=>{const y=UI.sync,d=y&&dayOf({planId:y.p,dayId:y.d});UI.sync=null;if(d){d.items=y.alt;save();toast('Der Plan ist wie vorher')}render()};
 A.tStart=d=>{unlockAudio();startTimer(+d.v);if(UI.r==='timer')render()};
 A.tAdd=d=>{if(!timer){if(+d.v>0)startTimer(+d.v);return}timer.end+=(+d.v)*1000;timer.total=Math.max(1,timer.total+(+d.v));if(timer.end<=Date.now())timer.end=Date.now()+500;tick()};
 A.tStop=()=>{timer=null;alarmUntil=0;tick();if(UI.r==='timer')render()};
@@ -1313,16 +1385,15 @@ document.addEventListener('input',e=>{const el=e.target.closest('.sl');if(!el)re
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.classList.contains('win')&&S.current){
-    const ei=t.dataset.e;const en=S.current.entries[+ei];const si=+t.dataset.s;const s=en.sets[si];const old=s.w;const v=pn(t.value);
-    s.w=v==null?null:Math.max(0,Math.round(v*100)/100);t.value=s.w==null?'':fw(s.w);
-    en.sets.forEach((x,j)=>{if(j>si&&!x.done&&x.w===old)x.w=s.w});
+    const en=S.current.entries[+t.dataset.e],v=pn(t.value),w=v==null?null:Math.max(0,Math.round(v*100)/100);
+    setW(en,+t.dataset.s,+t.dataset.p,w);t.value=w==null?'':fw(w);
     wSync();
     save();
   }
   else if(t.classList.contains('rin')&&S.current){
-    const en=S.current.entries[+t.dataset.e],k=+t.dataset.s,v=pn(t.value);
-    if(v>0)en.sets[k].r=Math.max(1,Math.min(999,Math.round(v)));
-    t.value=planR(en,k);wSync();save();
+    const en=S.current.entries[+t.dataset.e],k=+t.dataset.s,p=+t.dataset.p,v=pn(t.value);
+    if(v>0)parts(en.sets[k])[p].r=Math.max(1,Math.min(999,Math.round(v)));
+    t.value=planR(en,k,p);wSync();save();
   }
   else if(t.id==='stSel'){UI.statEx=t.value;render()}
   else if(t.id==='sName'){S.settings.name=t.value.trim();save()}
