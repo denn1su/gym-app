@@ -1490,6 +1490,7 @@ const MSG = {
   consent_missing: 'Bitte bestätige Alter und Datennutzung.',
   username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9 und _.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
+  requests_full: 'Gerade sind zu viele Anfragen offen. Bitte versuch es in ein paar Tagen noch einmal.',
   msg_missing: 'Schreib bitte kurz, wer du bist.',
   nouser: 'Diesen Benutzernamen gibt es nicht.',
   self: 'Das bist du selbst.',
@@ -1621,15 +1622,15 @@ const KNOW = '<p style="margin-top:12px"><b>EISEN ist privat.</b> Ich bestätige
 const STEP = {
   login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
   signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + KNOW + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne und Trainingstermine bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.') + '<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>' + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
-  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
-  reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
+  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
+  reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld(8) + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
 };
 const GATE = {
   code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
   intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', store.get(WISH) || '') + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
   wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
-const codeFld = () => fld('6-stelliger Code', 'acCode', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="num" style="font:900 48px/1 var(--fd);letter-spacing:.2em;text-align:center"');
+const codeFld = n => fld(n ? 'Code aus der E-Mail' : '6-stelliger Code', 'acCode', `inputmode="numeric" autocomplete="one-time-code" maxlength="${n || 6}" class="num" style="font:900 ${n ? 40 : 48}px/1 var(--fd);letter-spacing:${n ? .12 : .2}em;text-align:center"`);
 const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
 const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']];
@@ -1688,7 +1689,7 @@ V.friends = () => {
 /* ================= Aktionen ================= */
 const goodPw = () => { if (val('acPw').length < 10) fail('weak_password'); if (val('acPw') !== val('acPw2')) fail('pw2'); };
 const takeMail = () => { X.email = val('acMail').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(X.email)) fail('email_address_invalid'); };
-const code = () => { const c = val('acCode').replace(/\D/g, ''); if (c.length !== 6) fail('otp_expired'); return c; };
+const code = () => { const c = val('acCode').replace(/\D/g, ''); if (c.length !== 6 && c.length !== 8) fail('otp_expired'); return c; };
 const step = s => { X.step = s; go('account'); };
 const profDoc = async (o, pic) => {
   const k = await aes(ub64(ses.key));
@@ -1710,11 +1711,16 @@ const F = {
     await script('request', { token: await token(), name, msg: val('inMsg') });
     store.set(WISH, name); X.state = ''; render();
   },
-  async forgot() { takeMail(); X.rid = (await script('sendReset', { email: X.email })).id; step('reset'); },
+  async forgot() {
+    takeMail();
+    // Kennung dieses Vorgangs für das Mail-Skript.
+    if (!X.rid || X.rid.mail !== X.email) X.rid = { mail: X.email, id: b64(crypto.getRandomValues(new Uint8Array(24))) };
+    await script('sendReset', { email: X.email, id: X.rid.id }); step('reset');
+  },
   async reset() {
     goodPw();
     // Der Code gilt nur einmal: scheitert danach etwas, wird nicht erneut nach ihm gefragt.
-    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, id: X.rid, code: code() })).oob;
+    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, id: X.rid.id, code: code() })).oob;
     const d = await derive(X.email, val('acPw'));
     await auth('resetPassword', { oobCode: X.oob, newPassword: d.login });
     X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
