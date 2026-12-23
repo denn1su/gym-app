@@ -856,7 +856,17 @@ const senk=n=>{
   words(n).forEach(w=>{const l=z.length-1;if(l>=0&&em(z[l]+' '+w)<=lim)z[l]+=' '+w;else z.push(w)});
   return `<h1 class="d v" style="font-size:min(88px,calc((clamp(360px,52vh,440px) - 70px)/${Math.max(...z.map(em)).toFixed(2)}),calc(54vw/${(z.length*.84).toFixed(2)}))">${z.map(esc).join('\n')}</h1>`;
 };
-const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="img/liegend.webp" alt="">${l?`<div class="row b"><span>${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div>`:''}${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
+// Startbild: bei jedem Öffnen das nächste Motiv, ein Tipp auf das Bild wechselt auch. Alle haben denselben Ausschnitt.
+const MOTIVE=['liegend','start-langhantel','start-kugel','start-scheiben','start-stapel'];
+let motiv=0;
+function nextMotiv(){
+  try{motiv=((parseInt(localStorage.getItem('eisen.motiv'),10)||0)+1)%MOTIVE.length;localStorage.setItem('eisen.motiv',motiv)}catch(e){motiv=(motiv+1)%MOTIVE.length}
+  const i=$('.hero.bild>img');if(i)i.src=`img/${MOTIVE[motiv]}.webp`;
+}
+nextMotiv();
+let wegSeit=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')wegSeit=Date.now();else if(wegSeit&&Date.now()-wegSeit>6e4)nextMotiv()});
+const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="img/${MOTIVE[motiv]}.webp" alt="" data-a="motiv">${l?`<div class="row b"><span>${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div>`:''}${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
 const slide=(t,d)=>`<div class="sl" ${d}><span class="st">${t}</span><img src="img/knopf.webp" alt="" draggable="false"><input type="range" min="0" max="100" step="20" value="0" aria-label="${t}: nach rechts schieben oder Eingabetaste drücken"></div>`;
 const tplList=()=>`<div class="list">${TPL.map((t,i)=>`<button class="tool" data-a="useTpl" data-v="${i}"><div class="grow"><b>${t.name}</b><small>${t.desc}</small></div>${ic('right')}</button>`).join('')}</div>`;
 const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m};
@@ -1347,6 +1357,7 @@ V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notiz
 
 /* ================= Aktionen ================= */
 const A={};
+A.motiv=nextMotiv;
 A.tab=d=>{UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
 A.back=()=>go(SUB[UI.r]||'home');
 A.sub=d=>go(d.v);

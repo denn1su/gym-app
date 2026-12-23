@@ -69,7 +69,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Einzelnen Trainingstag teilen: im Plan beim Tag auf das Teilen-Symbol, dann „An Freund senden“ oder „Als Code teilen“. Der Rest des Plans geht nicht mit. Beim Empfänger wird daraus ein eigener Plan mit nur diesem Tag (`planPayload(id, dayId)`), das Format der Codes bleibt gleich. Den ganzen Plan teilt man über das Menü am Plan.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
-- Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“.
+- Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“. Das Bild oben wechselt bei jedem Öffnen, nach einer Pause von mehr als einer Minute und beim Antippen (`MOTIVE`, `nextMotiv()`). Welches dran war, steht nur auf dem Gerät unter `eisen.motiv`.
 - Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Der Eintrag heißt wie der Trainingstag. Bei Tagen wie „Tag 1“ nennt er die am meisten trainierten Muskeln, bei leeren Tagen den Plan. In Apple und Google Kalender steht zum Beispiel „🏋️ Gym: Rücken“ ohne Farbe, weil Apple Farben nur je Kalender kennt.
 - Dauer eines Trainings: Sätze mal „Minuten pro Satz“ aus den Einstellungen (`setMin`, Standard 5, vom Start eines Satzes bis zum Start des nächsten, mit Pause). Gilt für Startseite, Pläne und Termine, dort auf Viertelstunden aufgerundet. Kommende Termine mit berechneter Dauer (`minAuto`) folgen der Einstellung, selbst gewählte Dauern bleiben. Der Pausentimer ist davon unabhängig.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
@@ -149,6 +149,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
+- 23.12.2026: Bild auf der Startseite wechselt zwischen fünf Motiven
 - 23.12.2026: Profil-Seite neu: eigene Woche groß im Bild, darunter Rekord, letztes Training, Zuwachs und Gewicht. Neuer Test `server/tests/profil.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Profil eines Freundes und eigener Kalender zeigen bei gemeinsamen Trainings denselben Text, eine neue Zusage erscheint dort sofort
 - 23.12.2026: Verschickte Trainings stehen auch ohne Antwort im Profil des Freundes, Zusagen zählen den ganzen Tag
