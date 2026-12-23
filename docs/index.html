@@ -817,8 +817,16 @@ const tpDayOf=x=>{const p=planById(x.planId),d=p&&p.days.find(y=>y.id===x.dayId)
 const FARBEN=[['Blau','#93A5FF'],['Grün','#5FD38D'],['Rot','#FF7F7F'],['Gelb','#F5D04C'],['Lila','#C9A0FF'],['Weiß','#ECEEF1']];
 const farbe=x=>(FARBEN[x.c]||FARBEN[0])[1];
 const tpIc=x=>{const o=tpDayOf(x);return dayIc(o&&!NR.test(o.d.name)?o.d.name:x.name)};
-// „Tag 1“ in „Winterplan“ wird „Winterplan“, „Push“ in „Push / Pull / Beine“ bleibt „Push“, sonst „Plan: Tag“
-const tpName=(p,d)=>NR.test(d.name)?p.name:p.name.toLowerCase().includes(d.name.toLowerCase())?d.name.slice(0,60):(p.name+': '+d.name).slice(0,60);
+// Was an einem Tag trainiert wird, nach Anzahl der Sätze: „Brust“, „Rücken und Arme“ oder „Ganzkörper“
+const GRUPPE={Bizeps:'Arme',Trizeps:'Arme',Quads:'Beine',Beinbeuger:'Beine','Gesäß':'Beine',Waden:'Beine'};
+const tpMuskeln=d=>{
+  const n={};d.items.forEach(i=>{const m=exById(i.exId).muscle;if(MUSCLES.includes(m)){const g=GRUPPE[m]||m;n[g]=(n[g]||0)+i.sets}});
+  const l=Object.entries(n).sort((a,b)=>b[1]-a[1]);if(!l.length)return '';
+  if(['Brust','Rücken','Beine'].every(g=>n[g]>=l[0][1]*.4))return 'Ganzkörper';
+  return l[0][0]+(l[1]&&l[1][1]>=l[0][1]*.6?' und '+l[1][0]:'');
+};
+// Ein geplantes Training heißt wie sein Tag. Sagt der nichts aus („Tag 1“), zählen die Muskeln, bei leeren Tagen der Plan.
+const tpName=(p,d)=>(NR.test(d.name)?tpMuskeln(d)||p.name:d.name).slice(0,60);
 const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)} Uhr`;
 
@@ -1403,7 +1411,7 @@ A.tpNew=d=>{
   let c=old?old.c||0:ton(),min=old?old.min:dauer(),nameOwn=!!old,farbOwn=!!old;
   const when=()=>{const [y,mo,da]=$('#tpD').value.split('-').map(Number),[h,mi]=$('#tpT').value.split(':').map(Number);return new Date(y,mo-1,da,h,mi).getTime()};
   sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field"><span>Farbe</span><div class="farb" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
-  const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c,min,t:when()});
+  const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c,min,t:when(),auto:nameOwn?0:1});
   const show=()=>{const x=cur();$('#tpV').innerHTML=isFinite(x.t)?tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+', '+x.min+' Min.'):'';$('#tpF').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===c);b.setAttribute('aria-pressed',i===c)})};
   const draw=()=>{
     $('#tpWf').hidden=!day;$('#tpW').innerHTML=day?p.days.map((x,i)=>`<button class="chip ${x===day?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join(''):'';
@@ -1581,6 +1589,8 @@ window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVol
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo};
+// Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
+S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
 render();
 })();
