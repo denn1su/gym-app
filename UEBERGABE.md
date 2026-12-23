@@ -73,6 +73,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Der Eintrag heißt wie der Trainingstag. Bei Tagen wie „Tag 1“ nennt er die am meisten trainierten Muskeln, bei leeren Tagen den Plan. In Apple und Google Kalender steht zum Beispiel „🏋️ Gym: Rücken“ ohne Farbe, weil Apple Farben nur je Kalender kennt.
 - Dauer eines Trainings: Sätze mal „Minuten pro Satz“ aus den Einstellungen (`setMin`, Standard 5, vom Start eines Satzes bis zum Start des nächsten, mit Pause). Gilt für Startseite, Pläne und Termine, dort auf Viertelstunden aufgerundet. Kommende Termine mit berechneter Dauer (`minAuto`) folgen der Einstellung, selbst gewählte Dauern bleiben. Der Pausentimer ist davon unabhängig.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
+- Profil: Die blaue Fläche füllt den Bildschirm und zeigt das bewegte Gewicht der Woche, verglichen mit demselben Stand der Vorwoche, dazu acht Wochen als Balken (`profWoche()`). Darunter neuester Rekord, letztes Training, die drei Übungen mit dem größten Zuwachs in vier Wochen und das Gewicht (`profAktuell()`), dann Konto und Werkzeug. Wer ohne Gewichte trainiert, sieht Sätze. Kopf und Kontozeilen liefert der Konto-Block über `EISEN.profil()`.
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings, Pläne und Körperdaten gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
@@ -146,6 +147,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Profil-Seite neu: eigene Woche groß im Bild, darunter Rekord, letztes Training, Zuwachs und Gewicht. Neuer Test `server/tests/profil.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Verschickte Trainings stehen auch ohne Antwort im Profil des Freundes, Zusagen zählen den ganzen Tag
 - 23.12.2026: Admins löschen Nutzer ohne Passwort. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Admin-Bereich erscheint auch bei anderer Schreibweise der Gmail-Adresse und sagt, welches Konto gemeint ist
