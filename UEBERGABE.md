@@ -86,7 +86,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Profil eines Freundes: Verschickte Termine stehen dort sofort, denn sie kommen vom eigenen Gerät (`gemeinsam()`). Umrandet heißt, dieser Freund hat noch nicht geantwortet, gefüllt, er ist dabei, abgesagte fehlen. Der Text ist derselbe wie im eigenen Kalender (`mitTxt()`) und nennt alle Eingeladenen. Steht der Termin in den freigegebenen Terminen des Freundes, gilt er als zugesagt (`zusageAus()`). Im laufenden Monat nennt die Liste alles Kommende.
 - Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
-- Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Erinnerungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
+- Chat zwischen bestätigten Freunden: über das Symbol auf der Freunde-Karte oder im Freundesprofil. Text, Pläne, einzelne Tage und Einladungen zum Training (Plus links). Annehmen, Ablehnen und Absagen stehen als Zeile im Verlauf („… hat angenommen“). Eigene Nachrichten lassen sich für beide löschen, ein noch offenes Angebot wird damit zurückgezogen. Wer einen Freund entfernt, löscht den Chat für beide. Auch über „An Freund senden“ Verschicktes steht dort.
+- Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Mitteilungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -108,6 +109,14 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
+
+### Chat
+
+- Je Richtung ein Dokument `chats/absender_empfänger` mit den letzten 300 Nachrichten (höchstens 40.000 Zeichen), gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes (`post()`, `schreib()`), gelesen wird über `readChat()`, das alles Fremde streng prüft. Pläne und Termine selbst liegen weiter unter `plans/`, `q` darin nennt die Nachricht dazu.
+- Ohne eigenen Server gibt es keine stehende Verbindung: Ein offener Chat fragt alle 4 Sekunden nach, ohne Neues langsamer bis 20 (`holen()`). Sonst wird beim Öffnen der App und bei einer Mitteilung geladen. Bis wohin gelesen wurde, steht nur auf dem Gerät (`eisen.gelesen`).
+- Mitteilungen: Wer sie einschaltet, legt je Freund den Push-Schlüssel des Geräts und ein eigenes Kennwort verschlüsselt in den Chat (`geraete()`). Der Absender verschlüsselt den Text damit für dieses Gerät (`pushSeal()`, RFC 8291), `pushChat_` im Mail-Skript prüft die Freundschaft und reicht ihn ungelesen weiter. `sw.js` erkennt am Kennwort, wer schreibt. Ein Gerät mit Chat (`c`) bleibt im Skript auch ohne Zeitpunkte angemeldet.
+- Kennen die Zugriffsregeln bei Google `chats/` noch nicht, blendet die App den Chat aus. Sobald sie veröffentlicht sind, erscheint er von selbst.
+- Nach „Passwort vergessen“ ist der bisherige Verlauf nicht mehr lesbar, weil sich der Schlüssel ändert.
 
 ### Erinnerungen
 
@@ -140,7 +149,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
-- Bild, Bio, Ziel, Erfahrung, geteilte Pläne, Termine und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
+- Bild, Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Termine und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername, Freundschaften und wer mit wem zuletzt wann geschrieben hat.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
 
@@ -153,6 +162,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Zugriffsregeln und Mail-Skript mit dem Chat bei Google einfügen, danach Chat und Mitteilungen auf zwei echten Handys ausprobieren
 - Mail-Skript mit den Erinnerungen bei Google einfügen, einmal `setup` ausführen und „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
@@ -161,6 +171,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Chat zwischen Freunden mit Plänen, Einladungen, Zusagen und Mitteilungen. Neuer Test `server/tests/chat.js`. Erscheint erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
 - 23.12.2026: Einrichtung nach dem Login fragt alle wichtigen Angaben und Einstellungen nacheinander ab. Neuer Test `server/tests/einrichtung.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Neue oder entzogene Admin-Rechte zeigt die App kurz nach dem Öffnen des Profils. Keine Änderung bei Google nötig
 - 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
