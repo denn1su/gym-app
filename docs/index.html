@@ -339,6 +339,8 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .urteil{background:var(--a);padding:18px 16px 20px;margin-top:4px}
 .urteil .d{font-size:min(46px,11.5vw);text-align:right;margin-bottom:12px;hyphens:auto}
 .urteil p+p{margin-top:10px}
+.li.vs{display:block;padding:12px 0}
+.li.vs .d{font-size:24px;color:var(--mu)}.li.vs .up{color:var(--acc)}.li.vs .down{color:var(--bad)}
 .li.mon{padding-left:10px;padding-right:10px}
 .li.mon.on{background:var(--s2);box-shadow:inset 3px 0 0 var(--acc)}
 .crop{display:block;width:min(240px,64vw);height:min(240px,64vw);margin:0 auto;background:var(--line);touch-action:none;cursor:grab}
@@ -582,6 +584,45 @@ function bestOf(exId,uptoIdx){
   let be=0,bw=0;const lim=uptoIdx==null?S.workouts.length:uptoIdx;
   for(let i=0;i<lim;i++)S.workouts[i].entries.forEach(e=>{if(e.exId!==exId)return;doneParts(e).forEach(s=>{if(s.w){be=Math.max(be,e1(s.w,s.r));bw=Math.max(bw,s.w)}})});
   return{be,bw};
+}
+/* ---- Vergleich mit dem letzten Mal ---- */
+// Letztes Mal für diese Übung: zuerst im selben Trainingstag des Plans, sonst im letzten Training, in dem sie vorkam.
+function vorher(w,ix,en){
+  const nr=w.entries.filter(e=>e.exId===en.exId).indexOf(en);let sonst=null;
+  for(let i=ix-1;i>=0;i--){
+    const v=S.workouts[i],tag=!!w.dayId&&v.planId===w.planId&&v.dayId===w.dayId;if(!tag&&sonst)continue;
+    const l=v.entries.filter(e=>e.exId===en.exId&&doneParts(e).some(x=>x.r));if(!l.length)continue;
+    const o={w:v,en:(en.itemId&&l.find(e=>e.itemId===en.itemId))||l[nr]||l[0],tag};
+    if(tag)return o;sonst=o;
+  }
+  return sonst;
+}
+// 1 stärker, 0 gleich, -1 schwächer. Zuerst zählt der beste Satz (geschätztes Maximum aus Gewicht und Wiederholungen),
+// mehr Gewicht im Zielbereich ist immer stärker. Ist der beste Satz gleich, entscheiden die Sätze, die es beide Male gab.
+// Alle Gewichte eines Satzes zählen mit, eine andere Zahl an Sätzen wird genannt, aber nicht gewertet.
+function messen(a,b,prs=[]){
+  const basis=gerOf(exById(b.exId))==='kg'?lastW()||75:0,L=x=>(x.w||0)+basis||1,kraft=x=>e1(L(x),x.r);
+  const best=en=>doneParts(en).filter(x=>x.r).reduce((m,x)=>!m||kraft(x)>kraft(m)?x:m,null);
+  let x=best(a),y=best(b);if(!x||!y)return null;
+  const rek=prs.find(p=>p.exId===b.exId),tx=topSet(a),ty=topSet(b),q=kraft(y)/kraft(x)-1;let v;
+  if((ty.w||0)>(tx.w||0)&&(ty.r>=(b.repMin||1/0)||(rek&&rek.kind==='Gewicht'&&rek.v===ty.w))){v=1;x=tx;y=ty}
+  else v=q>.005?1:q<-.005?-1:0;
+  const info=[],dw=Math.round(((y.w||0)-(x.w||0))*100)/100,dr=y.r-x.r;
+  if(dw)info.push(sgn(dw,'kg'));if(dr)info.push(sgn(dr,'Wdh.'));
+  const A1=a.sets.filter(s=>s.done&&isWork(s)),B1=b.sets.filter(s=>s.done&&isWork(s)),n=Math.min(A1.length,B1.length);
+  if(!v){
+    const sum=(l,g)=>l.slice(0,n).flatMap(parts).reduce((t,p)=>t+(p.r||0)*(g?L(p):1),0),d=sum(B1,1)-sum(A1,1),wdh=sum(B1)-sum(A1);
+    const gew=l=>l.slice(0,n).map(s=>parts(s).map(p=>p.w||0).join('+')).join();
+    v=Math.abs(d)<.01?0:d>0?1:-1;
+    if(v&&!info.length)info.push(gew(A1)===gew(B1)?`insgesamt ${sgn(wdh,'Wdh.')}`:`insgesamt ${sgn(d,'kg')} bewegt`);
+  }
+  const ds=B1.length-A1.length;if(ds)info.push(`${plural(Math.abs(ds),'Satz','Sätze')} ${ds>0?'mehr':'weniger'}`);
+  return{v,x,y,info};
+}
+function vergleich(w){
+  const ix=S.workouts.indexOf(w),l=w.entries.filter(en=>doneParts(en).some(x=>x.r)).map(en=>{const o=vorher(w,ix,en);return{en,o,m:o&&messen(o.en,en,w.prs)}});
+  const z=k=>l.filter(x=>x.m&&x.m.v===k).length;
+  return{l,alt:w.dayId&&S.workouts.slice(0,ix).reverse().find(v=>v.planId===w.planId&&v.dayId===w.dayId),auf:z(1),gl:z(0),ab:z(-1)};
 }
 function streak(){
   const weeks=new Set(S.workouts.map(w=>wkStart(w.start)));
@@ -967,10 +1008,18 @@ function vSummary(){
   let h=`<section class="hero ende"><img src="img/scheibe.webp" alt=""><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><h1 class="d" style="font-size:min(68px,17vw);margin-top:52px">Training<br>beendet</h1>`;
   if(prs.length)h+=`<h2 class="lbl">${one?'Neuer Rekord':prs.length+' neue Rekorde'}</h2><div class="${one?'':'two'}">${prs.map(r=>{const pv=bestOf(r.exId,ix),g=r.kind!=='1RM',f=v=>fw(g?v:Math.round(v*10)/10);return `<div class="card" style="padding:14px"><div style="font-weight:700;line-height:1.25;hyphens:auto">${esc(exById(r.exId).name)}</div><div class="sm b" style="margin-top:10px">${g?'Bisher':'Maximum bisher'}</div><div style="font-weight:700;font-size:19px">${f(g?pv.bw:pv.be)} kg</div><div class="sm b" style="margin-top:8px">Heute</div><div class="d" style="font-size:56px;color:var(--acc)">${f(r.v)}</div></div>`}).join('')}</div>`;
   const y=UI.sync&&UI.sync.w===w.id?UI.sync:null;
-  h+=`</section>${y?`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
+  h+=`</section>${vsLast(w)}${y?`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
   return h;
 }
-const facts=w=>[['Dauer',mins(w)],['Sätze',nSets(w)],['Bewegt',fk(vol(w))]].map(([a,b])=>`<div class="li"><span class="grow">${a}</span><b class="num">${b}</b></div>`).join('');
+const URT={1:['Stärker','up'],0:['Gleich',''],'-1':['Schwächer','down']};
+function vsLast(w){
+  const g=vergleich(w),tag=t=>dDE(t,{day:'2-digit',month:'2-digit'}),n=g.auf+g.gl+g.ab;
+  if(!g.l.length)return '';
+  if(!n)return `<h2 class="lbl">Vergleich</h2><p class="mu">Beim nächsten Mal siehst du hier, wo du stärker oder schwächer geworden bist.</p>`;
+  const wort=g.auf>g.ab?'Stärker':g.auf<g.ab?'Schwächer':'Gleich stark',satz=x=>x.w?`${fw(x.w)} kg × ${x.r}`:`${x.r} Wdh.`;
+  return `<h2 class="lbl">Vergleich${g.alt?`<span class="r">mit ${dDE(g.alt.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</h2><div class="urteil"><div class="d">${wort}</div><p class="r b">${[[g.auf,'stärker'],[g.gl,'gleich'],[g.ab,'schwächer']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}</p></div>${g.l.map(({en,o,m})=>`<div class="li vs"><div class="row"><b class="grow">${esc(exById(en.exId).name)}</b><span class="d ${m?URT[m.v][1]:''}">${m?URT[m.v][0]:'Neu'}</span></div>${m?`<div class="row num"><span class="grow"><span class="vh">Letztes Mal </span><span class="mu">${satz(m.x)}</span> → <span class="vh">Heute </span><b>${satz(m.y)}</b></span></div>${m.info.length||o.w!==g.alt?`<small>${[...m.info,...(o.w!==g.alt?[`zuletzt am ${tag(o.w.start)}`]:[])].join(', ')}</small>`:''}`:'<small>Zum ersten Mal gemacht</small>'}</div>`).join('')}`;
+}
+const facts=w=>{const l=vergleich(w).alt;return [['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}${l?`<small>Letztes Mal ${f(l)}</small>`:''}</span><b class="num">${f(w)}</b></div>`).join('')};
 const mins=w=>Math.max(1,Math.round((w.end-w.start)/60000))+' Min.';
 function detailTable(w){
   if(!w.entries.length)return `<div class="empty">Keine Sätze gespeichert.</div>`;
@@ -993,7 +1042,7 @@ V.history=()=>{
 };
 V.hdetail=()=>{
   const w=S.workouts.find(x=>x.id===UI.histId);if(!w){UI.r='history';return V.history()}
-  return `<p class="b" style="margin-bottom:10px">${dDE(w.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${new Date(w.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr</p>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<button class="btn bad full" data-a="hDel" data-v="${w.id}">${ic('trash')}Training löschen</button>`;
+  return `<p class="b" style="margin-bottom:10px">${dDE(w.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${new Date(w.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr</p>${facts(w)}${vsLast(w)}<div style="height:28px"></div>${detailTable(w)}<button class="btn bad full" data-a="hDel" data-v="${w.id}">${ic('trash')}Training löschen</button>`;
 };
 
 V.stats=()=>subNav()+(UI.statTab==='mus'?statMus():UI.statTab==='body'?statBody():statEx());
