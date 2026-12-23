@@ -24,6 +24,6 @@ Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie i
 
 ### Tests
 
-Geplante Trainings und Kalendereintrag: `python3 -m http.server 8098 -d docs` starten, dann `node server/tests/kalender.js`.
+Geplante Trainings und Kalendereintrag: `python3 -m http.server 8098 -d docs` starten, dann `node server/tests/kalender.js`. Umgang mit fremden Sicherungen: genauso, mit `node server/tests/sicherheit.js`.
 
 Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
