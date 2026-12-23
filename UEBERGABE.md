@@ -64,7 +64,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Mehrere Gewichte in einem Satz, zum Beispiel 6 × 40 kg und 10 × 25 kg: im Training „Gewicht im selben Satz“. Zählt als ein Satz, alle Teile zählen für bewegtes Gewicht und Rekorde.
 - Änderungen im Training gelten fürs nächste Mal: Gewichte, Wiederholungen, Satzarten und Notiz kommen aus dem letzten Training. Übungen, Reihenfolge, Zahl der Sätze und Pause wandern beim Beenden in den Plan. Das Ende des Trainings zeigt, was gemerkt wurde, und kann den Plan zurücksetzen. Haben alle Sätze dasselbe Gewicht und wurde alles geschafft, schlägt die App wie bisher mehr vor.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
-- Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
+- Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
 - Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Tage wie „Tag 1“ heißen im Kalender wie der Plan. Apple und Google zeigen die Farbe als Punkt im Titel, weil Apple Farben nur je Kalender kennt.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
@@ -121,7 +121,8 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
-- 23.12.2026: Mehrere Gewichte in einem Satz, Änderungen im Training gelten fürs nächste Mal (#17)
+- 23.12.2026: Mehrere Gewichte in einem Satz, Änderungen im Training gelten fürs nächste Mal (#18)
+- 23.12.2026: Stoppuhr und Timer im Vollbild (#17)
 - 23.12.2026: Feste Stoppuhr mit Timer im Training (#16)
 - 23.12.2026: Kalendereinträge mit Farbe, Planauswahl und eigenem Namen (#12)
 - 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10), Sicherungen werden beim Laden streng geprüft, Abmelden gilt in allen Tabs, neue Schlüssel von Freunden müssen bestätigt werden (#11). Codes für ein neues Passwort dürfen in der App 6 oder 8 Stellen haben (#15)

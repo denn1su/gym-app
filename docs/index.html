@@ -230,6 +230,16 @@ main.tr{padding-bottom:calc(164px + var(--sb))}
 .uhr .grow{line-height:1.2}
 .uhr .t{display:block;font:900 40px/1 var(--fd)}
 .uhr .btn{flex:none}
+.uhr .grow{align-self:stretch;text-align:left}
+.uhr .grow svg{display:inline-block;width:18px;height:18px;margin-left:6px;vertical-align:-3px;color:var(--acc)}
+.uhr.alarm .grow svg{color:inherit}
+/* Vollbild: dieselbe Uhr über den ganzen Bildschirm, --z ist die Zahl der Zeichen */
+.uhr.voll{position:fixed;inset:0;flex-wrap:wrap;align-content:stretch;justify-content:center;gap:12px;padding:calc(var(--st) + 14px) 20px calc(var(--sb) + 24px);border:0}
+.uhr.voll .grow{position:relative;flex:1 0 100%;height:calc(100% - 92px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px}
+.uhr.voll .grow svg{position:absolute;right:0;top:0;width:40px;height:40px;padding:4px}
+.uhr.voll .t{font-size:min(calc(200vw / var(--z)),52vh);white-space:nowrap}
+.uhr.voll .btn{flex:1;max-width:300px;min-height:80px;font-size:32px}
+body:has(.uhr.voll){overflow:hidden}
 .rest .t{font:900 48px/1 var(--fd);flex:1;margin-left:8px}
 .rest .l{flex:1}
 .rest .l.k{flex:none}
@@ -337,6 +347,7 @@ const P={
  share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/>',
  copy:'<path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/>',
  play:'<path d="M7 4v16l13-8z"/>',
+ gross:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',klein:'<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
  timer:'<path d="M12 5l7 4v8l-7 4-7-4V9zM12 10v4M9 2h6"/>',
  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  plate:'<path d="M12 2.500 20.500 7.300v9.400L12 21.500 3.500 16.700V7.300zM12 9l2.600 1.500v3L12 15l-2.600-1.500v-3z"/>',
@@ -601,20 +612,20 @@ function uhrTick(){
   if(!S.current&&(uhr.start||uhr.acc))uhrSet({start:0,acc:0});
   if(uhr.dur&&uhr.start&&uhrMs()>=uhr.dur*1000){uhrSet({start:0,acc:0});uhrAlarm=Date.now()+6000;beep()}
   const el=$('#uhr');if(!el)return;
-  const mode=uhr.start?'run':uhr.acc?'halt':Date.now()<uhrAlarm?'alarm':'idle',key=mode+uhr.dur;
+  const mode=uhr.start?'run':uhr.acc?'halt':Date.now()<uhrAlarm?'alarm':'idle',v=UI.voll,key=mode+uhr.dur+v;
   if(el.dataset.k!==key){
     const b=(a,t,c='')=>`<button class="btn sm ${c}" data-a="${a}">${t}</button>`;
-    el.dataset.k=key;el.dataset.mode=mode;el.className='uhr'+(mode==='alarm'?' alarm':'');
-    el.innerHTML=`<div class="grow">${uhr.dur?'Timer':'Stoppuhr'}<span class="t num"></span></div>`+(mode==='run'?b('uStop','Stopp'):mode==='halt'?b('uNull','Neu')+b('uStart','Weiter','pri'):mode==='alarm'?b('uNull','OK'):b('uMenu',uhr.dur?'Ändern':'Timer')+b('uStart','Start','pri'));
+    el.dataset.k=key;el.dataset.mode=mode;el.className='uhr'+(mode==='alarm'?' alarm':'')+(v?' voll':'');
+    el.innerHTML=`<button class="grow" data-a="uVoll" aria-expanded="${v}"><span>${uhr.dur?'Timer':'Stoppuhr'}${ic(v?'klein':'gross')}</span><span class="t num"></span></button>`+(mode==='run'?b('uStop','Stopp'):mode==='halt'?b('uNull','Neu')+b('uStart','Weiter','pri'):mode==='alarm'?b('uNull','OK'):b('uMenu',uhr.dur?'Ändern':'Timer')+b('uStart','Start','pri'));
   }
-  const t=mode==='alarm'?'Zeit um':uhrTxt(),o=$('.t',el);if(o.textContent!==t)o.textContent=t;
+  const t=mode==='alarm'?'Zeit um':uhrTxt(),o=$('.t',el);if(o.textContent!==t){o.textContent=t;o.style.setProperty('--z',Math.max(4,t.length))}
 }
 setInterval(tick,250);
 let wakeLock=null;
 async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScreenOn)AndroidBridge.keepScreenOn(!!on)}catch(e){}try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>wakeLock=null)}else if(!on&&wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
 
 /* ================= UI-Grundgerüst ================= */
-const UI={r:'home',stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
+const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
 const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten'};
 const SUB={plan:'plans',hdetail:'history',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools'};
@@ -624,7 +635,7 @@ function render(){
   if(r==='workout'&&!S.current)UI.r='home';
   if(r==='summary'&&!S.workouts.some(w=>w.id===UI.sum))UI.r='home';
   if(UI.r!==r)return render();
-  keepAwake(r==='workout');
+  keepAwake(r==='workout');if(r!=='workout')UI.voll=false;
   const tone={home:'blau',tools:'blau',summary:'blau',timer:'dunkel'}[r]||'';
   document.body.className=tone;
   $('meta[name=theme-color]').content=tone==='blau'?'#16205E':'#0C0D0F';
@@ -1236,6 +1247,7 @@ A.tStop=()=>{timer=null;alarmUntil=0;tick();if(UI.r==='timer')render()};
 /* --- Stoppuhr --- */
 A.uStart=()=>{unlockAudio();closeSheet(true);uhrSet({start:Date.now()});tick()};
 A.uStop=()=>{uhrSet({acc:uhrMs(),start:0});tick()};
+A.uVoll=()=>{UI.voll=!UI.voll;tick()};
 A.uNull=()=>{uhrSet({acc:0,start:0});tick()};
 A.uMenu=()=>sheet('Timer',`<div class="g3">${[20,30,45,60,90,120,180,300].map(v=>`<button class="chip ${uhr.dur===v?'on':''}" data-a="uDur" data-v="${v}">${mmss(v)}</button>`).join('')}<button class="chip ${uhr.dur?'':'on'}" data-a="uDur" data-v="0">Stoppuhr</button></div><div class="field"><span>Eigene Zeit</span><div class="stepper"><button data-a="uDur" data-v="${Math.max(5,uhr.dur-5)}" aria-label="5 Sekunden weniger">${ic('minus')}</button><input class="num" readonly value="${mmss(uhr.dur)}" aria-label="Eingestellte Zeit"><button data-a="uDur" data-v="${Math.min(3600,uhr.dur+5)}" aria-label="5 Sekunden mehr">${ic('plus')}</button></div></div><button class="btn pri full" style="margin-top:22px" data-a="uStart">Start</button>`);
 A.uDur=d=>{uhrSet({dur:+d.v,start:0,acc:0});tick();A.uMenu()};
@@ -1432,7 +1444,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',checkUpdate);
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000);
 
-window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
+window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo};
