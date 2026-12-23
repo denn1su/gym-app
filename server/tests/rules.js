@@ -21,6 +21,8 @@ await is('Name doppelt',w(b,put('public/bbb',{username:'anna',pub:'P'}),put('use
 await is('zweiter Name',w(b,put('usernames/bobby',{uid:'bbb'})),'nein');
 await is('Name ohne Eintrag',w(b,put('public/bbb',{username:'boss',pub:'P'})),'nein');
 await is('Name wechseln',w(b,put('public/bbb',{username:'bobby',pub:'P'}),put('usernames/bobby',{uid:'bbb'}),del('usernames/bob')),'ja');
+await is('neuer Name, alter bleibt belegt',w(b,put('public/bbb',{username:'boss',pub:'P'}),put('usernames/boss',{uid:'bbb'})),'nein');
+await is('neuer Schlüssel, gleicher Name',w(b,put('public/bbb',{username:'bobby',pub:'Q'})),'ja');
 await is('fremden Namen löschen',w(b,del('usernames/anna')),'nein');
 await is('fremdes Profil lesen',get(b,'users/aaa'),'nein');await is('eigenes Profil lesen',get(a,'users/aaa'),'ja');
 await is('fremdes Profil schreiben',w(b,put('users/aaa',{enc:'x',consentAt:1})),'nein');
@@ -52,4 +54,8 @@ await is('Plan zu groß',w(a,put('plans/aaa_bbb_2',{from:'aaa',to:'bbb',enc:'e'.
 await is('Fremder liest Plan',get(c,'plans/aaa_bbb_0'),'nein');await is('Fremder listet Pläne',list(c,'plans','to','EQUAL','bbb'),'nein');await is('Fremder löscht Plan',w(c,del('plans/aaa_bbb_0')),'nein');
 await is('Absender listet',list(a,'plans','from','EQUAL','aaa'),'ja');await is('Empfänger listet',list(b,'plans','to','EQUAL','bbb'),'ja');await is('Empfänger löscht',w(b,del('plans/aaa_bbb_0')),'ja');
 await is('andere Sammlung',w(a,put('irgendwas/1',{a:'b'})),'nein');await is('Fremder löscht Freundschaft',w(c,del(F)),'nein');await is('Freund entfernen',w(b,del(F)),'ja');
+// Gelöschtes Konto: die alte Anmeldung ist gesperrt
+await is('Sperrvermerk selbst schreiben',w(c,put('deleted/ccc',{at:1})),'nein');await is('Sperrvermerk lesen',get(c,'deleted/ccc'),'nein');
+await fetch(B+':commit',{method:'POST',headers:H('owner'),body:JSON.stringify({writes:[put('deleted/ccc',{at:1}),del('users/ccc'),del('public/ccc'),del('usernames/carl')]})});
+await is('gelöscht: neu anlegen',w(c,...prof('ccc','carl')),'nein');await is('gelöscht: lesen',get(c,'usernames/anna'),'nein');await is('andere weiter frei',get(a,'usernames/anna'),'ja');
 console.log(n+' Regelprüfungen, Fehler: '+bad);process.exitCode=bad?1:0})()

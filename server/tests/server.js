@@ -6,12 +6,12 @@ class D extends Date{static now(){return now()}}
 const out=(t)=>({t,setMimeType(){return this},setTitle(){return this},addMetaTag(){return this}});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const G={console,JSON,Date:D,
- PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.has(k)?props.get(k):null,setProperty:(k,v)=>props.set(k,String(v)),deleteProperty:k=>props.delete(k)})},
+ PropertiesService:{getScriptProperties:()=>({getKeys:()=>[...props.keys()],getProperty:k=>props.has(k)?props.get(k):null,setProperty:(k,v)=>props.set(k,String(v)),deleteProperty:k=>props.delete(k)})},
  CacheService:{getScriptCache:()=>({get:k=>{const x=cache.get(k);return x&&x.e>now()?x.v:null},put:(k,v,s)=>cache.set(k,{v,e:now()+s*1000}),remove:k=>cache.delete(k)})},
  LockService:{getScriptLock:()=>({waitLock(){if(G.L)throw Error('verschachtelte Sperre');G.L=1},releaseLock(){G.L=0}})},
  MailApp:{getRemainingDailyQuota:()=>100-mails.length,sendEmail:m=>mails.push(m)},
- Session:{getEffectiveUser:()=>({getEmail:()=>'owner@test'})},
- ScriptApp:{getOAuthToken:()=>'owner',getService:()=>({getUrl:()=>O+'/script'}),getProjectTriggers:()=>[],newTrigger:()=>({timeBased:()=>({everyDays:()=>({atHour:()=>({create(){}})})})})},
+ Session:{getActiveUser:()=>({getEmail:()=>''}),getEffectiveUser:()=>({getEmail:()=>'owner@test'})},
+ ScriptApp:{getOAuthToken:()=>'owner',getService:()=>({getUrl:()=>O+'/script'}),getProjectTriggers:()=>[{getUniqueId:()=>'zeitplan',getHandlerFunction:()=>'cleanup'}],newTrigger:()=>({timeBased:()=>({everyDays:()=>({atHour:()=>({create(){}})})})})},
  Utilities:{getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()})},
  ContentService:{MimeType:{},createTextOutput:out},
  HtmlService:{createTemplate:src=>({evaluate(){let c='let o="";';src.split(/(<\?[\s\S]*?\?>)/).forEach(p=>{const m=/^<\?(!?=)?([\s\S]*)\?>$/.exec(p);c+=!m?`o+=${JSON.stringify(p)};`:m[1]==='='?`o+=esc(${m[2]});`:m[1]?`o+=(${m[2]});`:m[2]+'\n'});return out(new Function('r','token','esc',c+'return o')(this.r,this.token,esc))}})},
@@ -25,6 +25,6 @@ try{if(U.pathname==='/script')return q.method==='POST'?send('application/json',G
 if(U.pathname==='/run')return send('application/json',JSON.stringify(G.decide(...JSON.parse(b))));
 if(U.pathname==='/mails')return send('application/json',JSON.stringify(mails));
 if(U.pathname==='/skip'){clock.off+=+U.searchParams.get('s')*1000;return send('text/plain','')}
-if(U.pathname==='/cleanup'){G.cleanup();return send('text/plain','')}
+if(U.pathname==='/cleanup'){G.cleanup({triggerUid:U.searchParams.get('uid')||'zeitplan'});return send('text/plain','')}
 if(U.pathname==='/')return send('text/html',fs.readFileSync(R+'docs/index.html','utf8').replace("connect-src 'self'","connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8085").replace(/{ key: '[^}]*}/,U.searchParams.has('off')?'{}':cfg));
 send(U.pathname.endsWith('.js')?'text/javascript':'application/json',fs.readFileSync(R+'docs'+U.pathname))}catch(e){console.log(e);send('text/plain',String(e),500)}}).listen(PORT);

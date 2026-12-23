@@ -6,7 +6,9 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function ok() {
       return request.auth != null && request.auth.token.email_verified == true
-        && request.auth.token.get('approved', false) == true;
+        && request.auth.token.get('approved', false) == true
+        // Gelöschte Konten sind sofort gesperrt, auch wenn ihre Anmeldung noch nicht abgelaufen ist.
+        && !exists(/databases/$(db)/documents/deleted/$(request.auth.uid));
     }
     function me() { return request.auth.uid; }
     function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
@@ -30,7 +32,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['username', 'pub'])
         && str(request.resource.data.pub, 400)
         && request.resource.data.username is string
-        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.username)).data.uid == me();
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.username)).data.uid == me()
+        // Beim Wechsel muss der alte Name im selben Schritt frei werden.
+        && (resource == null || resource.data.username == request.resource.data.username
+          || !existsAfter(/databases/$(db)/documents/usernames/$(resource.data.username)));
     }
 
     // Jeder Name genau einmal, jedes Konto genau ein Name.
