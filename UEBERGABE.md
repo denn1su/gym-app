@@ -149,6 +149,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
 - 23.12.2026: Bild auf der Startseite wechselt zwischen fünf Motiven
 - 23.12.2026: Profil-Seite neu: eigene Woche groß im Bild, darunter Rekord, letztes Training, Zuwachs und Gewicht. Neuer Test `server/tests/profil.js`. Keine Änderung bei Google nötig

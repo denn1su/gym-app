@@ -155,7 +155,7 @@ function adminList_(q) {
   return { ok: true, owner: owner_(b), users: users_().map(u => {
     const a = asks[u.localId], ok = approved_(u);
     return { id: u.localId, email: u.email || '', name: names[u.localId] || (a && !ok ? a.name : ''), msg: a && !ok ? a.msg : '', at: +u.createdAt,
-      state: ok ? 'ok' : a ? 'wait' : 'open', role: owner_(u) && ok ? 'owner' : isAdmin_(u) ? 'admin' : '' };
+      state: ok ? 'ok' : a ? 'wait' : 'open', role: !isAdmin_(u) ? '' : owner_(u) ? 'owner' : 'admin' };
   }) };
 }
 function adminDecide_(q) {
@@ -194,7 +194,7 @@ function adminSet_(q) {
 function target_(q, b) {
   const r = admin_('accounts:lookup', { localId: [String(q.uid || '')] }), u = r.users && r.users[0];
   if (!u) fail_('gone');
-  if (u.localId === b.localId || (owner_(u) && approved_(u))) fail_('not_allowed');
+  if (u.localId === b.localId || (owner_(u) && isAdmin_(u))) fail_('not_allowed');
   return u;
 }
 
