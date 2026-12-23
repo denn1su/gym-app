@@ -2289,7 +2289,7 @@ async function saveShares() {
       if (!ses || ses.uid !== id) fail('error');
       X.prof = { ...o, pic, consentAt }; keepMe(); store.set(PENDING, 1);
       if (want === w) { want = null; takeOver = false; if (take && UI.r === 'shares' && !$('#bd')) render(); }
-      if (!want) { X.synced = null; await syncQuiet(); if (!want) toast(await X.synced ? 'Gespeichert' : 'Gespeichert. Der Rest folgt, sobald du wieder Internet hast.'); }
+      if (!want) { X.synced = null; await syncQuiet(); const ok = await X.synced; if (!want) toast(ok ? 'Gespeichert' : 'Gespeichert. Der Rest folgt, sobald du wieder Internet hast.'); }
     }
   } catch (e) { want = null; takeOver = false; toast(msg(e.code)); if (UI.r === 'shares') render(); }
   saving = false;
