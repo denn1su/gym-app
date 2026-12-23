@@ -2128,7 +2128,7 @@ const friendCard = f => {
   const n = f.tr && f.tr.w ? E.trainWoche(f.tr.w) : null;
   return `<button class="freund" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${ic('right')}</button>`;
 };
-const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
+const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
@@ -2138,7 +2138,6 @@ V.friends = () => {
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
   h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>';
   if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, '<span class="tag">Wartet auf Antwort</span>')).join('')}`;
-  h += `<div class="list" style="margin-top:26px">${shareRow()}</div>`;
   return h;
 };
 
@@ -2166,7 +2165,7 @@ A.frTr = d => { X.ftr = +d.v; go('ftrain'); };
 /* ---- Freigaben ---- */
 TITLES.shares = 'Freigaben'; SUB.shares = 'settings';
 const settings = V.settings;
-V.settings = () => (ses && me && me.username ? `<div class="list" style="margin-bottom:22px">${shareRow()}</div>` : '') + settings();
+V.settings = () => `<div class="list" style="margin-bottom:22px">${shareRow()}</div>` + settings();
 A.shOpen = () => { X.err = ''; go('shares'); };
 let want = null, takeOver = false, saving = false;
 V.shares = () => {
