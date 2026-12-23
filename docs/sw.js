@@ -1,7 +1,7 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v6';
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+const CACHE = 'eisen-v7';
+const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png',
   ...['liegend.webp', 'start-langhantel.webp', 'start-kugel.webp', 'start-scheiben.webp', 'start-stapel.webp', 'scheibe.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp'].map(f => 'img/' + f)];
 
 self.addEventListener('install', e => {
@@ -29,4 +29,30 @@ self.addEventListener('fetch', e => {
   e.waitUntil(update.catch(() => {}));
   if (r.mode !== 'navigate' && r.cache === 'no-store') return e.respondWith(update);
   e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(hit => hit || update));
+});
+
+// Erinnerungen. Die Nachricht vom Server ist leer: Text und Bild hat die App vorher hier auf dem Gerät abgelegt.
+// Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const c = await caches.open('push-eisen'), lies = async k => { const r = await c.match(k); return r ? r.json() : []; };
+  const jetzt = Date.now(), da = await lies('gezeigt'), key = x => x.tag + x.at;
+  // Der Server sendet bis zu 3 Minuten zu früh, und offline kommt die Nachricht bis zu 2 Stunden später.
+  let l = (await lies('test')).concat(await lies('liste')).filter(x => x.at < jetzt + 4 * 6e4 && x.at > jetzt - 125 * 6e4 && !da.includes(key(x)));
+  if (l.length) {
+    await c.put('gezeigt', new Response(JSON.stringify(da.concat(l.map(key)).slice(-40))));
+    await c.delete('test');
+  } else l = [{ tag: 'eisen', title: 'Dein Plan hat sich geändert', body: 'Öffne EISEN kurz, damit deine Erinnerungen wieder stimmen.', go: 'home' }];
+  await Promise.all(l.map(x => self.registration.showNotification(x.title, {
+    body: x.body, tag: x.tag, icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(x.image ? { image: x.image } : {}),
+    vibrate: [90, 60, 90], lang: 'de', data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {})
+  })));
+})()));
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const go = (e.notification.data && e.notification.data.go) || 'home';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const w = l.find(x => x.url.startsWith(self.registration.scope));
+    if (!w) return self.clients.openWindow('./?z=' + encodeURIComponent(go));
+    w.postMessage({ go }); return w.focus();
+  }));
 });

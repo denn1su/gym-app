@@ -401,6 +401,7 @@ const P={
  tools:'<path d="M2 9v6M5 6v12M5 12h14M19 6v12M22 9v6"/>',
  sliders:'<path d="M3 7h10M19 7h2M3 17h2M11 17h10M16 4v6M8 14v6"/>',
  me:'<path d="M12 2.500 16 4.800v4.500l-4 2.300-4-2.300V4.800zM4 21v-4.500l4-2.500h8l4 2.500V21"/>',
+ bell:'<path d="M6 17V10a6 6 0 0 1 12 0v7M3 17h18M10 21h4"/>',
  cal:'<path d="M4 5h16v15H4zM4 10h16M9 5v15M15 5v15M8 2v4M16 2v4"/>',
  push:'<path d="M2 9v6M5.500 6v12M9 6v12M9 12h6M15 6v12M18.500 6v12M22 9v6"/>',
  pull:'<path d="M2 4h20M7 4v7l5 5 5-5V4M12 16v6"/>',
@@ -550,6 +551,7 @@ function save(){
   try{localStorage.setItem(KEY,j)}catch(e){}
   window.__eisenDirty=true;
   try{if(window.AndroidBridge&&AndroidBridge.save)AndroidBridge.save(j)}catch(e){}
+  if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
 }
 window.__eisenExport=()=>JSON.stringify(S);
 
@@ -696,6 +698,7 @@ function finishWorkout(){
     else if(be>prev.be+0.01)c.prs.push({exId:e.exId,kind:'1RM',v:be,txt:`${fw(bs.w)} kg × ${bs.r} → ${fw(Math.round(be*10)/10)} kg`});
   });
   S.workouts.push(c);S.current=null;timer=null;save();freigabeNeu();
+  if(window.EISEN.pushErfolg)window.EISEN.pushErfolg(pushErfolg(c));
   UI.sum=c.id;go('summary');
 }
 
@@ -1838,10 +1841,52 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',checkUpdate);
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000);
 
+/* ================= Erinnerungen =================
+   Texte und Zeitpunkte der Mitteilungen. Sie bleiben auf dem Gerät, der Server erfährt nur die Uhrzeiten (Block "Erinnerungen" unten).
+   Uhrzeiten stehen ausgeschrieben im Text, nie „in einer Stunde“: Eine Mitteilung kann auch verspätet ankommen.
+   k, g, z: Zeilen auf dem Bild, das Android zeigt. go: was ein Tipp öffnet. */
+const kurz=id=>exById(id).name.replace(/\s*\(.*\)$/,'');
+function pushListe(c){
+  const jetzt=Date.now(),l=[];
+  if(c.vor)S.planned.forEach(x=>{
+    const at=x.t-c.min*6e4;if(at<=jetzt)return;
+    const o=tpDayOf(x),it=o?o.d.items:[],ja=(x.ja||[]).concat(x.von?[x.von]:[]).filter((n,i,a)=>n&&a.indexOf(n)===i);
+    const hat=it.map(i=>{const e=lastEntry(i.exId,i.id)||lastEntry(i.exId),b=e&&topSet(e.en);return b&&b.w?`${kurz(i.exId)} zuletzt ${fw(b.w)} kg × ${b.r}. Heute mehr?`:''}).find(Boolean);
+    const text=hat||(it.length?it.slice(0,2).map(i=>kurz(i.exId)).join(', ')+(it.length>2?` und ${it.length-2} weitere`:'')+'. Pack die Tasche.':'Pack die Tasche.');
+    l.push({at,tag:'vor-'+x.id,title:`${x.name} um ${hm(x.t)} Uhr`,body:(ja.length?`Mit ${ja.join(' und ')}. `:'')+text,go:'termin:'+x.id,knopf:'Training ansehen',k:`Um ${hm(x.t)} Uhr`,g:x.name,z:ja.length?'Mit '+ja.join(' und '):it.length?plural(it.length,'Übung','Übungen'):''});
+  });
+  if(c.woche){
+    const [h,m]=c.zeit.split(':').map(Number),n=S.workouts.filter(w=>wkStart(w.start)===wkStart(jetzt)).length;
+    for(let i=0,z=0;z<4;i++){
+      const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getDay()!==c.tag||+d<=jetzt)continue;
+      z++;const mo=new Date(wkStart(+d));mo.setDate(mo.getDate()+7);const so=new Date(mo);so.setDate(so.getDate()+7);
+      if(S.planned.some(x=>x.t>=+mo&&x.t<+so))continue;
+      l.push({at:+d,tag:'woche',title:'Nächste Woche ist noch leer',body:(z===1&&n?`Diese Woche ${plural(n,'Training','Trainings')} geschafft. `:'')+'Leg jetzt deine Tage fest.',go:'woche',knopf:'Woche planen',k:'Nächste Woche',g:'Plan deine Tage',z:`Ab ${dDE(+mo,{day:'numeric',month:'long'})}`});
+    }
+  }
+  return l.sort((a,b)=>a.at-b.at);
+}
+// Rekord, runde Zahl an Trainings oder eine weitere Woche am Stück. Ohne Erfolg null.
+function pushErfolg(w){
+  const n=S.workouts.length,r=w.prs||[],p=r.find(x=>x.kind==='Gewicht')||r[0],s=streak(),l=[];
+  if(p){const e=kurz(p.exId),g=p.txt.split('→')[0].trim();l.push({title:`Neuer Rekord: ${e}`,body:`${g}${r.length>1?` und ${plural(r.length-1,'weiterer Rekord','weitere Rekorde')}`:''}.`,k:'Neuer Rekord',g,z:e})}
+  if(n===1||n===10||n===25||n%50===0)l.push({title:n===1?'Erstes Training geschafft':`${n} Trainings geschafft`,body:n===1?'Der Anfang ist gemacht.':'Das zieht nicht jeder durch.',k:'Geschafft',g:n===1?'1. Training':`${n} Trainings`,z:w.name});
+  if(s>1&&S.workouts.filter(x=>wkStart(x.start)===wkStart(w.start)).length===1)l.push({title:`${s} Wochen am Stück`,body:'Bleib dran.',k:'Am Stück',g:`${s} Wochen`,z:'Bleib dran'});
+  if(!l.length)return null;
+  return {...l[0],body:[l[0].body,...l.slice(1).map(x=>x.title+'.')].join(' '),tag:'erfolg-'+w.id,go:'training:'+w.id,knopf:'Ergebnis ansehen'};
+}
+function pushGo(z){
+  const [was,id]=String(z).split(':');if(S.current)return;
+  closeSheet(true);
+  if(was==='termin'){go('home');if(tpById(id))A.tpOpen({v:id})}
+  else if(was==='woche'){const d=new Date(),m=new Date(wkStart(Date.now()));m.setDate(m.getDate()+7);UI.mon=(m.getFullYear()-d.getFullYear())*12+m.getMonth()-d.getMonth();go('history')}
+  else if(was==='training'&&S.workouts.some(w=>w.id===id))A.hOpen({v:id});
+}
+
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam,pushListe,pushGo,IOS};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -2347,7 +2392,8 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an oder sagst sie wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
-  ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
+  ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
+  ['Erinnerungen', 'Schaltest du Erinnerungen ein, speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du die Erinnerungen ausschaltest, dich abmeldest oder dein Konto löschst. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
   ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
@@ -2761,6 +2807,170 @@ try { neu = sessionStorage.getItem(WECHSEL); sessionStorage.removeItem(WECHSEL);
 if (neu && ses) { UI.r = 'tools'; toast('Angemeldet als ' + ((me && me.username) || ses.email)); }
 render();
 if (sharing()) syncQuiet(); else if (ses && !(me && me.username)) load(true); else retry();
+// Für den Block "Erinnerungen".
+E.server = async (what, args) => script(what, { ...args, token: await token() });
+E.msg = msg;
+})();
+</script>
+<script>
+// Erinnerungen als Push-Mitteilung. Den Text legt die App auf dem Gerät ab, sw.js zeigt ihn an.
+// Der Server (server/Code.gs) bekommt nur Push-Adresse und Zeitpunkte und schickt eine leere Nachricht.
+(function () {
+'use strict';
+const E = window.EISEN; if (!E || !E.server) return;
+const { V, A, UI, TITLES, SUB, $, ic, toast, render } = E;
+const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false };
+const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
+let c = lies(), key = '', err = '', bald = false, busy = false;
+const merk = o => { c = { ...lies(), ...o }; try { localStorage.setItem(PKEY, JSON.stringify(c)); } catch (e) {} };
+const an = () => c.vor || c.woche || c.erfolge;
+const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && 'caches' in window;
+const reg = () => navigator.serviceWorker.ready;
+const box = () => caches.open('push-eisen');
+const holen = async k => { const r = await (await box()).match(k); return r ? r.json() : []; };
+const ablegen = async (k, o) => (await box()).put(k, new Response(JSON.stringify(o)));
+
+/* ---- Bild für Android (iPhones zeigen nur Symbol und Text) ---- */
+let hantel = null;
+async function bild(x) {
+  try {
+    if (!hantel) { const i = new Image(); i.src = 'img/liegend.webp'; await i.decode(); hantel = i; }
+    await Promise.all(["900 100px 'Big Shoulders Display'", "700 30px Barlow"].map(f => document.fonts.load(f)));
+    const cv = document.createElement('canvas'), W = cv.width = 1024, H = cv.height = 512, g = cv.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16205E'); bg.addColorStop(1, '#2A3AA6'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.drawImage(hantel, 350, 10, 800, 520);
+    // Große Zeile: so umbrechen und verkleinern, dass sie links neben die Hantel passt
+    const wo = x.g.toUpperCase().split(/\s+/), BR = 490; let gr = 170, z;
+    for (;; gr -= 6) {
+      g.font = `900 ${gr}px 'Big Shoulders Display'`; z = [];
+      wo.forEach(w => { const i = z.length - 1; if (i >= 0 && g.measureText(z[i] + ' ' + w).width <= BR) z[i] += ' ' + w; else z.push(w); });
+      if (gr <= 50 || (z.length * gr * .9 <= 290 && z.every(t => g.measureText(t).width <= BR))) break;
+    }
+    const y = 270 - z.length * gr * .45;
+    g.shadowColor = 'rgba(12,13,15,.55)'; g.shadowBlur = 18; g.textBaseline = 'top';
+    g.fillStyle = '#93A5FF'; g.font = '700 36px Barlow'; g.fillText(x.k, 48, y - 74);
+    g.fillStyle = '#fff'; g.font = `900 ${gr}px 'Big Shoulders Display'`; z.forEach((t, i) => g.fillText(t, 48, y + i * gr * .9, 700));
+    g.font = '700 36px Barlow'; g.fillText(x.z || '', 48, y + z.length * gr * .9 + 18, 600);
+    return cv.toDataURL('image/jpeg', .82);
+  } catch (e) { return ''; }
+}
+const nurText = ({ at, tag, title, body, go, knopf }) => ({ at, tag, title, body, go, knopf });
+const mitBild = async x => ({ ...nurText(x), image: E.IOS ? '' : await bild(x) });
+
+/* ---- Abgleich mit Gerät und Server ---- */
+let stand = '', zeit = 0, kette = Promise.resolve();
+// Nach jedem Speichern aufgerufen. Arbeitet nur, wenn sich an den Erinnerungen etwas ändert.
+E.pushNeu = () => { if (!an()) return; clearTimeout(zeit); zeit = setTimeout(() => abgleich().catch(() => {}), 1500); };
+const abgleich = () => { const p = kette.then(abgleichen); kette = p.catch(() => {}); return p; };
+async function abgleichen() {
+  c = lies(); if (!an()) return;
+  const uid = E.uid(); if (!uid) return beenden();
+  const sub = await (await reg()).pushManager.getSubscription();
+  if (!sub || Notification.permission !== 'granted') { await beenden(); merk({ weg: true }); if (UI.r === 'push') render(); return; }
+  // Was sw.js kurz vor der Zeit schon gezeigt hat, nicht noch einmal einplanen.
+  const da = new Set(await holen('gezeigt')), l = E.pushListe(c).filter(x => x.at < Date.now() + 60 * 864e5 && !da.has(x.tag + x.at)).slice(0, 30);
+  const neu = JSON.stringify(l);
+  if (neu !== stand) { const fertig = []; for (const x of l) fertig.push(fertig.length < 10 ? await mitBild(x) : nurText(x)); await ablegen('liste', fertig); stand = neu; }
+  const t = [...new Set(l.map(x => Math.round(x.at / 6e4)))], alt = c.sent, jetzt = Date.now() / 6e4;
+  if (alt && alt.uid === uid && alt.sub === sub.endpoint && String(alt.t.filter(x => x > jetzt)) === String(t)) return;
+  if (!t.length && !alt) return;
+  await E.server('push', { sub: sub.endpoint, t }); merk({ sent: { uid, sub: sub.endpoint, t } });
+}
+// Alles aus: beim Server austragen, solange die Anmeldung noch gilt, und die Push-Adresse ungültig machen.
+async function beenden() {
+  merk({ vor: false, woche: false, erfolge: false, sent: null }); stand = '';
+  if (!geht) return;
+  const r = await navigator.serviceWorker.getRegistration(), sub = r && await r.pushManager.getSubscription();
+  await caches.delete('push-eisen');
+  if (!sub) return;
+  if (E.uid()) await Promise.race([E.server('push', { sub: sub.endpoint, t: [] }).catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
+  await sub.unsubscribe().catch(() => {});
+}
+const bytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+async function anmelden() {
+  const pm = (await reg()).pushManager, o = { userVisibleOnly: true, applicationServerKey: bytes(key) };
+  try { return await pm.subscribe(o); }
+  // Es gibt noch eine Anmeldung mit einem früheren Schlüssel.
+  catch (e) { const alt = await pm.getSubscription(); if (!alt) throw e; await alt.unsubscribe(); return pm.subscribe(o); }
+}
+async function schluessel() {
+  try { key = (await E.server('pushKey')).key || ''; bald = !key; err = ''; }
+  // Das ältere Mail-Skript kennt Erinnerungen noch nicht und antwortet nur mit „error“.
+  catch (e) { if (e.code === 'error' && e.status === 400) bald = true; else err = E.msg(e.code); }
+  if (UI.r === 'push') render();
+}
+
+/* ---- Erfolge entstehen auf dem Gerät und brauchen keinen Server ---- */
+E.pushErfolg = async x => {
+  if (!x || !c.erfolge || !geht || Notification.permission !== 'granted') return;
+  try { const m = await mitBild(x); (await reg()).showNotification(m.title, E.pushOpt(m)); } catch (e) {}
+};
+E.pushOpt = x => ({ body: x.body, tag: x.tag, icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(x.image ? { image: x.image } : {}), vibrate: [90, 60, 90], lang: 'de', data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {}) });
+
+/* ---- Seite ---- */
+TITLES.push = 'Erinne-rungen'; SUB.push = 'settings';
+const TAGE = [[5, 'Freitag'], [6, 'Samstag'], [0, 'Sonntag']];
+const leer = (t, b = '') => `<div class="empty">${t}</div>${b}`;
+V.push = () => {
+  if (!geht) return leer(E.IOS ? 'Leg EISEN zuerst auf deinen Home-Bildschirm: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Öffne die App von dort. Du brauchst iOS 16.4 oder neuer.' : 'Dieser Browser kann keine Mitteilungen anzeigen. Öffne EISEN auf Android in Chrome.');
+  if (!E.uid()) return leer('Für Erinnerungen brauchst du ein Konto.', '<button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>');
+  if (Notification.permission === 'denied') return leer(E.IOS ? 'Mitteilungen sind gesperrt. Erlaube sie in den iPhone-Einstellungen unter „Mitteilungen“ bei EISEN.' : 'Mitteilungen sind gesperrt. Halte das App-Symbol gedrückt, öffne die App-Info und erlaube dort Benachrichtigungen.');
+  if (bald) return leer('Die Erinnerungen werden gerade eingerichtet. Schau bald wieder rein.');
+  if (err) return leer(err, '<button class="btn full" style="margin-top:12px" data-a="puLaden">Noch einmal versuchen</button>');
+  if (!key) { schluessel(); return '<p class="mu" role="status">Lädt …</p>'; }
+  const sw = (k, n, d) => `<button class="toggle" role="switch" aria-checked="${!!c[k]}" data-a="puTog" data-v="${k}"><span class="grow">${n}<small>${d}</small></span><span class="sw ${c[k] ? 'on' : ''}"></span></button>`;
+  const chips = (k, l) => `<div class="chips" style="margin:14px 0 18px">${l.map(([v, n]) => `<button class="chip ${c[k] === v ? 'on' : ''}" aria-pressed="${c[k] === v}" data-a="puSet" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  return (c.weg ? '<div class="empty" style="margin-bottom:14px">Dein Gerät hat die Erinnerungen beendet. Schalte sie hier wieder ein.</div>' : '') +
+    sw('vor', 'Vor dem Training', 'Für jedes geplante Training') + (c.vor ? chips('min', [[30, '30 Min.'], [60, '1 Std.'], [120, '2 Std.'], [180, '3 Std.']]) : '') +
+    sw('woche', 'Woche planen', 'Nur, wenn die nächste Woche noch leer ist') + (c.woche ? chips('tag', TAGE) + `<label class="field" style="margin:0 0 18px"><span>Uhrzeit</span><input type="time" id="puZeit" value="${c.zeit}"></label>` : '') +
+    sw('erfolge', 'Erfolge', 'Rekorde, runde Zahlen und Wochen am Stück, gleich nach dem Training') +
+    (an() ? `<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
+    '<p class="sm mu" style="margin-top:18px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es geht, weiß nur dein Handy.</p>';
+};
+A.puLaden = () => { err = ''; render(); };
+A.puTog = async d => {
+  if (busy) return; busy = true;
+  try {
+    // Die Frage nach der Erlaubnis muss direkt aus dem Tippen kommen, sonst lehnt das iPhone sie ab.
+    if (!c[d.v]) {
+      const ja = Notification.permission === 'granted' || await Notification.requestPermission() === 'granted'; if (!ja) return;
+      await anmelden(); merk({ [d.v]: true, weg: false }); render();
+      await abgleich();
+    } else {
+      merk({ [d.v]: false }); render();
+      if (an()) await abgleich(); else await beenden();
+    }
+  } catch (e) {
+    // Was der Server nicht kennt, soll auch nicht eingeschaltet aussehen.
+    if (c[d.v] && !(c.sent && c.sent.t.length)) merk({ [d.v]: false });
+    toast(e.code === 'push_full' ? 'Zu viele Geräte. Schalte die Erinnerungen auf einem anderen aus.' : e.code === 'push_unsupported' ? 'Dieser Browser wird nicht unterstützt.' : E.msg(e.code));
+  } finally { busy = false; if (UI.r === 'push') render(); }
+};
+A.puSet = d => { merk({ [d.k]: +d.v }); render(); E.pushNeu(); };
+document.addEventListener('change', e => { if (e.target.id === 'puZeit' && /^\d\d:\d\d$/.test(e.target.value)) { merk({ zeit: e.target.value }); E.pushNeu(); } });
+A.puTest = async () => {
+  if (busy) return; busy = true;
+  try {
+    await abgleich(); const sub = await (await reg()).pushManager.getSubscription(); if (!sub) return;
+    await ablegen('test', [await mitBild({ at: Date.now(), tag: 'test', title: 'Läuft bei dir', body: 'Deine Erinnerungen kommen an. Jetzt fehlt nur noch das Training.', go: 'home', knopf: 'EISEN öffnen', k: 'Erinnerungen an', g: 'Läuft bei dir', z: 'Jetzt fehlt nur das Training' })]);
+    await E.server('pushTest', { sub: sub.endpoint }); toast('Test ist unterwegs');
+  } catch (e) { toast(E.msg(e.code)); } finally { busy = false; }
+};
+const settings = V.settings;
+V.settings = () => `<div class="list"><button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Erinnerungen</b><small>${an() ? [c.vor && 'Training', c.woche && 'Woche planen', c.erfolge && 'Erfolge'].filter(Boolean).join(', ') : 'Aus'}</small></div>${ic('right')}</button></div>` + settings();
+// Beim Abmelden enden die Erinnerungen auf diesem Gerät.
+const abmelden = A.acOut;
+A.acOut = async d => { if (an()) await beenden().catch(() => {}); abmelden(d); };
+
+/* ---- Tipp auf eine Mitteilung ---- */
+if (geht) {
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) E.pushGo(e.data.go); });
+  const z = new URLSearchParams(location.search).get('z');
+  if (z) { history.replaceState(null, '', location.pathname); E.pushGo(z); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') E.pushNeu(); });
+  window.addEventListener('online', E.pushNeu);
+  E.pushNeu();
+}
 })();
 </script>
 <script>

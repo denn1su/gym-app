@@ -20,6 +20,7 @@ function setup() {
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cleanup')) {
     ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(4).create();
   }
+  zeitplan_();
   const why = r => 'FEHLER ' + r.code + ' ' + String(r.data.error && r.data.error.message || '').slice(0, 200);
   const auth = http_('GET', AUTH + '/v1/projects/' + PROJECT + '/accounts:batchGet?maxResults=1', null, true);
   console.log('Anmeldung: ' + (auth.code === 200 ? 'OK' : why(auth)));
@@ -37,7 +38,8 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
-      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_ };
+      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_,
+      pushKey: pushKey_, push: push_, pushTest: pushTest_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
     r = { error: err && err.app || 'error' };
@@ -124,7 +126,8 @@ function resetKey_(email, id) { return 'p_' + hash_(email + '|' + id); }
 function deleteAccount_(q) {
   const u = user_(q);
   fresh_(q);
-  erase_(u.localId, approved_(u));
+  // Mit Sperre, damit der Zeitplan der Erinnerungen nicht gleichzeitig etwas zurückschreibt.
+  locked_(() => erase_(u.localId, approved_(u)));
   return { ok: true };
 }
 
@@ -264,6 +267,7 @@ function erase_(uid, mark) {
   if (mark) db_('POST', '/' + root + ':commit', { writes: [{ update: { name: root + '/deleted/' + uid, fields: { at: { integerValue: String(Date.now()) } } } }] });
   for (let i = 0; i < all.length; i += 400) db_('POST', '/' + root + ':commit', { writes: all.slice(i, i + 400).map(n => ({ delete: n })) });
   forget_(uid);
+  pushForget_(uid);
   admin_('accounts:delete', { localId: uid });
 }
 
@@ -288,6 +292,163 @@ function cleanup(e) {
     where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN', value: { integerValue: String(Date.now() - 864e5) } } } } }) || [])
     .filter(x => x.document).map(x => ({ delete: x.document.name }));
   if (marks.length) db_('POST', '/' + root + ':commit', { writes: marks });
+}
+
+// ---------- Erinnerungen ----------
+
+// Hier liegen je Gerät nur Konto, Push-Adresse und die nächsten Zeitpunkte (Minuten seit 1970). Worum es geht, weiß
+// nur das Gerät: Die Nachricht ist leer, der Service Worker dort sucht den Text selbst heraus.
+// Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht.
+const PUSH_MAX = 400, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
+// Nur an die Push-Dienste der Browser, sonst ließe sich das Skript zum Abrufen fremder Adressen benutzen.
+const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\/[\x21-\x7e]+$/;
+
+function pushUser_(q) { const u = user_(q); if (!u.emailVerified || !approved_(u)) fail_('not_allowed'); return u; }
+function pushUrl_(q) { const e = String(q.sub || ''); if (e.length > 800 || !PUSH_HOST.test(e)) fail_('push_unsupported'); return e; }
+function pushAll_(P) {
+  const all = P.getProperties();
+  return Object.keys(all).filter(k => k.startsWith('push_')).map(k => ({ k: k, v: JSON.parse(all[k]) }));
+}
+// Der früheste offene Zeitpunkt. So liest der Zeitplan die Liste nur, wenn wirklich etwas ansteht.
+function pushNext_(P, l) {
+  const t = l.map(x => x.v.t[0]).filter(x => x);
+  if (t.length) P.setProperty('pushNext', String(Math.min.apply(null, t))); else P.deleteProperty('pushNext');
+}
+
+function pushKey_(q) { pushUser_(q); return { ok: true, key: vapid_().pub }; }
+// Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte wird das Gerät gelöscht.
+function push_(q) {
+  const u = pushUser_(q), url = pushUrl_(q), k = 'push_' + hash_(url), now = Math.floor(Date.now() / 6e4);
+  const t = (Array.isArray(q.t) ? q.t.slice(0, 100) : []).filter((x, i, a) => Number.isInteger(x) && x > now && x < now + PUSH_TAGE * 1440 && a.indexOf(x) === i).sort((a, b) => a - b).slice(0, PUSH_ZEITEN);
+  locked_(() => {
+    const P = PropertiesService.getScriptProperties(), l = pushAll_(P).filter(x => x.k !== k);
+    if (t.length) {
+      if (l.length >= PUSH_MAX || l.filter(x => x.v.u === u.localId).length >= PUSH_JE_KONTO) fail_('push_full');
+      const v = { u: u.localId, e: url, t: t };
+      P.setProperty(k, JSON.stringify(v)); l.push({ k: k, v: v });
+      zeitplan_();
+    } else P.deleteProperty(k);
+    pushNext_(P, l);
+  });
+  return { ok: true };
+}
+function pushTest_(q) {
+  const u = pushUser_(q), url = pushUrl_(q), C = CacheService.getScriptCache(), n = +(C.get('t' + u.localId) || 0);
+  if (n >= 10) fail_('TOO_MANY_ATTEMPTS_TRY_LATER');
+  C.put('t' + u.localId, String(n + 1), 3600);
+  const code = pushSend_([url])[0];
+  if (code < 200 || code > 299) fail_('push_failed');
+  return { ok: true };
+}
+function pushForget_(uid) {
+  const P = PropertiesService.getScriptProperties(), l = pushAll_(P);
+  l.filter(x => x.v.u === uid).forEach(x => P.deleteProperty(x.k));
+  pushNext_(P, l.filter(x => x.v.u !== uid));
+}
+
+function zeitplan_() {
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'remind')) ScriptApp.newTrigger('remind').timeBased().everyMinutes(5).create();
+}
+// Alle 5 Minuten. Rundet zum nächsten Lauf, damit nichts mehr als etwa 3 Minuten danebenliegt.
+function remind(e) {
+  const P = PropertiesService.getScriptProperties(), now = Math.floor(Date.now() / 6e4) + 2, next = +P.getProperty('pushNext');
+  if (!next || next > now) return;
+  // Wie bei cleanup: Nur der Zeitplan darf das starten.
+  if (!e || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
+  const due = [];
+  // Erst austragen, dann senden: Bricht etwas ab, kommt lieber eine Erinnerung zu wenig als dieselbe immer wieder.
+  locked_(() => {
+    const l = pushAll_(P).filter(x => {
+      const alt = x.v.t; if (alt[0] > now) return true;
+      x.v.t = alt.filter(t => t > now);
+      if (alt.some(t => t <= now && t > now - 120)) due.push(x.v.e);
+      if (x.v.t.length) { P.setProperty(x.k, JSON.stringify(x.v)); return true; }
+      P.deleteProperty(x.k); return false;
+    });
+    pushNext_(P, l);
+  });
+  if (!due.length) return;
+  const codes = pushSend_(due), dead = due.filter((x, i) => codes[i] === 404 || codes[i] === 410);
+  if (codes.some(c => c > 299)) console.error('Push: ' + codes.join(' '));
+  if (dead.length) locked_(() => {
+    dead.forEach(x => P.deleteProperty('push_' + hash_(x)));
+    pushNext_(P, pushAll_(P));
+  });
+}
+
+// Leere Nachricht an jede Adresse. Gibt die Antwort-Codes zurück, 0 bei einem Verbindungsfehler.
+function pushSend_(urls) {
+  const reqs = urls.map(u => ({ url: u, method: 'post', payload: '', muteHttpExceptions: true, followRedirects: false,
+    headers: { TTL: '7200', Urgency: 'high', Authorization: vapidAuth_(/^https:\/\/[^/]+/.exec(u)[0]) } }));
+  const out = [];
+  for (let i = 0; i < reqs.length; i += 50) {
+    const part = reqs.slice(i, i + 50);
+    try { UrlFetchApp.fetchAll(part).forEach(r => out.push(r.getResponseCode())); }
+    catch (err) { console.error('Push: keine Verbindung'); part.forEach(() => out.push(0)); }
+  }
+  return out;
+}
+
+// Ausweis gegenüber den Push-Diensten (VAPID, RFC 8292). Den Schlüssel würfelt das Skript beim ersten Mal selbst,
+// er verlässt die Skripteigenschaften nie. Wird er gelöscht, müssen alle Geräte die Erinnerungen neu einschalten.
+function vapid_() {
+  const P = PropertiesService.getScriptProperties();
+  let s = P.getProperty('vapid');
+  if (!s) s = locked_(() => {
+    const da = P.getProperty('vapid'); if (da) return da;
+    const d = EC_mod_(BigInt('0x' + random_()), EC_.n - BigInt(1)) + BigInt(1), q = EC_mul_(d);
+    const neu = JSON.stringify({ d: hex64_(d), pub: b64_('04' + hex64_(q[0]) + hex64_(q[1])) });
+    P.setProperty('vapid', neu); return neu;
+  });
+  return JSON.parse(s);
+}
+function vapidAuth_(origin) {
+  // Apple möchte höchstens einmal je Stunde einen neuen Ausweis.
+  const C = CacheService.getScriptCache(), k = 'vapid ' + origin, da = C.get(k); if (da) return da;
+  const v = vapid_(), part = o => Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, '');
+  const text = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://denn1su.github.io/gym-app/' });
+  const a = 'vapid t=' + text + '.' + b64_(EC_sign_(hash_(text), v.d)) + ', k=' + v.pub;
+  C.put(k, a, 21600);
+  return a;
+}
+function hex64_(n) { return n.toString(16).padStart(64, '0'); }
+function b64_(hex) { return Utilities.base64EncodeWebSafe(hex.match(/../g).map(x => { const b = parseInt(x, 16); return b > 127 ? b - 256 : b; })).replace(/=+$/, ''); }
+
+// ECDSA mit P-256. Apps Script kann nur RSA, deshalb hier von Hand.
+const EC_ = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
+};
+function EC_mod_(a, m) { const r = a % m; return r < BigInt(0) ? r + m : r; }
+function EC_inv_(a, m) {
+  let r0 = m, r1 = EC_mod_(a, m), t0 = BigInt(0), t1 = BigInt(1);
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
+  return EC_mod_(t0, m);
+}
+function EC_add_(a, b) {
+  if (!a) return b; if (!b) return a;
+  const p = EC_.p; let s;
+  if (a[0] === b[0]) {
+    if (a[1] !== b[1]) return null;
+    s = BigInt(3) * (a[0] * a[0] - BigInt(1)) * EC_inv_(BigInt(2) * a[1], p);
+  } else s = (b[1] - a[1]) * EC_inv_(b[0] - a[0], p);
+  s = EC_mod_(s, p);
+  const x = EC_mod_(s * s - a[0] - b[0], p);
+  return [x, EC_mod_(s * (a[0] - x) - a[1], p)];
+}
+function EC_mul_(k) {
+  let r = null, q = EC_.g;
+  for (; k; k >>= BigInt(1)) { if (k & BigInt(1)) r = EC_add_(r, q); q = EC_add_(q, q); }
+  return r;
+}
+function EC_sign_(hash, d) {
+  const n = EC_.n, z = BigInt('0x' + hash);
+  for (;;) {
+    const k = EC_mod_(BigInt('0x' + random_()), n), pt = k ? EC_mul_(k) : null; if (!pt) continue;
+    const r = EC_mod_(pt[0], n), s = EC_mod_(EC_inv_(k, n) * (z + r * BigInt('0x' + d)), n);
+    if (r && s) return hex64_(r) + hex64_(s);
+  }
 }
 
 // ---------- Hilfen ----------
