@@ -33,7 +33,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     // Nur Körpergewicht: Sätze statt Kilo
     t = await zeige({ workouts: [wo(8, 0, [], 'klimmzug'), wo(1, 0, [], 'klimmzug')], body: [] }); A.match(t, /Diese Woche1 SatzGenauso viel wie letzte Woche/);
     // Profil eines Freundes: gleicher Aufbau, aber nur mit dem, was freigegeben ist
-    await p.route(URL, async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/\nconst X = \{ step/, '\nconst X = window.__X = { step') }); });
+    await p.route(URL, async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/\nconst X = \{ step/, '\nconst X = window.__X = { step').replace('\nfunction jpegOk(', '\nwindow.__jpegOk = jpegOk;\nfunction jpegOk(') }); });
     const alles = ['train', 'plan', 'erfolge', 'termine', 'age', 'h', 'kg'], kopf = () => p.locator('.hero.pro').count();
     await zeige({ workouts: ws, body, me: { bday: '1996-05-12', sex: 'm', h: 182, aim: '' }, plans: [{ id: 'p', name: 'Winterplan', days: [{ id: 'd', name: 'Push', items: [{ id: 'i', exId: 'bank', sets: 3, repMin: 8, repMax: 10 }] }] }] });
     const freund = async (has, x = {}) => {
@@ -51,10 +51,30 @@ const URL = process.env.APP || 'http://localhost:8098/';
     t = await freund(['age']); A.match(t, /30 Jahre/); A.doesNotMatch(t, /\d kg|\d cm|Diese Woche|Letztes/);
     A.match(await freund([]), /sobald bob_mit_langem_namen/);
     t = await freund(alles, { neu: true }); A.match(t, /neuen Schlüssel/); A.doesNotMatch(t, /Diese Woche|Rekord/);
+    // Manipulierter Freund: HTML in jedem Text, falsche Typen, reservierte Namen. Nichts davon darf als HTML ankommen.
+    const boese = '"><img src=x onerror=window.__pwn=1><b id=pwn>_\'`&', min = t => Math.round(t / 6e4);
+    const roh = { v: 1, x: [boese, '__proto__', 'constructor'], p: [boese, [[boese, [[0, boese, boese, 9]]]]], i: { age: boese, h: boese, kg: boese, goal: boese, exp: boese }, e: [boese, boese, boese, [[boese, boese, min(MI - D)], [boese, boese, min(MI - 2 * D)]]], t: [[min(MI + D), boese, boese, boese]],
+      w: [40, 1].map(d => [min(MI - d * D), boese, boese, boese, [0, 1, 2].map(k => [k, [[boese, 90 - d, 10], ['N', 90 - d, 10], ['N', boese, boese]]])]) };
+    t = await freund([], { username: boese.slice(0, 60), bio: boese, id: 'f', tr: await p.evaluate(o => window.EISEN.readTraining(JSON.parse(o)), JSON.stringify(roh)) });
+    A.match(t, /Stärker geworden.*constructor/); A.match(t, /<img src=x/);
+    const sauber = async () => A.deepEqual(await p.evaluate(() => [document.querySelectorAll('#pwn, img[src=x], [onerror]').length, window.__pwn || 0, ({}).v === undefined]), [0, 0, true]);
+    await sauber(); await p.click('.li[data-a=frTr]'); await sauber(); await p.click('[data-a=back]');
+    // Der Name steht immer in einer Zeile und füllt die Breite, auch der längste erlaubte
+    for (const n of ['bob', 'hansi__67', 'w'.repeat(20), 'mm_mm_mm_mm_mm_mm_mm', 'i'.repeat(20)]) {
+      await freund(alles, { username: n });
+      const [z, r, hh, fs] = await p.evaluate(() => { const h = document.querySelector('.pk h1'), g = document.createRange(); g.selectNodeContents(h); const q = g.getBoundingClientRect(); return [g.getClientRects().length, q.right, h.scrollWidth - h.clientWidth, parseFloat(getComputedStyle(h).fontSize)]; });
+      A(z === 1 && r <= width - 19 && hh <= 1 && fs >= 17, `${n}: ${z} Zeilen, rechts ${r}, Schrift ${fs}`);
+    }
     // Profilbild groß ansehen
     const bild = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#8A6'; g.fillRect(0, 0, 160, 160); g.fillStyle = '#EDC'; g.arc(80, 70, 40, 0, 7); g.fill(); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
+    // Nur echte JPEGs mit vernünftigen Maßen: kein anderes Format, zu groß, riesige Maße im Kopf, abgeschnitten
+    A.deepEqual(await p.evaluate(b => {
+      const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)), k = u.findIndex((x, i) => x === 255 && u[i + 1] === 0xC0), x = u.slice(), f = window.__jpegOk; x[k + 5] = x[k + 7] = 255;
+      return [f(u, 40000), f(u, 100), f(x, 40000), f(u.slice(0, 40), 40000), f(new TextEncoder().encode('<svg onload=1>'.repeat(9)), 40000)];
+    }, bild), [true, false, false, false, false]);
     await freund([]); A.equal(await p.locator('[data-a=picBig]').count(), 0);
     await freund(alles, { pic: bild }); await p.click('[data-a=picBig]'); A((await p.locator('.foto .ava img').boundingBox()).width > width * .7); A.equal(await p.locator('.foto [data-a=picOpen]').count(), 0);
+    await p.click('.foto [data-a=close]'); await freund([], { username: boese, pic: bild }); await p.click('[data-a=picBig]'); await sauber();
     if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/foto-${width}.png` }); }
     await p.click('.foto [data-a=close]'); A.equal(await p.locator('#bd').count(), 0);
     A.deepEqual(errs, []); await c.close();
