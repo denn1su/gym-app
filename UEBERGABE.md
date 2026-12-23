@@ -73,6 +73,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Dauer eines Trainings: Sätze mal „Minuten pro Satz“ aus den Einstellungen (`setMin`, Standard 5, vom Start eines Satzes bis zum Start des nächsten, mit Pause). Gilt für Startseite, Pläne und Termine, dort auf Viertelstunden aufgerundet. Kommende Termine mit berechneter Dauer (`minAuto`) folgen der Einstellung, selbst gewählte Dauern bleiben. Der Pausentimer ist davon unabhängig.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
+- Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -102,9 +103,16 @@ Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von 
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
+### Admin-Bereich
+
+- Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
+- Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
+- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Löschen und Ernennen verlangen das Passwort.
+- Der Bereich braucht die Fassung des Mail-Skripts mit `adminList_`. Bis sie bei Google eingefügt ist, meldet er, dass er noch nicht eingerichtet ist.
+
 ### Im Betrieb
 
-- Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
+- Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin oder im Admin-Bereich lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
@@ -124,11 +132,12 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
-- Später gewünscht: Verwaltungsbereich zum Löschen von Nutzern und Ernennen weiterer Verwalter
+- Mail-Skript mit Admin-Bereich bei Google einfügen (siehe „Änderungen am Server“) und mit der App-Adresse ein EISEN-Konto anlegen, falls es noch keins gibt
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
+- 23.12.2026: Admin-Bereich in der App und im Mail-Skript. Neuer Test `server/tests/admin.js`
 - 23.12.2026: Mail-Skript und Zugriffsregeln gehärtet, bei Google eingefügt und veröffentlicht. Neuer Test `server/tests/script.js`
 - 23.12.2026: Trainingsdauer aus „Minuten pro Satz“, einstellbar, Standard 5
 - 23.12.2026: Startseite zeigt nur geplante Trainings und schlägt keinen Plantag mehr vor

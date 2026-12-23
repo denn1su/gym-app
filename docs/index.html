@@ -1794,26 +1794,34 @@ const MSG = {
   too_many: 'Dein Freund hat noch 9 offene Pläne oder Termine von dir.',
   pic: 'Dieses Bild lässt sich nicht öffnen. Bitte nimm ein anderes.',
   too_big: 'Das ist zu groß zum Teilen.',
-  reauth_required: 'Bitte melde dich zum Löschen neu an.',
+  reauth_required: 'Bitte gib dein Passwort noch einmal ein.',
+  not_allowed: 'Dafür fehlen dir die Rechte.',
+  already_decided: 'Darüber wurde schon entschieden.',
+  gone: 'Dieses Konto gibt es nicht mehr.',
 };
 const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
 
 /* ================= Zustand ================= */
-const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '', loading: false };
-const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], state: '', err: '' });
+const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', loading: false };
+const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '' });
 // Was oben im Profil steht. Liegt auf dem Gerät, damit es sofort und offline da ist.
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
 function signedOut() { setSes(null); setMe(null); clear(); X.step = 'login'; if (here()) render(); }
-const here = () => ['account', 'friends', 'tools'].includes(UI.r);
+const here = () => ['account', 'friends', 'tools', 'admin'].includes(UI.r);
 async function load() {
   if (X.loading || !ses) return;
   X.loading = true; X.err = '';
   try {
     if (!claims().email_verified || !claims().approved) await refresh(true);
-    const c = claims();
+    let c = claims(), s = null;
+    if (c.email_verified && !c.approved) {
+      s = await script('state', { token: await token() });
+      // Das Konto des Betreibers lässt das Skript selbst zu.
+      if (s.approved) { await refresh(true); c = claims(); }
+    }
     if (!c.email_verified) X.state = 'code';
-    else if (!c.approved) X.state = (await script('state', { token: await token() })).waiting ? 'wait' : 'intro';
+    else if (!c.approved) X.state = s.waiting ? 'wait' : 'intro';
     else { X.state = 'ok'; await loadProfile(); if (X.prof && !X.prof.lost) await loadFriends(); }
   } catch (e) { X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
   X.loading = false;
@@ -1899,7 +1907,7 @@ const val = id => { const i = $('#' + id); return i ? i.value : ''; };
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
-TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools';
+TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; TITLES.admin = 'Admin'; SUB.admin = 'tools';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
 
 const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24px;margin-top:12px;font-weight:700"></p>';
@@ -1958,9 +1966,9 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
-  ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Diese E-Mail bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
+  ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
-  ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
+  ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
   ['Deine Rechte', 'Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du dein Konto löschst. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten. Du kannst dich außerdem bei einer Datenschutzbehörde beschweren.'],
 ];
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 23. Dezember 2026</p>');
@@ -1978,6 +1986,36 @@ V.friends = () => {
   if (outgoing.length) h += `<h2 class="lbl">Gesendet</h2>${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}`;
   h += `<h2 class="lbl">Freund hinzufügen</h2>` + form('add', fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
   return h;
+};
+
+/* ---- Admin-Bereich ---- */
+// Entscheidet nur, ob der Bereich zu sehen ist. Die Rechte prüft server/Code.gs bei jeder Anfrage.
+const isAdmin = () => !!ses && X.state === 'ok' && (claims().admin === true || ses.email === O.mail);
+async function loadAdmin() {
+  if (X.admLoad) return;
+  X.admLoad = true; X.admErr = ''; const id = ses.uid;
+  try {
+    const r = await script('adminList', { token: await token() });
+    if (ses && ses.uid === id) X.adm = r;
+  } catch (e) { X.admErr = e.code === 'error' ? 'Der Admin-Bereich ist bei Google noch nicht eingerichtet.' : msg(e.code); }
+  X.admLoad = false;
+  if (UI.r === 'admin' && !$('#bd')) render();
+}
+const since = t => new Date(t).toLocaleDateString('de-DE');
+const ROLE = { owner: 'Betreiber', admin: 'Admin' };
+V.admin = () => {
+  if (ses && !X.state && !X.err) { load(); return spin(); }
+  if (ses && X.err) return spin();
+  if (!isAdmin()) return '<div class="empty">Dieser Bereich ist nur für Admins.</div>';
+  const again = `<button class="btn full" style="margin-top:18px" data-a="admReload">Neu laden</button>`;
+  if (X.admErr) return `<div class="empty">${esc(X.admErr)}</div>` + again;
+  if (!X.adm) { loadAdmin(); return '<div class="empty">Lädt …</div>'; }
+  const by = s => X.adm.users.filter(u => u.state === s), wait = by('wait').sort((a, b) => a.at - b.at), open = by('open').sort((a, b) => b.at - a.at);
+  const all = by('ok').sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || !!b.role - !!a.role || (a.name || '~').localeCompare(b.name || '~'));
+  const li = u => `<button class="li" data-a="admUser" data-v="${esc(u.id)}">${face(u.name || u.email, '', ' s')}<div class="grow"><b style="overflow-wrap:anywhere">${esc(u.name || (u.state === 'ok' ? 'Noch kein Profil' : 'Ohne Namen'))}</b><small style="overflow-wrap:anywhere">${esc(u.email)}</small></div>${u.role ? `<span class="tag fill">${ROLE[u.role]}</span>` : ''}${ic('right')}</button>`;
+  return `<h2 class="lbl" style="margin-top:0">Anfragen</h2>` + (wait.length ? wait.map(u => `<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${esc(u.name)}</div><p class="sm mu">${esc(u.email)}, ${since(u.at)}</p><p style="margin:10px 0 14px">${esc(u.msg)}</p><div class="two"><button class="btn sm" data-a="admNo" data-v="${esc(u.id)}">Ablehnen</button><button class="btn pri sm" data-a="admYes" data-v="${esc(u.id)}">Zulassen</button></div></div>`).join('') : '<div class="empty">Keine offenen Anfragen.</div>') +
+    `<h2 class="lbl">Nutzer<span class="r">${all.length}</span></h2>${all.map(li).join('')}` +
+    (open.length ? `<h2 class="lbl">Nicht fertig<span class="r">${open.length}</span></h2><p class="sm mu">Angemeldet, aber noch keine Anfrage geschickt. Nach 7 Tagen werden sie gelöscht.</p>${open.map(li).join('')}` : '') + again;
 };
 
 /* ================= Aktionen ================= */
@@ -2050,6 +2088,13 @@ const F = {
     else if (f.from !== ses.uid) await commit(put(id, { status: 'pending', from: ses.uid }, only(['status', 'from'])));
     toast(t); X.fr = null; render();
   },
+  // Löschen, ernennen, entziehen: vorher das Passwort neu prüfen, sonst lehnt das Skript ab.
+  async adm() {
+    const { what, id, yes, done } = X.todo;
+    await signIn(ses.email, await derive(ses.email, val('admPw')));
+    await script(what, { token: ses.at, uid: id, yes });
+    closeSheet(true); toast(done); A.admReload();
+  },
   async del() {
     await signIn(ses.email, await derive(ses.email, val('delPw')));
     await script('deleteAccount', { token: ses.at });
@@ -2111,6 +2156,31 @@ A.acReload = () => { X.err = ''; X.state = ''; render(); };
 A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
 A.acOut = () => { signedOut(); go('account'); };
 A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, geteilte Pläne und Termine werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
+const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
+A.admYes = (d, b) => run(b, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: true }); toast('Zugelassen'); } finally { A.admReload(); } });
+A.admNo = async (d, b) => {
+  const u = admUser(d.v); if (!u) return;
+  if (await ask(`„${esc(u.name)}“ ablehnen? Das Konto und alle Daten werden sofort gelöscht.`, 'Ablehnen', true)) run(null, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: false }); toast('Abgelehnt'); } finally { A.admReload(); } });
+};
+A.admUser = d => {
+  const u = admUser(d.v); if (!u) return;
+  const mine = u.id === ses.uid, btn = (k, l, c) => `<button class="btn${c} full" style="margin-top:12px" data-a="admAsk" data-k="${k}" data-v="${esc(u.id)}">${l}</button>`;
+  sheet(esc(u.name || 'Konto'), `<p style="overflow-wrap:anywhere">${esc(u.email)}</p><p class="sm mu">Dabei seit ${since(u.at)}${u.role ? ', ' + ROLE[u.role] : ''}</p>` +
+    (mine ? '<p style="margin-top:14px">Das bist du selbst.</p>' : u.role === 'owner' || (u.role && !X.adm.owner) ? '<p style="margin-top:14px">Dieses Konto kann nur der Betreiber ändern.</p>' :
+      (X.adm.owner && u.state === 'ok' ? btn(u.role ? 'minus' : 'plus', u.role ? 'Admin-Rechte entziehen' : 'Zum Admin machen', '') : '') + btn('del', 'Konto löschen', ' bad')));
+};
+A.admAsk = d => {
+  const u = admUser(d.v); if (!u) return;
+  const n = `<b style="overflow-wrap:anywhere">${esc(u.name || u.email)}</b>`;
+  const [title, text, label, what, yes, done] = {
+    del: ['Konto löschen', `${n} verliert den Zugang sofort. Profil, Freundschaften und geteilte Pläne werden endgültig gelöscht.`, 'Endgültig löschen', 'adminDelete', undefined, 'Konto gelöscht'],
+    plus: ['Zum Admin machen', `${n} sieht dann alle Nutzer mit E-Mail-Adresse, lässt neue zu und kann Konten löschen. Andere Admins ernennen kannst nur du.`, 'Zum Admin machen', 'adminSet', true, 'Ist jetzt Admin'],
+    minus: ['Rechte entziehen', `${n} bleibt Nutzer, kommt aber nicht mehr in den Admin-Bereich.`, 'Rechte entziehen', 'adminSet', false, 'Rechte entzogen'],
+  }[d.k];
+  X.todo = { what, id: u.id, yes, done };
+  sheet(title, form('adm', `<p>${text}</p>` + pw('Zur Sicherheit: dein Passwort', 'admPw', 'current-password') + errBox + (d.k === 'del' ? `<button class="btn bad full" type="submit">${label}</button>` : pri(label))));
+};
 const again = t => { if (t) toast(t); X.fr = null; render(); };
 A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
 A.ibDel = (d, b) => run(b, async () => { await commit(del('plans/' + d.v)); again('Abgelehnt'); });
@@ -2161,7 +2231,7 @@ const tools = V.tools;
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
   if (ses && !X.state && !X.err) load();
-  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button><button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
+  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
   let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf und deine Körperdaten bleiben auf deinem Handy.');
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
@@ -2174,6 +2244,9 @@ V.tools = () => {
 const openTab = A.tab;
 // Freunde bei jedem Öffnen frisch laden.
 A.tab = d => { if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; openTab(d); };
+// Den Admin-Bereich auch.
+const openSub = A.sub;
+A.sub = d => { if (d.v === 'admin') { X.adm = null; X.admErr = ''; } openSub(d); };
 render();
 })();
 </script>

@@ -36,7 +36,8 @@ function doPost(e) {
   let r;
   try {
     const q = JSON.parse(e.postData.contents);
-    const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_ };
+    const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
+      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
     r = { error: err && err.app || 'error' };
@@ -89,6 +90,11 @@ function request_(q) {
 }
 function state_(q) {
   const u = user_(q);
+  // Der Betreiber muss sich nicht selbst zulassen: Sein Code kam in genau dem Postfach an, in dem dieses Skript läuft.
+  if (u.emailVerified && owner_(u) && !approved_(u)) {
+    locked_(() => { rights_(u.localId, { approved: true }); forget_(u.localId); });
+    return { ok: true, waiting: false, approved: true };
+  }
   return { ok: true, waiting: !!PropertiesService.getScriptProperties().getProperty('u_' + u.localId) };
 }
 
@@ -117,9 +123,78 @@ function resetKey_(email, id) { return 'p_' + hash_(email + '|' + id); }
 // Nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
 function deleteAccount_(q) {
   const u = user_(q);
-  if (!(claims_(q.token).auth_time > Date.now() / 1000 - 300)) fail_('reauth_required');
+  fresh_(q);
   erase_(u.localId, approved_(u));
   return { ok: true };
+}
+
+function fresh_(q) { if (!(claims_(q.token).auth_time > Date.now() / 1000 - 300)) fail_('reauth_required'); }
+
+// ---------- Admin-Bereich ----------
+
+// Betreiber ist das Konto mit der Adresse, unter der dieses Skript läuft. Weitere Admins ernennt nur er.
+// Geprüft wird bei jeder Anfrage hier und nicht in der App. Entzogene Rechte gelten deshalb sofort.
+function owner_(u) { return String(u.email).toLowerCase() === Session.getEffectiveUser().getEmail().toLowerCase(); }
+function isAdmin_(u) { return !!u.emailVerified && approved_(u) && (owner_(u) || attr_(u).admin === true); }
+function boss_(q) {
+  const u = user_(q);
+  if (!isAdmin_(u)) fail_('not_allowed');
+  return u;
+}
+function rights_(uid, o) { admin_('accounts:update', { localId: uid, customAttributes: JSON.stringify(o) }); }
+
+function adminList_(q) {
+  const b = boss_(q), P = PropertiesService.getScriptProperties(), names = {}, asks = {};
+  let next = '';
+  do {
+    const r = db_('GET', '/projects/' + PROJECT + '/databases/(default)/documents/public?pageSize=300&mask.fieldPaths=username' + (next ? '&pageToken=' + encodeURIComponent(next) : '')) || {};
+    (r.documents || []).forEach(d => { names[d.name.split('/').pop()] = d.fields && d.fields.username ? d.fields.username.stringValue : ''; });
+    next = r.nextPageToken || '';
+  } while (next);
+  P.getKeys().filter(k => k.startsWith('r_')).forEach(k => { const s = P.getProperty(k); if (s) { const r = JSON.parse(s); asks[r.uid] = r; } });
+  return { ok: true, owner: owner_(b), users: users_().map(u => {
+    const a = asks[u.localId], ok = approved_(u);
+    return { id: u.localId, email: u.email || '', name: names[u.localId] || (a && !ok ? a.name : ''), msg: a && !ok ? a.msg : '', at: +u.createdAt,
+      state: ok ? 'ok' : a ? 'wait' : 'open', role: owner_(u) && ok ? 'owner' : isAdmin_(u) ? 'admin' : '' };
+  }) };
+}
+function adminDecide_(q) {
+  boss_(q);
+  return locked_(() => {
+    const P = PropertiesService.getScriptProperties(), h = P.getProperty('u_' + String(q.uid || '')), s = h && P.getProperty('r_' + h);
+    if (!s) fail_('already_decided');
+    settle_(JSON.parse(s), q.yes);
+    return { ok: true };
+  });
+}
+// Löschen und Ernennen nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
+function adminDelete_(q) {
+  const b = boss_(q); fresh_(q);
+  return locked_(() => {
+    const u = target_(q, b);
+    // Einen Admin löscht nur der Betreiber.
+    if (isAdmin_(u) && !owner_(b)) fail_('not_allowed');
+    erase_(u.localId, approved_(u));
+    if (u.emailVerified) try { mail_(u.email, 'Dein Konto bei EISEN', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.'); } catch (e) {}
+    return { ok: true };
+  });
+}
+function adminSet_(q) {
+  const b = boss_(q); fresh_(q);
+  if (!owner_(b)) fail_('not_allowed');
+  return locked_(() => {
+    const u = target_(q, b);
+    if (!approved_(u) || !u.emailVerified) fail_('not_allowed');
+    rights_(u.localId, q.yes === true ? { approved: true, admin: true } : { approved: true });
+    return { ok: true };
+  });
+}
+// Das betroffene Konto, frisch von Google. Das eigene und das des Betreibers sind tabu.
+function target_(q, b) {
+  const r = admin_('accounts:lookup', { localId: [String(q.uid || '')] }), u = r.users && r.users[0];
+  if (!u) fail_('gone');
+  if (u.localId === b.localId || (owner_(u) && approved_(u))) fail_('not_allowed');
+  return u;
 }
 
 // ---------- Freigabe-Seite ----------
@@ -146,17 +221,21 @@ function decide(token, yes) {
   return locked_(() => {
     const r = read_(token);
     if (!r) return 'Darüber wurde schon entschieden.';
-    if (yes === true) {
-      admin_('accounts:update', { localId: r.uid, customAttributes: JSON.stringify({ approved: true }) });
-      forget_(r.uid);
-      try { mail_(r.email, 'Willkommen bei EISEN', 'Dein Konto wurde zugelassen. Öffne die App und lege dein Profil an.'); } catch (e) {}
-      return r.name + ' ist zugelassen.';
-    }
-    if (yes !== false) fail_('error');
-    erase_(r.uid);
-    try { mail_(r.email, 'Deine Anmeldung bei EISEN', 'Deine Anmeldung wurde nicht zugelassen. Deine Daten wurden gelöscht.'); } catch (e) {}
-    return 'Abgelehnt. Die Daten sind gelöscht.';
+    return settle_(r, yes);
   });
+}
+// Zulassen oder ablehnen, vom Link in der Mail oder aus dem Admin-Bereich. Nur innerhalb von locked_ aufrufen.
+function settle_(r, yes) {
+  if (yes === true) {
+    rights_(r.uid, { approved: true });
+    forget_(r.uid);
+    try { mail_(r.email, 'Willkommen bei EISEN', 'Dein Konto wurde zugelassen. Öffne die App und lege dein Profil an.'); } catch (e) {}
+    return r.name + ' ist zugelassen.';
+  }
+  if (yes !== false) fail_('error');
+  erase_(r.uid);
+  try { mail_(r.email, 'Deine Anmeldung bei EISEN', 'Deine Anmeldung wurde nicht zugelassen. Deine Daten wurden gelöscht.'); } catch (e) {}
+  return 'Abgelehnt. Die Daten sind gelöscht.';
 }
 function read_(token) {
   if (!/^[0-9a-f]{64}$/.test(String(token || ''))) return null;
@@ -192,13 +271,7 @@ function erase_(uid, mark) {
 function cleanup(e) {
   if (!e || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
   const limit = Date.now() - WAIT_DAYS * 864e5;
-  let next = '';
-  const old = [];
-  do {
-    const r = admin_('accounts:batchGet?maxResults=500' + (next ? '&nextPageToken=' + encodeURIComponent(next) : ''));
-    (r.users || []).forEach(u => { if (!approved_(u) && +u.createdAt < limit) old.push(u.localId); });
-    next = (r.users || []).length ? r.nextPageToken : '';
-  } while (next);
+  const old = users_().filter(u => !approved_(u) && +u.createdAt < limit).map(u => u.localId);
   // Kurz vor dem Löschen noch einmal nachsehen: Inzwischen kann das Konto zugelassen sein.
   old.forEach(id => {
     try {
@@ -218,7 +291,17 @@ function cleanup(e) {
 
 // ---------- Hilfen ----------
 
-function approved_(u) { return !!(u.customAttributes && JSON.parse(u.customAttributes).approved === true); }
+function attr_(u) { return u.customAttributes ? JSON.parse(u.customAttributes) : {}; }
+function approved_(u) { return attr_(u).approved === true; }
+function users_() {
+  let next = '', all = [];
+  do {
+    const r = admin_('accounts:batchGet?maxResults=500' + (next ? '&nextPageToken=' + encodeURIComponent(next) : ''));
+    all = all.concat(r.users || []);
+    next = (r.users || []).length ? r.nextPageToken : '';
+  } while (next);
+  return all;
+}
 
 function http_(method, url, body, bearer) {
   const o = { method: method.toLowerCase(), muteHttpExceptions: true, headers: {} };
