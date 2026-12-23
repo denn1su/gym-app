@@ -329,7 +329,15 @@ table.t b{font-weight:700}
 .avb{position:relative;flex:none}
 /* Profil: Die blaue Fläche füllt den Bildschirm, die Balken nehmen den freien Platz */
 .hero.pro{display:flex;flex-direction:column;min-height:calc(100vh - 64px - var(--sb));min-height:calc(100svh - 64px - var(--sb));padding-bottom:22px}
+/* Kopf im eigenen Profil und bei Freunden: großes Bild, daneben der Name */
+.pk{display:flex;align-items:center;gap:20px;margin-top:34px}
+.back+.pk{margin-top:12px}
+.pk h1{text-transform:none;overflow-wrap:anywhere;line-height:.98}
+.pk .avb{display:block}
+.pk .cam{right:-6px;bottom:0;width:46px;height:52px}
+.foto .sheet{height:100%;max-height:none;display:flex;flex-direction:column;padding-top:calc(24px + var(--st));background:var(--a)}
 .pro .link{min-height:40px}
+.hero+.lbl{margin-top:30px}
 .pro .zahl{font-family:var(--fd);font-weight:900;line-height:.9;white-space:nowrap;text-transform:uppercase;color:var(--tx);margin-top:4px}
 .wochen{flex:1;display:flex;flex-direction:column;width:100%;min-height:150px;margin:22px 0 20px;text-align:center}
 .wochen .b8{flex:1;display:flex;gap:5px}
@@ -347,6 +355,8 @@ table.t b{font-weight:700}
 /* Bilder und Anfangsbuchstaben sitzen im Hantelkopf */
 .ava{width:100px;height:114px;clip-path:var(--kopf);background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;font:900 64px/1 var(--fd)}
 .ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ava.xl{width:136px;height:156px;font-size:88px}
+.ava.voll{width:min(80vw,54vh);height:min(92vw,62vh);font-size:min(50vw,34vh);margin:auto}
 .ava.big{width:160px;height:184px;font-size:104px}
 .ava.s{width:46px;height:53px;font-size:28px}
 /* Datum in Safari: links ausgerichtet und so breit wie die anderen Felder */
@@ -659,8 +669,8 @@ function vergleich(w){
   const z=k=>l.filter(x=>x.m&&x.m.v===k).length;
   return{l,alt:w.dayId&&S.workouts.slice(0,ix).reverse().find(v=>v.planId===w.planId&&v.dayId===w.dayId),auf:z(1),gl:z(0),ab:z(-1)};
 }
-function streak(){
-  const weeks=new Set(S.workouts.map(w=>wkStart(w.start)));
+function streak(l=S.workouts){
+  const weeks=new Set(l.map(w=>wkStart(w.start)));
   let t=wkStart(Date.now());if(!weeks.has(t))t-=7*DAY;
   let n=0;while(weeks.has(t)){n++;t=wkStart(t-3*DAY)}
   return n;
@@ -752,7 +762,7 @@ function render(){
   if(r==='summary'&&!S.workouts.some(w=>w.id===UI.sum))UI.r='home';
   if(UI.r!==r)return render();
   keepAwake(r==='workout');if(r!=='workout')UI.voll=false;
-  const tone={home:'blau',tools:'blau',summary:'blau',timer:'dunkel'}[r]||'';
+  const tone={home:'blau',tools:'blau',friend:'blau',summary:'blau',timer:'dunkel'}[r]||'';
   document.body.className=tone;
   $('meta[name=theme-color]').content=tone==='blau'?'#16205E':'#0C0D0F';
   if(r==='workout'){app.innerHTML=vWorkout();tick();return}
@@ -760,7 +770,9 @@ function render(){
   const tab=SUB[SUB[r]]||SUB[r]||(r==='stats'?'history':r);
   const body=(V[r]||V.home)();
   let top='';
-  if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button></div>${head('h1',titleOf(r),64,90)}`;
+  // Seiten mit blauer Fläche oben bringen Name und Zurück selbst mit
+  if(body.startsWith('<section class="hero'))top='';
+  else if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button></div>${head('h1',titleOf(r),64,90)}`;
   else if(r==='plans')top=`<div class="act"><button class="ib" data-a="addMenu" aria-label="Plan hinzufügen">${ic('plus')}</button></div>${head('h1','Pläne',72,90)}`;
   else if(r==='history')top=`<div class="act"><button class="ib" data-a="mon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button>${UI.mon<12?`<button class="ib" data-a="mon" data-v="1" aria-label="Nächster Monat">${ic('right')}</button>`:''}</div>${head('h1',dDE(monStart(),monStart().getFullYear()===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'}),72,130)}`;
   else if(r==='friends')top=head('h1','Freunde',72);
@@ -1277,34 +1289,39 @@ function statBody(){
 }
 
 /* ---- Profil ---- */
+// Kopf mit großem Bild und Name. Lange Namen dürfen nach einem Unterstrich umbrechen.
+const profKopf=(bild,name,unten='')=>`<div class="pk">${bild}<div class="grow r"><h1 class="d" style="${fit(name.replace(/_/g,'_ '),56,200).replace('font-size:','font-size:max(26px,')})">${esc(name).replace(/_/g,'_<wbr>')}</h1>${unten}</div></div>`;
 // Zahl in einer Zeile, so groß wie der Platz erlaubt
 const gross=(t,mx)=>`font-size:min(${mx}px,calc((min(100vw,640px) - 40px)/${em(t).toFixed(2)}))`;
 const vor=t=>{const d=Math.round((sod(Date.now())-sod(t))/DAY);return d<1?'Heute':d<2?'Gestern':d<14?`Vor ${d} Tagen`:dDE(t,{day:'numeric',month:'long'})};
+const zahlen=l=>`<div class="stats">${l.map(([n,a,b])=>`<div class="stat"><b class="num">${n}</b><small>${n===1?a:b}</small></div>`).join('')}</div>`;
 // Bewegtes Gewicht der letzten acht Wochen. Wer nur ohne Gewicht trainiert, sieht Sätze.
 // Hat die neue Woche noch kein Training, steht die letzte vorn. Die laufende wird mit demselben Stand der Vorwoche verglichen.
-function profWoche(){
-  const jetzt=Date.now(),ws=wkStart(jetzt),wo=Array.from({length:8},(_,i)=>{const s=wkStart(ws-(7-i)*7*DAY+3*DAY),e=wkStart(s+10*DAY);return{s,l:S.workouts.filter(w=>w.start>=s&&w.start<e)}});
+// f: Trainings eines Freundes (w) und, wenn freigegeben, seine Erfolge (e). Ohne f die eigenen.
+function profWoche(f){
+  const jetzt=Date.now(),ws=wkStart(jetzt),wo=Array.from({length:8},(_,i)=>{const s=wkStart(ws-(7-i)*7*DAY+3*DAY),e=wkStart(s+10*DAY);return{s,e,l:(f?f.w:S.workouts).filter(w=>w.start>=s&&w.start<e)}});
   const kg=wo.some(w=>w.l.some(x=>vol(x))),sum=l=>l.reduce((a,w)=>a+(kg?vol(w):nSets(w)),0),txt=v=>kg?fk(v):plural(v,'Satz','Sätze');
   const ix=!wo[7].l.length&&wo[6].l.length?6:7,w=wo[ix],v=sum(w.l),bis=wo[ix-1].s+(jetzt-ws);
   const a=sum(ix===7?wo[6].l.filter(x=>x.start<=bis):wo[5].l),d=v-a;
   const info=a&&w.l.length?(txt(Math.abs(d))===txt(0)?'Genauso viel wie ':`${txt(Math.abs(d))} ${d>0?'mehr':'weniger'} als `)+(ix===7?'letzte Woche um diese Zeit':'in der Woche davor'):kg?'Bewegtes Gewicht':'';
   const mx=Math.max(1,...wo.map(x=>sum(x.l)));
-  return `<div class="b" style="margin-top:26px">${ix===7?'Diese Woche':'Letzte Woche'}</div><div class="zahl num" style="${gross(txt(v),120)}">${txt(v)}</div>${info?`<p class="b" style="margin-top:8px;color:var(--acc)">${info}</p>`:''}<button class="wochen" data-a="stTab" data-v="mus" aria-label="${kg?'Bewegtes Gewicht':'Sätze'} der letzten acht Wochen, Muskeln ansehen"><span class="b8">${wo.map((x,i)=>`<i class="${i===ix?'on':''}" style="--h:${(sum(x.l)/mx*100).toFixed(1)}%"></i>`).join('')}</span><span class="t8 num">${wo.map((x,i)=>`<span>${i%2?dDE(x.s,{day:'numeric',month:'numeric'}):''}</span>`).join('')}</span></button><div class="stats">${[[w.l.length,w.l.length===1?'Training':'Trainings'],...[w.l.reduce((q,x)=>q+(x.prs||[]).length,0)].map(n=>[n,n===1?'Rekord':'Rekorde']),...[streak()].map(n=>[n,n===1?'Woche am Stück':'Wochen am Stück'])].map(([q,b])=>`<div class="stat"><b class="num">${q}</b><small>${b}</small></div>`).join('')}</div>`;
+  return `<div class="b" style="margin-top:26px">${ix===7?'Diese Woche':'Letzte Woche'}</div><div class="zahl num" style="${gross(txt(v),120)}">${txt(v)}</div>${info?`<p class="b" style="margin-top:8px;color:var(--acc)">${info}</p>`:''}<${f?'div class="wochen" role="img"':'button class="wochen" data-a="stTab" data-v="mus"'} aria-label="${kg?'Bewegtes Gewicht':'Sätze'} der letzten acht Wochen${f?'':', Muskeln ansehen'}"><span class="b8">${wo.map((x,i)=>`<i class="${i===ix?'on':''}" style="--h:${(sum(x.l)/mx*100).toFixed(1)}%"></i>`).join('')}</span><span class="t8 num">${wo.map((x,i)=>`<span>${i%2?dDE(x.s,{day:'numeric',month:'numeric'}):''}</span>`).join('')}</span></${f?'div':'button'}>${zahlen([[w.l.length,'Training','Trainings'],f&&!f.e?[w.l.reduce((q,x)=>q+nSets(x),0),'Satz','Sätze']:[f?f.e.l.filter(x=>x.t>=w.s&&x.t<w.e).length:w.l.reduce((q,x)=>q+(x.prs||[]).length,0),'Rekord','Rekorde'],[f?f.e?f.e.s:streak(f.w):streak(),'Woche am Stück','Wochen am Stück']])}`;
 }
 // Bester Satz je Übung in den letzten vier Wochen gegen den besten aus den acht Wochen davor
-function staerker(){
+function staerker(l){
   const t=Date.now(),neu={},alt={};
-  S.workouts.forEach(w=>{const o=w.start>t-28*DAY?neu:w.start>t-84*DAY?alt:null;if(o)w.entries.forEach(e=>doneParts(e).forEach(x=>{const v=e1(x.w,x.r);if(v>(o[e.exId]?o[e.exId].v:0))o[e.exId]={v,x}}))});
+  l.forEach(w=>{const o=w.start>t-28*DAY?neu:w.start>t-84*DAY?alt:null;if(o)w.entries.forEach(e=>{const k=e.exId||e.name;doneParts(e).forEach(x=>{const v=e1(x.w,x.r);if(v>(o[k]?o[k].v:0))o[k]={v,x}})})});
   return Object.keys(neu).filter(i=>alt[i]).map(i=>({i,a:alt[i].x,b:neu[i].x,p:(neu[i].v/alt[i].v-1)*100})).filter(x=>x.p>=.5).sort((a,b)=>b.p-a.p).slice(0,3);
 }
+// Diese drei Bausteine stehen auf der eigenen Seite und bei Freunden. at macht sie antippbar.
+const rekBand=(n,t,txt,at)=>`<${at?'button':'div'} class="rek" ${at||''}><span class="row"><span>Neuester Rekord</span><span>${vor(t)}</span></span><span class="d n">${esc(n)}</span><span class="d w num" style="${gross(txt,84)}">${esc(txt)}</span></${at?'button':'div'}>`;
+const zuletzt=(w,a,info,at)=>`<h2 class="lbl">Letztes Training<span class="r">${vor(w.start)}</span></h2>${a&&vol(a)&&vol(w)?`<div class="duel"><div><small>Letztes Mal</small><span class="d num">${fk(vol(a))}</span></div><div class="h"><small>Bewegt</small><span class="d num">${fk(vol(w))}</span></div></div>`:''}<button class="li" ${at}><span class="grow" style="overflow-wrap:anywhere"><b>${esc(w.name)}</b><small>${info||`${mins(w)}, ${plural(nSets(w),'Satz','Sätze')}`}</small></span>${ic('right')}</button>`;
+const zuwachs=(l,at)=>{const st=staerker(l),t=at?'button':'div';return st.length?`<h2 class="lbl">Stärker geworden<span class="r">in 4 Wochen</span></h2>${st.map(x=>`<${t} class="li" ${at?at(x.i):''}><span class="grow" style="overflow-wrap:anywhere"><b>${esc(at?exById(x.i).name:x.i)}</b><small class="num">${fw(x.a.w)} kg × ${x.a.r} → ${fw(x.b.w)} kg × ${x.b.r}</small></span><span class="d num" style="font-size:30px;color:var(--acc);white-space:nowrap">${sgn(x.p,'%')}</span></${t}>`).join('')}`:''};
 function profAktuell(){
-  const w=S.workouts[S.workouts.length-1],r=records(1)[0],st=staerker(),b=sorted(S.body),l=b[b.length-1];let h='';
-  if(r){const v=r.txt.split('→')[0].trim();h+=`<button class="rek" data-a="exStat" data-v="${esc(r.exId)}"><span class="row"><span>Neuester Rekord</span><span>${vor(r.t)}</span></span><span class="d n">${esc(exById(r.exId).name)}</span><span class="d w num" style="${gross(v,84)}">${esc(v)}</span></button>`}
-  if(w){
-    const g=vergleich(w),li=[[g.auf,'stärker'],[g.gl,'gleich'],[g.ab,'schwächer']].filter(x=>x[0]).map(x=>x.join(' ')).join(', '),a=g.alt&&vol(g.alt),v=vol(w);
-    h+=`<h2 class="lbl">Letztes Training<span class="r">${vor(w.start)}</span></h2>${a&&v?`<div class="duel"><div><small>Letztes Mal</small><span class="d num">${fk(a)}</span></div><div class="h"><small>Bewegt</small><span class="d num">${fk(v)}</span></div></div>`:''}<button class="li" data-a="hOpen" data-v="${w.id}"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(w.name)}</b><small>${li||`${mins(w)}, ${plural(nSets(w),'Satz','Sätze')}`}</small></span>${ic('right')}</button>`;
-  }
-  if(st.length)h+=`<h2 class="lbl">Stärker geworden<span class="r">in 4 Wochen</span></h2>${st.map(x=>`<button class="li" data-a="exStat" data-v="${esc(x.i)}"><span class="grow"><b>${esc(exById(x.i).name)}</b><small class="num">${fw(x.a.w)} kg × ${x.a.r} → ${fw(x.b.w)} kg × ${x.b.r}</small></span><span class="d num" style="font-size:30px;color:var(--acc);white-space:nowrap">${sgn(x.p,'%')}</span></button>`).join('')}`;
+  const w=S.workouts[S.workouts.length-1],r=records(1)[0],b=sorted(S.body),l=b[b.length-1];let h='';
+  if(r)h+=rekBand(exById(r.exId).name,r.t,r.txt.split('→')[0].trim(),`data-a="exStat" data-v="${esc(r.exId)}"`);
+  if(w){const g=vergleich(w);h+=zuletzt(w,g.alt,[[g.auf,'stärker'],[g.gl,'gleich'],[g.ab,'schwächer']].filter(x=>x[0]).map(x=>x.join(' ')).join(', '),`data-a="hOpen" data-v="${w.id}"`)}
+  h+=zuwachs(S.workouts,i=>`data-a="exStat" data-v="${esc(i)}"`);
   if(l){
     const f=b.filter(x=>x.t>l.t-90*DAY);
     h+=`<h2 class="lbl">Gewicht<span class="r">${vor(l.t)}</span></h2><button style="display:block;width:100%;text-align:left" data-a="stTab" data-v="body" aria-label="Gewicht ${fw(l.w)} kg, Entwicklung ansehen"><span class="row" style="align-items:flex-end;margin-bottom:14px"><span class="d num grow" style="font-size:min(68px,17vw);white-space:nowrap">${fw(l.w)} kg</span>${f.length>1?diff(f[0].w,l.w,f[0].t,'kg'):''}</span>${f.length>1?chart(f.map(x=>({x:x.t,y:x.w}))):''}</button>`;
@@ -1315,7 +1332,7 @@ const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><di
 // Kopf, Kontozeilen und Fußzeile kommen vom Konto-Block weiter unten, sobald jemand angemeldet ist.
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
-  const kopf=k.kopf||`<div class="row" style="align-items:flex-start;gap:18px"><span class="ava" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span><div class="grow r"><div class="d" style="${fit(n||'Dein Profil',52,170)};text-transform:none">${esc(n||'Dein Profil')}</div><button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button></div></div>${meInfo()?`<p class="sm b" style="margin-top:16px">${meInfo()}</p>`:''}`;
+  const kopf=k.kopf||profKopf(`<span class="ava xl" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span>`,n||'Dein Profil',`<button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button>`)+`${meInfo()?`<p class="sm b" style="margin-top:20px">${meInfo()}</p>`:''}`;
   return `<section class="hero${ges?' pro':''}">${kopf}${ges?profWoche():'<p class="b" style="margin-top:28px;font-size:19px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}</section>${profAktuell()}
 <h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
@@ -1671,17 +1688,20 @@ function readTraining(o){
 const trainWoche=w=>w.filter(x=>x.start>=wkStart(Date.now())).length;
 const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(i.kg)+' kg':''].filter(Boolean).join(', ');
 // gem sind gemeinsame Termine vom eigenen Gerät. Beide kennen sie, deshalb stehen sie auch ohne Freigabe da.
+// Gezeigt wird nur Freigegebenes: Woche, letztes Training und Zuwachs aus den Trainings, Rekorde aus den Erfolgen. Was fehlt, fällt weg.
+const freundKopf=t=>t&&t.w&&t.w.length?profWoche(t):t&&t.e?`<div style="height:30px"></div>${freundZahlen(t.e)}`:'';
 const freundTraining=(t,mon,gem=[])=>{
-    t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
-  return(t.e?freundErfolge(t.e):'')+(t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.p?freundPlan(t.p):'');
+  t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t),w=t.w||[],n=w.length-1,l=w[n],r=t.e&&t.e.l[0];
+  return(r?rekBand(r.name,r.t,r.txt):'')+(l?zuletzt(l,w.slice(0,n).reverse().find(x=>x.name===l.name&&x.planName===l.planName),'',`data-a="frTr" data-v="${n}"`)+zuwachs(w):'')
+    +(t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.e?freundErfolge(t.e,l):'')+(t.p?freundPlan(t.p):'');
 };
-const freundErfolge=e=>`<h2 class="lbl">Erfolge</h2><div class="stats">${[[e.n,'Trainings'],[e.r,'Rekorde'],[e.s,'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div>${e.l.length?`<div style="margin-top:18px">${e.l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`;
+const freundZahlen=e=>zahlen([[e.n,'Training','Trainings'],[e.r,'Rekord','Rekorde'],[e.s,'Woche am Stück','Wochen am Stück']]);
+// Die Zahlen stehen ohne freigegebene Trainings schon oben, der neueste Rekord immer.
+const freundErfolge=(e,oben)=>{const l=e.l.slice(1);return !oben&&!l.length?'':`<h2 class="lbl">${oben?'Erfolge':'Weitere Rekorde'}</h2>${oben?freundZahlen(e):''}${l.length?`<div style="margin-top:${oben?18:0}px">${l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`};
 const freundPlan=p=>`<h2 class="lbl">Aktueller Plan</h2><p class="b" style="overflow-wrap:anywhere">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`;
 function freundTage(w0,pl,mon){
   const w=w0||[];
-  const ws=wkStart(Date.now()),ab=wkStart(ws-27*DAY),erste=w.length?wkStart(w[0].start):ws,wochen=Math.min(4,Math.round((ws-erste)/(7*DAY)));
-  const n=trainWoche(w),schnitt=wochen>0?w.filter(x=>x.start>=ab&&x.start<ws).length/wochen:0;
-  let h=!w0?'':`<div class="duel" style="margin-top:30px">${wochen>0?`<div><small>Schnitt pro Woche</small><span class="d">${fw(Math.round(schnitt*10)/10)}</span></div>`:''}<div class="h"><small>Diese Woche</small><span class="d">${n}</span></div></div>`;
+  let h='';
   const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+mon);
   const y=d.getFullYear(),mo=d.getMonth(),heute=sod(Date.now()),m=new Map(),li=[],ende=new Date(y,mo+1,1).getTime(),bald=pl.filter(x=>x.t>=d.getTime()&&x.t<ende);
   w.forEach((x,i)=>{const q=new Date(x.start);if(q.getFullYear()===y&&q.getMonth()===mo){m.set(sod(x.start),i);li.unshift([x,i])}});
@@ -1815,7 +1835,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -2327,9 +2347,11 @@ V.friend = () => {
   if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   TITLES.friend = f.username;
   const i = f.tr ? f.tr.i : {}, line = [E.koerperTxt(i), [nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')].filter(Boolean), more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username));
-  return `<div class="row" style="gap:18px">${face(f.username, f.pic)}<div class="grow" style="overflow-wrap:anywhere">${f.bio ? `<p>${esc(f.bio)}</p>` : ''}${line.map((x, n) => `<p class="sm b" style="margin-top:${n || f.bio ? 6 : 0}px">${esc(x)}</p>`).join('')}</div></div>` +
+  const woche = f.neu ? '' : E.freundKopf(f.tr);
+  return `<section class="hero${f.tr && f.tr.w && f.tr.w.length && woche ? ' pro' : ''}"><button class="ib back" style="margin:-14px 0 0 -10px" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>` + E.profKopf(foto(f.username, f.pic, f.id), f.username) +
+    (f.bio ? `<p style="margin-top:20px;overflow-wrap:anywhere">${esc(f.bio)}</p>` : '') + line.map((x, n) => `<p class="sm b" style="margin-top:${n || f.bio ? 4 : 20}px">${esc(x)}</p>`).join('') + woche + '</section>' +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
-      more || `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>`) +
+      more || (woche ? '' : `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>`)) +
     `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`;
 };
 V.ftrain = () => {
@@ -2547,6 +2569,12 @@ async function openCrop(file) {
     fail('pic');
   } };
 }
+// Tipp auf ein Profilbild zeigt es groß, beim eigenen kann man es dort auch ändern. Ohne Bild gibt es nichts zu vergrößern.
+const foto = (name, pic, id, sonst) => pic || sonst ? `<button style="display:block" data-a="${pic ? 'picBig' : sonst}" data-v="${esc(id)}" aria-label="${pic ? 'Profilbild groß ansehen' : 'Profilbild hinzufügen'}">${face(name, pic, ' xl')}</button>` : face(name, pic, ' xl');
+A.picBig = d => {
+  const f = d.v ? X.fr && X.fr.friends.find(x => x.id === d.v) : me; if (!f || !f.pic) return;
+  sheet(`<span style="text-transform:none">${esc(f.username)}</span>`, face(f.username, f.pic, ' voll') + (d.v ? '' : `<button class="btn full" data-a="picOpen">${ic('cam')}Bild ändern</button>`)).classList.add('foto');
+};
 A.picOpen = () => {
   if (X.prof === undefined) { toast(X.err || 'Lädt noch …'); X.err = ''; load(); return; }
   if (!X.prof || X.prof.lost) { go('account'); return; }
@@ -2679,8 +2707,8 @@ E.profil = () => {
   };
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
-    o.kopf = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
-      (me.bio ? `<p style="margin-top:16px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + [info, body].filter(Boolean).map((t, i) => `<p class="sm b" style="margin-top:${me.bio || i ? 4 : 16}px">${t}</p>`).join('');
+    o.kopf = E.profKopf(`<div class="avb">${foto(me.username, me.pic, '', 'picOpen')}<button class="cam" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${ic('cam')}</button></div>`, me.username, '<button class="link" data-a="sub" data-v="account">Profil bearbeiten</button>') +
+      (me.bio ? `<p style="margin-top:20px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + [info, body].filter(Boolean).map((t, i) => `<p class="sm b" style="margin-top:${me.bio || i ? 4 : 20}px">${t}</p>`).join('');
   }
   return o;
 };
