@@ -107,7 +107,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
 - **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
-- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Mail.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Admin.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
@@ -116,7 +116,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
 - Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
 - Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Löschen und Ernennen verlangen das Passwort.
-- Der Bereich braucht die Fassung des Mail-Skripts mit `adminList_`. Bis sie bei Google eingefügt ist, meldet er, dass er noch nicht eingerichtet ist.
+- Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
 
@@ -140,11 +140,12 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
-- Mail-Skript mit Admin-Bereich bei Google einfügen (siehe „Änderungen am Server“) und mit der App-Adresse ein EISEN-Konto anlegen, falls es noch keins gibt
+- Admin-Bereich mit dem echten Betreiberkonto ausprobieren. Das Mail-Skript dafür ist seit 23.12.2026 bei Google eingefügt (Version 3)
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
+- 23.12.2026: Admin-Bereich erscheint auch bei anderer Schreibweise der Gmail-Adresse und sagt, welches Konto gemeint ist
 - 23.12.2026: Zu- und Absagen zu geschickten Terminen, geplante Trainings im Freundesprofil mit eigener Freigabe. Keine Änderung bei Google nötig
 - 23.12.2026: Zwischen mehreren Konten wechseln, ohne sich neu anzumelden. Neuer Test `server/tests/konten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Freigaben für Freunde einzeln in den Einstellungen, Freundesprofil mit Erfolgen, Alter, Größe, Gewicht, Ziel und Erfahrung, Freunde-Seite mit Suche oben. Keine Änderung bei Google nötig

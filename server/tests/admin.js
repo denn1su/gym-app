@@ -58,5 +58,8 @@ const chef=(await S('adminList',{token:anna.t})).users.find(u=>u.role==='owner')
 await row('anna').click();await o.click('[data-k=minus]');await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForFunction(()=>!document.querySelector('.sheet')&&/anna/.test(document.querySelector('main').textContent));await no('Rechte sofort weg',S('adminList',{token:anna.t}));
 await row('anna').click();await o.click('[data-k=del]');await shot(o,'admin-loeschen');await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForSelector('.sheet',{state:'detached'});await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
+// Nutzer mit einer anderen Schreibweise der Betreiberadresse: Eintrag da, Rechte nicht
+await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
+await c.addInitScript(()=>{let v;Object.defineProperty(window,'EISEN_OWNER',{get:()=>v,set:o=>{v={...o,mail:'app.konto@googlemail.com'}}})});await c.reload();await nav(c,'admin');await c.waitForSelector('text=mit denselben Punkten');ok('andere Schreibweise wird erklärt',await c.locator('[data-a=admUser]').count()===0);
 ok('keine Fehler in der App',errs.length===0);if(errs.length)console.log(errs);await br.close();
 })().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)});
