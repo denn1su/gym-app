@@ -126,7 +126,8 @@ function resetKey_(email, id) { return 'p_' + hash_(email + '|' + id); }
 function deleteAccount_(q) {
   const u = user_(q);
   fresh_(q);
-  erase_(u.localId, approved_(u));
+  // Mit Sperre, damit der Zeitplan der Erinnerungen nicht gleichzeitig etwas zurückschreibt.
+  locked_(() => erase_(u.localId, approved_(u)));
   return { ok: true };
 }
 
@@ -318,7 +319,7 @@ function pushKey_(q) { pushUser_(q); return { ok: true, key: vapid_().pub }; }
 // Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte wird das Gerät gelöscht.
 function push_(q) {
   const u = pushUser_(q), url = pushUrl_(q), k = 'push_' + hash_(url), now = Math.floor(Date.now() / 6e4);
-  const t = (Array.isArray(q.t) ? q.t : []).filter((x, i, a) => Number.isInteger(x) && x > now && x < now + PUSH_TAGE * 1440 && a.indexOf(x) === i).sort((a, b) => a - b).slice(0, PUSH_ZEITEN);
+  const t = (Array.isArray(q.t) ? q.t.slice(0, 100) : []).filter((x, i, a) => Number.isInteger(x) && x > now && x < now + PUSH_TAGE * 1440 && a.indexOf(x) === i).sort((a, b) => a - b).slice(0, PUSH_ZEITEN);
   locked_(() => {
     const P = PropertiesService.getScriptProperties(), l = pushAll_(P).filter(x => x.k !== k);
     if (t.length) {
@@ -383,7 +384,7 @@ function pushSend_(urls) {
   for (let i = 0; i < reqs.length; i += 50) {
     const part = reqs.slice(i, i + 50);
     try { UrlFetchApp.fetchAll(part).forEach(r => out.push(r.getResponseCode())); }
-    catch (err) { console.error(err && err.message); part.forEach(() => out.push(0)); }
+    catch (err) { console.error('Push: keine Verbindung'); part.forEach(() => out.push(0)); }
   }
   return out;
 }
