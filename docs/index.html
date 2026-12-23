@@ -2627,6 +2627,16 @@ A.suAll = async () => {
 // Gmail stellt eine Adresse mit und ohne Punkte in dasselbe Postfach zu, auch unter googlemail.com.
 const plainMail = m => { const [n, d] = String(m).trim().toLowerCase().split('@'); return /^(gmail|googlemail)\.com$/.test(d) ? n.replace(/\./g, '') + '@gmail.com' : n + '@' + d; };
 const isAdmin = () => !!ses && X.state === 'ok' && (claims().admin === true || plainMail(ses.email) === plainMail(O.mail));
+// Rechte stehen in der Anmeldung und würden sonst bis zu eine Stunde lang veraltet bleiben.
+// Deshalb holt das Profil sie im Hintergrund neu, höchstens einmal pro Minute.
+let rightsOf = '', rightsAt = 0;
+async function rights() {
+  if (!ses || !claims().approved || (rightsOf === ses.uid && Date.now() - rightsAt < 60e3)) return;
+  rightsOf = ses.uid; rightsAt = Date.now(); const was = isAdmin();
+  try { await refresh(true); } catch (e) { return; }
+  if (isAdmin() !== was && UI.r === 'tools' && !$('#bd')) render();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && UI.r === 'tools') rights(); });
 async function loadAdmin() {
   if (X.admLoad) return;
   X.admLoad = true; X.admErr = ''; const id = ses.uid;
@@ -2918,6 +2928,7 @@ E.terminMenu = id => `<button data-a="shareTo" data-k="termin" data-v="${esc(id)
 E.shareMenu = (id, day = '') => `<button data-a="shareTo" data-v="${esc(id)}" data-d="${esc(day)}">${ic('users')}An Freund senden</button>`;
 E.profil = () => {
   if (ses && !X.state && !X.err) load();
+  rights();
   const o = {
     zeilen: [['sub', 'account', 'lock', ses ? 'Mein Konto' : 'Anmelden oder registrieren'],
       ...(ses || konten().length ? [['koOpen', '', 'swap', 'Konto wechseln', ses ? esc((me && me.username) || ses.email) : '']] : []),

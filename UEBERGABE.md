@@ -131,7 +131,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
 - Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
-- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
+- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus und holt die Rechte dafür beim Öffnen des Profils neu (`rights()`). Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
 - Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
@@ -157,12 +157,12 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
-- Admin-Bereich mit dem echten Betreiberkonto ausprobieren. Das Mail-Skript dafür ist seit 23.12.2026 bei Google eingefügt (Version 3)
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
 - 23.12.2026: Einrichtung nach dem Login fragt alle wichtigen Angaben und Einstellungen nacheinander ab. Neuer Test `server/tests/einrichtung.js`. Keine Änderung bei Google nötig
+- 23.12.2026: Neue oder entzogene Admin-Rechte zeigt die App kurz nach dem Öffnen des Profils. Keine Änderung bei Google nötig
 - 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Trainings, Pläne, Körperdaten und Einstellungen gehören zum Konto statt zum Gerät. Neuer Test `server/tests/daten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
