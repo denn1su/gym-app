@@ -39,7 +39,7 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents);
     const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
       adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_,
-      pushKey: pushKey_, push: push_, pushTest: pushTest_ };
+      pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
     r = { error: err && err.app || 'error' };
@@ -261,7 +261,7 @@ function erase_(uid, mark) {
   const find = (col, field, op) => (db_('POST', '/' + root + ':runQuery', { structuredQuery: {
     from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: op, value: { stringValue: uid } } } } }) || [])
     .forEach(x => { if (x.document) del[x.document.name] = 1; });
-  find('usernames', 'uid', 'EQUAL'); find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL');
+  find('usernames', 'uid', 'EQUAL'); find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL'); find('chats', 'from', 'EQUAL'); find('chats', 'to', 'EQUAL');
   del[root + '/users/' + uid] = 1; del[root + '/public/' + uid] = 1;
   const all = Object.keys(del);
   if (mark) db_('POST', '/' + root + ':commit', { writes: [{ update: { name: root + '/deleted/' + uid, fields: { at: { integerValue: String(Date.now()) } } } }] });
@@ -298,7 +298,7 @@ function cleanup(e) {
 
 // Hier liegen je Gerät nur Konto, Push-Adresse und die nächsten Zeitpunkte (Minuten seit 1970). Worum es geht, weiß
 // nur das Gerät: Die Nachricht ist leer, der Service Worker dort sucht den Text selbst heraus.
-// Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht.
+// Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht, außer das Gerät möchte Chat-Nachrichten (c).
 const PUSH_MAX = 400, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
 // Nur an die Push-Dienste der Browser, sonst ließe sich das Skript zum Abrufen fremder Adressen benutzen.
 const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\/[\x21-\x7e]+$/;
@@ -316,15 +316,15 @@ function pushNext_(P, l) {
 }
 
 function pushKey_(q) { pushUser_(q); return { ok: true, key: vapid_().pub }; }
-// Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte wird das Gerät gelöscht.
+// Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte und ohne Chat wird das Gerät gelöscht.
 function push_(q) {
   const u = pushUser_(q), url = pushUrl_(q), k = 'push_' + hash_(url), now = Math.floor(Date.now() / 6e4);
   const t = (Array.isArray(q.t) ? q.t.slice(0, 100) : []).filter((x, i, a) => Number.isInteger(x) && x > now && x < now + PUSH_TAGE * 1440 && a.indexOf(x) === i).sort((a, b) => a - b).slice(0, PUSH_ZEITEN);
   locked_(() => {
     const P = PropertiesService.getScriptProperties(), l = pushAll_(P).filter(x => x.k !== k);
-    if (t.length) {
+    if (t.length || q.chat === true) {
       if (l.length >= PUSH_MAX || l.filter(x => x.v.u === u.localId).length >= PUSH_JE_KONTO) fail_('push_full');
-      const v = { u: u.localId, e: url, t: t };
+      const v = { u: u.localId, e: url, t: t }; if (q.chat === true) v.c = 1;
       P.setProperty(k, JSON.stringify(v)); l.push({ k: k, v: v });
       zeitplan_();
     } else P.deleteProperty(k);
@@ -359,16 +359,20 @@ function remind(e) {
   // Erst austragen, dann senden: Bricht etwas ab, kommt lieber eine Erinnerung zu wenig als dieselbe immer wieder.
   locked_(() => {
     const l = pushAll_(P).filter(x => {
-      const alt = x.v.t; if (alt[0] > now) return true;
+      const alt = x.v.t; if (!alt.length || alt[0] > now) return true;
       x.v.t = alt.filter(t => t > now);
       if (alt.some(t => t <= now && t > now - 120)) due.push(x.v.e);
-      if (x.v.t.length) { P.setProperty(x.k, JSON.stringify(x.v)); return true; }
+      if (x.v.t.length || x.v.c) { P.setProperty(x.k, JSON.stringify(x.v)); return true; }
       P.deleteProperty(x.k); return false;
     });
     pushNext_(P, l);
   });
   if (!due.length) return;
-  const codes = pushSend_(due), dead = due.filter((x, i) => codes[i] === 404 || codes[i] === 410);
+  pushDead_(P, due, pushSend_(due));
+}
+// Geräte austragen, die der Push-Dienst nicht mehr kennt.
+function pushDead_(P, urls, codes) {
+  const dead = urls.filter((x, i) => codes[i] === 404 || codes[i] === 410);
   if (codes.some(c => c > 299)) console.error('Push: ' + codes.join(' '));
   if (dead.length) locked_(() => {
     dead.forEach(x => P.deleteProperty('push_' + hash_(x)));
@@ -376,10 +380,41 @@ function remind(e) {
   });
 }
 
-// Leere Nachricht an jede Adresse. Gibt die Antwort-Codes zurück, 0 bei einem Verbindungsfehler.
-function pushSend_(urls) {
-  const reqs = urls.map(u => ({ url: u, method: 'post', payload: '', muteHttpExceptions: true, followRedirects: false,
-    headers: { TTL: '7200', Urgency: 'high', Authorization: vapidAuth_(/^https:\/\/[^/]+/.exec(u)[0]) } }));
+// Neue Chat-Nachricht melden. Den Text hat das Handy des Absenders schon für jedes Gerät des Empfängers verschlüsselt (b, RFC 8291),
+// hier wird er nur weitergereicht. Nur zwischen bestätigten Freunden und nur an Geräte, die der Empfänger dafür angemeldet hat.
+// Die Antwort verrät nie, ob und wie viele Geräte es gibt.
+const CHAT_JE_STUNDE = 150;
+function pushChat_(q) {
+  const u = pushUser_(q), to = String(q.to || ''), C = CacheService.getScriptCache(), n = +(C.get('c' + u.localId) || 0);
+  if (!/^[A-Za-z0-9-]{1,128}$/.test(to) || to === u.localId) fail_('not_allowed');
+  if (n >= CHAT_JE_STUNDE) fail_('TOO_MANY_ATTEMPTS_TRY_LATER');
+  C.put('c' + u.localId, String(n + 1), 3600);
+  const f = db_('GET', '/projects/' + PROJECT + '/databases/(default)/documents/friendships/' + [u.localId, to].sort().join('_'));
+  if (!f || !f.fields.status || f.fields.status.stringValue !== 'accepted') fail_('not_allowed');
+  const P = PropertiesService.getScriptProperties(), urls = [], bodies = [];
+  (Array.isArray(q.l) ? q.l.slice(0, PUSH_JE_KONTO) : []).forEach(x => {
+    if (!x || !/^[0-9a-f]{64}$/.test(x.k) || typeof x.b !== 'string' || !/^[A-Za-z0-9+/]{100,5400}={0,2}$/.test(x.b)) return;
+    const s = P.getProperty('push_' + x.k), v = s && JSON.parse(s);
+    if (v && v.u === to && v.c && urls.indexOf(v.e) < 0) { urls.push(v.e); bodies.push(x.b); }
+  });
+  if (urls.length) {
+    const codes = pushSend_(urls, bodies);
+    // Nimmt ein Dienst den Inhalt nicht an, wenigstens ohne Text Bescheid geben.
+    const leer = urls.filter((x, i) => codes[i] === 400 || codes[i] === 413 || codes[i] === 415);
+    if (leer.length) pushSend_(leer);
+    pushDead_(P, urls, codes);
+  }
+  return { ok: true };
+}
+
+// Leere Nachricht an jede Adresse, beim Chat mit verschlüsseltem Inhalt. Gibt die Antwort-Codes zurück, 0 bei einem Verbindungsfehler.
+function pushSend_(urls, bodies) {
+  const reqs = urls.map((u, i) => {
+    const o = { url: u, method: 'post', payload: '', muteHttpExceptions: true, followRedirects: false,
+      headers: { TTL: bodies ? '86400' : '7200', Urgency: 'high', Authorization: vapidAuth_(/^https:\/\/[^/]+/.exec(u)[0]) } };
+    if (bodies) { o.payload = Utilities.base64Decode(bodies[i]); o.contentType = 'application/octet-stream'; o.headers['Content-Encoding'] = 'aes128gcm'; }
+    return o;
+  });
   const out = [];
   for (let i = 0; i < reqs.length; i += 50) {
     const part = reqs.slice(i, i + 50);
