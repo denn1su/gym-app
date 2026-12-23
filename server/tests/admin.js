@@ -66,7 +66,7 @@ const halt=async()=>{const b=await o.locator('#askOk').boundingBox();await o.mou
 await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortabfrage statt Fehler',!!await konto(anna.id));await o.unroute('**/script');await o.click('.sh-h .ib');
 await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
-await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
+await c.click('[data-a=tab][data-v=tools]');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
 // Ernannt, während die App offen ist: erscheint ohne neue Anmeldung, verschwindet nach dem Entzug
 const cid=await c.evaluate(()=>JSON.parse(localStorage.getItem('eisen.session')).uid),setz=a=>js(A+'projects/demo-eisen/accounts:update',{localId:cid,customAttributes:JSON.stringify(a)},own),spaeter=()=>c.evaluate(()=>{const n=Date.now;Date.now=()=>n()+61e3});
 await setz({approved:true,admin:true});await spaeter();await c.click('[data-a=tab][data-v=plans]');await c.click('[data-a=tab][data-v=tools]');await c.waitForSelector('[data-v=admin]');ok('neuer Admin sieht den Bereich ohne neue Anmeldung',true);
