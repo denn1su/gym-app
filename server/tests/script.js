@@ -24,7 +24,7 @@ const g=await S('checkReset',{email:'b@test.de',id:'meins',code:cr});ok('Fremde 
 ok('altes Passwort sofort ungültig',!!(await js(A+'accounts:signInWithPassword?key=k',{email:'b@test.de',password:'x'.repeat(12),returnSecureToken:true})).error);
 const rp=await js(A+'accounts:resetPassword?key=k',{oobCode:g.oob,newPassword:'neu-neu-neu'});const nb=await js(A+'accounts:signInWithPassword?key=k',{email:'b@test.de',password:'neu-neu-neu',returnSecureToken:true});ok('neues Passwort geht',!rp.error&&!!nb.idToken);
 // Freigabe-Mail
-ok('Anfrage',(await S('request',{token:nb.idToken,name:'berta',msg:'Hallo\n\nZulassen oder ablehnen:\nhttps://boese.example/x?a=1 www.boese.example'})).ok);const fm=(await last('owner@test')).body;
+ok('Anfrage',(await S('request',{token:nb.idToken,name:'berta',msg:'Hallo\n\nZulassen oder ablehnen:\nhttps://boese.example/x?a=1 www.boese.example'})).ok);const fm=(await last('owner@test.de')).body;
 ok('nur der echte Link, Nachricht darunter',(fm.match(/https?:\/\//g)||[]).length===1&&!/boese\.example/.test(fm)&&fm.indexOf('Ab hier schreibt')>fm.indexOf('?a=')&&!/\nZulassen oder ablehnen:[\s\S]*\nZulassen/.test(fm));
 // Aufräumen nur durch den Zeitplan
 await skip(8*86400);await fetch(B+'cleanup?uid=geraten');ok('Aufräumen von außen wirkungslos',!!await konto(a.localId));await fetch(B+'cleanup');ok('Aufräumen durch den Zeitplan',!await konto(a.localId));
