@@ -76,7 +76,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
 - Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres und den aktuellen Plan.
-- Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
+- Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
