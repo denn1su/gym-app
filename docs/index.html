@@ -483,7 +483,10 @@ const parts=s=>[s,...(s.drops||[])];
 const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 
 /* ================= Speicher ================= */
-const KEY='eisen.v1';
+// Jedes Konto hat eigene Daten: KEY gehört zu keinem Konto, KEY:<Kennung> zu dem Konto. BESITZER nennt, wessen Daten gerade offen sind.
+const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
+const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let BESITZER=lies(BKEY)||'';
 function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''}}}
 // Tagesnamen, die allein nichts aussagen, zum Beispiel „Tag 1“ oder „Einheit B“
 const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
@@ -531,28 +534,72 @@ function migrate(s){
   });
   if(alt)tpDauer(s);
   s.me=Object.assign(f.me,objs([s.me])[0]);
+  delete s.konto;
   const have=new Set(s.exercises.map(e=>e.id));
   PRE.forEach(([id,name,muscle])=>{if(!have.has(id))s.exercises.push({id,name,muscle})});
   return s;
 }
 function load(){
-  let a=null,b=null;
-  try{a=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  let a=lies(keyOf(BESITZER)),b=null;
   try{const x=window.__EISEN_BOOT__;if(x)b=typeof x==='string'?JSON.parse(x):x}catch(e){}
   let c=null;try{if(window.AndroidBridge&&AndroidBridge.load){const x=AndroidBridge.load();if(x)c=JSON.parse(x)}}catch(e){}
-  const pick=[a,b,c].filter(x=>x&&x.v).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];
+  // Die beiden anderen Ablagen fassen nur einen Stand. "konto" sagt, zu wem er gehört.
+  const pick=[a,...[b,c].filter(x=>x&&(x.konto||'')===BESITZER)].filter(x=>x&&x.v).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];
   return migrate(pick||fresh());
 }
 let S=load();
 function save(){
   S.updatedAt=Date.now();
-  const j=JSON.stringify(S);
-  try{localStorage.setItem(KEY,j)}catch(e){}
+  try{localStorage.setItem(keyOf(BESITZER),JSON.stringify(S))}catch(e){}
   window.__eisenDirty=true;
-  try{if(window.AndroidBridge&&AndroidBridge.save)AndroidBridge.save(j)}catch(e){}
+  try{if(window.AndroidBridge&&AndroidBridge.save)AndroidBridge.save(window.__eisenExport())}catch(e){}
   if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
 }
-window.__eisenExport=()=>JSON.stringify(S);
+window.__eisenExport=()=>JSON.stringify(BESITZER?{...S,konto:BESITZER}:S);
+
+/* --- Daten je Konto --- */
+const gefuellt=s=>!!s&&!!(s.workouts.length||s.plans.length||s.planned.length||s.body.length||s.meas.length||s.current||s.exercises.some(e=>e.custom)||Object.values(s.me).some(Boolean));
+// Stand eines Kontos, das gerade nicht offen ist. null, wenn es dort nichts gibt.
+const stand=o=>{const x=lies(keyOf(o));if(!x||!x.v)return null;const s=migrate(x);return gefuellt(s)?s:null};
+// Führt zwei Stände zusammen, ohne etwas zu verlieren. Bei Einzelwerten gilt a.
+function vereint(a,b){
+  const dazu=(k,id)=>{const da=new Set(a[k].map(x=>x[id]));return a[k].concat(b[k].filter(x=>!da.has(x[id])))};
+  const w=dazu('workouts','id');
+  // Zwei laufende Trainings gibt es nicht: Das zweite landet mit seinen fertigen Sätzen im Verlauf.
+  if(a.current&&b.current&&a.current.id!==b.current.id){
+    const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(e=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
+    if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
+  }
+  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),
+    activePlanId:a.activePlanId||b.activePlanId,current:a.current||b.current,me:Object.fromEntries(Object.keys({...b.me,...a.me}).map(k=>[k,a.me[k]||b.me[k]]))};
+}
+// Öffnet die Daten eines Kontos ('' = ohne Konto). "still": ein anderer Tab hat schon gewechselt und gespeichert.
+function oeffne(o,still){
+  if(o===BESITZER)return;
+  if(!still)save();
+  BESITZER=o;if(!still)try{o?localStorage.setItem(BKEY,JSON.stringify(o)):localStorage.removeItem(BKEY)}catch(e){}
+  S=load();neueNamen();timer=null;alarmUntil=0;plateTarget=null;
+  Object.assign(UI,{planId:null,histId:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined});
+  if(['plan','hdetail','workout','summary'].includes(UI.r))UI.r='home';
+  if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
+}
+// Verschiebt alle Daten von "von" (nicht offen) nach "nach". Gelöscht wird erst, wenn die Kopie nachweislich gespeichert ist.
+function verschiebe(von,nach){
+  const b=stand(von);if(!b||von===nach||von===BESITZER)return false;
+  if(nach===BESITZER)save();
+  const a=stand(nach),n=a?vereint(a,b):b;n.updatedAt=Date.now();
+  const j=JSON.stringify(n);
+  try{localStorage.setItem(keyOf(nach),j);if(localStorage.getItem(keyOf(nach))!==j)return false;localStorage.removeItem(keyOf(von))}catch(e){return false}
+  if(nach===BESITZER){S=load();neueNamen();save()}
+  return true;
+}
+// Wechselt oder ändert ein anderer Tab die Daten, zieht dieser nach.
+window.addEventListener('storage',e=>{
+  if(e.key===BKEY)oeffne(lies(BKEY)||'',true);
+  else if(e.key===keyOf(BESITZER)&&e.newValue)S=load();
+  else return;
+  if(!$('#bd')&&!document.activeElement.matches('input,textarea,select'))render();
+});
 
 const exById=id=>S.exercises.find(e=>e.id===id)||{id,name:'Unbekannte Übung',muscle:'–'};
 const planById=id=>S.plans.find(p=>p.id===id);
@@ -1777,7 +1824,7 @@ A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
 A.bkImport=()=>useCode($('#bkIn').value);
-A.wipe=async()=>{if(!await ask('Wirklich ALLES löschen? Pläne, Trainings, Einstellungen. Das geht nicht rückgängig.','Löschen',true))return;S=migrate(fresh());timer=null;save();freigabeNeu();go('home')};
+A.wipe=async()=>{if(!await ask(`${window.EISEN.uid&&window.EISEN.uid()?'Wirklich ALLES in diesem Konto löschen?':'Wirklich ALLES löschen?'} Pläne, Trainings, Einstellungen. Das geht nicht rückgängig.`,'Löschen',true))return;S=migrate(fresh());timer=null;save();freigabeNeu();go('home')};
 
 /* ================= Events ================= */
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
@@ -1888,11 +1935,13 @@ function pushGo(z){
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam,pushListe,pushGo,IOS,
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam,
+  daten:{offen:()=>BESITZER,stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,pushListe,pushGo,IOS,
   meForm,meStore,tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
-S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
+function neueNamen(){S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}})}
+neueNamen();
 if(S.current)UI.r='workout';
 render();
 })();
@@ -1960,7 +2009,7 @@ const SKEY = 'eisen.session', WISH = 'eisen.wish', MEKEY = 'eisen.me', SETUP = '
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) {} } };
 let ses = store.get(SKEY);
 function setSes(d) { ses = d; store.set(SKEY, d); }
-const claims = () => { try { return JSON.parse(td.decode(ub64(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return {}; } };
+const claims = (s = ses) => { try { return JSON.parse(td.decode(ub64(s.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return {}; } };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
 async function http(url, { method = 'POST', body, token, type = 'application/json' } = {}) {
   let r;
@@ -1998,7 +2047,10 @@ function refresh(force) {
       if (e.status !== 400 && e.status !== 403) throw e;
       // Gilt nur für das Konto, das gefragt hat, nicht für eins, zu dem inzwischen gewechselt wurde.
       sync(); if (!ses || ses.uid !== uid) throw new ApiError('not_signed_in', 401);
-      const waiting = !claims().approved; X.email = ses.email; signedOut();
+      const waiting = !claims().approved; X.email = ses.email;
+      // Das Konto gibt es nicht mehr: Seine Trainings bleiben auf dem Gerät und gehören dann zu keinem Konto.
+      if (e.code === 'USER_NOT_FOUND') loesen(uid);
+      signedOut();
       throw new ApiError(waiting && /USER_NOT_FOUND|TOKEN_EXPIRED/.test(e.code) ? 'declined' : 'not_signed_in', 401);
     }
     // Wer sich inzwischen abgemeldet hat, bleibt abgemeldet.
@@ -2014,7 +2066,7 @@ async function token() {
   if (ses.exp - 60e3 <= Date.now()) await refresh();
   return ses.at;
 }
-async function signIn(email, d) {
+async function signIn(email, d, neu) {
   const r = await auth('signInWithPassword', { email, password: d.login, returnSecureToken: true });
   const s = { at: r.idToken, rt: r.refreshToken, exp: Date.now() + r.expiresIn * 1000, uid: r.localId, email, key: d.key };
   if (ses && ses.uid === s.uid) { setSes(s); return; }
@@ -2024,6 +2076,8 @@ async function signIn(email, d) {
   if (ses) park();
   enter({ ...k, ses: s, me: null }); clear();
   store.set(SETUP, { uid: s.uid });
+  // Wer sich mit einem vorhandenen Konto anmeldet, wird gefragt: Das Gerät könnte jemand anderem gehören.
+  store.set(FREI, neu ? null : 2); zuordnen();
 }
 
 /* ---- Mehrere Konten auf einem Gerät ---- */
@@ -2034,6 +2088,38 @@ const konten = () => (store.get(OTHERS) || []).filter(k => k && k.ses && k.ses.u
 async function saved() { for (let i = 0; saving && i < 80; i++) await new Promise(r => setTimeout(r, 100)); }
 const drop = uid => store.set(OTHERS, konten().filter(k => k.ses.uid !== uid));
 function park() { store.set(OTHERS, [...konten().filter(k => k.ses.uid !== ses.uid), { ses, me, wish: store.get(WISH), offen: store.get(PENDING) }]); }
+// Trainings, Pläne und Körperdaten gehören zum Konto, sobald es zugelassen ist. Bis dahin und ohne Konto gelten die Daten ohne Konto.
+// Liegen dort noch welche, gehen sie nur dann von selbst ins Konto, wenn es das einzige auf dem Gerät und nicht das des Betreibers ist. Sonst wird gefragt.
+// FREI: 1 = die Daten sollen ausdrücklich ohne Konto bleiben, 2 = auf jeden Fall fragen.
+const FREI = 'eisen.frei', D = E.daten;
+const zugelassen = s => { const c = claims(s); return !!(c.email_verified && c.approved); };
+function zuordnen() {
+  if (!ses) return;
+  D.oeffne(zugelassen(ses) ? ses.uid : '');
+  if (!herrenlos()) return;
+  const allein = !store.get(FREI) && !konten().length && D.andere().every(u => u === ses.uid) && plainMail(ses.email) !== plainMail(window.EISEN_OWNER.mail);
+  if (allein && D.verschiebe('', ses.uid)) E.neu();
+}
+// Daten, die noch auf eine Zuordnung warten
+const herrenlos = () => ses && D.offen() === ses.uid && store.get(FREI) !== 1 ? D.stand('') : null;
+// Im Hintergrund nicht mitten in ein Training oder ein offenes Fenster platzen.
+const nachziehen = () => { if (ses && zugelassen(ses) && D.offen() !== ses.uid && !D.laeuft() && !$('#bd')) { zuordnen(); render(); fragen(); } };
+function loesen(uid) { if (D.offen() === uid) D.oeffne(''); D.verschiebe(uid, ''); }
+const menge = s => [[s.workouts.length, 'Training', 'Trainings'], [s.plans.length, 'Plan', 'Pläne']].filter(x => x[0]).map(x => E.plural(...x)).join(' und ') || 'Daten';
+function fragen() {
+  const s = herrenlos(); if (!s || $('#bd')) return;
+  sheet('Welches Konto?', `<p style="margin-bottom:14px"><b>${menge(s)}</b> auf diesem Gerät ${s.workouts.length + s.plans.length === 1 ? 'gehört' : 'gehören'} noch zu keinem Konto. Ab jetzt hat jedes Konto seine eigenen Trainings, Pläne und Körperdaten. Tippe auf das richtige Konto.</p>` +
+    [{ ses, me }, ...konten().filter(k => zugelassen(k.ses))].map(k => { const n = k.me && k.me.username, t = n || k.ses.email; return `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="zuTo" data-v="${esc(k.ses.uid)}">${face(t, k.me && k.me.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>${ic('right')}</button></div>`; }).join('') +
+    '<button class="btn full" style="margin-top:18px" data-a="zuFrei">Keinem Konto zuordnen</button><p class="sm mu" style="margin-top:14px">Ohne Konto siehst du sie nur, wenn du abgemeldet bist. Es wird nichts gelöscht.</p>', setupStart);
+}
+A.zuFrag = () => { store.set(FREI, 2); closeSheet(true); fragen(); };
+A.zuFrei = () => { store.set(FREI, 1); closeSheet(true); render(); setupStart(); };
+A.zuTo = d => {
+  const k = [{ ses, me }, ...konten()].find(x => x.ses && x.ses.uid === d.v); if (!k) return;
+  const ok = D.verschiebe('', d.v); closeSheet(true);
+  if (ok && ses && d.v === ses.uid) E.neu();
+  render(); setupStart(); toast(ok ? 'Gehört jetzt zu ' + ((k.me && k.me.username) || k.ses.email) : 'Das hat nicht geklappt. Es wurde nichts verändert.');
+};
 function enter(k) { store.set(WISH, k.wish); store.set(PENDING, k.offen); setMe(k.me); setSes(k.ses); drop(k.ses.uid); }
 
 /* ---- Datenbank (Firestore) ---- */
@@ -2118,6 +2204,7 @@ async function loadNow(quiet) {
     else if (!c.approved) X.state = s.waiting ? 'wait' : 'intro';
     else { X.state = 'ok'; await loadProfile(); if (await takeWish()) quiet = false; if (X.prof && !X.prof.lost) await loadFriends(); }
   } catch (e) { if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
+  if (X.state === 'ok') nachziehen();
   if (setupStart()) return;
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
 }
@@ -2173,7 +2260,8 @@ function withProfile(o) {
   return JSON.stringify(o);
 }
 async function myShare() {
-  if (!X.prof.shares.length || X.prof.share_dev !== device()) return null;
+  // Solange die Daten des Kontos noch nicht offen oder zugeordnet sind, bleibt bei den Freunden der alte Stand.
+  if (!X.prof.shares.length || X.prof.share_dev !== device() || D.offen() !== ses.uid || herrenlos()) return null;
   for (let max = 600000; ; max *= .7) {
     const text = withProfile(E.trainingPayload(max, new Set(X.prof.shares))), bytes = await pack(text);
     if (bytes.length <= TR_BYTES || max < 1000) return { text, bytes };
@@ -2269,12 +2357,14 @@ async function loadFriends() {
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
   X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
-  X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); });
-  E.alteZusagen(X.fr.friends.map(f => f.username)); sendReplies(X.fr.friends, sent.map(p => p.id)).catch(() => {});
+  if (D.offen() === me) { X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); }); E.alteZusagen(X.fr.friends.map(f => f.username)); }
+  sendReplies(X.fr.friends, sent.map(p => p.id)).catch(() => {});
   X.inbox = (await Promise.all(plans.map(async p => {
     const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
     const o = await unseal(f.key, p.enc, p.id).catch(() => null);
     if (o && o.k === 'zusage') {
+      // Antworten gehören zu den Terminen dieses Kontos.
+      if (!ses || ses.uid !== me || D.offen() !== me) return null;
       if (!isReply(o) || o.s < heute() || E.zusage(o, f.username)) commit(del('plans/' + p.id)).catch(() => {});
       return null;
     }
@@ -2317,7 +2407,7 @@ const head = (t, s) => { TITLES.account = t; return `<p>${s}</p>`; };
 
 const KNOW = '<p style="margin-top:12px"><b>EISEN ist privat.</b> Ich bestätige jede Anmeldung selbst. Kenne ich dich nicht, lehne ich ab und deine Daten werden direkt wieder gelöscht. Ohne Antwort von mir passiert das nach 7 Tagen. Dennis</p>';
 const STEP = {
-  login: () => (X.add || !konten().length ? '' : `<h2 class="lbl" style="margin-top:0">Auf diesem Gerät</h2>${konten().map(kontoLi).join('')}<div style="height:28px"></div>`) + form('login', head('Anmelden', 'Deine Trainings bleiben auch mit Konto auf deinem Gerät, solange du sie nicht für Freunde freigibst.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen') + (X.add ? '<button class="btn ghost full" type="button" style="margin-top:8px" data-a="koZu">Abbrechen</button>' : '')),
+  login: () => (X.add || !konten().length ? '' : `<h2 class="lbl" style="margin-top:0">Auf diesem Gerät</h2>${konten().map(kontoLi).join('')}<div style="height:28px"></div>`) + form('login', head('Anmelden', 'Jedes Konto hat seine eigenen Trainings und Pläne. Sie bleiben auf diesem Gerät, solange du sie nicht für Freunde freigibst.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen') + (X.add ? '<button class="btn ghost full" type="button" style="margin-top:8px" data-a="koZu">Abbrechen</button>' : '')),
   signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + KNOW + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne und Trainingstermine bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.') + '<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>' + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
   forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld(8) + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
@@ -2358,7 +2448,7 @@ const O = window.EISEN_OWNER;
 const PRIVACY = [
   ['Wer ist verantwortlich?', `${esc(O.name)}, ${esc(O.mail)}. Dorthin kannst du dich mit allen Fragen zu deinen Daten wenden.`],
   ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Geburtstag, Geschlecht und Körpermaße bleiben auch dann dort, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
-  ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest.'],
+  ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an oder sagst sie wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
@@ -2588,12 +2678,14 @@ async function saveProfile(name, neu = {}, pic) {
   store.set(WISH, null); X.prof = { ...o, pic, consentAt }; X.pub = { ...X.pub, username: name, pub: pair.pub }; keepMe();
 }
 const F = {
-  async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); },
+  async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); fragen(); },
   async signup() {
     takeMail(); goodPw(); if (!$('#acOk').checked) fail('consent_missing');
     const d = await derive(X.email, val('acPw'));
     await auth('signUp', { email: X.email, password: d.login, returnSecureToken: true });
-    await signIn(X.email, d); clear();
+    // Neues Konto nach einer abgelaufenen Anmeldung: Was gerade zu sehen ist, wandert mit.
+    if (!ses && D.offen()) loesen(D.offen());
+    await signIn(X.email, d, true); clear();
     try { await script('sendCode', { token: ses.at }); } catch (e) { toast(msg(e.code)); }
     X.state = 'code'; go('account');
   },
@@ -2615,7 +2707,7 @@ const F = {
     if (!X.oob) X.oob = (await script('checkReset', { email: X.email, id: X.rid.id, code: code() })).oob;
     const d = await derive(X.email, val('acPw'));
     await auth('resetPassword', { oobCode: X.oob, newPassword: d.login });
-    X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
+    X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account'); fragen();
   },
   async profile() {
     await saveProfile(typedName(), { bio: val('pfBio').trim().slice(0, 200), goal: val('pfGoal'), experience: val('pfExp') });
@@ -2657,7 +2749,7 @@ const F = {
     await signIn(ses.email, await derive(ses.email, val('delPw')));
     await script('deleteAccount', { token: ses.at });
     const all = store.get(PINS) || {}; delete all[ses.uid]; store.set(PINS, all);
-    store.set(WISH, null); closeSheet(true); signedOut(); toast('Konto gelöscht'); go('account');
+    store.set(WISH, null); closeSheet(true); loesen(ses.uid); signedOut(); toast('Konto gelöscht'); go('account');
   },
 };
 document.addEventListener('submit', e => {
@@ -2719,14 +2811,14 @@ A.picDel = (d, b) => run(b, async () => {
 A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
 A.acReload = () => { X.err = ''; X.state = ''; render(); };
 A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
-A.acOut = () => { signedOut(); go('account'); };
+A.acOut = () => { D.oeffne(''); signedOut(); go('account'); toast('Abgemeldet. Deine Trainings sind nach dem Anmelden wieder da.'); };
 // Konten wechseln
 const kontoLi = k => {
   const n = k.me && k.me.username, t = n || k.ses.email, on = !!ses && k.ses.uid === ses.uid;
   const who = `${face(t, k.me && k.me.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>`;
   return on ? `<div class="li">${who}<span class="tag fill">Aktiv</span></div>` : `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="koTo" data-v="${esc(k.ses.uid)}" aria-label="Zu ${esc(t)} wechseln">${who}</button><button class="ib" data-a="koWeg" data-v="${esc(k.ses.uid)}" aria-label="${esc(t)} abmelden">${ic('x')}</button></div>`;
 };
-A.koOpen = () => sheet('Konto wechseln', (ses ? kontoLi({ ses, me }) : '') + konten().map(kontoLi).join('') + '<button class="btn full" style="margin-top:18px" data-a="koNeu">Konto hinzufügen</button><p class="sm mu" style="margin-top:14px">Trainings, Pläne und Körperdaten auf diesem Gerät sind in jedem Konto dieselben. Freunde und Freigaben gehören zum jeweiligen Konto.</p>');
+A.koOpen = () => sheet('Konto wechseln', (ses ? kontoLi({ ses, me }) : '') + konten().map(kontoLi).join('') + '<button class="btn full" style="margin-top:18px" data-a="koNeu">Konto hinzufügen</button><p class="sm mu" style="margin-top:14px">Jedes Konto hat eigene Trainings, Pläne, Körperdaten und Freunde.</p>' + (ses && D.offen() === ses.uid && D.stand('') ? '<button class="link" data-a="zuFrag">Trainings ohne Konto zuordnen</button>' : ''));
 A.koNeu = () => { closeSheet(true); X.add = !!ses; X.email = ''; X.oob = null; step('login'); };
 A.koZu = () => { X.add = false; render(); };
 // Nach dem Wechsel lädt die App neu. So läuft nichts vom bisherigen Konto weiter und landet beim neuen.
@@ -2735,15 +2827,15 @@ A.koTo = async d => {
   if (saving) toast('Speichert noch …');
   await saved(); sync(); const k = konten().find(x => x.ses.uid === d.v); if (!k) { closeSheet(true); render(); return; }
   if (ses) park();
-  enter(k); clear(); window.__eisenSave();
+  enter(k); clear(); zuordnen();
   try { sessionStorage.setItem(WECHSEL, '1'); } catch (e) {}
   location.reload();
 };
 A.koWeg = async d => {
   const k = konten().find(x => x.ses.uid === d.v); if (!k) return;
-  if (await ask(`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Das Konto selbst bleibt bestehen.`, 'Abmelden')) { drop(d.v); toast('Abgemeldet'); render(); }
+  if (await ask(`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, 'Abmelden')) { drop(d.v); toast('Abgemeldet'); render(); }
 };
-A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
 const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
 A.admYes = (d, b) => run(b, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: true }); toast('Zugelassen'); } finally { A.admReload(); } });
@@ -2841,14 +2933,18 @@ E.profil = () => {
 };
 const openTab = A.tab;
 // Freunde bei jedem Öffnen frisch laden.
-A.tab = d => { if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; X.add = false; openTab(d); };
+A.tab = d => { if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; X.add = false; openTab(d); nachziehen(); };
+const home = V.home;
+V.home = () => { const s = herrenlos(); return (s ? `<button class="tool" style="margin-bottom:18px" data-a="zuFrag"><div class="ic">${ic('users')}</div><div class="grow"><b>${menge(s)} ohne Konto</b><small>Tippe, um sie zuzuordnen</small></div>${ic('right')}</button>` : '') + home(); };
 // Den Admin-Bereich auch.
 const openSub = A.sub;
 A.sub = d => { X.add = false; if (d.v === 'admin') { X.adm = null; X.admErr = ''; } openSub(d); };
 let neu = null;
 try { neu = sessionStorage.getItem(WECHSEL); sessionStorage.removeItem(WECHSEL); } catch (e) {}
+zuordnen();
+if (D.laeuft()) UI.r = 'workout';
 if (neu && ses) { UI.r = 'tools'; toast('Angemeldet als ' + ((me && me.username) || ses.email)); }
-render();
+render(); fragen();
 // Fehlt der Benutzername oder ist die Einrichtung noch offen, geht es damit gleich beim Öffnen weiter.
 if (sharing()) syncQuiet(); else if (ses && (!(me && me.username) || (store.get(SETUP) || {}).uid === ses.uid)) load(true); else retry();
 // Für den Block "Erinnerungen".

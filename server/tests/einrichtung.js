@@ -5,7 +5,7 @@ const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},own=
 const adm=(fn,b)=>fetch(A+fn,{method:'POST',headers:{'content-type':'application/json',...own},body:JSON.stringify(b)});
 (async()=>{
 const br=await chromium.launch(),errs=[];
-const mk=async(w=390,h=844)=>{const c=await br.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const mk=async(w=390,h=844,x=br)=>{const c=await x.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.evaluate(()=>document.querySelector('.toast')?.remove());await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const titel=(p,t)=>p.waitForFunction(t=>document.querySelector('.top h1')?.textContent===t,t);
@@ -32,7 +32,7 @@ await a.click('.chip:has-text("2:00")');await shot(a,'5-training');await vor(a);
 await a.click('[data-a=suBack]');await titel(a,'Dein Training');await vor(a);await a.click('[data-a=suTpl] >> nth=0');await titel(a,'Was Freunde sehen');
 ok('am Anfang ist nichts freigegeben',!await a.locator('[aria-checked=true]').count());await shot(a,'7-freigaben');
 await a.click('[data-a=suShare][data-v="1"]');ok('Alles an',await a.locator('[aria-checked=true]').count()===11);await a.click('[data-a=suShare][data-v=""]');await a.click('[data-a=shTog][data-v=train]');await a.click('[data-a=shTog][data-v=pic]');await vor(a);
-await a.waitForSelector('.tabs');const S=await ls(a,'eisen.v1'),M=await ls(a,'eisen.me');
+await a.waitForSelector('.tabs');const S=await a.evaluate(()=>JSON.parse(window.__eisenExport())),M=await ls(a,'eisen.me');
 ok('alles gespeichert',S.me.h===182&&S.me.sex==='m'&&S.body[0].w===82.5&&S.settings.rest===120&&S.plans.length===1&&M.username==='anna'&&M.goal==='kraft'&&M.experience==='profi'&&M.bio==='Montag ist Brusttag'&&M.pic.length>100&&M.shares===2);
 ok('Einrichtung ist abgeschlossen',await ls(a,'eisen.einrichtung')===null);await a.reload();await a.waitForTimeout(1200);ok('kommt danach nicht wieder',await a.locator('.tabs').count()===1);
 // Schmales Handy: überspringen, vergebener Name, vorzeitig beenden
@@ -49,6 +49,8 @@ ok('Freigaben und Bild bleiben erhalten',await a.evaluate(()=>{const m=JSON.pars
 const d=await mk();await reg(d,'dora@test.de');await d.evaluate(()=>{window.EISEN.A.startFree()});await d.reload();await d.waitForTimeout(1500);ok('laufendes Training hat Vorrang',await d.evaluate(()=>window.EISEN.UI.r)==='workout');
 const e=await mk();await reg(e,'emil@test.de');await e.reload();await titel(e,'Benutzername');await e.click('[data-a=acOut]');await e.waitForSelector('#acPw');ok('Abmelden im Pflichtschritt',!await ls(e,'eisen.session'));
 // Erinnerungen nur, wenn Gerät und Mail-Skript sie können
-const f=await mk();await f.context().grantPermissions(['notifications']);await login(f,'anna@test.de');for(const t of ['Dein Körper','Dein Training','Dein Plan']){await titel(f,t);await skip(f)}await titel(f,'Erinnerungen');ok('Erinnerungen als Schritt, anfangs aus',await f.locator('[data-a=puTog]').count()===3&&!await f.locator('[aria-checked=true]').count());await shot(f,'erinnerungen');await f.click('[data-a=suBack]');await titel(f,'Dein Plan');await skip(f);await vor(f);await f.waitForSelector('.tabs');
+const b2=await chromium.launch({channel:'chromium'}),f=await mk(390,844,b2);await f.context().grantPermissions(['notifications']);await login(f,'anna@test.de');for(const t of ['Dein Körper','Dein Training','Dein Plan']){await titel(f,t);await skip(f)}await titel(f,'Erinnerungen');ok('Erinnerungen als Schritt, anfangs aus',await f.locator('[data-a=puTog]').count()===3&&!await f.locator('[aria-checked=true]').count());await shot(f,'erinnerungen');await f.click('[data-a=suBack]');await titel(f,'Dein Plan');await skip(f);await vor(f);await f.waitForSelector('.tabs');await b2.close();
+// Trainings ohne Konto auf dem Gerät: erst die Frage, wem sie gehören, dann die Einrichtung
+const g=await mk();await g.evaluate(()=>window.EISEN.tplPlan(0));await login(g,'bob@test.de');await g.waitForSelector('.sheet [data-a=zuTo]');ok('erst die Frage nach dem Konto',!await g.locator('[data-form=setup]').count());await g.waitForTimeout(800);await g.click('.sheet [data-a=zuTo]');await titel(g,'Bild und Bio');ok('danach die Einrichtung, der Plan ist schon da',await g.locator('.fort i').count()===5);
 ok('keine Fehler '+errs.join(),!errs.length);await br.close();
 })().catch(e=>{console.log('ABBRUCH',e);process.exit(1)});

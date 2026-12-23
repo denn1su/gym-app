@@ -33,6 +33,9 @@ await no('unbekanntes Konto',S('adminDelete',{token:adm.t,uid:'gibtsnicht'}),'go
 await no('Entscheidung ohne offene Anfrage',S('adminDecide',{token:adm.t,uid:anna.id,yes:false}),'already_decided');
 ok('Admin löscht Nutzer, Mail kommt',(await S('adminDelete',{token:adm.t,uid:bob.id})).ok&&!await konto(bob.id)&&!await da('usernames/bob')&&!await da('public/'+bob.id)&&await da('deleted/'+bob.id)&&/gelöscht/.test((await last('bob@test.de')).body));
 const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('Eigenes Konto löschen braucht frische Anmeldung',S('deleteAccount',{token:anna.t}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));ok('Admin löscht auch ohne frische Anmeldung',(await S('adminDelete',{token:adm.t,uid:emil.id})).ok&&!await konto(emil.id));await skip(-400);
+// Betreiber ist nur, wer die Adresse bestätigt hat
+const g=await neu('owner@test.de',{approved:true});await js(A+'projects/demo-eisen/accounts:update',{localId:g.id,emailVerified:false},own);
+ok('unbestätigte Betreiberadresse hat keine Sonderrolle',(await S('adminList',{token:adm.t})).users.find(u=>u.id===g.id).role===''&&(await S('adminDelete',{token:adm.t,uid:g.id})).ok&&!await konto(g.id));
 // In der App
 const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
