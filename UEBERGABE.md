@@ -161,6 +161,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Der Wunschname gehört zum Konto, das ihn eingegeben hat. Geteiltes an frühere Freunde wird beim nächsten Laden gelöscht. Neues Konto nach einer abgelaufenen Anmeldung: Die App fragt, wohin die Trainings gehören. Neuer Test `server/tests/reste.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Trainings, Pläne, Körperdaten und Einstellungen gehören zum Konto statt zum Gerät. Neuer Test `server/tests/daten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
