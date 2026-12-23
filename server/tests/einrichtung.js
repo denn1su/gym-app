@@ -33,7 +33,7 @@ await a.click('[data-a=suBack]');await titel(a,'Dein Training');await vor(a);awa
 ok('am Anfang ist nichts freigegeben',!await a.locator('[aria-checked=true]').count());await shot(a,'7-freigaben');
 await a.click('[data-a=suShare][data-v="1"]');ok('Alles an',await a.locator('[aria-checked=true]').count()===11);await a.click('[data-a=suShare][data-v=""]');await a.click('[data-a=shTog][data-v=train]');await a.click('[data-a=shTog][data-v=pic]');await vor(a);
 await a.waitForSelector('.tabs');const S=await a.evaluate(()=>JSON.parse(window.__eisenExport())),M=await ls(a,'eisen.me');
-ok('alles gespeichert',S.me.h===182&&S.me.sex==='m'&&S.body[0].w===82.5&&S.settings.rest===120&&S.plans.length===1&&M.username==='anna'&&M.goal==='kraft'&&M.experience==='profi'&&M.bio==='Montag ist Brusttag'&&M.pic.length>100&&M.shares===2);
+ok('alles gespeichert',S.me.h===182&&S.me.sex==='m'&&S.body[0].w===82.5&&S.settings.rest===120&&S.plans.length===1&&M.username==='anna'&&M.goal==='kraft'&&M.experience==='profi'&&M.bio==='Montag ist Brusttag'&&M.pic.length>100&&M.big.length>M.pic.length&&M.shares===2);
 ok('Einrichtung ist abgeschlossen',await ls(a,'eisen.einrichtung')===null);await a.reload();await a.waitForTimeout(1200);ok('kommt danach nicht wieder',await a.locator('.tabs').count()===1);
 // Schmales Handy: überspringen, vergebener Name, vorzeitig beenden
 await b.reload();await titel(b,'Benutzername');await b.fill('#pfName','anna');await vor(b);await b.waitForFunction(()=>/schon vergeben/.test(document.querySelector('#acErr').textContent));ok('vergebener Name',true);
