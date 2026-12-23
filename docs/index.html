@@ -221,11 +221,10 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .st2 .stepper input{font-size:36px}
 .fertig{min-height:72px;font-size:30px;margin-top:10px}
 /* Kleine Handys: „Satz fertig“ soll ohne Scrollen sichtbar sein */
-@media (max-height:699px){.ger .bild{height:104px!important}.block,.zus{zoom:.7}}
+@media (max-height:699px){.ger .bild{height:100px!important}}
 /* Das Gewicht so, wie es am Gerät aussieht */
-.ger{background:var(--s1);padding:12px 12px 0}
-.ger .bild{height:150px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
-.ger .bild>.stange{flex:1}
+.ger{background:var(--s1);padding:0 12px}
+.ger .bild{height:170px;margin:0 -12px;background:var(--a);display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
 .ger .zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;font-weight:700;line-height:1.25}
 .ger .zeile button{display:flex;align-items:center;gap:4px;min-height:46px;color:var(--acc);text-align:left;flex:none}
 .ger .zeile svg{width:18px;height:18px}
@@ -234,29 +233,15 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .kh img{display:block;width:100%;height:100%}
 .kh b{position:absolute;left:79.4%;top:63.9%;font-family:var(--fd);font-weight:900;line-height:.9;color:#fff;text-align:center;white-space:nowrap;transform:translate(-50%,-50%) matrix(.79,-.19,-.03,1,0,0)}
 .kh small{display:block;font-size:.4em;line-height:1;margin-top:.12em}
-.ger .zeile:first-child{margin-top:-12px}
-.block{position:relative;width:196px;padding-top:12px}
-.block::before,.block::after{content:"";position:absolute;top:0;bottom:0;width:7px;background:linear-gradient(90deg,#6F7682,#EDEFF3 40%,#565C66)}
-.block::before{left:26px}.block::after{right:26px}
-.block .seil{position:absolute;left:50%;top:0;width:5px;height:14px;margin-left:-2px;background:#9AA1AD}
-.block img{position:relative;z-index:1;display:block;width:196px;height:14px}
-.block img.auf{filter:brightness(1.75)}
-.block img:not(.auf){filter:brightness(.72)}
-.block .stift{position:relative;z-index:2;height:0}
-.block .stift img{position:absolute;left:50%;top:-23px;width:29px;height:32px;margin-left:-14px;filter:brightness(1.7) drop-shadow(0 2px 3px #000)}
-.block .luft{height:12px}
-.zus{position:relative;width:146px;height:146px}
-.zus img{width:100%;height:100%}
-.zus b{position:absolute;left:0;right:0;top:64%;text-align:center;font:900 34px/1 var(--fd);color:#fff}
-/* Hantelstange mit den Scheiben einer Seite */
-.stange{position:relative;display:flex;align-items:center;gap:2px;padding-left:24%;overflow:hidden}
-.stange::before{content:"";position:absolute;left:0;width:24%;top:50%;height:14px;margin-top:-7px;background:url(img/stange.jpg) left/auto 100%}
-.stange::after{content:"";position:absolute;left:24%;right:4%;top:50%;height:24px;margin-top:-12px;background:linear-gradient(#777E8A,#E8EBF0 30%,#8F96A2 60%,#454A53)}
-.stange>*{position:relative;z-index:1;flex:none}
-.stange>span{width:12px;height:44px;border-radius:2px;background:linear-gradient(#777E8A,#F3F5F8 30%,#8F96A2 60%,#3D4149)}
-.stange img{max-width:none;filter:brightness(1.5)}
-.stange img.neu{animation:rein .22s ease-out}
-@keyframes rein{from{transform:translateX(46px);opacity:0}}
+/* 3D-Teile, alle aus demselben Blickwinkel, deshalb lassen sie sich stapeln. Der Nullpunkt liegt in der Mitte. */
+.raum{position:relative;width:100%;overflow:hidden}
+.raum>div{position:absolute;left:50%;top:50%}
+.raum img,.raum b{position:absolute;max-width:none}
+.raum .auf{filter:brightness(1.6)}
+.raum .matt{filter:brightness(.8)}
+.raum .neu{animation:rein .24s ease-out}
+.raum b{font-family:var(--fd);font-weight:900;line-height:1;white-space:nowrap;color:#fff}
+@keyframes rein{from{transform:translate(62px,27px);opacity:0}}
 .seite{font-size:16px;font-weight:600;color:var(--mu);text-align:center;margin:4px 0 6px}
 .hint{background:var(--s1);padding:12px 14px;font-size:15px;margin:12px 0}
 .wbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--s1);padding-bottom:var(--sb)}
@@ -930,37 +915,56 @@ const gruppe=u=>[...new Set(u)].map(p=>{const n=u.filter(x=>x===p).length;return
 const satzTxt=(w,r)=>`<span class="mt">${w?`${fw(w)} × ${r}`:`${r} Wdh.`}</span>`;
 const setTxt=(en,k)=>parts(en.sets[k]).map((x,p)=>satzTxt(x.w,planR(en,k,p))).join('');
 const partTxt=(en,k,p)=>`${fw(parts(en.sets[k])[p].w)} kg × ${planR(en,k,p)}`;
-// Scheiben: Gewicht, Höhe und Breite im Verhältnis zur größten Scheibe
-const PL={25:[1,.16],20:[1,.131],15:[.867,.116],10:[.711,.098],5:[.534,.081],2.5:[.423,.066],1.25:[.381,.05],.5:[.3,.04]};
+// 3D-Teile: Breite, Höhe und Nullpunkt im Bild. Maß 1 = 10 cm.
+const T3={fuehrung:[2.782,4.291,1.391,4.027],griff:[6.218,3.073,5.909,2.682],griffsz:[6.345,3.127,6.036,2.736],huelse:[2.936,1.609,0.191,0.245],kette:[3.791,6.691,1.755,4.409],pfosten:[1.445,6.927,1.036,3.664],platte:[4.055,1.273,2.027,0.791],s10:[2.691,3.164,1.245,1.536],s15:[3.282,3.855,1.518,1.873],s1_25:[1.291,1.536,0.591,0.745],s20:[3.791,4.445,1.755,2.164],s25:[3.855,4.473,1.755,2.164],s2_5:[1.591,1.882,0.727,0.909],s5:[2.018,2.373,0.927,1.145],stift:[0.664,0.691,0.773,0.218]};
+const t3=(n,x,y,u,c='',st='')=>{const[w,h,a,b]=T3[n];return `<img${c?` class="${c}"`:''} src="img/3d/${n}.webp" alt="" style="left:${((x-a)*u).toFixed(1)}px;top:${((y-b)*u).toFixed(1)}px;width:${(w*u).toFixed(1)}px;height:${(h*u).toFixed(1)}px${st}">`};
+const raum=(h,x,y,t)=>`<div class="raum" style="height:${h}px" aria-hidden="true"><div style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)">${t}</div></div>`;
+// Dicke der Scheiben. AX: so weit wandert ein Teil im Bild, wenn es auf der Stange um 1 nach außen rückt.
+const PL={25:.56,20:.46,15:.4,10:.34,5:.28,2.5:.22,1.25:.17,.5:.14},AX=[.6157,.2695];
 let rodOld=[];
-function stange(used,h,room){
-  const sum=used.reduce((a,p)=>a+PL[p][1]*h+2,14),k=Math.min(1,room/sum);let same=true;
-  const o=`<div class="stange" style="height:${h+6}px" aria-hidden="true"><span></span>${used.map((p,i)=>{same=same&&rodOld[i]===p;return `<img class="${same?'':'neu'}" src="img/p${p===.5?'1_25':String(p).replace('.','_')}.webp" alt="" style="height:${(PL[p][0]*h).toFixed(1)}px;width:${(PL[p][1]*h*k).toFixed(1)}px">`}).join('')}</div>`;
-  rodOld=[...used];return o;
+function stange(used,h,teil='griff'){
+  const sum=used.reduce((a,p)=>a+PL[p]+.03,0),k=Math.min(1,3.6/(sum||1)),u=(h-14)/(4.35+AX[1]*sum*k);
+  let z=0,same=true,o=t3(teil,0,0,u);
+  used.forEach((p,i)=>{
+    same=same&&rodOld[i]===p;const f=p===.5?.8:1,n='s'+(p===.5?'1_25':String(p).replace('.','_'));
+    o+=t3(n,z*AX[0]/f,z*AX[1]/f,u*f,same?'':'neu');z+=(PL[p]+.03)*k;
+  });
+  // Die Hülse schaut erst vor der letzten Scheibe heraus, der Anfang ist rund ausgeschnitten.
+  const[,,a,b]=T3.huelse,pt=(x,y)=>`${((a+x)*u).toFixed(1)}px ${((b+y)*u).toFixed(1)}px`,c=[];
+  for(let g=59;g<240;g+=20){const q=g*Math.PI/180;c.push([z*AX[0]+.25*.788*Math.cos(q),z*AX[1]-.25*(.2106*Math.cos(q)+.9397*Math.sin(q))])}
+  const e=c.map(([x,y])=>[x+6*AX[0],y+6*AX[1]]).reverse();
+  o+=t3('huelse',0,0,u,'',`;clip-path:polygon(${[...c,...e].map(q=>pt(...q)).join(',')})`);
+  rodOld=[...used];return raum(h,-u*.75,-u*AX[1]*sum*k/2,o);
 }
 const seite=u=>u.length?'Pro Seite: '+u.map(fw).join(' + ')+' kg':'Nur die Stange';
 function geraet(e,w){
-  const g=gerOf(e),room=Math.min(innerWidth,640)-64,z=barOf(g),H=innerHeight<700?96:138;let bild='',txt='';
+  const g=gerOf(e),room=Math.min(innerWidth,640)-64,z=barOf(g),H=innerHeight<700?100:170;let bild='',txt='';
   if(g==='lh'||g==='sz'||g==='ma'||g==='tb'){
-    const n=g==='tb'?1:2;
+    const n=g==='tb'?1:2,teil=g==='ma'?'pfosten':g==='sz'?'griffsz':'griff';
     if(w==null)txt='Noch kein Gewicht';
     else if(w<z)txt=`Leichter als die Stange mit ${fw(z)} kg`;
     else{
-      const{used,real}=platesOf(w,z,n);bild=stange(used,H,room*.68);
+      const{used,real}=platesOf(w,z,n);bild=stange(used,H,teil);
       txt=(used.length?(n===2?'Pro Seite ':'')+gruppe(used):z?`Nur die Stange, ${fw(z)} kg`:'Ohne Scheiben')+(Math.abs(real-w)>.01?`<br>ergibt ${fw(real)} kg`:g==='sz'&&used.length?`<br>Stange ${SZ} kg`:'');
     }
-    if(!bild)bild=stange([],H,room*.68);
+    if(!bild)bild=stange([],H,teil);
   }else if(g==='kh'){
-    const eine=/einarmig|konzentration/i.test(e.name),t=w?fw(w):'',h=Math.min(H,room/(eine?1:2)/1.36)*(.8+.2*Math.min(1,(w||0)/36)),f=Math.min(.4,.52/Math.max(.5,em(t)))*h;
+    const eine=/einarmig|konzentration/i.test(e.name),t=w?fw(w):'',h=Math.min(H-20,room/(eine?1:2)/1.36)*(.8+.2*Math.min(1,(w||0)/36)),f=Math.min(.4,.52/Math.max(.5,em(t)))*h;
     bild=`<span class="kh" style="width:${(h*1.36).toFixed(0)}px;height:${h.toFixed(0)}px"><img src="img/kurzhantel.webp" alt="">${t?`<b style="font-size:${f.toFixed(1)}px">${t}<small>KG</small></b>`:''}</span>`.repeat(eine?1:2);
     txt=w?(eine?`Eine Hantel mit ${fw(w)} kg`:`Je Hantel ${fw(w)} kg`):'Noch kein Gewicht';
   }else if(g==='st'){
     // Der Stift steckt umso tiefer, je mehr Gewicht eingestellt ist. Darüber ist der Teil, der sich bewegt.
-    const N=8,k=w?Math.max(1,Math.min(N-1,Math.round(w/Math.max(100,w*1.2)*N))):0,p=c=>`<img class="${c}" src="img/block.webp" alt="">`;
-    bild=`<div class="block"><span class="seil"></span>${p('auf').repeat(k)}${k?'<div class="stift"><img src="img/knopf.webp" alt=""></div><div class="luft"></div>':''}${p('').repeat(N-k)}</div>`;
+    const N=8,k=w?Math.max(1,Math.min(N-1,Math.round(w/Math.max(100,w*1.2)*N))):0,u=H/4.35,d=.31,oben=k?.42:0;
+    let o='';
+    for(let i=-3;i<N-k;i++)o+=t3('platte',0,-i*d,u,k?'matt':'');
+    if(k)o+=t3('fuehrung',0,-(N-k)*d,u);
+    for(let i=N-k;i<N;i++)o+=t3('platte',0,-i*d-oben,u,k?'auf':'');
+    o+=t3('fuehrung',0,-N*d-oben,u);
+    if(k)o+=t3('stift',0,-(N-k)*d-oben,u);
+    bild=raum(H,0,u*1.55,o);
     txt=w?`Stift bei ${fw(w)} kg`:'Noch kein Gewicht';
   }else if(g==='kg'){
-    if(w)bild=`<div class="zus"><img src="img/zusatz.webp" alt=""><b>${fw(w)} KG</b></div>`;
+    if(w){const u=(H-10)/5.3,t=fw(w)+' KG',f=Math.min(.95,2.35/em(t))*u;bild=raum(H,0,u*.45,t3('kette',0,0,u)+`<b style="left:${(.222*u).toFixed(1)}px;top:${(1.36*u).toFixed(1)}px;font-size:${f.toFixed(1)}px;transform:translate(-50%,-50%) matrix(.788,-.21,0,.94,0,0)">${t}</b>`)}
     txt=w?`Zusätzlich ${fw(w)} kg`:'Ohne Zusatzgewicht';
   }
   return `<div class="ger">${bild?`<div class="bild" aria-hidden="true">${bild}</div>`:''}<div class="zeile"><button data-a="exEq" data-v="${esc(e.id)}" aria-label="Gerät ändern, jetzt ${GER[g]||'keins gewählt'}">${GER[g]||'Gerät wählen'}${ic('down')}</button><span>${txt}</span></div></div>`;
@@ -1195,7 +1199,7 @@ let plateTarget=null;
 V.plates=()=>{
   const bar=S.settings.bar;if(plateTarget==null)plateTarget=bar+40;
   const{used,real}=platesOf(plateTarget);
-  return `<div class="plband">${stange(used,190,Math.min(innerWidth,640)*.62)}<div class="stepper"><button data-a="plStep" data-v="-1" aria-label="Weniger">${ic('minus')}</button><input id="plT" inputmode="decimal" class="num" value="${fw(plateTarget)} kg" aria-label="Zielgewicht in kg"><button data-a="plStep" data-v="1" aria-label="Mehr">${ic('plus')}</button></div></div><p class="seite" style="font-size:18px;margin-top:12px">${seite(used)}</p>${Math.abs(real-plateTarget)>.01?`<p class="b" style="text-align:center">Mit deinen Scheiben gehen ${fw(real)} kg.</p>`:''}<div class="g3" style="margin-top:20px">${[60,80,100,120,140,180].map(v=>`<button class="chip" style="min-height:48px" data-a="plSet" data-v="${v}">${v} kg</button>`).join('')}</div><p class="mu sm" style="margin-top:16px">Gerechnet mit der ${fw(bar)}-kg-Stange. Stange und Scheiben änderst du in den Einstellungen.</p>`;
+  return `<div class="plband">${stange(used,230)}<div class="stepper"><button data-a="plStep" data-v="-1" aria-label="Weniger">${ic('minus')}</button><input id="plT" inputmode="decimal" class="num" value="${fw(plateTarget)} kg" aria-label="Zielgewicht in kg"><button data-a="plStep" data-v="1" aria-label="Mehr">${ic('plus')}</button></div></div><p class="seite" style="font-size:18px;margin-top:12px">${seite(used)}</p>${Math.abs(real-plateTarget)>.01?`<p class="b" style="text-align:center">Mit deinen Scheiben gehen ${fw(real)} kg.</p>`:''}<div class="g3" style="margin-top:20px">${[60,80,100,120,140,180].map(v=>`<button class="chip" style="min-height:48px" data-a="plSet" data-v="${v}">${v} kg</button>`).join('')}</div><p class="mu sm" style="margin-top:16px">Gerechnet mit der ${fw(bar)}-kg-Stange. Stange und Scheiben änderst du in den Einstellungen.</p>`;
 };
 let orm={w:100,r:5};
 V.orm=()=>{
