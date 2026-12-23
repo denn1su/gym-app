@@ -167,9 +167,9 @@ function adminDecide_(q) {
     return { ok: true };
   });
 }
-// Löschen und Ernennen nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
+// Löschen geht ohne Passwort, so gewünscht. Die App fragt vorher nach.
 function adminDelete_(q) {
-  const b = boss_(q); fresh_(q);
+  const b = boss_(q);
   return locked_(() => {
     const u = target_(q, b);
     // Einen Admin löscht nur der Betreiber.
@@ -179,6 +179,7 @@ function adminDelete_(q) {
     return { ok: true };
   });
 }
+// Ernennen nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
 function adminSet_(q) {
   const b = boss_(q); fresh_(q);
   if (!owner_(b)) fail_('not_allowed');

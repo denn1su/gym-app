@@ -32,7 +32,7 @@ await no('Admin löscht sich hier nicht selbst',S('adminDelete',{token:adm.t,uid
 await no('unbekanntes Konto',S('adminDelete',{token:adm.t,uid:'gibtsnicht'}),'gone');
 await no('Entscheidung ohne offene Anfrage',S('adminDecide',{token:adm.t,uid:anna.id,yes:false}),'already_decided');
 ok('Admin löscht Nutzer, Mail kommt',(await S('adminDelete',{token:adm.t,uid:bob.id})).ok&&!await konto(bob.id)&&!await da('usernames/bob')&&!await da('public/'+bob.id)&&await da('deleted/'+bob.id)&&/gelöscht/.test((await last('bob@test.de')).body));
-await skip(400);await no('Löschen braucht frische Anmeldung',S('adminDelete',{token:adm.t,uid:anna.id}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));await skip(-400);
+const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('Eigenes Konto löschen braucht frische Anmeldung',S('deleteAccount',{token:anna.t}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));ok('Admin löscht auch ohne frische Anmeldung',(await S('adminDelete',{token:adm.t,uid:emil.id})).ok&&!await konto(emil.id));await skip(-400);
 // In der App
 const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
@@ -56,7 +56,12 @@ await row('anna').click();await shot(o,'admin-nutzer');await o.click('[data-k=pl
 await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForSelector('.sheet',{state:'detached'});await row('anna').locator('.tag').waitFor();ok('Anna ist Admin',(await S('adminList',{token:anna.t})).ok);
 const chef=(await S('adminList',{token:anna.t})).users.find(u=>u.role==='owner');await no('Admin löscht den Betreiber nicht',S('adminDelete',{token:anna.t,uid:chef.id}));await no('Admin entzieht dem Betreiber nichts',S('adminSet',{token:anna.t,uid:chef.id,yes:false}));
 await row('anna').click();await o.click('[data-k=minus]');await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForFunction(()=>!document.querySelector('.sheet')&&/anna/.test(document.querySelector('main').textContent));await no('Rechte sofort weg',S('adminList',{token:anna.t}));
-await row('anna').click();await o.click('[data-k=del]');await shot(o,'admin-loeschen');await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForSelector('.sheet',{state:'detached'});await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
+await row('anna').click();await o.click('[data-a=admDel]');await shot(o,'admin-loeschen');
+// Altes Mail-Skript: dann fragt die App nach dem Passwort
+await o.route('**/script',async r=>/adminDelete/.test(r.request().postData()||'')?r.fulfill({json:{error:'reauth_required'}}):r.continue());
+const halt=async()=>{const b=await o.locator('#askOk').boundingBox();await o.mouse.move(b.x+20,b.y+20);await o.mouse.down();await o.waitForSelector('#askOk',{state:'detached'});await o.mouse.up()};
+await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortabfrage statt Fehler',!!await konto(anna.id));await o.unroute('**/script');await o.click('.sh-h .ib');
+await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
 // Nutzer mit einer anderen Schreibweise der Betreiberadresse: Eintrag da, Rechte nicht
 await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
