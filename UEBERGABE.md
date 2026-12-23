@@ -75,7 +75,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Profil: Die blaue Fläche füllt den Bildschirm und zeigt das bewegte Gewicht der Woche, verglichen mit demselben Stand der Vorwoche, dazu acht Wochen als Balken (`profWoche()`). Darunter neuester Rekord, letztes Training, die drei Übungen mit dem größten Zuwachs in vier Wochen und das Gewicht (`profAktuell()`), dann Konto und Werkzeug. Wer ohne Gewichte trainiert, sieht Sätze. Kopf und Kontozeilen liefert der Konto-Block über `EISEN.profil()`.
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
-- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings, Pläne und Körperdaten gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
+- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Jedes Konto hat eigene Trainings, Pläne, Körperdaten, Einstellungen, Freunde und Freigaben. Nach dem Abmelden sind die Trainings nicht zu sehen, bleiben aber auf dem Gerät.
+- Trainings ohne Konto: Ein neu angelegtes Konto übernimmt sie, wenn es das einzige auf dem Gerät ist. Sonst, beim Anmelden mit einem vorhandenen Konto und beim Betreiber fragt die App, zu welchem sie gehören. Bis dahin steht der Hinweis auf der Startseite.
 - Benutzername ist Pflicht (`nameless()`, `takeWish()`, `askName()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die App bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
 - Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres, geplante Trainings und den aktuellen Plan. Gemeinsame Termine, bei denen eine Seite zugesagt hat, stehen dort immer, weil beide sie kennen. Aufbau wie das eigene Profil (`freundKopf()`, `freundTraining()` mit denselben Bausteinen `profKopf()`, `profWoche()`, `rekBand()`, `zuletzt()`, `zuwachs()`). Woche, letztes Training und Zuwachs brauchen freigegebene Trainings, Rekorde freigegebene Erfolge. Fehlt etwas, fällt der Teil weg.
@@ -98,7 +99,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 ### Worauf man achten muss
 
-- Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg.
+- Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg. `eisen.v1` hält die Daten ohne Konto, `eisen.v1:<Kennung>` die eines Kontos, `eisen.daten` nennt das gerade geöffnete. Gewechselt wird nur über `oeffne()`, verschoben nur über `verschiebe()`: Es führt zusammen und löscht erst nach geprüfter Kopie. Ein Konto bekommt seine Daten erst nach der Zulassung (`zuordnen()`). Solange eine Zuordnung offen ist, geht nichts Neues an Freunde. Läuft nur die Anmeldung ab, bleiben die Trainings sichtbar.
 - Im Satz stehen `w` und `r` für das erste Gewicht, weitere in `drops`. Auswertungen gehen deshalb über `parts()` oder `doneParts()`. `itemId` am Eintrag nennt die Stelle im Plan, `next` hält die Sätze samt offen gebliebenen. Alle drei fehlen in älteren Trainings.
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
@@ -160,6 +161,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Trainings, Pläne, Körperdaten und Einstellungen gehören zum Konto statt zum Gerät. Neuer Test `server/tests/daten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
 - 23.12.2026: Bild auf der Startseite wechselt zwischen fünf Motiven
