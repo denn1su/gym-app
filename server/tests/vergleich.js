@@ -58,6 +58,25 @@ const URL = process.env.APP || 'http://localhost:8098/';
     }
     // Das erste Training im Verlauf vergleicht nicht mit späteren
     await zeige('a', 'hdetail'); A.equal(await p.locator('.li.vs').count(), 0);
+
+    // Im laufenden Training: Unterschied bei jedem erledigten Satz, bei offenen nicht
+    const t = await S(), it = t.plans[0].days[0].items[0], ex = it.exId, d0 = t.plans[0].days[0].id;
+    const letzt = en(ex, [[60, 10], [60, 10], [60, 10, 40, 8], [60, 10, 40, 8], [60, 10]], { itemId: it.id, repMin: it.repMin, repMax: it.repMax });
+    letzt.next = JSON.parse(JSON.stringify(letzt.sets)); letzt.next[4].done = false; letzt.sets.pop();
+    t.workouts = [wo('l', T - D, d0, [letzt], t.plans[0].id)];
+    const heute = en(ex, [[62.5, 9], [60, 10], [60, 10, 45, 8], [60, 10], [60, 10], [60, 10]], { itemId: it.id, repMin: it.repMin, repMax: it.repMax });
+    heute.sets.push({ w: 70, r: null, type: 'N', done: false });
+    t.current = { id: 'c', planId: t.plans[0].id, dayId: d0, name: 'Tag 1', planName: 'P', start: T, entries: [heute] };
+    // set() hat das Speichern in dieser Seite abgeschaltet, nach dem Neuladen geht es wieder
+    await set(t); await act('resume'); await p.waitForSelector('main.tr');
+    const df = () => p.evaluate(() => [...document.querySelectorAll('.set')].map(x => [...x.querySelectorAll('.df')].map(y => y.textContent).join(' | ')));
+    const soll = ['+2,5 kg, −1 Wdh.', 'gleich', 'gleich | +5 kg', 'ohne 40 × 8', 'Satz mehr', 'Satz mehr', ''];
+    A.deepEqual(await df(), soll);
+    A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.set .df,.set .mt')].every(e => e.scrollWidth <= e.parentElement.clientWidth + 1 || e.getBoundingClientRect().right <= e.closest('.set').getBoundingClientRect().right - 20)));
+    await shot('saetze-diff');
+    // Offener Satz bekommt den Unterschied beim Abhaken und beim Ändern danach
+    await p.fill('input.rin', '11'); await p.locator('input.rin').blur(); await p.click('.btn.pri[data-a=done]'); A.equal((await df())[6], 'Satz mehr');
+    await act('pick', { s: 0 }); await p.click('[data-a=rStep][data-v="1"]'); A.equal((await df())[0], '+2,5 kg');
     A.deepEqual(errs, []); await c.close();
   }
   await b.close(); console.log('OK');
