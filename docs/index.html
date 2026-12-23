@@ -896,7 +896,7 @@ V.plan=()=>{
   let h=p.id!==S.activePlanId?`<button class="btn full sm" style="margin-bottom:16px" data-a="activate" data-v="${p.id}">Als aktiven Plan setzen</button>`:'';
   h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
   if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>`;
-  h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div><button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button></div>`;
+  h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button></div>`;
   h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">Dieser Tag ist noch leer.</div>`;
   h+=`<div class="two" style="margin-top:22px"><button class="btn pri" data-a="addItem" data-v="${di}">${ic('plus')}Übung</button><button class="btn" data-a="startDay" data-p="${p.id}" data-d="${d.id}">Trainieren</button></div><button class="link" style="margin-top:10px" data-a="renamePlan">Plan umbenennen</button>`;
   return h;
@@ -1279,18 +1279,20 @@ A.addMenu=()=>sheet('Neuer Plan',`<div class="menu"><button data-a="newPlan">${i
 A.tplMenu=()=>sheet('Vorlagen',tplList());
 A.myName=async()=>{const n=await input('Dein Name',S.settings.name);if(n===null)return;S.settings.name=n.slice(0,24);save();render()};
 A.activate=d=>{S.activePlanId=d.v;save();toast('Aktiver Plan gesetzt');render()};
-A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Mit Gym Bro teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
+A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Als Code teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
 A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
 A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=S.plans[0]?S.plans[0].id:null;save();render()};
+// Ein einzelner Tag geht als eigener Plan mit nur diesem Tag raus. So lesen ihn auch ältere Fassungen der App.
+A.shareDay=d=>{const p=planById(d.v),x=p.days.find(y=>y.id===d.d);sheet(`„${esc(tpName(p,x))}“ teilen`,`<p class="mu" style="margin-bottom:10px">Nur dieser Tag, der Rest von „${esc(p.name)}“ bleibt bei dir.</p><div class="menu">${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id,x.id):''}<button data-a="sharePlan" data-v="${p.id}" data-d="${x.id}">${ic('share')}Als Code teilen</button></div>`)};
 A.sharePlan=d=>{
-  const p=planById(d.v);const code='EISEN1:'+b64e(JSON.stringify(planPayload(d.v)));
-  sheet('Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne</b> beim Plus unter „Code einfügen“ ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
-  $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`Mein Trainingsplan „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
+  const o=planPayload(d.v,d.d),p={name:o.n},code='EISEN1:'+b64e(JSON.stringify(o));
+  sheet(d.d?`„${esc(p.name)}“ teilen`:'Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne</b> beim Plus unter „Code einfügen“ ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
+  $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`${d.d?'Mein Training':'Mein Trainingsplan'} „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
   $('#shc').onclick=e=>e.target.select();
 };
-function planPayload(id){
-  const p=planById(id);const ex={};p.days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
-  return{n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
+function planPayload(id,dayId){
+  const p=planById(id),days=dayId?p.days.filter(x=>x.id===dayId):p.days;const ex={};days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
+  return{n:dayId&&days[0]?tpName(p,days[0]):p.name,d:days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
 }
 // Pläne kommen von anderen Leuten: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
 const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
@@ -2348,7 +2350,7 @@ A.shareTo = d => {
     if (X.err) { toast(X.err); return; }
     if (!X.fr) { closeSheet(true); go('account'); return; }
     const fs = X.fr.friends;
-    sheet('An Freund senden', fs.length ? `<div class="menu">${fs.map(f => `<button data-a="shareGo" data-v="${esc(d.v)}" data-k="${d.k ? 'termin' : ''}" data-f="${esc(f.id)}">${ic('me')}${esc(f.username)}</button>`).join('')}</div>` : `<p class="mu" style="margin-bottom:14px">Du hast noch keine Freunde hinzugefügt.</p><button class="btn pri full" data-a="toFriends">Freunde hinzufügen</button>`);
+    sheet('An Freund senden', fs.length ? `<div class="menu">${fs.map(f => `<button data-a="shareGo" data-v="${esc(d.v)}" data-d="${esc(d.d || '')}" data-k="${d.k ? 'termin' : ''}" data-f="${esc(f.id)}">${ic('me')}${esc(f.username)}</button>`).join('')}</div>` : `<p class="mu" style="margin-bottom:14px">Du hast noch keine Freunde hinzugefügt.</p><button class="btn pri full" data-a="toFriends">Freunde hinzufügen</button>`);
   });
 };
 A.toFriends = () => { closeSheet(true); go('friends'); };
@@ -2356,13 +2358,13 @@ A.shareGo = (d, b) => run(b, async () => {
   const f = X.fr.friends.find(x => x.id === d.f); if (f && f.neu) fail('key_changed'); if (!f || !f.key) fail('not_friends');
   const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
   const n = [...Array(9).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
-  const enc = await seal(f.key, d.k ? E.terminPayload(d.v) : E.planPayload(d.v), pre + n); if (enc.length > 60000) fail('too_big');
+  const enc = await seal(f.key, d.k ? E.terminPayload(d.v) : E.planPayload(d.v, d.d), pre + n); if (enc.length > 60000) fail('too_big');
   try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
-  closeSheet(true); if (d.k) E.terminSent(d.v, f.username); toast(d.k ? 'Training gesendet' : 'Plan gesendet');
+  closeSheet(true); if (d.k) E.terminSent(d.v, f.username); toast(d.k ? 'Training gesendet' : d.d ? 'Tag gesendet' : 'Plan gesendet');
 });
 
 E.terminMenu = id => `<button data-a="shareTo" data-k="termin" data-v="${esc(id)}">${ic('users')}An Gym Bro senden</button>`;
-E.shareMenu = id => `<button data-a="shareTo" data-v="${esc(id)}">${ic('users')}An Freund senden</button>`;
+E.shareMenu = (id, day = '') => `<button data-a="shareTo" data-v="${esc(id)}" data-d="${esc(day)}">${ic('users')}An Freund senden</button>`;
 const tools = V.tools;
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
