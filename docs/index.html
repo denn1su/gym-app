@@ -208,6 +208,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .set .alt{font-size:16px;font-weight:500;color:var(--mu)}
 .set .jetzt{font:900 26px/1 var(--fd);text-transform:uppercase}
 .set .mt{display:block;white-space:nowrap}.set .mt+.mt{margin-top:3px}
+.set .df{display:block;font:600 14px/1.15 var(--fb);text-transform:none;margin-top:2px}.set .df+.mt{margin-top:5px}
 .set.done{background:var(--c);color:var(--on)}.set.done .alt{color:#DDE2FF}
 .set.cur{box-shadow:inset 0 0 0 2px var(--tx)}
 .teile{justify-content:center;margin:10px 0 0}.teile .chip{padding:0 12px}
@@ -928,7 +929,18 @@ function platesOf(w,bar=S.settings.bar,n=2){
 // Gleiche Scheiben zusammenfassen: 3 × 25 + 5
 const gruppe=u=>[...new Set(u)].map(p=>{const n=u.filter(x=>x===p).length;return (n>1?n+' × ':'')+fw(p)}).join(' + ')+' kg';
 const satzTxt=(w,r)=>`<span class="mt">${w?`${fw(w)} × ${r}`:`${r} Wdh.`}</span>`;
-const setTxt=(en,k)=>parts(en.sets[k]).map((x,p)=>satzTxt(x.w,planR(en,k,p))).join('');
+// Sätze vom letzten Mal an ihrer Stelle, ausgelassene bleiben leer. Ohne letztes Mal: leere Liste.
+const altVon=(en,B)=>{const l=B?setsOf(B.en).map(x=>x.done&&x.r!=null?x:null):[];return l.some(Boolean)?l:[]};
+const altJetzt=en=>altVon(en,vorlage(en.exId,{id:en.itemId,repMin:en.repMin,repMax:en.repMax}).B);
+// Unterschied zum letzten Mal, erst wenn der Satz erledigt ist
+function satzDiff(x,a,p){
+  if(!a)return p?'':'Satz mehr';
+  if((x.type==='W')!==(a.type==='W'))return '';
+  const n=parts(x)[p],v=parts(a)[p],m=parts(x).length;if(!v)return 'neu dazu';
+  const dw=Math.round(((n.w||0)-(v.w||0))*100)/100,dr=n.r-(v.r||0),weg=p===m-1?parts(a).slice(m):[];
+  return [dw&&sgn(dw,'kg'),dr&&sgn(dr,'Wdh.'),weg.length&&'ohne '+weg.map(y=>y.w?`${fw(y.w)} × ${y.r}`:`${y.r} Wdh.`).join(', ')].filter(Boolean).join(', ')||'gleich';
+}
+const setTxt=(en,k,alt)=>{const s=en.sets[k];return parts(s).map((x,p)=>{const d=s.done&&alt.length?satzDiff(s,alt[k],p):'';return satzTxt(x.w,planR(en,k,p))+(d?`<span class="df">${d}</span>`:'')}).join('')};
 const partTxt=(en,k,p)=>`${fw(parts(en.sets[k])[p].w)} kg × ${planR(en,k,p)}`;
 // 3D-Teile: Breite, Höhe und Nullpunkt im Bild. Maß 1 = 10 cm.
 const T3={fuehrung:[2.782,4.291,1.391,4.027],griff:[6.218,3.073,5.909,2.682],griffsz:[6.345,3.127,6.036,2.736],huelse:[2.936,1.609,0.191,0.245],kette:[3.791,6.691,1.755,4.409],pfosten:[1.445,6.927,1.036,3.664],platte:[4.055,1.273,2.027,0.791],s10:[2.691,3.164,1.245,1.536],s15:[3.282,3.855,1.518,1.873],s1_25:[1.291,1.536,0.591,0.745],s20:[3.791,4.445,1.755,2.164],s25:[3.855,4.473,1.755,2.164],s2_5:[1.591,1.882,0.727,0.909],s5:[2.018,2.373,0.927,1.145],stift:[0.664,0.691,0.773,0.218]};
@@ -1003,8 +1015,8 @@ function vWorkout(){
     const nx=nextOpen(ei);
     h+=s.done?(all&&nx<0?`<button class="btn pri full fertig" data-a="finish">Training beenden</button>`:all?`<button class="btn pri full fertig" data-a="toEx" data-e="${nx}"><span style="font-size:25px">Weiter: ${esc(exById(c.entries[nx].exId).name)}</span></button>`:`<button class="btn full fertig" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`):`<button class="btn pri full fertig" data-a="done" ${ds}>Satz ${si+1} fertig</button>`;
     if(en.note)h+=`<p class="hint">${esc(en.note)}</p>`;
-    const neu=UI.neu&&UI.neu.e===ei&&Date.now()-UI.neu.t<400?UI.neu.s:-1,alt=B?B.en.sets.filter(x=>x.done):[];
-    h+=`<div class="sets"><div class="kopf" aria-hidden="true"><span>Satz</span><span>${alt.length?'Letztes Mal':''}</span><span>Heute</span></div>${en.sets.map((x,k)=>`<button class="set ${x.done?'done':''} ${k===si?'cur':''} ${k===neu?'neu':''}" ${k===si?'aria-current="true"':''} data-a="pick" data-s="${k}"><span class="nr"><span class="vh">Satz </span>${k+1}${x.type==='N'?'':`<small>${{W:'Aufw.',D:'Drop',F:'Versagen'}[x.type]}</small>`}</span><span class="alt">${alt[k]?`<span class="vh">Letztes Mal </span>${parts(alt[k]).map(y=>satzTxt(y.w,y.r)).join('')}`:''}</span><span class="jetzt"><span class="vh">Heute </span><span id="bx${k}">${setTxt(en,k)}</span>${x.rpe?`<span class="rpe">RPE ${x.rpe}</span>`:''}</span>${x.done?mk+'<span class="vh">erledigt</span>':''}</button>`).join('')}</div>`;
+    const neu=UI.neu&&UI.neu.e===ei&&Date.now()-UI.neu.t<400?UI.neu.s:-1,alt=altVon(en,B);
+    h+=`<div class="sets"><div class="kopf" aria-hidden="true"><span>Satz</span><span>${alt.length?'Letztes Mal':''}</span><span>Heute</span></div>${en.sets.map((x,k)=>`<button class="set ${x.done?'done':''} ${k===si?'cur':''} ${k===neu?'neu':''}" ${k===si?'aria-current="true"':''} data-a="pick" data-s="${k}"><span class="nr"><span class="vh">Satz </span>${k+1}${x.type==='N'?'':`<small>${{W:'Aufw.',D:'Drop',F:'Versagen'}[x.type]}</small>`}</span><span class="alt">${alt[k]?`<span class="vh">Letztes Mal </span>${parts(alt[k]).map(y=>satzTxt(y.w,y.r)).join('')}`:''}</span><span class="jetzt"><span class="vh">Heute </span><span id="bx${k}">${setTxt(en,k,alt)}</span>${x.rpe?`<span class="rpe">RPE ${x.rpe}</span>`:''}</span>${x.done?mk+'<span class="vh">erledigt</span>':''}</button>`).join('')}</div>`;
     h+=`<div class="g3" style="margin-top:10px"><button class="btn sm" data-a="setMenu" ${ds}>${s.type==='N'?'Satzart':TYPE[s.type]}</button><button class="btn sm" data-a="addSet" data-e="${ei}">+ Satz</button><button class="btn sm" data-a="delSet" data-e="${ei}">− Satz</button></div>`;
     if(ps.length<2)h+=`<button class="btn full sm" style="margin-top:8px" data-a="partAdd" ${ds}>${ic('plus')}Gewicht im selben Satz</button>`;
     if(s.done&&all)h+=`<button class="link" style="margin-top:6px" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`;
@@ -1017,7 +1029,7 @@ function nextOpen(ei){const a=S.current.entries;for(let i=1;i<=a.length;i++){con
 // Anzeige nach dem Tippen auffrischen, ohne die Seite neu zu bauen (sonst ginge der nächste Tipp verloren)
 function wSync(){
   const q=wPos();if(!q)return;const{en,si,pi}=q,s=parts(en.sets[si])[pi];
-  en.sets.forEach((x,k)=>{const b=$('#bx'+k);if(b)b.innerHTML=setTxt(en,k)});
+  const alt=altJetzt(en);en.sets.forEach((x,k)=>{const b=$('#bx'+k);if(b)b.innerHTML=setTxt(en,k,alt)});
   parts(en.sets[si]).forEach((x,p)=>{const b=$('#pt'+p);if(b)b.textContent=partTxt(en,si,p)});
   $('#rod').innerHTML=geraet(exById(en.exId),s.w);
 }

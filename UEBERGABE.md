@@ -65,6 +65,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Mehrere Gewichte in einem Satz, zum Beispiel 6 × 40 kg und 10 × 25 kg: im Training „Gewicht im selben Satz“. Zählt als ein Satz, alle Teile zählen für bewegtes Gewicht und Rekorde.
 - Änderungen im Training gelten fürs nächste Mal: Gewichte, Wiederholungen, Satzarten und Notiz kommen aus dem letzten Training. Übungen, Reihenfolge, Zahl der Sätze und Pause wandern beim Beenden in den Plan. Das Ende des Trainings zeigt, was gemerkt wurde, und kann den Plan zurücksetzen. Haben alle Sätze dasselbe Gewicht und wurde alles geschafft, schlägt die App wie bisher mehr vor.
 - Vergleich nach jedem Training und im Verlauf: jede Übung wird mit dem letzten Mal am selben Trainingstag des Plans verglichen, sonst mit dem letzten Training, in dem sie vorkam (`vergleich()`, `messen()`). Es zählt der beste Satz nach geschätztem Maximum. Mehr Gewicht im Zielbereich der Wiederholungen ist immer stärker. Bei gleichem besten Satz entscheiden die Sätze, die es beide Male gab. Aufwärmsätze zählen nicht, eine andere Zahl an Sätzen wird nur genannt.
+- Im Training steht bei jedem erledigten Satz der Unterschied zum letzten Mal, zum Beispiel „+2,5 kg“ oder „−1 Wdh.“ (`satzDiff()`).
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
 - Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“.
@@ -126,6 +127,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 23.12.2026: Startseite zeigt nur geplante Trainings und schlägt keinen Plantag mehr vor
+- 23.12.2026: Unterschied zum letzten Mal bei jedem Satz im Training (#24)
 - 23.12.2026: Titel im privaten Kalender „🏋️ Gym: Rücken“ statt Farbpunkt und Planname
 - 23.12.2026: Knöpfe neu: glatte Flächen, Hauptknopf als Langhantel, Plus und Minus als Scheiben (#22)
 - 23.12.2026: Gewichte im Training und im Scheibenrechner in 3D (#21)
