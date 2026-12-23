@@ -77,7 +77,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings, Pläne und Körperdaten gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
 - Benutzername ist Pflicht (`nameless()`, `takeWish()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die Einrichtung bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
-- Einrichtung nach dem Login (`V.setup`, `SCHRITT`, `offen()`): fragt nacheinander nur ab, was noch fehlt: Benutzername (Pflicht), Bild und Bio, Ziel, Körperdaten, Training, Plan und was Freunde sehen. Alles außer dem Namen lässt sich überspringen und wird beim nächsten Login wieder gefragt. Freigaben bleiben aus, bis jemand sie einschaltet. Nach dem Schließen der App geht es am selben Schritt weiter (`eisen.einrichtung`), ein laufendes Training wird nicht unterbrochen. Unter **Profil > Einstellungen > Einrichtung** startet man sie von Hand.
+- Einrichtung nach dem Login (`V.setup`, `SCHRITT`, `offen()`): fragt nacheinander nur ab, was noch fehlt: Benutzername (Pflicht), Bild und Bio, Ziel, Körperdaten, Training, Plan, Erinnerungen und was Freunde sehen. Die Erinnerungen fehlen, solange Gerät oder Mail-Skript sie nicht können. Alles außer dem Namen lässt sich überspringen und wird beim nächsten Login wieder gefragt. Freigaben bleiben aus, bis jemand sie einschaltet. Nach dem Schließen der App geht es am selben Schritt weiter (`eisen.einrichtung`), ein laufendes Training wird nicht unterbrochen. Unter **Profil > Einstellungen > Einrichtung** startet man sie von Hand.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
 - Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres, geplante Trainings und den aktuellen Plan. Gemeinsame Termine, bei denen eine Seite zugesagt hat, stehen dort immer, weil beide sie kennen. Aufbau wie das eigene Profil (`freundKopf()`, `freundTraining()` mit denselben Bausteinen `profKopf()`, `profWoche()`, `rekBand()`, `zuletzt()`, `zuwachs()`). Woche, letztes Training und Zuwachs brauchen freigegebene Trainings, Rekorde freigegebene Erfolge. Fehlt etwas, fällt der Teil weg.
 - Profilbild: ein Tipp zeigt es groß, beim eigenen auch zum Ändern. Gespeichert sind höchstens 160 × 160 Pixel und 4,6 KB (`PIC_MAX`), groß wirkt es deshalb etwas weich.
@@ -85,6 +85,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Profil eines Freundes: Verschickte Termine stehen dort sofort, denn sie kommen vom eigenen Gerät (`gemeinsam()`). Umrandet heißt, dieser Freund hat noch nicht geantwortet, gefüllt, er ist dabei, abgesagte fehlen. Der Text ist derselbe wie im eigenen Kalender (`mitTxt()`) und nennt alle Eingeladenen. Steht der Termin in den freigegebenen Terminen des Freundes, gilt er als zugesagt (`zusageAus()`). Im laufenden Monat nennt die Liste alles Kommende.
 - Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
+- Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Erinnerungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -106,6 +107,15 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
+
+### Erinnerungen
+
+- Die App schreibt Text, Bild und Zeitpunkt jeder Mitteilung in den Cache `push-eisen` auf dem Gerät (`pushListe()`, `abgleichen()`) und schickt dem Mail-Skript nur Push-Adresse und Zeitpunkte. Das passiert nach jedem `save()`, das etwas daran ändert.
+- `remind()` im Mail-Skript läuft alle 5 Minuten und schickt fälligen Geräten eine **leere** Nachricht. `sw.js` sucht dazu den Text heraus. Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
+- Neue Arten von Erinnerungen brauchen deshalb nur die App, nicht das Skript. Erinnert wird höchstens 60 Tage voraus, mit 30 Zeitpunkten je Gerät und 5 Geräten je Konto.
+- Den Schlüssel gegenüber den Push-Diensten (VAPID) würfelt das Skript beim ersten Mal selbst. Er liegt unter `vapid` in den Skripteigenschaften und gehört nirgendwo anders hin. Läuft das Skript unter einem neuen Google-Projekt, entsteht ein neuer, und alle schalten die Erinnerungen neu ein.
+- Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus.
+- Kennt das eingefügte Mail-Skript die Erinnerungen noch nicht, zeigt die Seite „werden gerade eingerichtet“ und schaltet sich danach von selbst frei.
 
 ## Änderungen am Server
 
@@ -142,6 +152,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Mail-Skript mit den Erinnerungen bei Google einfügen, einmal `setup` ausführen und „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
@@ -151,6 +162,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 23.12.2026: Einrichtung nach dem Login fragt alle wichtigen Angaben und Einstellungen nacheinander ab. Neuer Test `server/tests/einrichtung.js`. Keine Änderung bei Google nötig
+- 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
 - 23.12.2026: Bild auf der Startseite wechselt zwischen fünf Motiven
 - 23.12.2026: Profil-Seite neu: eigene Woche groß im Bild, darunter Rekord, letztes Training, Zuwachs und Gewicht. Neuer Test `server/tests/profil.js`. Keine Änderung bei Google nötig

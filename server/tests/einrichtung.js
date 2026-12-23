@@ -48,5 +48,7 @@ ok('Freigaben und Bild bleiben erhalten',await a.evaluate(()=>{const m=JSON.pars
 // Laufendes Training wird nicht unterbrochen, abmelden im Pflichtschritt geht
 const d=await mk();await reg(d,'dora@test.de');await d.evaluate(()=>{window.EISEN.A.startFree()});await d.reload();await d.waitForTimeout(1500);ok('laufendes Training hat Vorrang',await d.evaluate(()=>window.EISEN.UI.r)==='workout');
 const e=await mk();await reg(e,'emil@test.de');await e.reload();await titel(e,'Benutzername');await e.click('[data-a=acOut]');await e.waitForSelector('#acPw');ok('Abmelden im Pflichtschritt',!await ls(e,'eisen.session'));
+// Erinnerungen nur, wenn Gerät und Mail-Skript sie können
+const f=await mk();await f.context().grantPermissions(['notifications']);await login(f,'anna@test.de');for(const t of ['Dein Körper','Dein Training','Dein Plan']){await titel(f,t);await skip(f)}await titel(f,'Erinnerungen');ok('Erinnerungen als Schritt, anfangs aus',await f.locator('[data-a=puTog]').count()===3&&!await f.locator('[aria-checked=true]').count());await shot(f,'erinnerungen');await f.click('[data-a=suBack]');await titel(f,'Dein Plan');await skip(f);await vor(f);await f.waitForSelector('.tabs');
 ok('keine Fehler '+errs.join(),!errs.length);await br.close();
 })().catch(e=>{console.log('ABBRUCH',e);process.exit(1)});
