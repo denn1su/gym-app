@@ -16,7 +16,7 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
     return (await ls(p, 'eisen.session')).uid;
   };
   const frei = async (p, uid, x = { approved: true }) => { await adm('update', { localId: uid, emailVerified: true, customAttributes: JSON.stringify(x) }); await tab(p, 'tools'); await p.reload(); };
-  const name = async (p, n) => { await p.waitForSelector('.sheet #pfName'); await p.fill('.sheet #pfName', n); await p.click('.sheet [type=submit]'); await p.waitForSelector('#bd', { state: 'detached' }); };
+  const name = async (p, n) => { await p.waitForSelector('main #pfName'); await p.fill('main #pfName', n); await p.click('main [type=submit]'); await p.click('[data-a=suEnd]'); };
 
   // Geteiltes an frühere Freunde
   const a = await mk(), ids = [];
@@ -38,8 +38,8 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
   const w = await ls(h, 'eisen.wish'); ok('Wunschname ist an das Konto gebunden', w && w.uid === ue && w.name === 'emil_geheim');
   // Die Anmeldung ist weg, jemand anderes legt auf demselben Gerät ein Konto an.
   await h.evaluate(() => localStorage.removeItem('eisen.session')); await h.reload();
-  const uf = await auf(h, 'fritz@test.de'); await frei(h, uf); await h.waitForSelector('.sheet #pfName');
-  ok('das nächste Konto bekommt ihn nicht', await h.inputValue('.sheet #pfName') === '' && !(await docs('usernames')).includes('emil_geheim'));
+  const uf = await auf(h, 'fritz@test.de'); await frei(h, uf); await h.waitForSelector('main #pfName');
+  ok('das nächste Konto bekommt ihn nicht', await h.inputValue('main #pfName') === '' && !(await docs('usernames')).includes('emil_geheim'));
   // Stand vor dieser Fassung: nur der Name, ohne Konto
   const g = await mk(), ug = await auf(g, 'gina@test.de'); await g.evaluate(() => localStorage.setItem('eisen.wish', '"gina"')); await frei(g, ug);
   await g.waitForFunction(() => (JSON.parse(localStorage.getItem('eisen.me') || 'null') || {}).username === 'gina'); ok('früher eingegebener Wunschname gilt weiter', true);
