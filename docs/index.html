@@ -654,7 +654,7 @@ function finishWorkout(){
     if(bw>prev.bw)c.prs.push({exId:e.exId,kind:'Gewicht',v:bw,txt:`${fw(bw)} kg`});
     else if(be>prev.be+0.01)c.prs.push({exId:e.exId,kind:'1RM',v:be,txt:`${fw(bs.w)} kg × ${bs.r} → ${fw(Math.round(be*10)/10)} kg`});
   });
-  S.workouts.push(c);S.current=null;timer=null;save();
+  S.workouts.push(c);S.current=null;timer=null;save();freigabeNeu();
   UI.sum=c.id;go('summary');
 }
 
@@ -727,7 +727,7 @@ function render(){
   $('meta[name=theme-color]').content=tone==='blau'?'#16205E':'#0C0D0F';
   if(r==='workout'){app.innerHTML=vWorkout();tick();return}
   if(r==='summary'){app.innerHTML=`<main>${vSummary()}</main>`;return}
-  const tab=SUB[r]||(r==='stats'?'history':r);
+  const tab=SUB[SUB[r]]||SUB[r]||(r==='stats'?'history':r);
   const body=(V[r]||V.home)();
   let top='';
   if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button></div>${head('h1',titleOf(r),64,90)}`;
@@ -1070,7 +1070,7 @@ const facts=w=>{const l=vergleich(w).alt;return [['Dauer',mins],['Sätze',nSets]
 const mins=w=>Math.max(1,Math.round((w.end-w.start)/60000))+' Min.';
 function detailTable(w){
   if(!w.entries.length)return `<div class="empty">Keine Sätze gespeichert.</div>`;
-  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${esc(exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
+  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${esc(e.name||exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
 }
 
 const subNav=()=>`<nav class="sub" aria-label="Verlauf">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Körper']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
@@ -1293,10 +1293,10 @@ function planPayload(id){
   return{n:p.name,d:p.days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
 }
 // Pläne kommen von anderen Leuten: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
+const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
+const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
+const int=(v,lo,hi,d)=>Math.round(num(v,lo,hi,d));
 function importPlan(o){
-  const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
-  const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
-  const int=(v,lo,hi,d)=>Math.round(num(v,lo,hi,d));
   if(!o||!Array.isArray(o.d))throw new Error('Plan ungültig');
   const map=new Map(),add=[];
   Object.entries(o.x||{}).slice(0,200).forEach(([id,v])=>{
@@ -1328,7 +1328,7 @@ async function useCode(raw,nurPlan){
   }
   if(nurPlan){toast('Das ist eine Sicherung, kein Plan. Laden kannst du sie nur unter Profil, Daten sichern');return}
   if(!await ask(`Sicherung mit ${plural(o.workouts.length,'Training','Trainings')} laden? Deine aktuellen Daten werden ersetzt.`,'Wiederherstellen',true))return;
-  S=migrate(o);save();toast('Wiederhergestellt');go('home');
+  S=migrate(o);save();freigabeNeu();toast('Wiederhergestellt');go('home');
 }
 A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
@@ -1506,9 +1506,57 @@ function readTermin(o){
 }
 function addTermin(o,from){const x={id:uid(),mit:[from],planId:null,dayId:null,...readTermin(o)};S.planned.push(x);save();return x.id}
 function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];save();render()}
+/* --- Trainings für Freunde --- */
+// Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
+function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
+// Was Freunde nach der Freigabe sehen: Trainings des letzten Jahres und der aktive Plan.
+// Notizen, Anstrengung, Körpergewicht und Körpermaße sind nicht dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
+function trainingPayload(max){
+  const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
+  const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=activePlan(),w=[];
+  const plan=p?[p.name,p.days.map(d=>[d.name,d.items.map(i=>[nr(i.exId),i.sets,i.repMin,i.repMax])])]:null;
+  let n=bytes([plan,x]);
+  for(const o of [...S.workouts].sort((a,b)=>b.start-a.start)){
+    if(!(o.start>=ab&&o.end>=o.start))continue;
+    const v=x.length,z=[Math.round(o.start/6e4),Math.max(1,Math.round((o.end-o.start)/6e4)),o.name,o.planName||'',o.entries.map(e=>[nr(e.exId),e.sets.filter(s=>s.done&&s.r!=null).map(s=>[s.type,...parts(s).flatMap(q=>[q.w,q.r])])])];
+    n+=bytes(z)+bytes(x.slice(v));if(n>max)break;w.push(z);
+  }
+  return{v:1,x,p:plan,w};
+}
+// Kommt von einem anderen Gerät: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
+function readTraining(o){
+  if(!o||o.v!==1||!Array.isArray(o.w))return null;
+  const l=(a,n)=>Array.isArray(a)?a.slice(0,n).filter(Array.isArray):[],x=Array.isArray(o.x)?o.x:[],name=i=>txt(x[i],60,'Übung'),jetzt=Date.now();
+  const w=l(o.w,1000).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>{
+    const start=Math.round(z[0])*6e4;
+    return{start,end:start+int(z[1],1,1440,1)*6e4,name:txt(z[2],60,'Training'),planName:txt(z[3],60,''),entries:l(z[4],60).map(e=>({name:name(e[0]),sets:l(e[1],60).map(([type,...q])=>{
+      const t=[];for(let i=0;i+1<q.length&&i<20;i+=2)t.push({w:q[i]==null?null:num(q[i],0,2000,null),r:int(q[i+1],0,1000,0)});
+      return t.length?{type:['N','W','D','F'].includes(type)?type:'N',done:true,...t[0],drops:t.slice(1)}:null;
+    }).filter(Boolean)})).filter(e=>e.sets.length)};
+  }).sort((a,b)=>a.start-b.start);
+  const p=Array.isArray(o.p)?{name:txt(o.p[0],60,'Plan'),days:l(o.p[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))}:null;
+  return{w,p};
+}
+function freundTraining({w,p},mon){
+  const ws=wkStart(Date.now()),ab=wkStart(ws-27*DAY),erste=w.length?wkStart(w[0].start):ws,wochen=Math.min(4,Math.round((ws-erste)/(7*DAY)));
+  const n=w.filter(x=>x.start>=ws).length,schnitt=wochen>0?w.filter(x=>x.start>=ab&&x.start<ws).length/wochen:0;
+  let h=`<div class="duel" style="margin-top:22px">${wochen>0?`<div><small>Schnitt pro Woche</small><span class="d">${fw(Math.round(schnitt*10)/10)}</span></div>`:''}<div class="h"><small>Diese Woche</small><span class="d">${n}</span></div></div>`;
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+mon);
+  const y=d.getFullYear(),mo=d.getMonth(),heute=sod(Date.now()),m=new Map(),li=[];
+  w.forEach((x,i)=>{const q=new Date(x.start);if(q.getFullYear()===y&&q.getMonth()===mo){m.set(sod(x.start),i);li.unshift([x,i])}});
+  h+=`<div class="row" style="margin:30px 0 10px"><h2 class="lbl grow" style="margin:0">${dDE(d,y===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'})}</h2><button class="ib" data-a="frMon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button><button class="ib" data-a="frMon" data-v="1" aria-label="Nächster Monat" ${mon<0?'':'disabled style="opacity:.3"'}>${ic('right')}</button></div>`;
+  h+=WD+`<div class="cal">${'<span></span>'.repeat((d.getDay()+6)%7)}${Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{
+    const t=new Date(y,mo,i+1).getTime(),k=m.get(t),z=`<small>${String(i+1).padStart(2,'0')}</small>`;
+    return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${mk}</button>`;
+  }).join('')}</div>`;
+  h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||'<div class="empty">Kein Training in diesem Monat.</div>'}</div>`;
+  if(p)h+=`<h2 class="lbl">Aktueller Plan</h2><p class="b" style="overflow-wrap:anywhere">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`;
+  return h;
+}
+const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
 /* --- Verlauf / Stats --- */
 A.hOpen=d=>{UI.histId=d.v;go('hdetail')};
-A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;S.workouts=S.workouts.filter(w=>w.id!==d.v);save();go('history')};
+A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;S.workouts=S.workouts.filter(w=>w.id!==d.v);save();freigabeNeu();go('history')};
 A.stTab=d=>{if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
 const okW=v=>v&&v>=20&&v<=400;
@@ -1552,7 +1600,7 @@ A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
 A.bkImport=()=>useCode($('#bkIn').value);
-A.wipe=async()=>{if(!await ask('Wirklich ALLES löschen? Pläne, Trainings, Einstellungen. Das geht nicht rückgängig.','Löschen',true))return;S=migrate(fresh());timer=null;save();go('home')};
+A.wipe=async()=>{if(!await ask('Wirklich ALLES löschen? Pläne, Trainings, Einstellungen. Das geht nicht rückgängig.','Löschen',true))return;S=migrate(fresh());timer=null;save();freigabeNeu();go('home')};
 
 /* ================= Events ================= */
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
@@ -1621,7 +1669,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,readTraining,freundTraining,freundDetail};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -1638,7 +1686,7 @@ window.EISEN_OWNER = { name: 'Dennis Urbanczyk', mail: 'fittness.bro2000@gmail.c
 </script>
 <script>
 // Konto, Profil, Freunde und geteilte Pläne. Nutzt die Bausteine von oben (window.EISEN).
-// Der Trainingsverlauf wird nie übertragen. Profil und Pläne verlassen das Gerät nur verschlüsselt.
+// Profil, Pläne und, nur nach eigener Freigabe, die Trainings verlassen das Gerät verschlüsselt.
 (function () {
 'use strict';
 const E = window.EISEN, C = window.EISEN_CONFIG || {};
@@ -1802,16 +1850,22 @@ const MSG = {
 const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
 
 /* ================= Zustand ================= */
-const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', loading: false };
+const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', fid: '', fmon: 0, ftr: 0, synced: null };
 const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '' });
 // Was oben im Profil steht. Liegt auf dem Gerät, damit es sofort und offline da ist.
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
 function signedOut() { setSes(null); setMe(null); clear(); X.step = 'login'; if (here()) render(); }
-const here = () => ['account', 'friends', 'tools', 'admin'].includes(UI.r);
-async function load() {
-  if (X.loading || !ses) return;
-  X.loading = true; X.err = '';
+const here = () => ['account', 'friends', 'friend', 'ftrain', 'tools', 'admin'].includes(UI.r);
+// Im Hintergrund wird nur neu gezeichnet, wenn die Seite gerade darauf wartet. Sonst gingen Eingaben verloren.
+const waiting = () => !!$('main .lade');
+let running = null;
+function load(quiet) {
+  if (!running && ses) running = loadNow(quiet).finally(() => { running = null; });
+  return running;
+}
+async function loadNow(quiet) {
+  X.err = '';
   try {
     if (!claims().email_verified || !claims().approved) await refresh(true);
     let c = claims(), s = null;
@@ -1823,9 +1877,8 @@ async function load() {
     if (!c.email_verified) X.state = 'code';
     else if (!c.approved) X.state = s.waiting ? 'wait' : 'intro';
     else { X.state = 'ok'; await loadProfile(); if (X.prof && !X.prof.lost) await loadFriends(); }
-  } catch (e) { X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
-  X.loading = false;
-  if (here() && !$('#bd')) render();
+  } catch (e) { if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
+  if (here() && !$('#bd') && (!quiet || waiting())) render();
 }
 async function loadProfile() {
   const id = ses.uid, [u, p] = await Promise.all([get('users/' + id), get('public/' + id)]);
@@ -1839,17 +1892,50 @@ async function loadProfile() {
     const k = await aes(ub64(ses.key));
     X.prof = { ...await unseal(k, text, ses.uid), pic: pic ? await unsealPic(k, pic, ses.uid + '|bild').catch(() => '') : '', consentAt: u.consentAt };
   } catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
-  const { bio, goal, experience, pic: img } = X.prof;
-  setMe({ username: p ? p.username : '', bio, goal, experience, pic: img });
+  const { bio, goal, experience, pic: img, share_train: share } = X.prof;
+  setMe({ username: p ? p.username : '', bio, goal, experience, pic: img, share });
 }
-// Bilder für Freunde liegen verschlüsselt auf dem Platz _9 zwischen zwei Freunden, Pläne auf _0 bis _8.
-const isPic = p => p.id.endsWith('_9');
-async function syncPic(f, old) {
-  const id = `${ses.uid}_${f.id}_9`, want = X.prof.share_pic ? X.prof.pic || '' : '';
-  if (want === (old ? await unsealPic(f.key, old.enc, id).catch(() => null) : '')) return;
+// Trainings liegen nur auf dem Gerät. Die Freigabe nennt deshalb das Gerät, von dem sie kommen,
+// damit ein zweites Gerät mit leerem Verlauf sie nicht überschreibt. PENDING: noch nicht bei allen Freunden angekommen.
+const DEVKEY = 'eisen.geraet', PENDING = 'eisen.offen';
+const device = () => { let d = store.get(DEVKEY); if (!d) { d = b64(crypto.getRandomValues(new Uint8Array(12))); store.set(DEVKEY, d); } return d; };
+// Platz _9 zwischen zwei Freunden trägt das Bild und, durch "|" getrennt, die Trainings. Pläne liegen auf _0 bis _8.
+const isShare = p => p.id.endsWith('_9');
+// Trainings werden vor dem Verschlüsseln gepackt, so passt meist ein ganzes Jahr auf den Platz. Ganz alte Browser können das nicht.
+const TR_BYTES = 40000, stream = (u, t) => new Response(new Blob([u]).stream().pipeThrough(t));
+const pack = async text => window.CompressionStream ? new Uint8Array(await stream(te.encode(text), new CompressionStream('gzip')).arrayBuffer()) : te.encode(text);
+async function unpack(u) {
+  if (u[0] !== 31) return td.decode(u);
+  // Höchstens 1 MB auspacken, damit ein manipulierter Inhalt das Gerät nicht lahmlegt.
+  const rd = stream(u, new DecompressionStream('gzip')).body.getReader(), d = new TextDecoder(); let t = '', n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) return t + d.decode(); n += value.length; if (n > 1e6) { rd.cancel(); throw new Error('zu groß'); } t += d.decode(value, { stream: true }); }
+}
+async function myTraining() {
+  if (!X.prof.share_train || X.prof.share_train !== device()) return null;
+  for (let max = 600000; ; max *= .7) {
+    const text = JSON.stringify(E.trainingPayload(max)), bytes = await pack(text);
+    if (bytes.length <= TR_BYTES || max < 1000) return { text, bytes };
+  }
+}
+async function syncShare(f, old, mine) {
+  const id = `${ses.uid}_${f.id}_9`, { share_pic, pic, share_train } = X.prof, [oldPic, oldTr = ''] = old ? old.enc.split('|') : [''];
+  let p = share_pic && pic ? oldPic : '', t = share_train ? oldTr : '';
+  // Ohne bestätigten Schlüssel wird nichts Neues verschlüsselt, Entzogenes aber trotzdem gelöscht.
+  if (f.key) {
+    if (share_pic && pic && pic !== (oldPic && await unsealPic(f.key, oldPic, id).catch(() => ''))) p = await sealRaw(f.key, ub64(pic), id);
+    if (mine && mine.text !== (oldTr && await unsealRaw(f.key, oldTr, id + '|training').then(unpack).catch(() => ''))) t = await sealRaw(f.key, mine.bytes, id + '|training');
+  }
+  const enc = p + (t ? '|' + t : '');
+  if (enc === (old ? old.enc : '')) return;
   if (old) await commit(del('plans/' + id));
-  if (want) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc: await sealRaw(f.key, ub64(want), id) }, NEW));
+  if (enc) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc }, NEW));
 }
+// Bringt die freigegebenen Trainings im Hintergrund auf den neuesten Stand.
+async function syncQuiet() { if (running) await running; if (ses) await load(true); }
+const sharing = () => !!(ses && me && me.share && me.share === device());
+E.neu = () => { if (sharing()) { store.set(PENDING, 1); syncQuiet(); } };
+const retry = () => { if (ses && store.get(PENDING) && document.visibilityState === 'visible') syncQuiet(); };
+window.addEventListener('online', retry); document.addEventListener('visibilitychange', retry);
 // Schlüssel der Freunde merkt sich das Gerät. Ändert sich einer, wird erst nach Bestätigung wieder etwas dafür verschlüsselt.
 // So fällt auf, wenn jemand mit Zugriff auf die Datenbank einen eigenen Schlüssel unterschiebt.
 const PINS = 'eisen.pins';
@@ -1862,18 +1948,19 @@ function setPin(uid, pub) {
 async function loadFriends() {
   const me = ses.uid;
   const [fs, all_, sent] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me), find('plans', 'from', 'EQUAL', me)]);
-  const plans = all_.filter(p => !isPic(p));
+  const plans = all_.filter(p => !isShare(p)), syncs = [], mine = await myTraining();
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
-    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', pub: p.pub, neu: false, key: null };
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', tr: null, pub: p.pub, neu: false, key: null };
     const pin = pins()[uid];
     if (f.status === 'accepted' && !pin) setPin(uid, p.pub);
     if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
+    if (f.status === 'accepted') syncs.push(syncShare(o, sent.find(x => isShare(x) && x.to === uid), mine));
     if (f.status === 'accepted' && o.key) {
-      const pic = all_.find(x => isPic(x) && x.from === uid);
-      if (pic) o.pic = await unsealPic(o.key, pic.enc, pic.id).catch(() => '');
-      syncPic(o, sent.find(x => isPic(x) && x.to === uid)).catch(() => {});
+      const got = all_.find(x => isShare(x) && x.from === uid), [pic, tr] = got ? got.enc.split('|') : [];
+      if (pic) o.pic = await unsealPic(o.key, pic, got.id).catch(() => '');
+      if (tr) o.tr = await unsealRaw(o.key, tr, got.id + '|training').then(unpack).then(t => E.readTraining(JSON.parse(t))).catch(() => null);
       if (f.bio[uid]) o.bio = await unseal(o.key, f.bio[uid], uid + '>' + me).then(b => String(b).slice(0, 200)).catch(() => '');
       // Eigene Bio für diesen Freund aktuell halten.
       const want = X.prof.share_bio ? X.prof.bio : '', have = f.bio[me] ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : '';
@@ -1881,6 +1968,7 @@ async function loadFriends() {
     }
     return o;
   }));
+  X.synced = Promise.all(syncs).then(() => { store.set(PENDING, null); return true; }, () => false);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
   X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
   X.inbox = (await Promise.all(plans.map(async p => {
@@ -1908,6 +1996,7 @@ P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
 TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; TITLES.admin = 'Admin'; SUB.admin = 'tools';
+TITLES.friend = 'Freund'; SUB.friend = 'friends'; TITLES.ftrain = 'Training'; SUB.ftrain = 'friend';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
 
 const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24px;margin-top:12px;font-weight:700"></p>';
@@ -1922,7 +2011,7 @@ const head = (t, s) => { TITLES.account = t; return `<p>${s}</p>`; };
 
 const KNOW = '<p style="margin-top:12px"><b>EISEN ist privat.</b> Ich bestätige jede Anmeldung selbst. Kenne ich dich nicht, lehne ich ab und deine Daten werden direkt wieder gelöscht. Ohne Antwort von mir passiert das nach 7 Tagen. Dennis</p>';
 const STEP = {
-  login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
+  login: () => form('login', head('Anmelden', 'Deine Trainings bleiben auch mit Konto auf deinem Gerät, solange du sie nicht für Freunde freigibst.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
   signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + KNOW + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne und Trainingstermine bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.') + '<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>' + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
   forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld(8) + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
@@ -1948,7 +2037,7 @@ function profForm(p) {
     errBox + pri(n ? 'Profil anlegen' : 'Speichern')) +
     (n ? '' : '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte bleiben nur auf deinem Handy.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>');
 }
-const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
+const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty lade">Lädt …</div>';
 
 V.account = () => {
   TITLES.account = 'Konto';
@@ -1962,9 +2051,10 @@ V.account = () => {
 const O = window.EISEN_OWNER;
 const PRIVACY = [
   ['Wer ist verantwortlich?', `${esc(O.name)}, ${esc(O.mail)}. Dorthin kannst du dich mit allen Fragen zu deinen Daten wenden.`],
-  ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Für Geburtstag, Geschlecht, Größe, Gewicht und Körpermaße gilt das auch, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
+  ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Für Geburtstag, Geschlecht, Größe, Körpergewicht und Körpermaße gilt das auch, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
+  ['Trainings für Freunde', 'Nur wenn du es in deinem Profil freigibst, sehen deine Freunde deine Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten sowie deinen aktuellen Plan. Das gilt auch für Freunde, die später dazukommen. Die Daten werden auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können sie nicht lesen. Beendest du die Freigabe, werden sie vom Server gelöscht. Körpergewicht, Körpermaße und Notizen sind nie dabei.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
@@ -1974,7 +2064,11 @@ const PRIVACY = [
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 23. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns) => `<div class="li">${face(f.username, f.pic, ' s')}<div class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</div>${btns}</div>`;
+const person = (f, btns, open) => {
+  const who = `${face(f.username, f.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</span>`;
+  return `<div class="li">${open ? `<button class="row grow" style="gap:14px;text-align:left" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${who}${ic('right')}</button>` : who}${btns}</div>`;
+};
+const shareRow = () => `<button class="tool" data-a="trOpen"><div class="ic">${ic('cal')}</div><div class="grow"><b>Meine Trainings für Freunde</b><small>${me && me.share ? 'Freigegeben' : 'Nicht freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
@@ -1982,11 +2076,53 @@ V.friends = () => {
   let h = '';
   if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? 'Bin dabei' : 'Übernehmen'}</button></div></div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `${f.neu ? `<button class="btn sm" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` : ''}<button class="ib" data-a="frDel" data-v="${esc(f.id)}" aria-label="${esc(f.username)} entfernen">${ic('trash')}</button>`)).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
+  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `${f.neu ? `<button class="btn sm" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` : ''}`, true)).join('')}<div class="list" style="margin-top:18px">${shareRow()}</div>` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
   if (outgoing.length) h += `<h2 class="lbl">Gesendet</h2>${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}`;
   h += `<h2 class="lbl">Freund hinzufügen</h2>` + form('add', fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
   return h;
 };
+
+/* ---- Freundesprofil ---- */
+const friend = () => X.fr && X.fr.friends.find(f => f.id === X.fid);
+V.friend = () => {
+  const f = friend();
+  if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
+  TITLES.friend = f.username;
+  return `<div class="row" style="gap:18px">${face(f.username, f.pic)}<p class="grow" style="overflow-wrap:anywhere">${f.bio ? esc(f.bio) : '<span class="mu">Keine Bio freigegeben.</span>'}</p></div>` +
+    (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
+      f.tr ? E.freundTraining(f.tr, X.fmon) : `<div class="empty" style="margin-top:22px">Hier siehst du Trainingstage, Übungen und Gewichte, sobald ${esc(f.username)} sie im eigenen Profil für Freunde freigibt.</div>`) +
+    `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`;
+};
+V.ftrain = () => {
+  const f = friend(), w = f && f.tr && f.tr.w[X.ftr];
+  if (!w) { UI.r = 'friend'; return V.friend(); }
+  TITLES.ftrain = w.name;
+  return E.freundDetail(w);
+};
+A.frOpen = d => { X.fid = d.v; X.fmon = 0; go('friend'); };
+A.frMon = d => { X.fmon = Math.min(0, X.fmon + +d.v); render(); };
+A.frTr = d => { X.ftr = +d.v; go('ftrain'); };
+A.trOpen = () => {
+  if (X.prof === undefined) { toast(X.err || 'Lädt noch …'); X.err = ''; load(); return; }
+  if (!X.prof || X.prof.lost) { go('account'); return; }
+  const on = X.prof.share_train, here_ = on === device();
+  const yes = l => `<button class="btn pri full" type="button" style="margin-top:4px" data-a="trSet" data-v="1">${l}</button>`;
+  sheet('Trainings für Freunde', form('none', (on
+    ? `<p>${here_ ? '<b>Freigegeben.</b> Neue Trainings kommen von selbst dazu.' : '<b>Freigegeben von einem anderen Gerät.</b> Deine Freunde sehen die Trainings, die dort gespeichert sind.'}</p>`
+    : '<p>Deine Freunde sehen dann in deinem Profil:</p>') +
+    '<ul style="margin:12px 0 0 20px"><li>an welchen Tagen, wann und wie lange du trainiert hast</li><li>Übungen, Sätze und Gewichte</li><li>deinen aktuellen Plan</li></ul>' +
+    '<p class="sm mu" style="margin-top:14px">Das gilt für die Trainings des letzten Jahres und für alle Freunde, auch für spätere. Körpergewicht, Körpermaße und Notizen sind nicht dabei. Alles wird auf deinem Handy verschlüsselt. Wenn du die Freigabe beendest, wird es vom Server gelöscht.</p>' + errBox +
+    (on ? (here_ ? '' : yes('Stattdessen dieses Gerät nehmen')) + '<button class="btn full" type="button" style="margin-top:8px" data-a="trSet" data-v="">Freigabe beenden</button>' : yes('Für Freunde freigeben'))));
+};
+A.trSet = (d, b) => run(b, async () => {
+  if (running) await running;
+  if (!X.prof || X.prof.lost) fail('error');
+  const { pic, consentAt, birth_year, ...o } = X.prof; o.share_train = d.v ? device() : '';
+  await commit(await profDoc(o, pic));
+  store.set(PENDING, 1); closeSheet(true); clear(); await load();
+  const ok = !X.err && await X.synced;
+  toast(!ok ? 'Gespeichert. Der Rest folgt, sobald du wieder Internet hast.' : d.v ? 'Für Freunde freigegeben' : 'Freigabe beendet');
+});
 
 /* ---- Admin-Bereich ---- */
 // Entscheidet nur, ob der Bereich zu sehen ist. Die Rechte prüft server/Code.gs bei jeder Anfrage.
@@ -2062,7 +2198,7 @@ const F = {
     if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
     const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
     const was = X.prof && !X.prof.lost ? X.prof : {};
-    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, priv: pair.priv };
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, share_train: was.share_train || '', priv: pair.priv };
     const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
     if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
     try { await commit(...w); }
@@ -2155,7 +2291,7 @@ A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value
 A.acReload = () => { X.err = ''; X.state = ''; render(); };
 A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
 A.acOut = () => { signedOut(); go('account'); };
-A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, geteilte Pläne und Termine werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne auf diesem Gerät bleiben.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
 const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
 A.admYes = (d, b) => run(b, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: true }); toast('Zugelassen'); } finally { A.admReload(); } });
@@ -2194,7 +2330,7 @@ A.frDel = async d => {
   if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?`, 'Entfernen', true)) run(null, async () => {
     const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
     await commit(del('friendships/' + pairId(d.v)), ...a.filter(p => p.to === d.v).concat(b.filter(p => p.from === d.v)).map(p => del('plans/' + p.id)));
-    setPin(d.v); again();
+    setPin(d.v); if (UI.r === 'friend') UI.r = 'friends'; again();
   });
 };
 A.ibAdd = (d, b) => run(b, async () => {
@@ -2231,8 +2367,8 @@ const tools = V.tools;
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
   if (ses && !X.state && !X.err) load();
-  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
-  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf und deine Körperdaten bleiben auf deinem Handy.');
+  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button>${ses && me && me.username ? shareRow() : ''}</div>`;
+  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', me && me.share ? 'Deine Körperdaten bleiben auf deinem Handy. Deine Trainings sehen nur deine Freunde.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.');
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
     const top = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
@@ -2248,6 +2384,7 @@ A.tab = d => { if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = 
 const openSub = A.sub;
 A.sub = d => { if (d.v === 'admin') { X.adm = null; X.admErr = ''; } openSub(d); };
 render();
+if (sharing() || store.get(PENDING)) syncQuiet();
 })();
 </script>
 <script>

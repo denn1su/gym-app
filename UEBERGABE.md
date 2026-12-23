@@ -73,6 +73,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Dauer eines Trainings: Sätze mal „Minuten pro Satz“ aus den Einstellungen (`setMin`, Standard 5, vom Start eines Satzes bis zum Start des nächsten, mit Pause). Gilt für Startseite, Pläne und Termine, dort auf Viertelstunden aufgerundet. Kommende Termine mit berechneter Dauer (`minAuto`) folgen der Einstellung, selbst gewählte Dauern bleiben. Der Pausentimer ist davon unabhängig.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
+- Freundesprofil: ein Tipp auf einen Freund zeigt Bild, Bio und, wenn dort freigegeben, Trainingstage, Schnitt pro Woche, jedes Training mit Übungen und Gewichten und den aktuellen Plan. Freigeben und beenden unter **Profil > Meine Trainings für Freunde**. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Notizen, Anstrengung und Körperdaten sind nie dabei.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
@@ -92,7 +93,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
-- Trainingsverlauf und Körperdaten verlassen das Gerät nur, wenn der Nutzer sie selbst teilt oder sichert, nie über das Konto.
+- Der Trainingsverlauf verlässt das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer ihn sichert. Körperdaten verlassen es nie über das Konto. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht im Freigabe-Fenster und in der Datenschutzerklärung.
+- Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, die gepackten Trainings des letzten Jahres mit aktivem Plan (`syncShare()`, `trainingPayload()`). `share_train` im verschlüsselten Profil nennt das Gerät, von dem sie kommen, damit ein zweites Gerät sie nicht überschreibt. Alles von Freunden läuft durch `readTraining()`.
 
 ## Änderungen am Server
 
@@ -116,7 +118,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
-- Bild, Bio, Ziel, Erfahrung, geteilte Pläne und Termine sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
+- Bild, Bio, Ziel, Erfahrung, geteilte Pläne, Termine und freigegebene Trainings sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
 
@@ -130,13 +132,14 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Noch offen
 
 - Kalendereintrag in der installierten iPhone-App ausprobieren
-- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen
+- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Trainings freigeben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
 - Mail-Skript mit Admin-Bereich bei Google einfügen (siehe „Änderungen am Server“) und mit der App-Adresse ein EISEN-Konto anlegen, falls es noch keins gibt
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
+- 23.12.2026: Freundesprofil mit Trainingstagen, Übungen, Gewichten und Plan, nur nach eigener Freigabe. Keine Änderung bei Google nötig
 - 23.12.2026: Admin-Bereich in der App und im Mail-Skript. Neuer Test `server/tests/admin.js`
 - 23.12.2026: Mail-Skript und Zugriffsregeln gehärtet, bei Google eingefügt und veröffentlicht. Neuer Test `server/tests/script.js`
 - 23.12.2026: Trainingsdauer aus „Minuten pro Satz“, einstellbar, Standard 5
