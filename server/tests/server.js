@@ -26,5 +26,5 @@ if(U.pathname==='/run')return send('application/json',JSON.stringify(G.decide(..
 if(U.pathname==='/mails')return send('application/json',JSON.stringify(mails));
 if(U.pathname==='/skip'){clock.off+=+U.searchParams.get('s')*1000;return send('text/plain','')}
 if(U.pathname==='/cleanup'){G.cleanup();return send('text/plain','')}
-if(U.pathname==='/')return send('text/html',fs.readFileSync(R+'docs/index.html','utf8').replace(/^if \(!new URLSearchParams.*$/m,'').replace("connect-src 'self'","connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8085").replace(/{ key: '[^}]*}/,U.searchParams.has('off')?'{}':cfg));
+if(U.pathname==='/')return send('text/html',fs.readFileSync(R+'docs/index.html','utf8').replace("connect-src 'self'","connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8085").replace(/{ key: '[^}]*}/,U.searchParams.has('off')?'{}':cfg));
 send(U.pathname.endsWith('.js')?'text/javascript':'application/json',fs.readFileSync(R+'docs'+U.pathname))}catch(e){console.log(e);send('text/plain',String(e),500)}}).listen(PORT);
