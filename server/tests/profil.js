@@ -1,4 +1,4 @@
-// Profil-Seite: Woche, Rekord, letztes Training, stärkste Übungen, Gewicht. Aufruf wie kalender.js, Anleitung in der README.
+// Profil-Seite und Profil eines Freundes: Woche, Rekord, letztes Training, stärkste Übungen, Gewicht. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('playwright');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
@@ -32,6 +32,31 @@ const URL = process.env.APP || 'http://localhost:8098/';
     t = await zeige({ workouts: ws, body }, MI + 5 * D); A.match(t, /Letzte Woche1\.000 kg850 kg weniger als in der Woche davor/);
     // Nur Körpergewicht: Sätze statt Kilo
     t = await zeige({ workouts: [wo(8, 0, [], 'klimmzug'), wo(1, 0, [], 'klimmzug')], body: [] }); A.match(t, /Diese Woche1 SatzGenauso viel wie letzte Woche/);
+    // Profil eines Freundes: gleicher Aufbau, aber nur mit dem, was freigegeben ist
+    await p.route(URL, async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/\nconst X = \{ step/, '\nconst X = window.__X = { step') }); });
+    const alles = ['train', 'plan', 'erfolge', 'termine', 'age', 'h', 'kg'], kopf = () => p.locator('.hero.pro').count();
+    await zeige({ workouts: ws, body, me: { bday: '1996-05-12', sex: 'm', h: 182, aim: '' }, plans: [{ id: 'p', name: 'Winterplan', days: [{ id: 'd', name: 'Push', items: [{ id: 'i', exId: 'bank', sets: 3, repMin: 8, repMax: 10 }] }] }] });
+    const freund = async (has, x = {}) => {
+      await p.evaluate(([has, x]) => { const E = window.EISEN; window.__X.fr = { friends: [{ id: 'f', username: 'bob_mit_langem_namen', bio: '', pic: '', tr: has.length ? E.readTraining(JSON.parse(JSON.stringify(E.trainingPayload(1e6, new Set(has))))) : null, ...x }], incoming: [], outgoing: [] }; E.A.frOpen({ v: 'f' }); }, [has, x]);
+      A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf Freund'); A.equal(await p.locator('[data-a=back]').count(), 1); A.equal(await p.locator('[data-a=frDel]').count(), 1);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/freund-${has.join('_') || 'nichts'}-${width}.png`, fullPage: true });
+      return (await p.textContent('main')).replace(/\s+/g, ' ');
+    };
+    t = await freund(alles);
+    A.match(t, /30 Jahre, 182 cm, 82,5 kg.*Diese Woche1\.000 kg100 kg mehr.*1Training1Rekord.*Neuester RekordGestern.*Letztes Mal950 kgBewegt1\.000 kg.*Bankdrücken.*\+25 %.*Dezember.*Erfolge.*Aktueller PlanWinterplan/i);
+    A.equal(await kopf(), 1); A.equal(await p.locator('main [data-a=stTab], main [data-a=exStat], main [data-a=hOpen]').count(), 0);
+    await p.click('.li[data-a=frTr]'); A.match(await p.textContent('main'), /Dienstag, 22\. Dezember/); await p.click('[data-a=back]');
+    t = await freund(['train']); A.equal(await kopf(), 1); A.doesNotMatch(t, /Rekord|Jahre|Winterplan3|Aktueller Plan|82,5/); A.match(t, /1Training1Satz/);
+    t = await freund(['erfolge']); A.equal(await kopf(), 0); A.match(t, /4Trainings1Rekord/); A.match(t, /100 kg/); A.doesNotMatch(t, /Diese Woche|Letztes Training|Stärker|1\.000/); A.equal(await p.locator('.cal').count(), 0);
+    t = await freund(['age']); A.match(t, /30 Jahre/); A.doesNotMatch(t, /\d kg|\d cm|Diese Woche|Letztes/);
+    A.match(await freund([]), /sobald bob_mit_langem_namen/);
+    t = await freund(alles, { neu: true }); A.match(t, /neuen Schlüssel/); A.doesNotMatch(t, /Diese Woche|Rekord/);
+    // Profilbild groß ansehen
+    const bild = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#8A6'; g.fillRect(0, 0, 160, 160); g.fillStyle = '#EDC'; g.arc(80, 70, 40, 0, 7); g.fill(); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
+    await freund([]); A.equal(await p.locator('[data-a=picBig]').count(), 0);
+    await freund(alles, { pic: bild }); await p.click('[data-a=picBig]'); A((await p.locator('.foto .ava img').boundingBox()).width > width * .7); A.equal(await p.locator('.foto [data-a=picOpen]').count(), 0);
+    if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/foto-${width}.png` }); }
+    await p.click('.foto [data-a=close]'); A.equal(await p.locator('#bd').count(), 0);
     A.deepEqual(errs, []); await c.close();
   }
   console.log('OK'); process.exit();
