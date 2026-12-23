@@ -217,14 +217,22 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 @keyframes rein{from{transform:translateX(46px);opacity:0}}
 .seite{font-size:16px;font-weight:600;color:var(--mu);text-align:center;margin:4px 0 6px}
 .hint{background:var(--s1);padding:12px 14px;font-size:15px;margin:12px 0}
-.wbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--s1);padding:0 max(12px,calc(50vw - 300px)) var(--sb) max(20px,calc(50vw - 300px))}
-.wbar:has([data-mode=run]){background:var(--a)}.wbar:has(.alarm){background:var(--c)}
-.rest{display:flex;align-items:center;gap:4px;min-height:72px;font-size:15px;font-weight:700}
+.wbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--s1);padding-bottom:var(--sb)}
+.wbar>*{display:flex;align-items:center;background:var(--s1);padding:0 max(12px,calc(50vw - 300px)) 0 max(20px,calc(50vw - 300px));font-size:15px;font-weight:700}
+.wbar>*+*{border-top:1px solid var(--line)}
+.wbar>[data-mode=run],.wbar:has(.uhr[data-mode=run]){background:var(--a)}.wbar>.alarm,.wbar:has(.uhr.alarm){background:var(--c)}
+main.tr{padding-bottom:calc(164px + var(--sb))}
+.rest{gap:4px;min-height:60px}
+/* Stoppuhr: unabhängig von der Übung, im Training immer unten */
+.uhr{gap:8px;min-height:66px}
+.uhr .grow{line-height:1.2}
+.uhr .t{display:block;font:900 40px/1 var(--fd)}
+.uhr .btn{flex:none}
 .rest .t{font:900 48px/1 var(--fd);flex:1;margin-left:8px}
 .rest .l{flex:1}
 .rest .l.k{flex:none}
 .rest button{min-width:50px;min-height:48px;padding:0 8px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
-.rest.alarm{animation:pulse 1s infinite}
+.rest.alarm,.uhr.alarm .t{animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.45}}
 .pill{position:fixed;left:0;right:0;bottom:calc(64px + var(--sb));z-index:29;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 max(20px,calc(50vw - 300px));background:var(--c);color:var(--on);font-weight:700}
 .pill span{margin-left:auto}
@@ -517,6 +525,7 @@ function beep(){
 function startTimer(sec){timer={end:Date.now()+sec*1000,total:sec};alarmUntil=0;tick()}
 function tick(){
   if(timer&&Date.now()>=timer.end){timer=null;alarmUntil=Date.now()+4000;beep()}
+  uhrTick();
   const el=$('#rest');
   if(el){
     const mode=timer?'run':(Date.now()<alarmUntil?'alarm':'idle');
@@ -529,8 +538,28 @@ function tick(){
     if(mode==='run'){const left=(timer.end-Date.now())/1000;el.querySelector('.t').textContent=mmss(left)}
   }
   const ce=$('#elapsed');if(ce&&S.current)ce.textContent=mmss((Date.now()-S.current.start)/1000);
-  const pt=$('#pillT');if(pt){pt.textContent=timer?'Pause '+mmss((timer.end-Date.now())/1000):(S.current?mmss((Date.now()-S.current.start)/1000):'')}
+  const pt=$('#pillT');if(pt){pt.textContent=timer?'Pause '+mmss((timer.end-Date.now())/1000):uhr.start?(uhr.dur?'Timer ':'Stoppuhr ')+uhrTxt():(S.current?mmss((Date.now()-S.current.start)/1000):'')}
   const big=$('#bigT');if(big){const l=timer?(timer.end-Date.now())/1000:0;big.textContent=mmss(l);$('#ofT').textContent=timer?`von ${mmss(timer.total)} Minuten`:''}
+}
+/* Stoppuhr im Training. dur 0 zählt hoch, sonst laufen dur Sekunden herunter. Liegt in einem eigenen Speicher, damit sie ein Neuladen übersteht. */
+const UKEY='eisen.uhr',U0={dur:0,start:0,acc:0};
+let uhr={...U0},uhrAlarm=0;
+try{const x=JSON.parse(localStorage.getItem(UKEY));if(x&&Object.keys(U0).every(k=>Number.isFinite(x[k])&&x[k]>=0))uhr={dur:x.dur,start:x.start,acc:x.acc}}catch(e){}
+const uhrMs=()=>Math.max(0,uhr.acc+(uhr.start?Date.now()-uhr.start:0));
+function uhrSet(o){Object.assign(uhr,o);uhrAlarm=0;try{localStorage.setItem(UKEY,JSON.stringify(uhr))}catch(e){}}
+if(uhr.dur&&uhrMs()>=uhr.dur*1000)uhrSet({start:0,acc:0});
+const uhrTxt=()=>mmss(uhr.dur?Math.ceil(uhr.dur-uhrMs()/1000):Math.floor(uhrMs()/1000));
+function uhrTick(){
+  if(!S.current&&(uhr.start||uhr.acc))uhrSet({start:0,acc:0});
+  if(uhr.dur&&uhr.start&&uhrMs()>=uhr.dur*1000){uhrSet({start:0,acc:0});uhrAlarm=Date.now()+6000;beep()}
+  const el=$('#uhr');if(!el)return;
+  const mode=uhr.start?'run':uhr.acc?'halt':Date.now()<uhrAlarm?'alarm':'idle',key=mode+uhr.dur;
+  if(el.dataset.k!==key){
+    const b=(a,t,c='')=>`<button class="btn sm ${c}" data-a="${a}">${t}</button>`;
+    el.dataset.k=key;el.dataset.mode=mode;el.className='uhr'+(mode==='alarm'?' alarm':'');
+    el.innerHTML=`<div class="grow">${uhr.dur?'Timer':'Stoppuhr'}<span class="t num"></span></div>`+(mode==='run'?b('uStop','Stopp'):mode==='halt'?b('uNull','Neu')+b('uStart','Weiter','pri'):mode==='alarm'?b('uNull','OK'):b('uMenu',uhr.dur?'Ändern':'Timer')+b('uStart','Start','pri'));
+  }
+  const t=mode==='alarm'?'Zeit um':uhrTxt(),o=$('.t',el);if(o.textContent!==t)o.textContent=t;
 }
 setInterval(tick,250);
 let wakeLock=null;
@@ -759,7 +788,7 @@ function rodHtml(w){
 function vWorkout(){
   const c=S.current;if(!c){UI.r='home';return ''}
   const q=wPos(),n=c.entries.length;
-  let h=`<main><div class="wtop"><button class="ib" data-a="home" aria-label="Zur Übersicht">${ic('left')}</button><div class="grow"><span>${esc(c.name)}</span><span class="mu">${n?`Übung ${q.ei+1} von ${n}`:'Noch keine Übung'}</span></div><span id="elapsed" class="num">0:00</span><button class="ib" data-a="wMenu" aria-label="Trainings-Optionen">${ic('more')}</button><button class="end" data-a="finish">Beenden</button></div>`;
+  let h=`<main class="tr"><div class="wtop"><button class="ib" data-a="home" aria-label="Zur Übersicht">${ic('left')}</button><div class="grow"><span>${esc(c.name)}</span><span class="mu">${n?`Übung ${q.ei+1} von ${n}`:'Noch keine Übung'}</span></div><span id="elapsed" class="num">0:00</span><button class="ib" data-a="wMenu" aria-label="Trainings-Optionen">${ic('more')}</button><button class="end" data-a="finish">Beenden</button></div>`;
   if(!S.settings.hintSeen)h+=`<div class="hint">Stell Gewicht und Wiederholungen ein und tipp auf „Satz fertig“${S.settings.timer?', dann startet die Pause':''}. Tipp auf ein Kästchen, um einen anderen Satz zu wählen.<br><button class="link" data-a="hintOk">Verstanden</button></div>`;
   if(q){
     const{en,ei,si,all}=q,s=en.sets[si],e=exById(en.exId),L=lastEntry(en.exId,c.id),b=L&&topSet(L.en),ds=`data-e="${ei}" data-s="${si}"`;
@@ -779,7 +808,7 @@ function vWorkout(){
     if(s.done&&all)h+=`<button class="link" style="margin-top:6px" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`;
     h+=`<h2 class="lbl">Alle Übungen</h2><div class="list">${c.entries.map((x,k)=>{const dn=x.sets.filter(y=>y.done).length;return `<button class="li" data-a="toEx" data-e="${k}" ${k===ei?'aria-current="true"':''}><span class="grow" style="font-weight:${k===ei?700:500}">${esc(exById(x.exId).name)}</span>${dn===x.sets.length?`<span style="color:var(--acc)">${mk}</span>`:`<span class="sm b">${dn} von ${x.sets.length}</span>`}</button>`}).join('')}</div>`;
   }else h+=`<div class="empty" style="margin-top:20px">Füg deine erste Übung hinzu.</div>`;
-  return h+`<button class="btn full ${q?'':'pri'}" style="margin-top:20px" data-a="wAddEx">${ic('plus')}Übung hinzufügen</button></main>${S.settings.timer?'<div class="wbar"><div class="rest" id="rest"></div></div>':''}`;
+  return h+`<button class="btn full ${q?'':'pri'}" style="margin-top:20px" data-a="wAddEx">${ic('plus')}Übung hinzufügen</button></main><div class="wbar">${S.settings.timer?'<div class="rest" id="rest"></div>':''}<div class="uhr" id="uhr"></div></div>`;
 }
 // nächste Übung mit offenen Sätzen, -1 wenn alles geschafft ist
 function nextOpen(ei){const a=S.current.entries;for(let i=1;i<=a.length;i++){const k=(ei+i)%a.length;if(a[k].sets.some(s=>!s.done))return k}return -1}
@@ -985,7 +1014,7 @@ V.orm=()=>{
 V.timer=()=>`<div id="bigT" class="big num">0:00</div><p id="ofT" class="b" style="text-align:center;min-height:1.4em"></p><div class="g3" style="margin-top:7vh">${[30,60,90,120,150,180].map(v=>`<button class="chip ${timer&&timer.total===v?'on':''}" data-a="tStart" data-v="${v}">${mmss(v)}</button>`).join('')}</div><div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:36px"><button class="btn pri" data-a="tStop">Stopp</button><button class="btn" data-a="tAdd" data-v="15">+15 Sek.</button></div>`;
 V.settings=()=>{
   const s=S.settings;const tg=(k,l)=>`<button class="toggle" data-a="setTog" data-v="${k}">${l}<span class="sw ${s[k]?'on':''}"></span></button>`;
-  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label><div class="field">${tg('timer','Pausentimer')}</div>${s.timer?`<div class="field"><span>Standard-Pause</span><div class="chips">${[60,90,120,150,180].map(v=>`<button class="chip ${s.rest===v?'on':''}" data-a="setVal" data-k="rest" data-v="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div><div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${s.timer?tg('sound','Ton am Pausenende'):''}${tg('vibrate','Vibration (Android)')}</div>`;
+  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label><div class="field">${tg('timer','Pausentimer')}</div>${s.timer?`<div class="field"><span>Standard-Pause</span><div class="chips">${[60,90,120,150,180].map(v=>`<button class="chip ${s.rest===v?'on':''}" data-a="setVal" data-k="rest" data-v="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div><div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -1132,6 +1161,12 @@ A.sumDone=()=>go('home');
 A.tStart=d=>{unlockAudio();startTimer(+d.v);if(UI.r==='timer')render()};
 A.tAdd=d=>{if(!timer){if(+d.v>0)startTimer(+d.v);return}timer.end+=(+d.v)*1000;timer.total=Math.max(1,timer.total+(+d.v));if(timer.end<=Date.now())timer.end=Date.now()+500;tick()};
 A.tStop=()=>{timer=null;alarmUntil=0;tick();if(UI.r==='timer')render()};
+/* --- Stoppuhr --- */
+A.uStart=()=>{unlockAudio();closeSheet(true);uhrSet({start:Date.now()});tick()};
+A.uStop=()=>{uhrSet({acc:uhrMs(),start:0});tick()};
+A.uNull=()=>{uhrSet({acc:0,start:0});tick()};
+A.uMenu=()=>sheet('Timer',`<div class="g3">${[20,30,45,60,90,120,180,300].map(v=>`<button class="chip ${uhr.dur===v?'on':''}" data-a="uDur" data-v="${v}">${mmss(v)}</button>`).join('')}<button class="chip ${uhr.dur?'':'on'}" data-a="uDur" data-v="0">Stoppuhr</button></div><div class="field"><span>Eigene Zeit</span><div class="stepper"><button data-a="uDur" data-v="${Math.max(5,uhr.dur-5)}" aria-label="5 Sekunden weniger">${ic('minus')}</button><input class="num" readonly value="${mmss(uhr.dur)}" aria-label="Eingestellte Zeit"><button data-a="uDur" data-v="${Math.min(3600,uhr.dur+5)}" aria-label="5 Sekunden mehr">${ic('plus')}</button></div></div><button class="btn pri full" style="margin-top:22px" data-a="uStart">Start</button>`);
+A.uDur=d=>{uhrSet({dur:+d.v,start:0,acc:0});tick();A.uMenu()};
 /* --- Geplante Trainings und privater Kalender --- */
 const tpById=id=>S.planned.find(x=>x.id===id);
 A.tpDay=d=>{
@@ -1316,7 +1351,7 @@ async function checkUpdate(){
 }
 function showUpdate(id){
   // Nicht beim Training, in einer Pause, beim Tippen oder über einem offenen Fenster stören.
-  if(document.visibilityState!=='visible'||UI.r==='workout'||timer||$('#bd')||document.activeElement.matches('input,textarea,select'))return;
+  if(document.visibilityState!=='visible'||UI.r==='workout'||timer||uhr.start||$('#bd')||document.activeElement.matches('input,textarea,select'))return;
   clearInterval(updWait);updWait=null;updSeen=id;
   sheet('Update verfügbar',`<p class="mu" style="margin:4px 0 18px">Es gibt eine neue Version von EISEN. Deine Trainingsdaten bleiben erhalten.</p><div class="two"><button class="btn ghost" data-a="close">Später</button><button class="btn pri" id="updOk">Aktualisieren</button></div>`);
   $('#updOk').onclick=()=>{try{sessionStorage.setItem('eisen.update',id)}catch(e){}save();location.reload()};
