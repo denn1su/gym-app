@@ -45,7 +45,7 @@ await p1.evaluate(()=>navigator.serviceWorker.ready.then(()=>1));
 await seite(p1);ok('ohne Konto: Hinweis',/brauchst du ein Konto/.test(await p1.textContent('main')));await p1.click('main [data-v=account]');
 await p1.click('[data-v=signup]');await p1.fill('#acMail','anna@test.de');await p1.fill('#acPw',PW);await p1.fill('#acPw2',PW);await p1.check('#acOk');await p1.click('[type=submit]');await p1.waitForSelector('#acCode');
 await adm({localId:(await ls(p1,'eisen.session')).uid,emailVerified:true,customAttributes:'{"approved":true}'});
-await tab(p1,'tools');await p1.reload();await tab(p1,'tools');await p1.click('[data-a=sub][data-v=account]');await p1.waitForSelector('#pfBio');await p1.fill('#pfName','anna');await p1.click('[type=submit]');await p1.waitForSelector('[data-a=picOpen]');
+await tab(p1,'tools');await p1.reload();await p1.waitForSelector('.sheet #pfName');await p1.fill('#pfName','anna');await p1.click('.sheet [type=submit]');await p1.waitForSelector('#bd',{state:'detached'});
 // Plan mit letztem Training und einem Termin in 2 Stunden
 const t=(min()+120)*6e4;
 await p1.evaluate(t=>{const k='eisen.v1',S=JSON.parse(localStorage.getItem(k));S.updatedAt=Date.now()+1e6;S.plans=[{id:'p',name:'Winter',days:[{id:'d',name:'Rücken',items:[{id:'i',exId:'bank',sets:3,repMin:6,repMax:8,rest:90}]}]}];S.activePlanId='p';
