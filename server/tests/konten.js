@@ -24,7 +24,7 @@ const [a,b]=await Promise.all([mk(),mk()]);
 await konto(a);await konto(b);const [ua,ub]=await Promise.all([fill(a,'anna@test.de','anna'),fill(b,'bob@test.de','bob')]);
 await tab(a,'friends');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
 await tab(b,'friends');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('[data-a=frOpen]');
-await a.evaluate(()=>{const k='eisen.v1',S=JSON.parse(localStorage.getItem(k));S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*864e5,end:Date.now()-i*864e5+36e5,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
+await a.evaluate(()=>{const k='eisen.v1'+(d=>d?':'+JSON.parse(d):'')(localStorage.getItem('eisen.daten')),S=JSON.parse(window.__eisenExport());S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*864e5,end:Date.now()-i*864e5+36e5,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
 const frei=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=shOpen]');await p.waitForSelector('[data-a=shTog]')};
 await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelector('.toast:has-text("Gespeichert")');
 const slot=async()=>(await plans()).find(p=>p.id===`${ua}_${ub}_9`).enc,s1=await slot();
@@ -39,11 +39,15 @@ ok('zweites Konto aktiv, erstes wartet',uc!==ua&&await uid(a)===uc&&(await ls(a,
 ok('neues Konto erbt keine Freigabe und keine Bio',(await ls(a,'eisen.me')).shares===0&&!/Bio von anna/.test(await a.textContent('main')));
 await a.click('main [data-a=koOpen]');await shot(a,'wechseln');await a.click('.sh-h .ib');await shot(a,'profil');
 await tab(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('neues Konto sieht die Freunde des alten nicht',await a.locator('text=bob').count()===0);
-// Trainings, die mit dem zweiten Konto entstehen
-await tab(a,'history');await a.click('.li[data-a=hOpen]');await a.click('[data-a=hDel]');{const h=await a.locator('#askOk').boundingBox();await a.mouse.move(h.x+40,h.y+20);await a.mouse.down();await a.waitForTimeout(1300);await a.mouse.up()}await a.waitForTimeout(1200);
-ok('Verlauf ändert sich, das andere Konto teilt nichts',await slot()===s1&&(await plans()).every(p=>!p.id.includes(uc)));
+// Jedes Konto hat eigene Trainings, siehe auch daten.js
+const v1=async(p,u)=>ls(p,'eisen.v1'+(u?':'+u:''));
+await tab(a,'history');ok('neues Konto hat einen leeren Verlauf',await a.locator('.li[data-a=hOpen]').count()===0);
+await tab(a,'plans');await a.click('[data-a=useTpl][data-v="0"]');await a.waitForTimeout(900);
+ok('Plan nur im zweiten Konto, das andere teilt nichts Neues',(await v1(a,uc)).plans.length===1&&!(await v1(a,ua)).plans.length&&await slot()===s1&&(await plans()).every(p=>!p.id.includes(uc)));
 await zu(a,'anna');ok('Wechsel ohne Passwort',await uid(a)===ua&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===uc);
-{let s=s1;for(let i=0;i<40&&s===s1;i++){await a.waitForTimeout(150);s=await slot()}ok('Freigabe holt nach dem Zurückwechseln auf',s!==s1&&s.includes('|'))}
+await tab(a,'history');ok('Verlauf des ersten Kontos wieder da',await a.locator('.li[data-a=hOpen]').count()===2);
+await a.click('.li[data-a=hOpen]');await a.click('[data-a=hDel]');{const h=await a.locator('#askOk').boundingBox();await a.mouse.move(h.x+40,h.y+20);await a.mouse.down();await a.waitForTimeout(1300);await a.mouse.up()}
+{let s=s1;for(let i=0;i<40&&s===s1;i++){await a.waitForTimeout(150);s=await slot()}ok('Änderung kommt bei Freunden an',s!==s1&&s.includes('|'))}
 await tab(a,'friends');await a.waitForSelector('[data-a=frOpen]');ok('Freunde des ersten Kontos wieder da',/bob/.test(await a.textContent('main')));
 // Offene Übertragung bleibt beim richtigen Konto
 await a.evaluate(()=>localStorage.setItem('eisen.offen','1'));await zu(a,'chef');ok('offene Übertragung wandert nicht mit',await ls(a,'eisen.offen')===null&&(await ls(a,'eisen.konten'))[0].offen===1);
@@ -68,6 +72,6 @@ await adm('delete',{localId:uc});await a.evaluate(()=>{const k=JSON.parse(localS
 await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('.sheet [data-a=koTo]');await a.waitForFunction(()=>!localStorage.getItem('eisen.session'));await konto(a);await a.waitForSelector('#acMail');
 ok('nicht mehr gültiges Konto: neu anmelden, Adresse steht da, anderes bleibt',await a.inputValue('#acMail')==='chef@test.de'&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);
 // Vom Gerät nehmen
-await a.click('[data-a=koWeg]');await a.click('#askOk');await a.waitForSelector('[data-a=koWeg]',{state:'detached'});ok('Konto vom Gerät abgemeldet, Trainings bleiben',!(await ls(a,'eisen.konten')).length&&(await ls(a,'eisen.v1')).workouts.length===1);
+await a.click('[data-a=koWeg]');await a.click('#askOk');await a.waitForSelector('[data-a=koWeg]',{state:'detached'});ok('Konto vom Gerät abgemeldet, Trainings bleiben',!(await ls(a,'eisen.konten')).length&&(await v1(a,ua)).workouts.length===1);
 ok('keine Fehler in der App',errs.length===0);if(errs.length)console.log(errs);await br.close();
 })().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)});
