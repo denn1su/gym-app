@@ -160,7 +160,19 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .cell>small{position:absolute;left:6px;top:4px;font-size:13px;font-weight:700;line-height:1.1}
 .cell.now{box-shadow:inset 0 0 0 2px var(--tx)}
 .cell.on{background:var(--c);color:var(--on)}
-.cell.tp{box-shadow:inset 0 0 0 2px var(--acc);color:var(--acc);font-size:14px;font-weight:700}
+.cell.tp{background:var(--k);color:#0C0D0F;font-size:14px;font-weight:700;padding-bottom:5px}
+.cell.tp.now{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 2px var(--tx)}
+.cell.tp>svg,.cell.tp>.ini{position:absolute;right:3px;top:4px;width:18px;height:18px;font-size:18px;text-align:center}
+/* Geplantes Training als Karte in seiner Farbe */
+.tpc{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;background:var(--k);color:#0C0D0F;text-align:left}
+.tpc .dot{width:50px;height:58px;background:#0C0D0F;color:var(--k)}
+.tpc .dot svg{width:28px;height:28px}.tpc .dot .ini{font-size:30px}
+.tpc .d{display:block;line-height:1;overflow-wrap:anywhere;hyphens:auto}
+.tpc small{display:block;font-size:15px;font-weight:600;margin-top:3px}
+.tpc .u{font:900 34px/1 var(--fd);flex:none}
+.farb{display:flex;gap:8px;flex-wrap:wrap}
+.farb button{width:46px;height:52px;clip-path:var(--kopf);background:var(--k);color:#0C0D0F;display:flex;align-items:center;justify-content:center}
+.farb svg{width:26px;height:26px;opacity:0}.farb .on svg{opacity:1}
 .ini{font:900 26px/1 var(--fd)}
 .count{display:flex;align-items:center;gap:14px;margin-top:22px;font-weight:700;font-size:19px;line-height:1.25}
 .count b{font:900 128px/.85 var(--fd);color:var(--acc)}
@@ -378,11 +390,15 @@ const isWork=s=>s.type!=='W';
 /* ================= Speicher ================= */
 const KEY='eisen.v1';
 function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''}}}
+// Tagesnamen, die allein nichts aussagen, zum Beispiel „Tag 1“ oder „Einheit B“
+const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
 function migrate(s){
   const f=fresh();
   for(const k in f) if(s[k]===undefined) s[k]=f[k];
   s.settings=Object.assign(f.settings,s.settings||{});
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);
+  // Früher hieß ein geplantes Training wie der Tag, also auch „Tag 1“.
+  s.planned.forEach(x=>{const p=s.plans.find(y=>y.id===x.planId);if(p&&NR.test(x.name))x.name=p.name});
   s.me=Object.assign(f.me,s.me||{});
   const have=new Set(s.exercises.map(e=>e.id));
   PRE.forEach(([id,name,muscle])=>{if(!have.has(id))s.exercises.push({id,name,muscle})});
@@ -450,7 +466,7 @@ function streak(){
 }
 function startWorkout(planId,dayId){
   const p=planById(planId);const d=p&&p.days.find(x=>x.id===dayId);
-  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:d?d.name:'Freies Training',planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):[]};
+  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:(plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id)||d||{name:'Freies Training'}).name,planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):[]};
   save();go('workout');
 }
 function finishWorkout(){
@@ -616,12 +632,19 @@ const dayCell=(t,m)=>{
   if(w)return `<button class="cell on" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(w.name)}"><small>${n}</small>${mk}</button>`;
   if(t<today)return `<div class="cell"><small>${n}</small></div>`;
   const x=plannedOn(t);
-  return `<button class="cell ${x.length?'tp':t===today?'now':''}" data-a="tpDay" data-v="${t}" aria-label="${day}, ${x.length?'geplant: '+esc(x.map(y=>y.name).join(', ')):'Training planen'}"><small>${n}</small>${x.length?hm(x[0].t):''}</button>`;
+  return `<button class="cell ${x.length?'tp':''} ${t===today?'now':''}" ${x.length?`style="--k:${farbe(x[0])}"`:''} data-a="tpDay" data-v="${t}" aria-label="${day}, ${x.length?'geplant: '+esc(x.map(y=>y.name).join(', ')):'Training planen'}"><small>${n}</small>${x.length?tpIc(x[0])+hm(x[0].t):''}</button>`;
 };
 /* ---- Geplante Trainings ---- */
 const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const plannedOn=t=>S.planned.filter(x=>sod(x.t)===t).sort((a,b)=>a.t-b.t);
 const tpDayOf=x=>{const p=planById(x.planId),d=p&&p.days.find(y=>y.id===x.dayId);return d?{p,d}:null};
+// Farbe in EISEN und der passende Punkt für private Kalender, die keine eigenen Farben je Termin kennen
+const FARBEN=[['Blau','#93A5FF','🔵'],['Grün','#5FD38D','🟢'],['Rot','#FF7F7F','🔴'],['Gelb','#F5D04C','🟡'],['Lila','#C9A0FF','🟣'],['Weiß','#ECEEF1','⚪']];
+const farbe=x=>(FARBEN[x.c]||FARBEN[0])[1];
+const tpIc=x=>{const o=tpDayOf(x);return dayIc(o&&!NR.test(o.d.name)?o.d.name:x.name)};
+// „Tag 1“ in „Winterplan“ wird „Winterplan“, „Push“ in „Push / Pull / Beine“ bleibt „Push“, sonst „Plan: Tag“
+const tpName=(p,d)=>NR.test(d.name)?p.name:p.name.toLowerCase().includes(d.name.toLowerCase())?d.name.slice(0,60):(p.name+': '+d.name).slice(0,60);
+const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)} Uhr`;
 
 V.home=()=>{
@@ -633,7 +656,7 @@ V.home=()=>{
     h=bild('Training läuft',c.name,[`${dn} von ${al} Sätzen`,'geschafft'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
   }else if(nd){
     const n=nd.items.length,it=nd.items[0];
-    h=bild(heute?`Heute um ${hm(heute.t)} Uhr`:'Nächstes Training',nd.name,n?[plural(n,'Übung','Übungen'),`etwa ${dayMin(nd)} Minuten`]:['Noch keine Übungen'])+slide('Training starten',`data-p="${p.id}" data-d="${nd.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderer Tag</button>`;
+    h=bild(heute?`Heute um ${hm(heute.t)} Uhr`:'Nächstes Training',heute&&NR.test(nd.name)?heute.name:nd.name,n?[plural(n,'Übung','Übungen'),`etwa ${dayMin(nd)} Minuten`]:['Noch keine Übungen'])+slide('Training starten',`data-p="${p.id}" data-d="${nd.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderer Tag</button>`;
     if(it){
       const L=lastEntry(it.exId),b=L&&topSet(L.en),sg=suggest(it.exId,it),w=sg?sg.w:it.weight;
       erste=`<h2 class="lbl">${esc(exById(it.exId).name)}</h2><div class="duel">${b?`<div><small>Letztes Mal</small><span class="d">${load1(b.w,b.r)}</span></div>`:''}<div class="h"><small>Heute</small><span class="d">${w?fw(w)+' kg':it.sets+' × '+rng(it)}</span></div></div>`;
@@ -771,7 +794,7 @@ V.history=()=>{
   let h=subNav()+WD+`<div class="cal">${'<span></span>'.repeat(pad)}${Array.from({length:days},(_,i)=>dayCell(new Date(y,mo,i+1).getTime(),m)).join('')}</div>`;
   const tp=S.planned.filter(x=>{const q=new Date(x.t);return q.getFullYear()===y&&q.getMonth()===mo&&x.t>=sod(Date.now())&&!m[sod(x.t)]}).sort((a,b)=>a.t-b.t);
   if(UI.mon>=0)h+=`<button class="btn full" style="margin-top:16px" data-a="tpNew">${ic('plus')}Training planen</button>`;
-  if(tp.length)h+=`<h2 class="lbl">Geplant</h2>${tp.map(x=>`<button class="li" data-a="tpOpen" data-v="${esc(x.id)}"><span class="sm b" style="width:74px;flex:none">${dDE(x.t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span class="grow"><b>${esc(x.name)}</b>${x.mit&&x.mit.length?`<small>mit ${esc(x.mit.join(', '))}</small>`:''}</span><b class="num">${hm(x.t)}</b></button>`).join('')}`;
+  if(tp.length)h+=`<h2 class="lbl">Geplant</h2>${tp.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.mit&&x.mit.length?', mit '+esc(x.mit.join(', ')):''),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)).join('')}`;
   if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':'Trainings'}<br>${UI.mon<0?'in diesem Monat':'bis heute'}</span></div>`;
   h+=`<div style="margin-top:22px">${ws.map(w=>`<button class="li" data-a="hOpen" data-v="${w.id}"><span class="sm b" style="width:74px;flex:none">${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow">${esc(w.name)}</b><span class="sm num">${mins(w)}</span><b class="num" style="white-space:nowrap">${fk(vol(w))}</b></button>`).join('')}</div>`;
   if(!S.workouts.length)h+=`<div class="empty">Dein erstes Training taucht hier auf.</div>`;
@@ -1096,23 +1119,38 @@ A.tpDay=d=>{
   sheet(dDE(+d.v,{day:'numeric',month:'long'}),`<div class="menu">${x.map(y=>`<button data-a="tpOpen" data-v="${esc(y.id)}">${ic('cal')}<span class="grow">${esc(y.name)}</span><span>${hm(y.t)}</span></button>`).join('')}<button data-a="tpNew" data-t="${+d.v}">${ic('plus')}Weiteres Training planen</button></div>`);
 };
 A.tpNew=d=>{
-  const old=d.v?tpById(d.v):null,pl=old&&tpDayOf(old)?tpDayOf(old).p:activePlan(),nd=nextDay(pl),z=n=>String(n).padStart(2,'0');
+  const old=d.v?tpById(d.v):null,own=old&&tpDayOf(old),z=n=>String(n).padStart(2,'0'),FREI={id:'',name:'Ohne Plan'};
+  const ps=[...S.plans.filter(p=>p.days.length),FREI];
+  let p=own?own.p:old?FREI:activePlan()||FREI;if(!ps.includes(p))p=ps[0];
+  let day=own?own.d:p.id?nextDay(p):null;
   const last=S.planned[S.planned.length-1],t0=old?new Date(old.t):new Date(+d.t||sod(Date.now()));
   if(!old){const l=last?new Date(last.t):null;t0.setHours(l?l.getHours():18,l?l.getMinutes():0,0,0)}
-  // Freunde schicken Namen, die es im eigenen Plan nicht gibt. Der bleibt dann als eigene Auswahl stehen.
-  const o=(pl?pl.days:[]).map(x=>({name:x.name,dayId:x.id,min:dayMin(x)}));
-  if(old&&!tpDayOf(old)&&old.name!=='Freies Training')o.unshift({name:old.name,dayId:null,min:old.min});
-  o.push({name:'Freies Training',dayId:null,min:60});
-  let k=Math.max(0,o.findIndex(x=>old?(old.dayId&&tpDayOf(old)?x.dayId===old.dayId:x.name===old.name):nd&&x.dayId===nd.id)),min=old?old.min:Math.min(180,Math.max(30,Math.ceil(o[k].min/15)*15));
-  const mins=()=>[...new Set([30,45,60,75,90,120,150,180,min])].sort((a,b)=>a-b).map(v=>`<option value="${v}" ${v===min?'selected':''}>${v} Minuten</option>`).join('');
-  sheet(old?'Training ändern':'Training planen',`<div class="field" style="margin-top:0"><span>Was trainierst du?</span><div class="chips" id="tpW">${o.map((x,i)=>`<button class="chip ${i===k?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM">${mins()}</select></label><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
-  $('#tpW').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;k=+b.dataset.i;$('#tpW').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));min=Math.min(180,Math.max(30,Math.ceil(o[k].min/15)*15));$('#tpM').innerHTML=mins()};
+  const auto=()=>day?tpName(p,day):'Freies Training',dauer=()=>day?Math.min(180,Math.max(30,Math.ceil(dayMin(day)/15)*15)):60;
+  // Dieselbe Farbe wie beim letzten Mal, sonst für jeden Trainingstag eine andere.
+  const ton=()=>{const l=day&&S.planned.filter(x=>x.dayId===day.id&&x.c!=null).pop();return l?l.c:day?p.days.indexOf(day)%FARBEN.length:0};
+  let c=old?old.c||0:ton(),min=old?old.min:dauer(),nameOwn=!!old,farbOwn=!!old;
+  const when=()=>{const [y,mo,da]=$('#tpD').value.split('-').map(Number),[h,mi]=$('#tpT').value.split(':').map(Number);return new Date(y,mo-1,da,h,mi).getTime()};
+  sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field"><span>Farbe</span><div class="farb" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
+  const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c,min,t:when()});
+  const show=()=>{const x=cur();$('#tpV').innerHTML=isFinite(x.t)?tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+', '+x.min+' Min.'):'';$('#tpF').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===c);b.setAttribute('aria-pressed',i===c)})};
+  const draw=()=>{
+    $('#tpWf').hidden=!day;$('#tpW').innerHTML=day?p.days.map((x,i)=>`<button class="chip ${x===day?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join(''):'';
+    $('#tpM').innerHTML=[...new Set([30,45,60,75,90,120,150,180,min])].sort((a,b)=>a-b).map(v=>`<option value="${v}" ${v===min?'selected':''}>${v} Minuten</option>`).join('');show();
+  };
+  const pick=()=>{if(!nameOwn)$('#tpN').value=auto();if(!farbOwn)c=ton();min=dauer();draw()};
+  // Ein selbst geschriebener Name bleibt stehen, ein automatischer folgt der Auswahl.
+  if(old)nameOwn=old.name!==auto();
+  if($('#tpP'))$('#tpP').onchange=e=>{p=ps.find(x=>x.id===e.target.value);day=p.id?nextDay(p):null;nameOwn=false;pick()};
+  $('#tpW').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;day=p.days[+b.dataset.i];pick()};
+  $('#tpF').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;c=+b.dataset.i;farbOwn=true;show()};
+  $('#tpN').oninput=()=>{nameOwn=!!$('#tpN').value.trim();show()};
+  $('#tpM').onchange=e=>{min=+e.target.value;show()};$('#tpD').onchange=$('#tpT').onchange=show;
+  draw();
   $('#tpOk').onclick=()=>{
-    const [y,mo,da]=$('#tpD').value.split('-').map(Number),[h,mi]=$('#tpT').value.split(':').map(Number),t=new Date(y,mo-1,da,h,mi).getTime();
-    if(!isFinite(t)){toast('Bitte Tag und Uhrzeit wählen');return}
-    if(t<sod(Date.now())){toast('Der Tag liegt in der Vergangenheit');return}
-    const n={t,min:+$('#tpM').value,name:o[k].name,planId:o[k].dayId?pl.id:null,dayId:o[k].dayId};
-    const x=old||{id:uid(),mit:[]},moved=old&&(old.t!==t||old.min!==n.min||old.name!==n.name);
+    const n=cur();
+    if(!isFinite(n.t)){toast('Bitte Tag und Uhrzeit wählen');return}
+    if(n.t<sod(Date.now())){toast('Der Tag liegt in der Vergangenheit');return}
+    const x=old||{id:uid(),mit:[]},moved=old&&['t','min','name','c','dayId'].some(k=>(old[k]||0)!==(n[k]||0));
     Object.assign(x,n);if(moved){x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length)}
     if(!old)S.planned.push(x);save();render();A.tpOpen({v:x.id});
   };
@@ -1120,7 +1158,7 @@ A.tpNew=d=>{
 A.tpOpen=d=>{
   const x=tpById(d.v);if(!x)return;const own=tpDayOf(x),v=esc(x.id),E=window.EISEN;
   const apple=`<button data-a="tpFile" data-v="${v}">${ic('cal')}${IOS?'In Apple Kalender eintragen':'Als Kalenderdatei öffnen'}</button>`,google=`<button data-a="tpGoogle" data-v="${v}">${ic('cal')}In Google Kalender eintragen</button>`;
-  sheet(esc(x.name),`<p><b>${tpWhen(x.t)}</b><br>${x.min} Minuten${x.mit&&x.mit.length?', mit '+esc(x.mit.join(', ')):''}</p>${x.neu?'<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht. Dein Gym Bro erfährt davon nur, wenn du es neu schickst.</p>':''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${ic('trash')}Löschen</button></div>`);
+  sheet('Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+(x.mit&&x.mit.length?', mit '+esc(x.mit.join(', ')):''))}${x.neu?'<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht. Dein Gym Bro erfährt davon nur, wenn du es neu schickst.</p>':''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${ic('trash')}Löschen</button></div>`);
 };
 A.tpDel=async d=>{
   const x=tpById(d.v);if(!x)return;closeSheet(true);
@@ -1129,13 +1167,16 @@ A.tpDel=async d=>{
 };
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
-const tpTitle=x=>'Training: '+x.name;
-const gLink=x=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:tpTitle(x),dates:utc(x.t)+'/'+utc(x.t+x.min*6e4)});
+const tpTitle=x=>(FARBEN[x.c]||FARBEN[0])[2]+' '+x.name;
+const tpInfo=x=>{const o=tpDayOf(x);return o?[o.d.name,...o.d.items.map(i=>`${exById(i.exId).name}, ${i.sets} × ${rng(i)}`)].join('\n'):''};
+const gLink=(x,voll)=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:tpTitle(x),dates:utc(x.t)+'/'+utc(x.t+x.min*6e4),...(voll&&tpInfo(x)?{details:tpInfo(x)}:{})});
 function icsOf(x){
-  const t=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\s+/g,' ');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EISEN//Trainingslog//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+x.id+'@eisen','SEQUENCE:'+(x.rev||0),'DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(x.t),'DTEND:'+utc(x.t+x.min*6e4),'SUMMARY:'+t(tpTitle(x)),'END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  const t=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n').replace(/\s+/g,' '),info=tpInfo(x);
+  // Zeilen dürfen höchstens 75 Bytes lang sein, der Rest folgt eingerückt.
+  const fold=l=>{let o='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>74){o+='\r\n ';n=1}o+=ch;n+=b}return o};
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EISEN//Trainingslog//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+x.id+'@eisen','SEQUENCE:'+(x.rev||0),'DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(x.t),'DTEND:'+utc(x.t+x.min*6e4),'SUMMARY:'+t(tpTitle(x)),...(info?['DESCRIPTION:'+t(info)]:[]),'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
 }
-A.tpGoogle=d=>{const x=tpById(d.v);if(!x)return;x.kal=true;x.neu=false;save();window.open(gLink(x),'_blank','noopener')};
+A.tpGoogle=d=>{const x=tpById(d.v);if(!x)return;x.kal=true;x.neu=false;save();window.open(gLink(x,true),'_blank','noopener')};
 A.tpFile=d=>{
   const x=tpById(d.v);if(!x)return;x.kal=true;x.neu=false;save();
   const u=URL.createObjectURL(new Blob([icsOf(x)],{type:'text/calendar;charset=utf-8'}));
@@ -1145,10 +1186,10 @@ A.tpFile=d=>{
 };
 A.tpShare=d=>{const x=tpById(d.v);if(x)navigator.share({text:`${tpTitle(x)}, ${tpWhen(x.t)}. Bist du dabei? In den Kalender: ${gLink(x)}`}).catch(()=>{})};
 // Termine von Freunden: nur Text und Zahlen in festen Grenzen übernehmen.
-const terminPayload=id=>{const x=tpById(id);return{k:'termin',n:x.name,s:x.t,m:x.min}};
+const terminPayload=id=>{const x=tpById(id);return{k:'termin',n:x.name,s:x.t,m:x.min,c:x.c||0}};
 function readTermin(o){
   if(!o||o.k!=='termin'||typeof o.n!=='string'||!o.n.trim()||!Number.isFinite(o.s)||!Number.isFinite(o.m)||Math.abs(o.s-Date.now())>800*DAY)return null;
-  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m)))};
+  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0};
 }
 function addTermin(o,from){const x={id:uid(),mit:[from],planId:null,dayId:null,...readTermin(o)};S.planned.push(x);save();return x.id}
 function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];save();render()}
@@ -1577,7 +1618,7 @@ const PRIVACY = [
   ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Für Geburtstag, Geschlecht, Größe, Gewicht und Körpermaße gilt das auch, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
-  ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag und Uhrzeit an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
+  ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Diese E-Mail bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
   ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
