@@ -1,8 +1,8 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v3';
+const CACHE = 'eisen-v4';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
-  ...['liegend.webp', 'scheibe.webp', 'knopf.webp', 'gummi.jpg', 'stange.jpg', 'p25.webp', 'p20.webp', 'p15.webp', 'p10.webp', 'p5.webp', 'p2_5.webp', 'p1_25.webp', 'kurzhantel.webp', 'block.webp', 'zusatz.webp'].map(f => 'img/' + f)];
+  ...['liegend.webp', 'scheibe.webp', 'knopf.webp', 'gummi.jpg', 'stange.jpg', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp'].map(f => 'img/' + f)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

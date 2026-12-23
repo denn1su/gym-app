@@ -61,7 +61,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 ## Was die App kann
 
 - Pläne anlegen, Trainings protokollieren, Verlauf, Übungen und Muskeln auswerten
-- Trainings-Bildschirm: oben das Gewicht, wie es am Gerät aussieht (Langhantel, SZ-Stange, Kurzhanteln, Gewichtsblock, Scheiben am Gerät, T-Bar, Körpergewicht mit Zusatzscheibe), dann Eingabe, „Satz fertig“ und eine Tabelle mit letztem Mal und heute. Das Gerät erkennt die App am Namen der Übung (`gerOf()`), ein Tipp auf seinen Namen ändert es. Die SZ-Stange zählt mit 10 kg.
+- Trainings-Bildschirm: oben das Gewicht in 3D, wie es am Gerät aussieht (Langhantel, SZ-Stange, Kurzhanteln, Gewichtsblock, Scheiben am Gerät, T-Bar, Körpergewicht mit Zusatzscheibe), dann Eingabe, „Satz fertig“ und eine Tabelle mit letztem Mal und heute. Das Gerät erkennt die App am Namen der Übung (`gerOf()`), ein Tipp auf seinen Namen ändert es. Die SZ-Stange zählt mit 10 kg.
 - Mehrere Gewichte in einem Satz, zum Beispiel 6 × 40 kg und 10 × 25 kg: im Training „Gewicht im selben Satz“. Zählt als ein Satz, alle Teile zählen für bewegtes Gewicht und Rekorde.
 - Änderungen im Training gelten fürs nächste Mal: Gewichte, Wiederholungen, Satzarten und Notiz kommen aus dem letzten Training. Übungen, Reihenfolge, Zahl der Sätze und Pause wandern beim Beenden in den Plan. Das Ende des Trainings zeigt, was gemerkt wurde, und kann den Plan zurücksetzen. Haben alle Sätze dasselbe Gewicht und wurde alles geschafft, schlägt die App wie bisher mehr vor.
 - Vergleich nach jedem Training und im Verlauf: jede Übung wird mit dem letzten Mal am selben Trainingstag des Plans verglichen, sonst mit dem letzten Training, in dem sie vorkam (`vergleich()`, `messen()`). Es zählt der beste Satz nach geschätztem Maximum. Mehr Gewicht im Zielbereich der Wiederholungen ist immer stärker. Bei gleichem besten Satz entscheiden die Sätze, die es beide Male gab. Aufwärmsätze zählen nicht, eine andere Zahl an Sätzen wird nur genannt.
@@ -76,7 +76,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 - `docs/index.html`: die ganze App in einer Datei und zugleich die Quelle. Es gibt keinen Build-Schritt.
 - `docs/sw.js`: Offline-Betrieb. Neue oder geänderte Dateien in `FILES` eintragen und den Namen in `CACHE` hochzählen.
-- `docs/img/`, `docs/icons/`, `docs/manifest.webmanifest`: Bilder, App-Symbole, PWA-Angaben
+- `docs/img/`, `docs/icons/`, `docs/manifest.webmanifest`: Bilder, App-Symbole, PWA-Angaben. `docs/img/3d/` enthält die 3D-Einzelteile aus einem Blickwinkel, `stange()` und `geraet()` setzen sie nach den Maßen in `T3` zusammen. Neue Bilder brauchen neue Maße und einen neuen Cache-Namen in `sw.js`
 - `server/Code.gs`, `server/appsscript.json`: Mail-Skript und seine Rechte
 - `server/firestore.rules`: Zugriffsregeln der Datenbank
 - `server/tests/`: Tests, Aufruf steht in der `README.md`. Lehnt der Emulator den Pfad `../firestore.rules` ab, die Regeldatei neben `firebase.json` kopieren und den Pfad dort anpassen, ohne das mitzucommitten.
@@ -124,6 +124,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Gewichte im Training und im Scheibenrechner in 3D (#21)
 - 23.12.2026: Vergleich mit dem letzten Mal nach jedem Training (#20)
 - 23.12.2026: Trainings-Bildschirm neu geordnet, Gewichtsanzeige passend zum Gerät (#19)
 - 23.12.2026: Mehrere Gewichte in einem Satz, Änderungen im Training gelten fürs nächste Mal (#18)
