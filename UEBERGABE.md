@@ -124,6 +124,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Knöpfe neu: glatte Flächen, Hauptknopf als Langhantel, Plus und Minus als Scheiben (#22)
 - 23.12.2026: Gewichte im Training und im Scheibenrechner in 3D (#21)
 - 23.12.2026: Vergleich mit dem letzten Mal nach jedem Training (#20)
 - 23.12.2026: Trainings-Bildschirm neu geordnet, Gewichtsanzeige passend zum Gerät (#19)
