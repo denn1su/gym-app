@@ -18,7 +18,7 @@ Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Der Dienst d
 - `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
 - `server/tests/`: Tests gegen den Firebase-Emulator
 
-Bio, Geburtsjahr, Ziel, Erfahrung, geteilte Pläne und Trainingstermine werden auf dem Gerät verschlüsselt. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
+Bio, Ziel, Erfahrung, geteilte Pläne und Trainingstermine werden auf dem Gerät verschlüsselt. Geburtstag, Geschlecht, Größe, Gewicht und Körpermaße verlassen das Gerät nie. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
 
 Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie in dieses Repository.
 

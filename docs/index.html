@@ -260,6 +260,15 @@ table.t b{font-weight:700}
 .ava img{width:100%;height:100%;object-fit:cover;display:block}
 .ava.big{width:160px;height:184px;font-size:104px}
 .ava.s{width:46px;height:53px;font-size:28px}
+/* Datum in Safari: links ausgerichtet und so breit wie die anderen Felder */
+input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;display:block}
+input::-webkit-date-and-time-value{text-align:left}
+input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
+.urteil{background:var(--a);padding:18px 16px 20px;margin-top:4px}
+.urteil .d{font-size:min(46px,11.5vw);text-align:right;margin-bottom:12px;hyphens:auto}
+.urteil p+p{margin-top:10px}
+.li.mon{padding-left:10px;padding-right:10px}
+.li.mon.on{background:var(--s2);box-shadow:inset 3px 0 0 var(--acc)}
 .crop{display:block;width:min(240px,64vw);height:min(240px,64vw);margin:0 auto;background:var(--line);touch-action:none;cursor:grab}
 .plband .stepper{grid-template-columns:70px minmax(0,1fr) 70px;margin-top:14px}
 .plband .stepper button{height:64px;--n:16px;font-size:40px}
@@ -368,10 +377,10 @@ const isWork=s=>s.type!=='W';
 
 /* ================= Speicher ================= */
 const KEY='eisen.v1';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[]}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''}}}
 // Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
 // Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
-const FREITEXT=new Set(['name','planName','note','mit']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt']);
+const FREITEXT=new Set(['name','planName','note','mit']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','chest','arm','leg']);
 function clean(v,k){
   if(Array.isArray(v))return v.map(x=>clean(x,k));
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
@@ -388,9 +397,10 @@ function migrate(s){
   s.settings=Object.assign(f.settings,set);s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);
   s.exercises=s.exercises.filter(e=>e.id&&e.name);
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3))})})});
-  const okW=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets)});if(w.prs)w.prs=objs(w.prs);return w.start!=null};
-  s.workouts=s.workouts.filter(okW);s.current=objs([s.current]).filter(okW)[0]||null;s.body=s.body.filter(x=>x.t!=null);
+  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets)});if(w.prs)w.prs=objs(w.prs);return w.start!=null};
+  s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{if(!Array.isArray(x.mit))x.mit=[]});
+  s.me=Object.assign(f.me,objs([s.me])[0]);
   const have=new Set(s.exercises.map(e=>e.id));
   PRE.forEach(([id,name,muscle])=>{if(!have.has(id))s.exercises.push({id,name,muscle})});
   return s;
@@ -511,8 +521,8 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
-const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern'};
-const SUB={plan:'plans',hdetail:'history',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools'};
+const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten'};
+const SUB={plan:'plans',hdetail:'history',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools'};
 function go(r,keep){UI.r=r;render();if(!keep)window.scrollTo(0,0)}
 function render(){
   const app=$('#app');const r=UI.r;
@@ -532,7 +542,7 @@ function render(){
   else if(r==='plans')top=`<div class="act"><button class="ib" data-a="addMenu" aria-label="Plan hinzufügen">${ic('plus')}</button></div>${head('h1','Pläne',72,90)}`;
   else if(r==='history')top=`<div class="act"><button class="ib" data-a="mon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button>${UI.mon<12?`<button class="ib" data-a="mon" data-v="1" aria-label="Nächster Monat">${ic('right')}</button>`:''}</div>${head('h1',dDE(monStart(),monStart().getFullYear()===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'}),72,130)}`;
   else if(r==='friends')top=head('h1','Freunde',72);
-  else if(r==='stats')top=head('h1',{mus:'Muskeln',body:'Gewicht'}[UI.statTab]||'Übungen',72);
+  else if(r==='stats')top=head('h1',{mus:'Muskeln',body:'Körper'}[UI.statTab]||'Übungen',72);
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
   app.innerHTML=`${top?`<header class="top">${top}</header>`:''}<main>${body}</main>${pill}<nav class="tabs" aria-label="Hauptmenü">${TABS.map(([k,l,i])=>`<button class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''} data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
@@ -770,7 +780,7 @@ function detailTable(w){
   return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${esc(exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
 }
 
-const subNav=()=>`<nav class="sub" aria-label="Verlauf">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Gewicht']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
+const subNav=()=>`<nav class="sub" aria-label="Verlauf">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Körper']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
 const monStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+(UI.mon||0));return d};
 V.history=()=>{
   const d=monStart(),y=d.getFullYear(),mo=d.getMonth(),days=new Date(y,mo+1,0).getDate(),pad=(d.getDay()+6)%7,m=byDay();
@@ -825,17 +835,115 @@ function statMus(){
   h+=`<h2 class="lbl">Bewegt pro Woche<span class="r">${fk(weeks[7].v)}</span></h2><div style="display:flex;align-items:flex-end;gap:6px;height:130px">${weeks.map((w,i)=>`<div style="flex:1;height:${w.v?Math.max(2,w.v/vm*100):0}%;background:${i===7?'var(--c)':'var(--s3)'}"></div>`).join('')}</div><div style="display:flex;gap:6px;margin-top:6px">${weeks.map(w=>`<span style="flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--mu)">${dDE(w.s,{day:'numeric',month:'numeric'})}</span>`).join('')}</div>`;
   return h;
 }
+/* ---- Körper: eigene Daten und Entwicklung. Bleibt alles auf dem Gerät. ---- */
+const MEAS=[['fat','Körperfett','%',2,70],['waist','Bauch','cm',30,250],['chest','Brust','cm',40,250],['arm','Oberarm','cm',10,90],['leg','Oberschenkel','cm',20,130]];
+const SEX=[['m','Männlich'],['w','Weiblich'],['d','Divers']],AIM=[['down','Abnehmen'],['hold','Halten'],['up','Zunehmen']];
+const sorted=l=>[...l].sort((a,b)=>a.t-b.t);
+const lastW=()=>{const b=sorted(S.body);return b.length?b[b.length-1].w:null};
+const lastM=k=>sorted(S.meas).filter(x=>x[k]!=null).pop();
+// Alter am heutigen Tag, null bei leerem oder unmöglichem Datum
+function ageOf(bday){
+  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(bday||'');if(!m)return null;
+  const n=new Date(),a=n.getFullYear()-m[1]-((n.getMonth()+1)*100+n.getDate()<+(m[2]+m[3])?1:0);
+  return a>=10&&a<=110?a:null;
+}
+const meInfo=()=>{const a=ageOf(S.me.bday),w=lastW();return [a!=null?a+' Jahre':'',S.me.h?fw(S.me.h)+' cm':'',w?fw(w)+' kg':''].filter(Boolean).join(', ')};
+const ageTxt=v=>{const a=ageOf(v);return a!=null?`Du bist ${a} Jahre alt.`:v?'Bitte prüfe das Datum.':'Dein Alter rechnet die App selbst aus.'};
+const pick=(k,o,v)=>`<div class="chips" role="group">${o.map(([x,l])=>`<button class="chip ${v===x?'on':''}" aria-pressed="${v===x}" data-a="mePick" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
+V.me=()=>{
+  const m=S.me,w=lastW(),n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="b" aria-live="polite" style="margin-top:8px;color:var(--acc)">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div><div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div><button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}</div>`:'<p>Körperfett, Bauch, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Diese Angaben bleiben auf deinem Handy, auch wenn du ein Konto hast.</p>`;
+};
+
+/* Ein Kalendermonat, zusammengefasst. k = Jahr * 12 + Monat */
+const monKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+const monName=(k,o={month:'long'})=>dDE(new Date(Math.floor(k/12),k%12,1),o);
+const avg=l=>l.reduce((a,b)=>a+b,0)/l.length;
+function monat(k){
+  const ws=S.body.filter(x=>monKey(x.t)===k),tr=S.workouts.filter(w=>monKey(w.start)===k),best={},m={};
+  tr.forEach(w=>w.entries.forEach(e=>e.sets.forEach(s=>{if(s.done&&isWork(s)&&s.w&&s.r)best[e.exId]=Math.max(best[e.exId]||0,e1(s.w,s.r))})));
+  sorted(S.meas).filter(x=>monKey(x.t)===k).forEach(x=>MEAS.forEach(([f])=>{if(x[f]!=null)m[f]=x[f]}));
+  return{k,w:ws.length?avg(ws.map(x=>x.w)):null,t:ws.length?avg(ws.map(x=>x.t)):null,n:tr.length,best,m};
+}
+const monate=()=>[...new Set([...S.body.map(x=>x.t),...S.meas.map(x=>x.t),...S.workouts.map(w=>w.start)].map(monKey))].sort((a,b)=>b-a);
+// Kraft: mittlere Änderung des geschätzten Maximums über alle Übungen, die in beiden Monaten vorkommen
+function kraft(a,b){const x=Object.keys(b.best).filter(i=>a.best[i]);return x.length?{p:avg(x.map(i=>(b.best[i]/a.best[i]-1)*100)),n:x.length}:null}
+const sgn=(v,u)=>{const d=Math.round(v*10)/10;return `${d>0?'+':d<0?'−':'±'}${fw(Math.abs(d))} ${u}`};
+const bmiOf=w=>S.me.h&&w?w/(S.me.h/100)**2:null;
+
+/* Einschätzung zweier Monate. Richtwerte: beim Abnehmen 0,5 bis 1 % des Gewichts pro Woche (Helms 2014),
+   beim Zunehmen 0,25 bis 0,5 % pro Woche (Iraki 2019). Hier auf 30 Tage gerechnet. */
+function urteil(a,b){
+  const aim=S.me.aim,age=ageOf(S.me.bday),teen=age!=null&&age<18,f=kraft(a,b),tx=[];let ti='',wohl='';
+  const bmi=bmiOf(b.w),thin=!teen&&bmi!=null&&bmi<18.5;
+  if(a.w!=null&&b.w!=null){
+    const days=(b.t-a.t)/DAY,kg=(b.w-a.w)/days*30,pc=kg/a.w*100,ab=`${fw(Math.round(Math.abs(kg)*10)/10)} kg im Monat`,still=Math.abs(pc)<.5;
+    if(teen)tx.push('Unter 18 bewertet die App dein Gewicht nicht, weil du noch wächst.');
+    else if(thin&&(pc<.5||aim==='down')){ti='Bitte aufpassen';tx.push('Dein Gewicht liegt unter dem Normalbereich für deine Größe. Nimm nicht weiter ab und sprich mit deinem Arzt oder deiner Ärztin darüber.')}
+    else if(days<10){tx.push('Zwischen deinen Gewichten liegen zu wenige Tage für eine Einschätzung. Wieg dich weiter, am besten einmal pro Woche.')}
+    else if(pc<-4){ti='Zu schnell';tx.push(`Du verlierst etwa ${ab}. Das ist mehr als 1 % deines Gewichts pro Woche, dabei geht leicht Muskulatur verloren. Iss etwas mehr und achte auf Eiweiß. Ist das nicht gewollt, lass es ärztlich abklären.`)}
+    else if(aim==='down'){
+      if(still){ti='Stillstand';tx.push('Dein Gewicht hat sich kaum verändert. Zum Abnehmen musst du etwas weniger essen oder dich mehr bewegen.')}
+      else if(pc>0){ti='Falsche Richtung';tx.push(`Du willst abnehmen, nimmst aber etwa ${ab} zu.`)}
+      else{ti='Auf Kurs';tx.push(`Du nimmst etwa ${ab} ab. ${pc<=-2?'Das ist ein gutes Tempo.':'Das ist langsam, aber stetig.'}`)}
+    }else if(aim==='up'){
+      if(still){ti='Stillstand';tx.push('Dein Gewicht hat sich kaum verändert. Zum Zunehmen musst du etwas mehr essen.')}
+      else if(pc<0){ti='Falsche Richtung';tx.push(`Du willst zunehmen, nimmst aber etwa ${ab} ab.`)}
+      else if(pc>2.2){ti='Zu schnell';tx.push(`Du nimmst etwa ${ab} zu. Bei diesem Tempo ist wahrscheinlich viel Fett dabei. Ruhiger geht es mit etwa ${fw(Math.round(b.w*.01*10)/10)} bis ${fw(Math.round(b.w*.02*10)/10)} kg im Monat.`)}
+      else{ti='Auf Kurs';tx.push(`Du nimmst etwa ${ab} zu. ${pc>=1?'Das ist ein gutes Tempo.':'Das ist langsam, aber stetig.'}`)}
+    }else if(still){ti='Stabil';tx.push(aim==='hold'?'Du hältst dein Gewicht, genau wie geplant.':'Dein Gewicht hat sich kaum verändert.')}
+    else{ti=pc>0?'Mehr Gewicht':'Weniger Gewicht';tx.push(`Du nimmst etwa ${ab} ${pc>0?'zu':'ab'}.${aim==='hold'?' Du wolltest dein Gewicht halten.':''}`)}
+    if(f&&!teen&&!thin&&!still&&days>=10&&aim!=='up'&&pc>=-4&&f.p>=-1&&pc<0)wohl=' Das spricht dafür, dass du vor allem Fett verlierst.';
+    if(f&&!teen&&!still&&days>=10&&pc>0&&pc<=2.2&&f.p>1)wohl=' Das spricht dafür, dass du Muskeln aufbaust.';
+  }
+  if(f){
+    if(!ti)ti=f.p>1?'Stärker geworden':f.p<-1?'Weniger Kraft':'Kraft gehalten';
+    tx.push(`${f.p>1?`Deine Kraft ist um ${fw(Math.round(f.p*10)/10)} % gestiegen`:f.p<-1?`Deine Kraft ist um ${fw(Math.round(-f.p*10)/10)} % gesunken`:'Deine Kraft ist etwa gleich geblieben'}, gemessen an ${plural(f.n,'Übung','Übungen')}.${f.p<-1?' Achte auf Schlaf, Essen und genug Pause.':wohl}`);
+  }
+  if(a.m.waist&&b.m.waist){const d=Math.round((b.m.waist-a.m.waist)*10)/10;if(Math.abs(d)>=1)tx.push(`Dein Bauchumfang ist ${fw(Math.abs(d))} cm ${d<0?'kleiner':'größer'} geworden.`)}
+  if(!ti)ti='Noch offen';
+  if(!tx.length)tx.push('Für eine Einschätzung braucht es dein Gewicht oder dieselbe Übung in beiden Monaten.');
+  if(b.k===monKey(Date.now()))tx.push(`Der ${monName(b.k)} läuft noch, das Ergebnis kann sich ändern.`);
+  return{ti,tx};
+}
+function entwicklung(){
+  const ks=monate(),h='<h2 class="lbl">Monat für Monat</h2>';
+  if(ks.length<2)return h+`<div class="empty">Die erste Einschätzung kommt, sobald du in zwei Monaten etwas eingetragen oder trainiert hast. Wieg dich am besten einmal pro Woche.</div>`;
+  const ix=Math.max(0,ks.slice(0,-1).indexOf(UI.dev)),b=monat(ks[ix]),a=monat(ks[ix+1]),f=kraft(a,b),u=urteil(a,b);
+  const kopf=(k)=>monName(k,Math.floor(k/12)===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'});
+  const val=(x)=>x.w!=null?`${fw(Math.round(x.w*10)/10)} kg`:'–';
+  const li=(l,v)=>`<div class="li"><span class="grow">${l}</span><b class="num">${v}</b></div>`;
+  return h+`<div class="duel"><div><small>${kopf(a.k)}</small><span class="d num">${val(a)}</span></div><div class="h"><small>${kopf(b.k)}</small><span class="d num">${val(b)}</span></div></div><div class="urteil"><div class="d">${u.ti}</div>${u.tx.map(t=>`<p>${t}</p>`).join('')}</div>
+${a.w!=null&&b.w!=null?li('Unterschied im Schnitt',sgn(b.w-a.w,'kg')):''}${f?li('Kraft',sgn(f.p,'%')):''}${li('Trainings',`${a.n} → ${b.n}`)}${MEAS.filter(([k])=>a.m[k]!=null&&b.m[k]!=null).map(([k,l,q])=>li(l,sgn(b.m[k]-a.m[k],q==='%'?'Punkte':q))).join('')}
+${ks.length>2?`<h2 class="lbl">Alle Monate</h2><div>${ks.slice(0,-1).slice(0,12).map((k,i)=>{const x=monat(k),y=monat(ks[i+1]);return `<button class="li mon ${i===ix?'on':''}" aria-pressed="${i===ix}" data-a="devMon" data-v="${k}"><span class="grow"><b>${kopf(k)}</b><small>${urteil(y,x).ti}</small></span><b class="num r">${val(x)}${x.w!=null&&y.w!=null?`<small>${sgn(x.w-y.w,'kg')}</small>`:''}</b></button>`}).join('')}</div>`:''}`;
+}
+/* Einordnung des aktuellen Stands. BMI-Stufen: WHO. Bauch zu Größe: NICE NG246. Grundumsatz: Mifflin-St Jeor. */
+function einordnung(){
+  const w=lastW(),h=S.me.h,age=ageOf(S.me.bday),bmi=bmiOf(w),wa=lastM('waist'),head='<h2 class="lbl">Einordnung</h2>';
+  if(!h||!w||age==null)return head+`<p>Mit Geburtstag, Größe und Gewicht zeigt dir die App hier, wo du gerade stehst.</p><button class="btn full" style="margin-top:14px" data-a="sub" data-v="me">Meine Daten eintragen</button>`;
+  if(age<18)return head+'<p>BMI und Kalorienbedarf gelten so nur für Erwachsene. Unter 18 zeigt die App sie deshalb nicht an.</p>';
+  const v=Math.round(bmi*10)/10,li=(l,s,x)=>`<div class="li"><span class="grow">${l}<small>${s}</small></span><b class="num" style="white-space:nowrap">${x}</b></div>`,z=x=>Math.round(x*(h/100)**2);
+  const g=10*w+6.25*h-5*age,kc=x=>(Math.round(x/10)*10).toLocaleString('de-DE');
+  let o=li('BMI',v<18.5?'Unter dem Normalbereich':v<25?'Im Normalbereich':v<30?'Über dem Normalbereich':'Deutlich über dem Normalbereich',fw(v));
+  o+=li('Normalbereich für deine Größe','BMI 18,5 bis 25',`${z(18.5)} bis ${z(25)} kg`);
+  if(wa){const q=wa.waist/h;o+=li('Bauch im Verhältnis zur Größe',q<.4?'Sehr niedrig':q<.5?'Im gesunden Bereich':q<.6?'Erhöht, günstig ist unter 0,5':'Deutlich erhöht, günstig ist unter 0,5',(Math.floor(q*100)/100).toFixed(2).replace('.',','))}
+  if(S.me.sex)o+=li('Grundumsatz','Kalorien am Tag ohne Bewegung, geschätzt',S.me.sex==='d'?`${kc(g-161)} bis ${kc(g+5)}`:kc(g+(S.me.sex==='m'?5:-161)));
+  return head+o+'<p class="sm mu" style="margin-top:12px">Der BMI unterscheidet nicht zwischen Muskeln und Fett. Mit viel Muskeln liegt er oft höher, ohne dass das schlecht ist.</p>';
+}
 function statBody(){
-  const b=[...S.body].sort((x,y)=>x.t-y.t),l=b[b.length-1];
+  const b=sorted(S.body),l=b[b.length-1];
   let h=l?`<div class="row" style="align-items:flex-end;margin-bottom:24px"><div class="grow"><div class="sm b">${sod(l.t)===sod(Date.now())?'Heute':dDE(l.t,{day:'numeric',month:'long'})}</div><div class="d num" style="font-size:min(76px,19vw);white-space:nowrap">${fw(l.w)} kg</div></div>${b.length>1?diff(b[0].w,l.w,b[0].t,'kg'):''}</div>${chart(b.map(x=>({x:x.t,y:x.w})))}`:'';
-  h+=`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num"><button class="btn pri" data-a="bwAdd">Eintragen</button></div><p class="sm mu" style="margin-top:12px">Dein Gewicht bleibt auf deinem Handy.</p>`;
-  if(l)h+=`<h2 class="lbl">Einträge</h2><div class="list">${b.slice(-10).reverse().map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</span><b>${fw(x.w)} kg</b><button class="ib" style="margin-right:-10px" data-a="bwDel" data-v="${x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
+  h+=`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num"><button class="btn pri" data-a="bwAdd">Eintragen</button></div><button class="link" style="margin-top:6px" data-a="msOpen">Messwerte eintragen</button>`;
+  h+=entwicklung()+einordnung()+'<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Körperdaten bleiben auf deinem Handy.</p>';
+  if(l)h+=`<h2 class="lbl">Gewogen</h2><div class="list">${b.slice(-10).reverse().map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</span><b>${fw(x.w)} kg</b><button class="ib" style="margin-right:-10px" data-a="bwDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
+  const ms=sorted(S.meas).slice(-10).reverse();
+  if(ms.length)h+=`<h2 class="lbl">Gemessen</h2><div class="list">${ms.map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}<small>${MEAS.filter(([k])=>x[k]!=null).map(([k,n,u])=>`${n} ${fw(x[k])} ${u}`).join(', ')}</small></span><button class="ib" style="margin-right:-10px" data-a="msDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
   return h;
 }
 
 V.tools=()=>{
   const n=S.settings.name,rec=S.workouts.reduce((a,w)=>a+(w.prs||[]).length,0);
-  return `<section class="hero"><div class="row" style="align-items:flex-start;gap:18px"><span class="ava" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span><div class="grow r"><div class="d" style="${fit(n||'Dein Profil',52,170)};text-transform:none">${esc(n||'Dein Profil')}</div><button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button></div></div><div class="stats" style="margin-top:34px">${[[S.workouts.length,'Trainings'],[rec,'Rekorde'],[streak(),'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div></section><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(([r,i,t])=>`<button class="tool" data-a="sub" data-v="${r}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b></div>${ic('right')}</button>`).join('')}</div><p class="mu sm" style="margin-top:20px">Alle Daten bleiben auf deinem Handy.</p>`;
+  return `<section class="hero"><div class="row" style="align-items:flex-start;gap:18px"><span class="ava" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span><div class="grow r"><div class="d" style="${fit(n||'Dein Profil',52,170)};text-transform:none">${esc(n||'Dein Profil')}</div><button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button></div></div>${meInfo()?`<p class="sm b" style="margin-top:22px">${meInfo()}</p>`:''}<div class="stats" style="margin-top:34px">${[[S.workouts.length,'Trainings'],[rec,'Rekorde'],[streak(),'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div></section><h2 class="lbl">Körper</h2><div class="list">${[['sub','me','scale','Meine Daten'],['stTab','body','stats','Meine Entwicklung']].map(([a,v,i,t])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b></div>${ic('right')}</button>`).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(([r,i,t])=>`<button class="tool" data-a="sub" data-v="${r}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b></div>${ic('right')}</button>`).join('')}</div><p class="mu sm" style="margin-top:20px">Alle Daten bleiben auf deinem Handy.</p>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -1067,8 +1175,39 @@ A.hOpen=d=>{UI.histId=d.v;go('hdetail')};
 A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;S.workouts=S.workouts.filter(w=>w.id!==d.v);save();go('history')};
 A.stTab=d=>{if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
-A.bwAdd=()=>{const v=pn($('#bw').value);if(!v||v<20||v>400){toast('Bitte gültiges Gewicht');return}const t=Date.now();S.body=S.body.filter(x=>sod(x.t)!==sod(t));S.body.push({t,w:v});save();render();toast('Gespeichert')};
+const okW=v=>v&&v>=20&&v<=400;
+function addW(w){const t=Date.now();S.body=S.body.filter(x=>sod(x.t)!==sod(t));S.body.push({t,w})}
+A.bwAdd=()=>{const v=pn($('#bw').value);if(!okW(v)){toast('Bitte gültiges Gewicht');return}addW(v);save();render();toast('Gespeichert')};
 A.bwDel=d=>{S.body=S.body.filter(x=>x.t!==+d.v);save();render()};
+A.devMon=d=>{UI.dev=+d.v;render();const h=$('.duel');if(h)h.scrollIntoView({block:'center'})};
+/* --- Meine Daten --- */
+// Auswahl nur umschalten, nicht neu zeichnen: sonst gehen getippte Werte verloren.
+A.mePick=(d,b)=>{const v=S.me[d.k]===d.v?'':d.v;S.me[d.k]=v;save();b.parentNode.querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})};
+A.meSave=()=>{
+  const b=$('#meB').value,ht=$('#meH').value.trim(),wt=$('#meW').value.trim();let h=pn(ht);const w=pn(wt);
+  if(b&&ageOf(b)==null){toast('Bitte prüfe deinen Geburtstag');return}
+  if(h&&h<3)h=Math.round(h*1000)/10; // 1,80 m statt 180 cm
+  if(ht&&!(h>=100&&h<=250)){toast('Bitte prüfe deine Größe');return}
+  if(wt&&!okW(w)){toast('Bitte prüfe dein Gewicht');return}
+  S.me.bday=b;S.me.h=ht?h:null;
+  if(wt&&fw(w)!==fw(lastW()))addW(w);
+  save();toast('Gespeichert');go('tools');
+};
+A.msOpen=()=>{
+  sheet('Messwerte eintragen',`<p>Leere Felder werden nicht gespeichert.</p>${MEAS.map(([k,l,u])=>`<label class="field"><span>${l} in ${u==='%'?'Prozent':u}</span><input id="ms_${k}" inputmode="decimal" class="num" placeholder="${lastM(k)?'zuletzt '+fw(lastM(k)[k]):''}"></label>`).join('')}<button class="btn pri full" style="margin-top:20px" data-a="msSave">Speichern</button>`);
+};
+A.msSave=()=>{
+  const o={};
+  for(const [k,l,,lo,hi] of MEAS){const x=$('#ms_'+k).value.trim();if(!x)continue;const v=pn(x);if(!(v>=lo&&v<=hi)){toast(`Bitte prüfe: ${l}`);return}o[k]=v}
+  if(!Object.keys(o).length){toast('Trag mindestens einen Wert ein');return}
+  const t=Date.now(),alt=S.meas.find(x=>sod(x.t)===sod(t));
+  S.meas=S.meas.filter(x=>x!==alt);S.meas.push({...alt,...o,t});
+  // Getippte Werte in „Meine Daten“ über das Neuzeichnen retten
+  const keep=['meB','meH','meW'].map(i=>[i,$('#'+i)&&$('#'+i).value]);
+  save();closeSheet(true);render();keep.forEach(([i,v])=>{if(v!=null&&$('#'+i))$('#'+i).value=v});if($('#meAge'))$('#meAge').textContent=ageTxt($('#meB').value);toast('Gespeichert');
+};
+A.msDel=d=>{S.meas=S.meas.filter(x=>x.t!==+d.v);save();render()};
+document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textContent=ageTxt(e.target.value)});
 /* --- Tools --- */
 A.plStep=d=>{plateTarget=Math.max(S.settings.bar,(plateTarget||0)+(+d.v)*S.settings.step*2);render()};
 A.plSet=d=>{plateTarget=+d.v;render()};
@@ -1112,7 +1251,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='plT'){const v=pn(t.value);if(v!=null){plateTarget=v;render()}}
   else if(t.id==='oW'||t.id==='oR'){const w=pn($('#oW').value),r=pn($('#oR').value);if(w)orm.w=w;if(r)orm.r=Math.max(1,Math.round(r));render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.sl input'))return slGo(e.target.closest('.sl'));if(e.key==='Enter'&&e.target.matches('input.win,input.rin,#plT,#oW,#oR,#bw')){e.target.blur();if(e.target.id==='bw')A.bwAdd()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.sl input'))return slGo(e.target.closest('.sl'));if(e.key==='Enter'&&e.target.matches('input.win,input.rin,#plT,#oW,#oR,#bw,#meH,#meW')){e.target.blur();if(e.target.id==='bw')A.bwAdd()}});
 document.addEventListener('focusin',e=>{if(e.target.matches('input.win,input.rin,#plT'))setTimeout(()=>e.target.select(),0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();if(UI.r==='workout')keepAwake(true)}else save()});
 
@@ -1147,7 +1286,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo};
 if(S.current)UI.r='workout';
 render();
 })();
@@ -1309,8 +1448,6 @@ const MSG = {
   username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9 und _.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
   msg_missing: 'Schreib bitte kurz, wer du bist.',
-  year: 'Bitte gib das Geburtsjahr vierstellig ein.',
-  too_young: 'EISEN-Konten gibt es ab 16 Jahren.',
   nouser: 'Diesen Benutzernamen gibt es nicht.',
   self: 'Das bist du selbst.',
   already_friends: 'Ihr seid schon befreundet.',
@@ -1356,8 +1493,8 @@ async function loadProfile() {
     const k = await aes(ub64(ses.key));
     X.prof = { ...await unseal(k, text, ses.uid), pic: pic ? await unsealPic(k, pic, ses.uid + '|bild').catch(() => '') : '', consentAt: u.consentAt };
   } catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
-  const { bio, goal, experience, birth_year, pic: img } = X.prof;
-  setMe({ username: p ? p.username : '', bio, goal, experience, birth_year, pic: img });
+  const { bio, goal, experience, pic: img } = X.prof;
+  setMe({ username: p ? p.username : '', bio, goal, experience, pic: img });
 }
 // Bilder für Freunde liegen verschlüsselt auf dem Platz _9 zwischen zwei Freunden, Pläne auf _0 bis _8.
 const isPic = p => p.id.endsWith('_9');
@@ -1441,7 +1578,7 @@ const KNOW = '<p style="margin-top:12px"><b>EISEN ist privat.</b> Ich bestätige
 const STEP = {
   login: () => form('login', head('Anmelden', 'Dein Trainingsverlauf bleibt auch mit Konto nur auf deinem Gerät.') + mail() + pw('Passwort', 'acPw', 'current-password') + errBox + pri('Anmelden') + link('signup', 'Neues Konto erstellen') + link('forgot', 'Passwort vergessen')),
   signup: () => form('signup', head('Konto erstellen', 'Wir schicken dir einen 6-stelligen Code zur Bestätigung.') + KNOW + mail() + pw('Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + chk('acOk', 'Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne und Trainingstermine bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.') + '<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>' + errBox + pri('Code anfordern') + link('login', 'Ich habe schon ein Konto')),
-  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Profilbild, Bio, Geburtsjahr, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
+  forgot: () => form('forgot', head('Neues Passwort', 'Du bekommst einen 6-stelligen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann.') + mail() + errBox + pri('Code anfordern') + link('login', 'Zurück')),
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld() + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
 };
 const GATE = {
@@ -1460,10 +1597,10 @@ function profForm(p) {
   return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, dein Bild und deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
     fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
     `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
-    fld('Geburtsjahr (optional)', 'pfYear', 'inputmode="numeric" maxlength="4"', p.birth_year) +
     sel('pfGoal', 'Ziel', p.goal, GOALS) +
     sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
-    errBox + pri(n ? 'Profil anlegen' : 'Speichern'));
+    errBox + pri(n ? 'Profil anlegen' : 'Speichern')) +
+    (n ? '' : '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte bleiben nur auf deinem Handy.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>');
 }
 const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty">Lädt …</div>';
 
@@ -1479,9 +1616,9 @@ V.account = () => {
 const O = window.EISEN_OWNER;
 const PRIVACY = [
   ['Wer ist verantwortlich?', `${esc(O.name)}, ${esc(O.mail)}. Dorthin kannst du dich mit allen Fragen zu deinen Daten wenden.`],
-  ['Ohne Konto', 'Trainings, Pläne und Körpergewicht bleiben auf deinem Gerät. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
+  ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Für Geburtstag, Geschlecht, Größe, Gewicht und Körpermaße gilt das auch, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert.'],
-  ['Verschlüsselt', 'Bild, Bio, Geburtsjahr, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe.'],
+  ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag und Uhrzeit an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Diese E-Mail bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
@@ -1540,13 +1677,11 @@ const F = {
     X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
   },
   async profile() {
-    const y = val('pfYear').trim(), name = val('pfName').trim().toLowerCase(), old = X.pub && X.pub.username, me = ses.uid;
+    const name = val('pfName').trim().toLowerCase(), old = X.pub && X.pub.username, me = ses.uid;
     if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
-    if (y && !/^(19|20)\d\d$/.test(y)) fail('year');
-    if (y && new Date().getFullYear() - y < 16) fail('too_young');
     const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
     const was = X.prof && !X.prof.lost ? X.prof : {};
-    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, birth_year: y ? +y : null, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, priv: pair.priv };
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, priv: pair.priv };
     const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
     if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
     try { await commit(...w); }
@@ -1554,7 +1689,7 @@ const F = {
     store.set(WISH, null); clear(); await load(); toast('Gespeichert'); go('tools');
   },
   async pic() {
-    const { pic: old, consentAt, ...o } = X.prof;
+    const { pic: old, consentAt, birth_year, ...o } = X.prof;
     o.share_pic = $('#picShare').checked;
     await commit(await profDoc(o, crop ? crop.jpeg() : old));
     closeSheet(true); clear(); await load(); toast('Gespeichert'); render();
@@ -1684,11 +1819,11 @@ const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
   if (ses && !X.state && !X.err) load();
   const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button><button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
-  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf bleibt auf deinem Handy.');
+  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', 'Dein Trainingsverlauf und deine Körperdaten bleiben auf deinem Handy.');
   if (ses && me && me.username) {
-    const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience), me.birth_year ? 'Jahrgang ' + me.birth_year : ''].filter(Boolean).join(', ');
+    const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
     const top = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
-      (me.bio ? `<p style="margin-top:22px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + (info ? `<p class="sm b" style="margin-top:${me.bio ? 6 : 22}px">${esc(info)}</p>` : '');
+      (me.bio ? `<p style="margin-top:22px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + (info ? `<p class="sm b" style="margin-top:${me.bio ? 6 : 22}px">${esc(info)}</p>` : '') + (body ? `<p class="sm b" style="margin-top:${me.bio || info ? 6 : 22}px">${body}</p>` : '');
     h = h.replace(/(<section class="hero">)[\s\S]*?(<div class="stats")/, (m, a, b) => a + top + b);
   }
   return h;
