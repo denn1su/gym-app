@@ -9,10 +9,14 @@ const API_KEY = 'FIREBASE_API_KEY';
 const AUTH = 'https://identitytoolkit.googleapis.com';
 const DB = 'https://firestore.googleapis.com';
 const CODE_SEC = 600, MAX_TRIES = 5, MAX_CODES = 5, WAIT_DAYS = 7;
+// Mails für alle zusammen, getrennt für neue Konten (c) und vergessene Passwörter (p). Gmail erlaubt 100 am Tag.
+const PER_DAY = { c: 50, p: 20 }, PER_HOUR = { c: 20, p: 10 }, MAX_OPEN = 30;
 
 // Einmal im Editor ausführen: richtet das tägliche Aufräumen ein und prüft die Verbindung.
 // Das Ergebnis steht im Ausführungsprotokoll.
 function setup() {
+  // Besucher der Freigabe-Seite könnten setup aufrufen, für sie ist die Adresse leer.
+  if (Session.getActiveUser().getEmail() !== Session.getEffectiveUser().getEmail()) return;
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cleanup')) {
     ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(4).create();
   }
@@ -45,13 +49,13 @@ function fail_(code) { const e = new Error(code); e.app = code; throw e; }
 function sendCode_(q) {
   const u = user_(q);
   if (u.emailVerified) return { ok: true };
-  mailCode_('c_' + u.localId, u.email, 'Dein Code für EISEN');
+  mailCode_('c', 'c_' + u.localId, 'c_' + u.localId, u.email, 6, 'Dein Code für EISEN');
   return { ok: true };
 }
 function checkCode_(q) {
   const u = user_(q);
   if (!u.emailVerified) {
-    useCode_('c_' + u.localId, q.code);
+    useCode_('c_' + u.localId, u.email, q.code);
     admin_('accounts:update', { localId: u.localId, emailVerified: true });
   }
   return { ok: true };
@@ -62,18 +66,22 @@ function request_(q) {
   const u = user_(q);
   if (!u.emailVerified) fail_('email_not_confirmed');
   if (approved_(u)) return { ok: true };
-  const name = String(q.name || '').toLowerCase(), msg = String(q.msg || '').trim().slice(0, 300);
+  const name = String(q.name || '').toLowerCase(), msg = String(q.msg || '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 300);
   if (!/^[a-z0-9_]{3,20}$/.test(name)) fail_('username_invalid');
   if (msg.length < 3) fail_('msg_missing');
   const P = PropertiesService.getScriptProperties();
   locked_(() => {
     if (P.getProperty('u_' + u.localId)) return;
+    if (P.getKeys().filter(k => k.startsWith('r_')).length >= MAX_OPEN) fail_('requests_full');
+    // Rest für die Antworten auf Anfragen aufheben
+    if (MailApp.getRemainingDailyQuota() < 5) fail_('mail_limit');
     const token = random_(), h = hash_(token);
     mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + name + ' möchte beitreten',
-      'E-Mail: ' + u.email + '\nWunschname: ' + name + '\nNachricht: ' + msg +
+      'E-Mail: ' + u.email + '\nWunschname: ' + name +
       '\n\nZulassen oder ablehnen:\n' + ScriptApp.getService().getUrl() + '?a=' + token +
       '\n\nDas Öffnen des Links entscheidet noch nichts. Ohne Antwort wird das Konto nach ' + WAIT_DAYS + ' Tagen gelöscht.' +
-      '\nLeite diese Mail nicht weiter: Wer den Link hat, kann entscheiden.');
+      '\nLeite diese Mail nicht weiter: Wer den Link hat, kann entscheiden.' +
+      '\n\n----------\nAb hier schreibt der Bewerber selbst. Links wurden unbrauchbar gemacht.\n' + noLinks_(msg));
     P.setProperty('r_' + h, JSON.stringify({ uid: u.localId, email: u.email, name: name, msg: msg }));
     P.setProperty('u_' + u.localId, h);
   });
@@ -85,27 +93,32 @@ function state_(q) {
 }
 
 // Passwort vergessen. Die Antwort verrät nicht, ob es das Konto gibt.
+// "id" würfelt die App je Vorgang: Nur wer den Code angefordert hat, kann ihn einlösen oder verbrauchen.
 function sendReset_(q) {
-  const u = byEmail_(q.email);
-  if (u) { try { mailCode_('p_' + u.localId, u.email, 'EISEN: Code für dein neues Passwort'); } catch (e) { if (e.app !== 'wait') throw e; } }
+  const e = email_(q.email), id = String(q.id || '').slice(0, 80);
+  if (!budget_('p')) fail_('mail_limit');
+  const u = byEmail_(e);
+  if (u) { try { mailCode_('p', 'p_' + u.localId, resetKey_(e, id), u.email, id ? 8 : 6, 'EISEN: Code für dein neues Passwort'); } catch (err) { if (!err.app) throw err; } }
   return { ok: true };
 }
 // Gibt nach richtigem Code einen Einmal-Schlüssel zurück. Das neue Passwort geht direkt an Google, nie hierher.
 function checkReset_(q) {
-  const u = byEmail_(q.email);
+  const e = email_(q.email);
+  useCode_(resetKey_(e, String(q.id || '').slice(0, 80)), e, q.code);
+  const u = byEmail_(e);
   if (!u) fail_('otp_expired');
-  useCode_('p_' + u.localId, q.code);
-  admin_('accounts:update', { localId: u.localId, emailVerified: true });
+  // War die Adresse noch nicht bestätigt, kann jemand anderes das Konto angelegt haben: dessen Passwort und Anmeldungen beenden.
+  if (!u.emailVerified) admin_('accounts:update', { localId: u.localId, emailVerified: true, password: random_(), validSince: String(Math.floor(Date.now() / 1000)) });
   const r = admin_('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: u.email, returnOobLink: true });
   return { ok: true, oob: r.oobCode || decodeURIComponent(/[?&]oobCode=([^&]+)/.exec(r.oobLink)[1]) };
 }
+function resetKey_(email, id) { return 'p_' + hash_(email + '|' + id); }
 
 // Nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
 function deleteAccount_(q) {
   const u = user_(q);
-  const c = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(q.token.split('.')[1])).getDataAsString());
-  if (!(c.auth_time > Date.now() / 1000 - 300)) fail_('reauth_required');
-  erase_(u.localId);
+  if (!(claims_(q.token).auth_time > Date.now() / 1000 - 300)) fail_('reauth_required');
+  erase_(u.localId, approved_(u));
   return { ok: true };
 }
 
@@ -158,27 +171,26 @@ function forget_(uid) {
 // ---------- Löschen ----------
 
 // Löscht erst alle Daten, dann das Konto. Bricht etwas ab, lässt es sich gefahrlos wiederholen.
-function erase_(uid) {
+// "mark": Die alte Anmeldung gilt bei Google noch bis zu eine Stunde. Der Vermerk sperrt sie in firestore.rules sofort.
+function erase_(uid, mark) {
   const root = 'projects/' + PROJECT + '/databases/(default)/documents';
   const del = {};
-  const pub = db_('GET', '/' + root + '/public/' + uid);
-  if (pub && pub.fields) {
-    const n = root + '/usernames/' + pub.fields.username.stringValue, d = db_('GET', '/' + n);
-    if (d && d.fields && d.fields.uid.stringValue === uid) del[n] = 1;
-  }
   const find = (col, field, op) => (db_('POST', '/' + root + ':runQuery', { structuredQuery: {
     from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: op, value: { stringValue: uid } } } } }) || [])
     .forEach(x => { if (x.document) del[x.document.name] = 1; });
-  find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL');
+  find('usernames', 'uid', 'EQUAL'); find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL');
   del[root + '/users/' + uid] = 1; del[root + '/public/' + uid] = 1;
   const all = Object.keys(del);
+  if (mark) db_('POST', '/' + root + ':commit', { writes: [{ update: { name: root + '/deleted/' + uid, fields: { at: { integerValue: String(Date.now()) } } } }] });
   for (let i = 0; i < all.length; i += 400) db_('POST', '/' + root + ':commit', { writes: all.slice(i, i + 400).map(n => ({ delete: n })) });
   forget_(uid);
   admin_('accounts:delete', { localId: uid });
 }
 
 // Täglich: Konten löschen, die nach 7 Tagen nicht bestätigt oder nicht zugelassen sind.
-function cleanup() {
+// Nur der Zeitplan darf das starten: Seine Kennung kennt kein Besucher der Freigabe-Seite.
+function cleanup(e) {
+  if (!e || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
   const limit = Date.now() - WAIT_DAYS * 864e5;
   let next = '';
   const old = [];
@@ -187,7 +199,21 @@ function cleanup() {
     (r.users || []).forEach(u => { if (!approved_(u) && +u.createdAt < limit) old.push(u.localId); });
     next = (r.users || []).length ? r.nextPageToken : '';
   } while (next);
-  old.forEach(erase_);
+  // Kurz vor dem Löschen noch einmal nachsehen: Inzwischen kann das Konto zugelassen sein.
+  old.forEach(id => {
+    try {
+      locked_(() => {
+        const r = admin_('accounts:lookup', { localId: [id] }), u = r.users && r.users[0];
+        if (u && !approved_(u)) erase_(id);
+      });
+    } catch (err) { console.error(err && err.stack || err); }
+  });
+  // Sperrvermerke gelöschter Konten braucht es nur, bis alte Anmeldungen abgelaufen sind.
+  const root = 'projects/' + PROJECT + '/databases/(default)/documents';
+  const marks = (db_('POST', '/' + root + ':runQuery', { structuredQuery: { from: [{ collectionId: 'deleted' }], limit: 400,
+    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN', value: { integerValue: String(Date.now() - 864e5) } } } } }) || [])
+    .filter(x => x.document).map(x => ({ delete: x.document.name }));
+  if (marks.length) db_('POST', '/' + root + ':commit', { writes: marks });
 }
 
 // ---------- Hilfen ----------
@@ -213,14 +239,23 @@ function db_(method, path, body) {
   return r.data;
 }
 // Prüft das Anmelde-Token bei Google und gibt das Konto zurück.
+// Offensichtlich ungültige Tokens kosten keine Abfrage. Ob ein Token echt ist, entscheidet nur Google.
+function claims_(token) {
+  try { return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(String(token).split('.')[1])).getDataAsString()) || {}; } catch (err) { return {}; }
+}
 function user_(q) {
+  const c = claims_(q.token);
+  if (c.aud !== PROJECT || !(c.exp > Date.now() / 1000)) fail_('not_signed_in');
   const r = http_('POST', AUTH + '/v1/accounts:lookup?key=' + API_KEY, { idToken: String(q.token || '') });
   if (r.code !== 200 || !r.data.users) fail_('not_signed_in');
   return r.data.users[0];
 }
-function byEmail_(email) {
+function email_(email) {
   const e = String(email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) fail_('email_address_invalid');
+  if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) fail_('email_address_invalid');
+  return e;
+}
+function byEmail_(e) {
   const r = admin_('accounts:lookup', { email: [e] });
   return r.users ? r.users[0] : null;
 }
@@ -237,28 +272,44 @@ function mail_(to, subject, text) {
   if (MailApp.getRemainingDailyQuota() < 1) fail_('mail_limit');
   MailApp.sendEmail({ to: to, subject: subject, body: text, name: 'EISEN' });
 }
-function mailCode_(key, to, subject) {
+// Macht aus Adressen reinen Text, damit das Postfach daraus keinen Link baut.
+function noLinks_(s) { return s.replace(/:\/\//g, ': / /').replace(/[.。．｡](?=[^\s])/g, ' . ').replace(/@/g, ' at '); }
+
+// Zählt Code-Mails aller Nutzer zusammen. Ohne "add" wird nur nachgesehen, ob noch etwas übrig ist.
+function budget_(kind, add) {
+  const P = PropertiesService.getScriptProperties(), h = Math.floor(Date.now() / 36e5), d = Math.floor(h / 24);
+  let b = JSON.parse(P.getProperty('budget') || '{}');
+  if (b.d !== d) b = { d: d };
+  if (b.h !== h) { b.h = h; b.hc = b.hp = 0; }
+  const day = b[kind] || 0, hour = b['h' + kind] || 0;
+  // Rest für Freigabe-Mails aufheben
+  if (day >= PER_DAY[kind] || hour >= PER_HOUR[kind] || MailApp.getRemainingDailyQuota() < 15) return false;
+  if (add) { b[kind] = day + 1; b['h' + kind] = hour + 1; P.setProperty('budget', JSON.stringify(b)); }
+  return true;
+}
+// "who" begrenzt die Mails je Konto, unter "key" liegt der Code. Er gilt nur für genau diese Adresse.
+function mailCode_(kind, who, key, to, digits, subject) {
   const C = CacheService.getScriptCache();
-  const code = String(parseInt(random_().slice(0, 12), 16) % 1000000).padStart(6, '0');
+  const code = String(parseInt(random_().slice(0, 12), 16) % Math.pow(10, digits)).padStart(digits, '0');
   locked_(() => {
-    if (C.get('w' + key)) fail_('wait');
-    const n = +(C.get('n' + key) || 0);
+    if (C.get('w' + who)) fail_('wait');
+    const n = +(C.get('n' + who) || 0);
     if (n >= MAX_CODES) fail_('over_email_send_rate_limit');
-    // Rest für Freigabe-Mails aufheben
-    if (MailApp.getRemainingDailyQuota() < 15) fail_('mail_limit');
-    C.put('n' + key, String(n + 1), 3600);
-    C.put('w' + key, '1', 60);
-    C.put(key, JSON.stringify({ h: hash_(key + code), n: 0 }), CODE_SEC);
+    if (!budget_(kind, true)) fail_('mail_limit');
+    C.put('n' + who, String(n + 1), 3600);
+    C.put('w' + who, '1', 60);
+    C.put(key, JSON.stringify({ h: codeHash_(key, to, code), n: 0, exp: Date.now() + CODE_SEC * 1000 }), CODE_SEC);
   });
   mail_(to, subject, 'Dein Code: ' + code + '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du das nicht warst, kannst du diese Mail ignorieren.');
 }
-function useCode_(key, code) {
+function codeHash_(key, email, code) { return hash_(key + '|' + String(email).toLowerCase() + '|' + code); }
+function useCode_(key, email, code) {
   locked_(() => {
-    const C = CacheService.getScriptCache(), s = C.get(key);
-    if (!s) fail_('otp_expired');
-    const o = JSON.parse(s);
-    if (o.h !== hash_(key + String(code))) {
-      if (++o.n >= MAX_TRIES) C.remove(key); else C.put(key, JSON.stringify(o), CODE_SEC);
+    const C = CacheService.getScriptCache(), s = C.get(key), o = s && JSON.parse(s);
+    const left = o ? Math.ceil((o.exp - Date.now()) / 1000) : 0;
+    if (left < 1) fail_('otp_expired');
+    if (o.h !== codeHash_(key, email, String(code))) {
+      if (++o.n >= MAX_TRIES) C.remove(key); else C.put(key, JSON.stringify(o), left);
       fail_('otp_expired');
     }
     C.remove(key);

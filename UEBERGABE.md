@@ -98,14 +98,16 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
 - **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
-- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, Inhalt von `server/Code.gs` einfügen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Mail.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
 ### Im Betrieb
 
 - Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
-- Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag.
+- Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
+- Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
+- Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
 - Bild, Bio, Ziel, Erfahrung, geteilte Pläne und Termine sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
@@ -127,6 +129,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Mail-Skript und Zugriffsregeln gehärtet, bei Google eingefügt und veröffentlicht. Neuer Test `server/tests/script.js`
 - 23.12.2026: Trainingsdauer aus „Minuten pro Satz“, einstellbar, Standard 5
 - 23.12.2026: Startseite zeigt nur geplante Trainings und schlägt keinen Plantag mehr vor
 - 23.12.2026: Unterschied zum letzten Mal bei jedem Satz im Training (#24)

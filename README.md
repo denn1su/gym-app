@@ -17,7 +17,7 @@ Aufbau, Zugänge, Betrieb und Umzug: [UEBERGABE.md](UEBERGABE.md)
 Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Der Dienst dahinter ist ein kostenloses Firebase-Projekt (Anmeldung und Datenbank) mit einem Google Apps Script für die E-Mails.
 
 - `server/firestore.rules`: wer was lesen und schreiben darf
-- `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
+- `server/Code.gs`: Codes per Mail (6 Stellen, für ein neues Passwort 8), Freigabe neuer Konten per Mail, Löschen
 - `server/tests/`: Tests gegen den Firebase-Emulator
 
 Bio, Ziel, Erfahrung, geteilte Pläne und Trainingstermine werden auf dem Gerät verschlüsselt. Geburtstag, Geschlecht, Größe, Gewicht und Körpermaße verlassen das Gerät nie. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
@@ -28,4 +28,4 @@ Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie i
 
 Geplante Trainings und Kalendereintrag: `python3 -m http.server 8098 -d docs` starten, dann `node server/tests/kalender.js`. Stoppuhr im Training: genauso, mit `node server/tests/stoppuhr.js`. Mehrere Gewichte im Satz und Merken fürs nächste Training: genauso, mit `node server/tests/saetze.js`. Vergleich mit dem letzten Training: genauso, mit `node server/tests/vergleich.js`. Trainingsdauer: genauso, mit `node server/tests/dauer.js`. Umgang mit fremden Sicherungen: genauso, mit `node server/tests/sicherheit.js`.
 
-Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
+Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Prüfungen direkt am Mail-Skript: `node server/tests/script.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
