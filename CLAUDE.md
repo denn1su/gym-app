@@ -1,0 +1,7 @@
+# Regeln für die Arbeit an diesem Repository
+
+- **`UEBERGABE.md` immer aktuell halten.** Jeder Pull Request, der Funktionen, Aufbau, Dienste, Einrichtung, Tests oder offene Punkte ändert, passt auch `UEBERGABE.md` an: den betroffenen Abschnitt, das Datum bei „Stand“ und eine Zeile unter „Verlauf“. Ändert sich daran nichts, bleibt die Datei, wie sie ist.
+- Vor der ersten Änderung `UEBERGABE.md` lesen. Dort stehen Aufbau, Dienste und Regeln.
+- Das Repository ist öffentlich. Keine Passwörter, geheimen Schlüssel, Signaturschlüssel, Adresse des App-Postfachs, privaten Gründe oder Einzelheiten zu offenen Sicherheitslücken hineinschreiben, auch nicht in Commits, Pull Requests oder Issues.
+- Ein Push auf `main` veröffentlicht `docs/` sofort für alle.
+- Antworten und Texte in der App auf Deutsch.
