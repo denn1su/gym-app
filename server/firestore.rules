@@ -1,7 +1,7 @@
 rules_version = '2';
 // EISEN: Wer darf was in der Datenbank. Grundregel: nichts, außer es steht hier.
 // Zugang haben nur Konten mit bestätigter E-Mail, die der Betreiber zugelassen hat ("approved" setzt nur Code.gs).
-// Inhalte (Bild, Bio, Geburtsjahr, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
+// Inhalte (Bild, Bio, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
 service cloud.firestore {
   match /databases/{db}/documents {
     function ok() {
