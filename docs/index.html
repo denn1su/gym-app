@@ -163,7 +163,9 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .cell.now{box-shadow:inset 0 0 0 2px var(--tx)}
 .cell.on{background:var(--c);color:var(--on)}
 .cell.tp{background:var(--k);color:#0C0D0F;font-size:14px;font-weight:700;padding-bottom:5px}
+.cell.tp.off{background:none;color:var(--k);box-shadow:inset 0 0 0 2px var(--k)}
 .cell.tp.now{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 2px var(--tx)}
+.cell.tp.off.now{box-shadow:inset 0 0 0 2px var(--k),0 0 0 2px var(--tx)}
 .cell.tp>svg,.cell.tp>.ini{position:absolute;right:3px;top:4px;width:18px;height:18px;font-size:18px;text-align:center}
 /* Geplantes Training als Karte in seiner Farbe */
 .tpc{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;background:var(--k);color:#0C0D0F;text-align:left}
@@ -1531,20 +1533,22 @@ function addTermin(o,from){
   Object.assign(x,readTermin(o));x.konto=window.EISEN.uid();save();antwort(x,1);freigabeNeu();return x.id;
 }
 // Zu- oder Absage an den, der eingeladen hat. Verschickt wird sie vom Konto-Block.
-function antwort(x,j){if(x.t>Date.now()&&window.EISEN.antwort)window.EISEN.antwort({an:x.von,uid:x.konto,i:x.ref||'',s:x.t,j})}
+// Eine Zusage zählt noch den ganzen Tag, auch wenn das Training schon begonnen hat.
+function antwort(x,j){if(x.t>=(j?sod(Date.now()):Date.now())&&window.EISEN.antwort)window.EISEN.antwort({an:x.von,uid:x.konto,i:x.ref||'',s:x.t,j})}
 // Vor dem 23.12.2026 angenommene Termine haben noch kein "von". Ihre Zusage wird einmal nachgeholt.
 function alteZusagen(namen){
-  let n=0;S.planned.forEach(x=>{if(x.von==null&&x.planId==null&&x.auto==null&&x.mit.length===1&&namen.includes(x.mit[0])&&x.t>Date.now()){x.von=x.mit[0];x.konto=window.EISEN.uid();n++;antwort(x,1)}});if(n)save();
+  let n=0;S.planned.forEach(x=>{if(x.von==null&&x.planId==null&&x.auto==null&&x.mit.length===1&&namen.includes(x.mit[0])&&x.t>=sod(Date.now())){x.von=x.mit[0];x.konto=window.EISEN.uid();n++;antwort(x,1)}});if(n)save();
 }
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
-  const x=S.planned.find(y=>(y.mit||[]).includes(name)&&y.von!==name&&(o.i?y.id===o.i:y.t===o.s));if(!x)return false;
+  const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
   if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(UI.r==='history'&&!$('#bd'))render()}
   return true;
 }
 const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t);
-const antwortOffen=()=>kommend().some(x=>x.t>Date.now()&&(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
-const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.ja||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:1}));
+const antwortOffen=()=>kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
+// Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
+const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1}));
 function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
@@ -1599,7 +1603,8 @@ const trainWoche=w=>w.filter(x=>x.start>=wkStart(Date.now())).length;
 const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(i.kg)+' kg':''].filter(Boolean).join(', ');
 // gem sind gemeinsame Termine vom eigenen Gerät. Beide kennen sie, deshalb stehen sie auch ohne Freigabe da.
 const freundTraining=(t,mon,gem=[])=>{
-  t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
+  // Steht der Termin auch in den freigegebenen des Freundes, hat er ihn angenommen.
+  t=t||{};const pl=[...gem.map(g=>(t.t||[]).some(x=>x.t===g.t)?{...g,gem:2}:g),...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
   return(t.e?freundErfolge(t.e):'')+(t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.p?freundPlan(t.p):'');
 };
 const freundErfolge=e=>`<h2 class="lbl">Erfolge</h2><div class="stats">${[[e.n,'Trainings'],[e.r,'Rekorde'],[e.s,'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div>${e.l.length?`<div style="margin-top:18px">${e.l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`;
@@ -1616,10 +1621,12 @@ function freundTage(w0,pl,mon){
   h+=WD+`<div class="cal">${'<span></span>'.repeat((d.getDay()+6)%7)}${Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{
     const t=new Date(y,mo,i+1).getTime(),k=m.get(t),z=`<small>${String(i+1).padStart(2,'0')}</small>`;
     const x=k==null&&bald.find(q=>sod(q.t)===t);
-    if(x)return `<div class="cell tp ${t===heute?'now':''}" style="--k:${farbe(x)}" role="img" aria-label="${dDE(t,{day:'numeric',month:'long'})}, geplant: ${esc(x.name)}">${z}${tpIc(x)}${hm(x.t)}</div>`;
+    if(x)return `<div class="cell tp ${x.gem===1?'off':''} ${t===heute?'now':''}" style="--k:${farbe(x)}" role="img" aria-label="${dDE(t,{day:'numeric',month:'long'})}, geplant: ${esc(x.name)}${x.gem===1?', noch keine Antwort':''}">${z}${tpIc(x)}${hm(x.t)}</div>`;
     return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${mk}</button>`;
   }).join('')}</div>`;
-  if(bald.length)h+=`<h2 class="lbl">Geplant</h2>${bald.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.gem?', gemeinsam mit dir':''))).join('')}`;
+  // Im laufenden Monat steht alles Kommende in der Liste, damit auch Termine im nächsten Monat auffallen.
+  const liste=mon?bald:pl;
+  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.gem===2?', gemeinsam mit dir':x.gem?', von dir geschickt, noch keine Antwort':''))).join('')}`;
   if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||'<div class="empty">Kein Training in diesem Monat.</div>'}</div>`;
   return h;
 }
@@ -2042,6 +2049,7 @@ async function syncQuiet() { if (running) await running; if (ses) await load(tru
 const sharing = () => !!(ses && me && me.share && me.share === device());
 E.neu = () => { if (sharing()) { store.set(PENDING, 1); syncQuiet(); } };
 // Zu- und Absagen warten hier, bis sie verschickt sind.
+const heute = () => new Date().setHours(0, 0, 0, 0);
 const REPLY = 'eisen.antwort', replies = () => store.get(REPLY) || [];
 const setReplies = l => store.set(REPLY, l.length ? l : null);
 // Bei mehreren Konten antwortet das, mit dem der Termin angenommen wurde.
@@ -2058,7 +2066,7 @@ const retry = () => {
 async function sendReplies(friends, used) {
   for (const x of replies().filter(x => x.uid === ses.uid)) {
     const f = friends.find(q => q.username === x.an);
-    if (x.s > Date.now()) {
+    if (x.s >= heute()) {
       if (!f || !f.key) continue;
       const pre = `${ses.uid}_${f.id}_`, n = [...Array(9).keys()].find(i => !used.includes(pre + i)); if (n === undefined) continue;
       await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j }, pre + n) }, NEW));
@@ -2113,7 +2121,7 @@ async function loadFriends() {
     const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
     const o = await unseal(f.key, p.enc, p.id).catch(() => null);
     if (o && o.k === 'zusage') {
-      if (!isReply(o) || o.s < Date.now() || E.zusage(o, f.username)) commit(del('plans/' + p.id)).catch(() => {});
+      if (!isReply(o) || o.s < heute() || E.zusage(o, f.username)) commit(del('plans/' + p.id)).catch(() => {});
       return null;
     }
     return { id: p.id, from: f.username, name: o && typeof o.n === 'string' ? o.n.slice(0, 60) : 'Nicht lesbar', payload: o, termin: E.readTermin(o) };
