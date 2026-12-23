@@ -173,6 +173,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - 23.12.2026: Profilbilder in guter Qualität, auch bei Freunden. Vorher eingetragene Bilder dafür einmal neu auswählen. Benutzername im Profil immer in einer Zeile. Keine Änderung bei Google nötig
 - 23.12.2026: Sicherheitscheck der neuen Profil-Seiten. `server/tests/profil.js` prüft jetzt auch manipulierte Angaben von Freunden, überlange Texte sprengen das Layout nicht mehr
+- 23.12.2026: Der Wunschname gehört zum Konto, das ihn eingegeben hat. Geteiltes und Nachrichten an frühere Freunde werden beim nächsten Laden gelöscht. Neues Konto nach einer abgelaufenen Anmeldung: Die App fragt, wohin die Trainings gehören. Neuer Test `server/tests/reste.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Chat zwischen Freunden mit Plänen, Einladungen, Zusagen und Mitteilungen. Neuer Test `server/tests/chat.js`. Erscheint erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
 - 23.12.2026: Einrichtung nach dem Login fragt alle wichtigen Angaben und Einstellungen nacheinander ab. Neuer Test `server/tests/einrichtung.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Neue oder entzogene Admin-Rechte zeigt die App kurz nach dem Öffnen des Profils. Keine Änderung bei Google nötig

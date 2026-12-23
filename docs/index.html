@@ -2176,7 +2176,11 @@ A.zuTo = d => {
   if (ok && ses && d.v === ses.uid) E.neu();
   render(); setupStart(); toast(ok ? 'Gehört jetzt zu ' + ((k.me && k.me.username) || k.ses.email) : 'Das hat nicht geklappt. Es wurde nichts verändert.');
 };
-function enter(k) { store.set(WISH, k.wish); store.set(PENDING, k.offen); setMe(k.me); setSes(k.ses); drop(k.ses.uid); }
+// Der Wunschname gilt nur für das Konto, das ihn eingegeben hat. Früher stand dort nur der Name.
+const wunschVon = (w, uid) => typeof w === 'string' ? { uid, name: w } : w && w.uid === uid ? w : null;
+const wunsch = () => (ses && wunschVon(store.get(WISH), ses.uid) || {}).name || '';
+if (typeof store.get(WISH) === 'string') store.set(WISH, ses ? wunschVon(store.get(WISH), ses.uid) : null);
+function enter(k) { store.set(WISH, wunschVon(k.wish, k.ses.uid)); store.set(PENDING, k.offen); setMe(k.me); setSes(k.ses); drop(k.ses.uid); }
 
 /* ---- Datenbank (Firestore) ---- */
 const ROOT = `projects/${C.project}/databases/(default)/documents`;
@@ -2272,7 +2276,7 @@ async function loadNow(quiet) {
 // Klappt das nicht, etwa weil er vergeben ist, fragt die Einrichtung bei jedem Öffnen danach, nur nicht mitten im Training.
 const nameless = () => !!ses && X.state === 'ok' && (X.prof === null || (!!X.prof && !X.pub));
 async function takeWish() {
-  const name = store.get(WISH); if (!nameless() || !NAME.test(name || '')) return;
+  const name = wunsch(); if (!nameless() || !NAME.test(name)) return;
   try { await saveProfile(name); await loadProfile(); return true; } catch (e) { if (e.code !== 'username_taken') throw e; }
 }
 async function loadProfile() {
@@ -2443,6 +2447,9 @@ async function loadFriends() {
     }
     return o;
   }));
+  // Reste an Leute löschen, mit denen keine Freundschaft mehr besteht. Vorher einzeln nachsehen, weil sie gerade erst entstanden sein kann.
+  const reste = [...sent.map(p => ({ to: p.to, pfad: 'plans/' + p.id })), ...(cout || []).map(c => ({ to: c.to, pfad: 'chats/' + c.id }))].filter(r => !fs.some(f => f.status === 'accepted' && f.users.includes(r.to)));
+  new Set(reste.map(r => r.to)).forEach(to => sync(get('friendships/' + [me, to].sort().join('_')).then(f => f && f.status === 'accepted' ? null : commit(...reste.filter(r => r.to === to).map(r => del(r.pfad))))));
   X.synced = Promise.all(syncs).then(() => { if (ses && ses.uid === me) store.set(PENDING, null); return true; }, () => false);
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   X.chat = !!(cin && cout);
@@ -2505,7 +2512,7 @@ const STEP = {
 };
 const GATE = {
   code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
-  intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + nameFld(store.get(WISH)) + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
+  intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + nameFld(wunsch()) + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
   wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
 const codeFld = n => fld(n ? 'Code aus der E-Mail' : '6-stelliger Code', 'acCode', `inputmode="numeric" autocomplete="one-time-code" maxlength="${n || 6}" class="num" style="font:900 ${n ? 40 : 48}px/1 var(--fd);letter-spacing:${n ? .12 : .2}em;text-align:center"`);
@@ -2517,7 +2524,7 @@ const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${pic}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
 function profForm(p) {
   return form('profile', head('Profil', 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
-    nameFld(X.pub ? X.pub.username : store.get(WISH)) +
+    nameFld(X.pub ? X.pub.username : wunsch()) +
     `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` +
     sel('pfGoal', 'Ziel', p.goal, GOALS) +
     sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
@@ -2654,7 +2661,7 @@ let SU = null;
 const chips = (id, l, v, o) => `<div class="field"><span>${l}</span><input type="hidden" id="${id}" value="${esc(v || '')}"><div class="chips" role="group" aria-label="${l}">${o.map(([k, t]) => `<button class="chip ${v === k ? 'on' : ''}" type="button" aria-pressed="${v === k}" data-a="suPick" data-v="${k}">${t}</button>`).join('')}</div></div>`;
 const ALLES = ['erfolge', 'train', 'termine', 'plan', 'pic', 'bio', 'goal', 'exp', 'age', 'h', 'kg'];
 const SCHRITT = {
-  name: { t: 'Benutzername', h: () => `<p>${X.prof && X.prof.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'So heißt du in EISEN.'}</p>` + nameFld(X.pub ? X.pub.username : store.get(WISH)),
+  name: { t: 'Benutzername', h: () => `<p>${X.prof && X.prof.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'So heißt du in EISEN.'}</p>` + nameFld(X.pub ? X.pub.username : wunsch()),
     save: () => saveProfile(typedName()) },
   bild: { t: 'Bild und Bio', h: () => '<div style="height:6px"></div>' + picFields() + `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(X.prof.bio)}</textarea></label>`,
     save: () => saveProfile(X.pub.username, { bio: val('pfBio').trim().slice(0, 200) }, crop ? zuschnitt() : undefined) },
@@ -2787,9 +2794,9 @@ const F = {
     takeMail(); goodPw(); if (!$('#acOk').checked) fail('consent_missing');
     const d = await derive(X.email, val('acPw'));
     await auth('signUp', { email: X.email, password: d.login, returnSecureToken: true });
-    // Neues Konto nach einer abgelaufenen Anmeldung: Was gerade zu sehen ist, wandert mit.
-    if (!ses && D.offen()) loesen(D.offen());
-    await signIn(X.email, d, true); clear();
+    // Neues Konto nach einer abgelaufenen Anmeldung: Es könnte jemand anderes sein. Deshalb wird nach der Freigabe gefragt, wohin die Trainings gehören.
+    const alt = !ses && D.offen(); if (alt) loesen(alt);
+    await signIn(X.email, d, !alt); clear();
     try { await script('sendCode', { token: ses.at }); } catch (e) { toast(msg(e.code)); }
     X.state = 'code'; go('account');
   },
@@ -2797,7 +2804,7 @@ const F = {
   async intro() {
     const name = typedName();
     await script('request', { token: await token(), name, msg: val('inMsg') });
-    store.set(WISH, name); X.state = ''; render();
+    store.set(WISH, { uid: ses.uid, name }); X.state = ''; render();
   },
   async forgot() {
     takeMail();
