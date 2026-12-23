@@ -18,10 +18,12 @@ Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Der Dienst d
 - `server/Code.gs`: 6-stellige Codes, Freigabe neuer Konten per Mail, Löschen
 - `server/tests/`: Tests gegen den Firebase-Emulator
 
-Bio, Geburtsjahr, Ziel, Erfahrung und geteilte Pläne werden auf dem Gerät verschlüsselt. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
+Bio, Geburtsjahr, Ziel, Erfahrung, geteilte Pläne und Trainingstermine werden auf dem Gerät verschlüsselt. Lesbar auf dem Server sind E-Mail, Benutzername und Freundschaften. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
 
 Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie in dieses Repository.
 
 ### Tests
+
+Geplante Trainings und Kalendereintrag: `python3 -m http.server 8098 -d docs` starten, dann `node server/tests/kalender.js`.
 
 Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
