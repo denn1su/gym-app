@@ -22,7 +22,7 @@ const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`),ls=(p,k)=>p.evaluate(k=>JS
 const neu=async(p,u)=>{
  await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',u+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  p.uid=(await ls(p,'eisen.session')).uid;await js(A+'projects/demo-eisen/accounts:update',{localId:p.uid,emailVerified:true,customAttributes:'{"approved":true}'},own);
- await p.evaluate(w=>localStorage.setItem('eisen.wish',JSON.stringify(w)),u);await p.reload();await p.waitForFunction(()=>(JSON.parse(localStorage.getItem('eisen.me')||'null')||{}).username)};
+ await p.evaluate(w=>localStorage.setItem('eisen.wish',JSON.stringify(w)),u);await p.reload();await p.waitForFunction(()=>(JSON.parse(localStorage.getItem('eisen.me')||'null')||{}).username);await p.click('[data-a=suEnd]')};
 const tok=async p=>(await ls(p,'eisen.session')).at;
 const [a,b,c]=await Promise.all(['a','b','c'].map(mk));await Promise.all([neu(a,'anna'),neu(b,'bob'),neu(c,'carl')]);
 await tab(a,'friends');await a.fill('#frName','bob');await a.click('main [type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
@@ -41,7 +41,7 @@ const d=await docs('chats');ok('Server sieht keinen Text',d.length===2&&!/Servus
 
 /* ---- Plan und Termin ---- */
 const t0=Math.ceil(Date.now()/36e5)*36e5+26*36e5;
-await a.evaluate(t=>{const k='eisen.v1:'+JSON.parse(localStorage.getItem('eisen.session')).uid,S=JSON.parse(localStorage.getItem(k))||{};S.updatedAt=Date.now()+1e6;S.plans=[{id:'p',name:'Winter',days:[{id:'d',name:'Rücken',items:[{id:'i',exId:'bank',sets:3,repMin:6,repMax:8,rest:90}]},{id:'e',name:'Beine',items:[]}]}];S.activePlanId='p';S.planned=[{id:'x',t,min:60,name:'Rücken schwer',planId:'p',dayId:'d',mit:[],c:0,auto:1}];localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}},t0);await a.reload();
+await a.evaluate(t=>{const k='eisen.v1:'+JSON.parse(localStorage.getItem('eisen.session')).uid,S={v:1,...JSON.parse(localStorage.getItem(k))};S.updatedAt=Date.now()+1e6;S.plans=[{id:'p',name:'Winter',days:[{id:'d',name:'Rücken',items:[{id:'i',exId:'bank',sets:3,repMin:6,repMax:8,rest:90}]},{id:'e',name:'Beine',items:[]}]}];S.activePlanId='p';S.planned=[{id:'x',t,min:60,name:'Rücken schwer',planId:'p',dayId:'d',mit:[],c:0,auto:1}];localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}},t0);await a.reload();
 const auf2=async p=>{await tab(p,'friends');await p.click('[data-a=chOpen]');await p.waitForSelector('.bl')};await auf2(a);
 await a.click('[data-a=chAdd]');await shot(a,'chat-senden');await a.click('.sheet [data-k=termin]');await a.waitForSelector('.bl.kt');ok('Einladung wartet auf Antwort',/Noch keine Antwort/.test(await a.textContent('.bl.kt')));
 await b.waitForSelector('.bl.kt [data-a=ibAdd]',{timeout:25000});await b.click('.bl.kt [data-a=ibAdd]');await b.waitForSelector('.sheet');await b.click('.sh-h .ib');await b.waitForSelector('.ev.ja');ok('Bob ist dabei',/Du bist dabei: Rücken schwer/.test(await b.textContent('.ev.ja')));
