@@ -117,5 +117,5 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
-- 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10)
+- 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10), Sicherungen werden beim Laden streng geprüft, Abmelden gilt in allen Tabs, neue Schlüssel von Freunden müssen bestätigt werden (#11)
 - 22.12.2026: App veröffentlicht, Update-Fenster (#1), blaues Design (#2), Konten und Freunde (#3), Profil mit Bild (#4)
