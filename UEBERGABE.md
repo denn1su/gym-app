@@ -161,6 +161,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Trainings, Pläne, Körperdaten und Einstellungen gehören zum Konto statt zum Gerät. Neuer Test `server/tests/daten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
