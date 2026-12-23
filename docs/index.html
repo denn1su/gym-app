@@ -327,6 +327,21 @@ table.t b{font-weight:700}
 .tool b{display:block;font-weight:700;font-size:18px}
 .tool small{display:block;color:var(--mu);font-size:15px}
 .avb{position:relative;flex:none}
+/* Profil: Die blaue Fläche füllt den Bildschirm, die Balken nehmen den freien Platz */
+.hero.pro{display:flex;flex-direction:column;min-height:calc(100vh - 64px - var(--sb));min-height:calc(100svh - 64px - var(--sb));padding-bottom:22px}
+.pro .link{min-height:40px}
+.pro .zahl{font-family:var(--fd);font-weight:900;line-height:.9;white-space:nowrap;text-transform:uppercase;color:var(--tx);margin-top:4px}
+.wochen{flex:1;display:flex;flex-direction:column;width:100%;min-height:150px;margin:22px 0 20px;text-align:center}
+.wochen .b8{flex:1;display:flex;gap:5px}
+.wochen .b8 i{--f:#3A4DB8;flex:1;background:linear-gradient(var(--f),var(--f)) bottom/100% max(3px,var(--h)) no-repeat}.wochen .b8 i.on{--f:var(--acc)}
+.wochen .t8{display:flex;gap:5px;margin-top:7px;font-size:13px;font-weight:600}
+.wochen .t8 span{flex:1;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.pro .stats{display:grid;grid-template-columns:1fr 1fr 1.25fr}
+.pro .stat b{font-size:52px;color:var(--tx)}
+.rek{display:block;width:100vw;margin:0 calc(50% - 50vw);padding:24px max(20px,calc(50vw - 300px)) 26px;background:var(--c);color:var(--on);text-align:left}
+.rek .row{justify-content:space-between;font-size:15px;font-weight:700}
+.rek .n{display:block;margin-top:14px;font-size:30px;hyphens:auto}
+.rek .w{display:block;white-space:nowrap;text-align:right;margin-top:6px}
 .avb .cam{position:absolute;right:-8px;bottom:-4px;width:38px;height:42px;clip-path:var(--kopf);background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center}
 .avb .cam svg{width:20px;height:20px}
 /* Bilder und Anfangsbuchstaben sitzen im Hantelkopf */
@@ -1254,9 +1269,48 @@ function statBody(){
   return h;
 }
 
+/* ---- Profil ---- */
+// Zahl in einer Zeile, so groß wie der Platz erlaubt
+const gross=(t,mx)=>`font-size:min(${mx}px,calc((min(100vw,640px) - 40px)/${em(t).toFixed(2)}))`;
+const vor=t=>{const d=Math.round((sod(Date.now())-sod(t))/DAY);return d<1?'Heute':d<2?'Gestern':d<14?`Vor ${d} Tagen`:dDE(t,{day:'numeric',month:'long'})};
+// Bewegtes Gewicht der letzten acht Wochen. Wer nur ohne Gewicht trainiert, sieht Sätze.
+// Hat die neue Woche noch kein Training, steht die letzte vorn. Die laufende wird mit demselben Stand der Vorwoche verglichen.
+function profWoche(){
+  const jetzt=Date.now(),ws=wkStart(jetzt),wo=Array.from({length:8},(_,i)=>{const s=wkStart(ws-(7-i)*7*DAY+3*DAY),e=wkStart(s+10*DAY);return{s,l:S.workouts.filter(w=>w.start>=s&&w.start<e)}});
+  const kg=wo.some(w=>w.l.some(x=>vol(x))),sum=l=>l.reduce((a,w)=>a+(kg?vol(w):nSets(w)),0),txt=v=>kg?fk(v):plural(v,'Satz','Sätze');
+  const ix=!wo[7].l.length&&wo[6].l.length?6:7,w=wo[ix],v=sum(w.l),bis=wo[ix-1].s+(jetzt-ws);
+  const a=sum(ix===7?wo[6].l.filter(x=>x.start<=bis):wo[5].l),d=v-a;
+  const info=a&&w.l.length?(txt(Math.abs(d))===txt(0)?'Genauso viel wie ':`${txt(Math.abs(d))} ${d>0?'mehr':'weniger'} als `)+(ix===7?'letzte Woche um diese Zeit':'in der Woche davor'):kg?'Bewegtes Gewicht':'';
+  const mx=Math.max(1,...wo.map(x=>sum(x.l)));
+  return `<div class="b" style="margin-top:26px">${ix===7?'Diese Woche':'Letzte Woche'}</div><div class="zahl num" style="${gross(txt(v),120)}">${txt(v)}</div>${info?`<p class="b" style="margin-top:8px;color:var(--acc)">${info}</p>`:''}<button class="wochen" data-a="stTab" data-v="mus" aria-label="${kg?'Bewegtes Gewicht':'Sätze'} der letzten acht Wochen, Muskeln ansehen"><span class="b8">${wo.map((x,i)=>`<i class="${i===ix?'on':''}" style="--h:${(sum(x.l)/mx*100).toFixed(1)}%"></i>`).join('')}</span><span class="t8 num">${wo.map((x,i)=>`<span>${i%2?dDE(x.s,{day:'numeric',month:'numeric'}):''}</span>`).join('')}</span></button><div class="stats">${[[w.l.length,w.l.length===1?'Training':'Trainings'],...[w.l.reduce((q,x)=>q+(x.prs||[]).length,0)].map(n=>[n,n===1?'Rekord':'Rekorde']),...[streak()].map(n=>[n,n===1?'Woche am Stück':'Wochen am Stück'])].map(([q,b])=>`<div class="stat"><b class="num">${q}</b><small>${b}</small></div>`).join('')}</div>`;
+}
+// Bester Satz je Übung in den letzten vier Wochen gegen den besten aus den acht Wochen davor
+function staerker(){
+  const t=Date.now(),neu={},alt={};
+  S.workouts.forEach(w=>{const o=w.start>t-28*DAY?neu:w.start>t-84*DAY?alt:null;if(o)w.entries.forEach(e=>doneParts(e).forEach(x=>{const v=e1(x.w,x.r);if(v>(o[e.exId]?o[e.exId].v:0))o[e.exId]={v,x}}))});
+  return Object.keys(neu).filter(i=>alt[i]).map(i=>({i,a:alt[i].x,b:neu[i].x,p:(neu[i].v/alt[i].v-1)*100})).filter(x=>x.p>=.5).sort((a,b)=>b.p-a.p).slice(0,3);
+}
+function profAktuell(){
+  const w=S.workouts[S.workouts.length-1],r=records(1)[0],st=staerker(),b=sorted(S.body),l=b[b.length-1];let h='';
+  if(r){const v=r.txt.split('→')[0].trim();h+=`<button class="rek" data-a="exStat" data-v="${esc(r.exId)}"><span class="row"><span>Neuester Rekord</span><span>${vor(r.t)}</span></span><span class="d n">${esc(exById(r.exId).name)}</span><span class="d w num" style="${gross(v,84)}">${esc(v)}</span></button>`}
+  if(w){
+    const g=vergleich(w),li=[[g.auf,'stärker'],[g.gl,'gleich'],[g.ab,'schwächer']].filter(x=>x[0]).map(x=>x.join(' ')).join(', '),a=g.alt&&vol(g.alt),v=vol(w);
+    h+=`<h2 class="lbl">Letztes Training<span class="r">${vor(w.start)}</span></h2>${a&&v?`<div class="duel"><div><small>Letztes Mal</small><span class="d num">${fk(a)}</span></div><div class="h"><small>Bewegt</small><span class="d num">${fk(v)}</span></div></div>`:''}<button class="li" data-a="hOpen" data-v="${w.id}"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(w.name)}</b><small>${li||`${mins(w)}, ${plural(nSets(w),'Satz','Sätze')}`}</small></span>${ic('right')}</button>`;
+  }
+  if(st.length)h+=`<h2 class="lbl">Stärker geworden<span class="r">in 4 Wochen</span></h2>${st.map(x=>`<button class="li" data-a="exStat" data-v="${esc(x.i)}"><span class="grow"><b>${esc(exById(x.i).name)}</b><small class="num">${fw(x.a.w)} kg × ${x.a.r} → ${fw(x.b.w)} kg × ${x.b.r}</small></span><span class="d num" style="font-size:30px;color:var(--acc);white-space:nowrap">${sgn(x.p,'%')}</span></button>`).join('')}`;
+  if(l){
+    const f=b.filter(x=>x.t>l.t-90*DAY);
+    h+=`<h2 class="lbl">Gewicht<span class="r">${vor(l.t)}</span></h2><button style="display:block;width:100%;text-align:left" data-a="stTab" data-v="body" aria-label="Gewicht ${fw(l.w)} kg, Entwicklung ansehen"><span class="row" style="align-items:flex-end;margin-bottom:14px"><span class="d num grow" style="font-size:min(68px,17vw);white-space:nowrap">${fw(l.w)} kg</span>${f.length>1?diff(f[0].w,l.w,f[0].t,'kg'):''}</span>${f.length>1?chart(f.map(x=>({x:x.t,y:x.w}))):''}</button>`;
+  }
+  return h;
+}
+const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
+// Kopf, Kontozeilen und Fußzeile kommen vom Konto-Block weiter unten, sobald jemand angemeldet ist.
 V.tools=()=>{
-  const n=S.settings.name,rec=S.workouts.reduce((a,w)=>a+(w.prs||[]).length,0);
-  return `<section class="hero"><div class="row" style="align-items:flex-start;gap:18px"><span class="ava" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span><div class="grow r"><div class="d" style="${fit(n||'Dein Profil',52,170)};text-transform:none">${esc(n||'Dein Profil')}</div><button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button></div></div>${meInfo()?`<p class="sm b" style="margin-top:22px">${meInfo()}</p>`:''}<div class="stats" style="margin-top:34px">${[[S.workouts.length,'Trainings'],[rec,'Rekorde'],[streak(),'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div></section><h2 class="lbl">Körper</h2><div class="list">${[['sub','me','scale','Meine Daten'],['stTab','body','stats','Meine Entwicklung']].map(([a,v,i,t])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b></div>${ic('right')}</button>`).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(([r,i,t])=>`<button class="tool" data-a="sub" data-v="${r}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b></div>${ic('right')}</button>`).join('')}</div><p class="mu sm" style="margin-top:20px">Alle Daten bleiben auf deinem Handy.</p>`;
+  const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
+  const kopf=k.kopf||`<div class="row" style="align-items:flex-start;gap:18px"><span class="ava" aria-hidden="true">${esc((n||'E').charAt(0).toUpperCase())}</span><div class="grow r"><div class="d" style="${fit(n||'Dein Profil',52,170)};text-transform:none">${esc(n||'Dein Profil')}</div><button class="link" data-a="myName">${n?'Name ändern':'Name eintragen'}</button></div></div>${meInfo()?`<p class="sm b" style="margin-top:16px">${meInfo()}</p>`:''}`;
+  return `<section class="hero${ges?' pro':''}">${kopf}${ges?profWoche():'<p class="b" style="margin-top:28px;font-size:19px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}</section>${profAktuell()}
+<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -1545,13 +1599,17 @@ function alteZusagen(namen){
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
   const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
-  if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(UI.r==='history'&&!$('#bd'))render()}
+  if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(['history','friend'].includes(UI.r)&&!$('#bd'))render()}
   return true;
+}
+// Gibt der Freund seine Termine frei und steht der verschickte dabei, hat er ihn angenommen, auch wenn seine Antwort verloren ging.
+function zusageAus(l,name){
+  let n=0;kommend().forEach(x=>{if(x.von!==name&&(x.mit||[]).includes(name)&&![...(x.ja||[]),...(x.nein||[])].includes(name)&&l.some(y=>y.t===x.t&&y.name===x.name)){x.ja=[...(x.ja||[]),name];n++}});if(n)save();
 }
 const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t);
 const antwortOffen=()=>kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
 // Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
-const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1}));
+const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
 function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
@@ -1606,8 +1664,7 @@ const trainWoche=w=>w.filter(x=>x.start>=wkStart(Date.now())).length;
 const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(i.kg)+' kg':''].filter(Boolean).join(', ');
 // gem sind gemeinsame Termine vom eigenen Gerät. Beide kennen sie, deshalb stehen sie auch ohne Freigabe da.
 const freundTraining=(t,mon,gem=[])=>{
-  // Steht der Termin auch in den freigegebenen des Freundes, hat er ihn angenommen.
-  t=t||{};const pl=[...gem.map(g=>(t.t||[]).some(x=>x.t===g.t)?{...g,gem:2}:g),...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
+    t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
   return(t.e?freundErfolge(t.e):'')+(t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.p?freundPlan(t.p):'');
 };
 const freundErfolge=e=>`<h2 class="lbl">Erfolge</h2><div class="stats">${[[e.n,'Trainings'],[e.r,'Rekorde'],[e.s,'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div>${e.l.length?`<div style="margin-top:18px">${e.l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`;
@@ -1629,14 +1686,15 @@ function freundTage(w0,pl,mon){
   }).join('')}</div>`;
   // Im laufenden Monat steht alles Kommende in der Liste, damit auch Termine im nächsten Monat auffallen.
   const liste=mon?bald:pl;
-  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.gem===2?', gemeinsam mit dir':x.gem?', von dir geschickt, noch keine Antwort':''))).join('')}`;
-  if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||'<div class="empty">Kein Training in diesem Monat.</div>'}</div>`;
+  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.txt||''))).join('')}`;
+  if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||(liste.length?'':'<div class="empty">Kein Training in diesem Monat.</div>')}</div>`;
   return h;
 }
 const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
 /* --- Verlauf / Stats --- */
 A.hOpen=d=>{UI.histId=d.v;go('hdetail')};
 A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;S.workouts=S.workouts.filter(w=>w.id!==d.v);save();freigabeNeu();go('history')};
+A.exStat=d=>{UI.statEx=d.v;UI.statTab='ex';go('stats')};
 A.stTab=d=>{if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
 const okW=v=>v&&v>=20&&v<=400;
@@ -1791,7 +1849,7 @@ function pushGo(z){
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,antwortOffen,gemeinsam,pushListe,pushGo,IOS};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam,pushListe,pushGo,IOS};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -2161,6 +2219,7 @@ async function loadFriends() {
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
   X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
+  X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); });
   E.alteZusagen(X.fr.friends.map(f => f.username)); sendReplies(X.fr.friends, sent.map(p => p.id)).catch(() => {});
   X.inbox = (await Promise.all(plans.map(async p => {
     const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
@@ -2621,18 +2680,20 @@ A.shareGo = (d, b) => run(b, async () => {
 
 E.terminMenu = id => `<button data-a="shareTo" data-k="termin" data-v="${esc(id)}">${ic('users')}An Gym Bro senden</button>`;
 E.shareMenu = (id, day = '') => `<button data-a="shareTo" data-v="${esc(id)}" data-d="${esc(day)}">${ic('users')}An Freund senden</button>`;
-const tools = V.tools;
-V.tools = () => {
+E.profil = () => {
   if (ses && !X.state && !X.err) load();
-  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${ses || konten().length ? `<button class="tool" data-a="koOpen"><div class="ic">${ic('swap')}</div><div class="grow"><b>Konto wechseln</b>${ses ? `<small style="overflow-wrap:anywhere">${esc((me && me.username) || ses.email)}</small>` : ''}</div>${ic('right')}</button>` : ''}${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
-  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', me && me.share ? 'Was du freigegeben hast, sehen nur deine Freunde. Alles andere bleibt auf deinem Handy.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.');
+  const o = {
+    zeilen: [['sub', 'account', 'lock', ses ? 'Mein Konto' : 'Anmelden oder registrieren'],
+      ...(ses || konten().length ? [['koOpen', '', 'swap', 'Konto wechseln', ses ? esc((me && me.username) || ses.email) : '']] : []),
+      ...(isAdmin() ? [['sub', 'admin', 'users', 'Admin-Bereich']] : []), ['privacy', '', 'plans', 'Datenschutz']],
+    fuss: me && me.share ? 'Was du freigegeben hast, sehen nur deine Freunde. Alles andere bleibt auf deinem Handy.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.',
+  };
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
-    const top = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
-      (me.bio ? `<p style="margin-top:22px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + (info ? `<p class="sm b" style="margin-top:${me.bio ? 6 : 22}px">${esc(info)}</p>` : '') + (body ? `<p class="sm b" style="margin-top:${me.bio || info ? 6 : 22}px">${body}</p>` : '');
-    h = h.replace(/(<section class="hero">)[\s\S]*?(<div class="stats")/, (m, a, b) => a + top + b);
+    o.kopf = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
+      (me.bio ? `<p style="margin-top:16px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + [info, body].filter(Boolean).map((t, i) => `<p class="sm b" style="margin-top:${me.bio || i ? 4 : 16}px">${t}</p>`).join('');
   }
-  return h;
+  return o;
 };
 const openTab = A.tab;
 // Freunde bei jedem Öffnen frisch laden.
