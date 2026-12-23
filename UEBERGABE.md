@@ -115,7 +115,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
 - Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
-- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Solange bei Google noch Version 3 des Mail-Skripts läuft, fragt die App auch beim Löschen nach dem Passwort.
+- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
 - Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
@@ -137,7 +137,6 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
-- Mail-Skript aus `server/Code.gs` neu bei Google einfügen, damit Löschen im Admin-Bereich ohne Passwort geht
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
@@ -146,7 +145,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
-- 23.12.2026: Admins löschen Nutzer ohne Passwort. Dafür muss das Mail-Skript bei Google neu eingefügt werden
+- 23.12.2026: Admins löschen Nutzer ohne Passwort. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Admin-Bereich erscheint auch bei anderer Schreibweise der Gmail-Adresse und sagt, welches Konto gemeint ist
 - 23.12.2026: Zu- und Absagen zu geschickten Terminen, geplante Trainings im Freundesprofil mit eigener Freigabe. Keine Änderung bei Google nötig
 - 23.12.2026: Zwischen mehreren Konten wechseln, ohne sich neu anzumelden. Neuer Test `server/tests/konten.js`. Keine Änderung bei Google nötig
