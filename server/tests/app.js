@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const B='http://localhost:8099/';
 (async()=>{const br=await chromium.launch();const errs=[];
 const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('response',async r=>{if(r.status()>=400&&!r.url().includes('favicon'))errs.push(r.status()+' '+r.url().slice(0,90)+(await r.text().catch(()=>'')).slice(0,300))});await p.goto(B);return p};
 const J=async u=>(await fetch(B+u)).json(),mails=()=>J('mails'),last=async to=>(await mails()).filter(m=>m.to===to).pop();
-const codeOf=async m=>/Code: (\d{6})/.exec((await last(m)).body)[1];
+const codeOf=async m=>/Code: (\d+)/.exec((await last(m)).body)[1];
 const nav=async(p,v)=>{if(v==='friends')return p.click('[data-a=tab][data-v=friends]');await p.click('[data-a=tab][data-v=tools]');await p.click(`[data-a=sub][data-v=${v}]`)};
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/${n}.png`});
