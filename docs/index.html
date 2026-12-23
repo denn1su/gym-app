@@ -1542,13 +1542,17 @@ function alteZusagen(namen){
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
   const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
-  if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(UI.r==='history'&&!$('#bd'))render()}
+  if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(['history','friend'].includes(UI.r)&&!$('#bd'))render()}
   return true;
+}
+// Gibt der Freund seine Termine frei und steht der verschickte dabei, hat er ihn angenommen, auch wenn seine Antwort verloren ging.
+function zusageAus(l,name){
+  let n=0;kommend().forEach(x=>{if(x.von!==name&&(x.mit||[]).includes(name)&&![...(x.ja||[]),...(x.nein||[])].includes(name)&&l.some(y=>y.t===x.t&&y.name===x.name)){x.ja=[...(x.ja||[]),name];n++}});if(n)save();
 }
 const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t);
 const antwortOffen=()=>kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
 // Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
-const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1}));
+const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
 function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
@@ -1603,8 +1607,7 @@ const trainWoche=w=>w.filter(x=>x.start>=wkStart(Date.now())).length;
 const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(i.kg)+' kg':''].filter(Boolean).join(', ');
 // gem sind gemeinsame Termine vom eigenen Gerät. Beide kennen sie, deshalb stehen sie auch ohne Freigabe da.
 const freundTraining=(t,mon,gem=[])=>{
-  // Steht der Termin auch in den freigegebenen des Freundes, hat er ihn angenommen.
-  t=t||{};const pl=[...gem.map(g=>(t.t||[]).some(x=>x.t===g.t)?{...g,gem:2}:g),...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
+    t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
   return(t.e?freundErfolge(t.e):'')+(t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.p?freundPlan(t.p):'');
 };
 const freundErfolge=e=>`<h2 class="lbl">Erfolge</h2><div class="stats">${[[e.n,'Trainings'],[e.r,'Rekorde'],[e.s,'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div>${e.l.length?`<div style="margin-top:18px">${e.l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`;
@@ -1626,8 +1629,8 @@ function freundTage(w0,pl,mon){
   }).join('')}</div>`;
   // Im laufenden Monat steht alles Kommende in der Liste, damit auch Termine im nächsten Monat auffallen.
   const liste=mon?bald:pl;
-  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.gem===2?', gemeinsam mit dir':x.gem?', von dir geschickt, noch keine Antwort':''))).join('')}`;
-  if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||'<div class="empty">Kein Training in diesem Monat.</div>'}</div>`;
+  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.txt||''))).join('')}`;
+  if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||(liste.length?'':'<div class="empty">Kein Training in diesem Monat.</div>')}</div>`;
   return h;
 }
 const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
@@ -1746,7 +1749,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,antwortOffen,gemeinsam};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,gemeinsam};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -2116,6 +2119,7 @@ async function loadFriends() {
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
   X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
+  X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); });
   E.alteZusagen(X.fr.friends.map(f => f.username)); sendReplies(X.fr.friends, sent.map(p => p.id)).catch(() => {});
   X.inbox = (await Promise.all(plans.map(async p => {
     const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
