@@ -55,7 +55,8 @@ main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
 .top h1{flex:1;min-width:0;text-align:right}
 .top .ib svg{width:28px;height:28px;stroke-width:3}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s1);padding:0 max(8px,calc(50vw - 312px)) var(--sb)}
-.tabs button{font-size:16px;font-weight:700;color:var(--mu);min-height:62px}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:700;color:var(--mu);min-height:64px}
+.tabs svg.i{width:26px;height:26px}
 .tabs button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 
 /* ---- Bausteine ---- */
@@ -210,7 +211,7 @@ main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
 .rest button{min-width:50px;min-height:48px;padding:0 8px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
 .rest.alarm{animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.45}}
-.pill{position:fixed;left:0;right:0;bottom:calc(62px + var(--sb));z-index:29;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 max(20px,calc(50vw - 300px));background:var(--c);color:var(--on);font-weight:700}
+.pill{position:fixed;left:0;right:0;bottom:calc(64px + var(--sb));z-index:29;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 max(20px,calc(50vw - 300px));background:var(--c);color:var(--on);font-weight:700}
 .pill span{margin-left:auto}
 
 /* ---- Fenster ---- */
@@ -266,7 +267,7 @@ table.t b{font-weight:700}
 .sw.on{background:var(--c)}.sw.on::after{left:32px;background:#fff}
 .dunkel .big{font-size:min(46vw,220px);text-align:center;margin:9vh 0 8px;color:var(--acc)}
 @media (max-width:379px){.st2{gap:8px}.st2 .stepper{grid-template-columns:40px minmax(0,1fr) 40px}.st2 .stepper input{font-size:30px}.count b{font-size:104px}}
-@media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.tabs button{font-size:14px}}
+@media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.tabs button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.btn.halt i{transition:clip-path 1s linear!important}}
 </style>
 </head>
@@ -278,7 +279,7 @@ table.t b{font-weight:700}
 'use strict';
 /* ================= Icons ================= */
 const P={
- home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+ home:'<path d="M5 6h4v12H5zM15 6h4v12h-4zM9 12h6M2 9.500v5M22 9.500v5"/>',
  plans:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
  hist:'<path d="M12 2.500 20.500 7.300v9.400L12 21.500 3.500 16.700V7.300zM12 7v5l3.500 2"/>',
  stats:'<path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-5 3 3 5-7"/>',
@@ -513,7 +514,7 @@ function render(){
   else if(r==='stats')top=head('h1',{mus:'Muskeln',body:'Gewicht'}[UI.statTab]||'Übungen',72);
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
-  app.innerHTML=`${top?`<header class="top">${top}</header>`:''}<main>${body}</main>${pill}<nav class="tabs" aria-label="Hauptmenü">${TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''} data-a="tab" data-v="${k}">${l}</button>`).join('')}</nav>`;
+  app.innerHTML=`${top?`<header class="top">${top}</header>`:''}<main>${body}</main>${pill}<nav class="tabs" aria-label="Hauptmenü">${TABS.map(([k,l,i])=>`<button class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''} data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
   tick();
 }
 
@@ -1298,7 +1299,7 @@ const val = id => { const i = $('#' + id); return i ? i.value : ''; };
 /* ================= Ansichten ================= */
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
-P.users = '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4.5 3-6 7-6s7 1.5 7 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.5 4 5.5"/>';
+P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
 TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
 
