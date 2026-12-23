@@ -61,6 +61,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 ## Was die App kann
 
 - Pläne anlegen, Trainings protokollieren, Verlauf, Übungen und Muskeln auswerten
+- Trainings-Bildschirm: oben das Gewicht, wie es am Gerät aussieht (Langhantel, SZ-Stange, Kurzhanteln, Gewichtsblock, Scheiben am Gerät, T-Bar, Körpergewicht mit Zusatzscheibe), dann Eingabe, „Satz fertig“ und eine Tabelle mit letztem Mal und heute. Das Gerät erkennt die App am Namen der Übung (`gerOf()`), ein Tipp auf seinen Namen ändert es. Die SZ-Stange zählt mit 10 kg.
 - Mehrere Gewichte in einem Satz, zum Beispiel 6 × 40 kg und 10 × 25 kg: im Training „Gewicht im selben Satz“. Zählt als ein Satz, alle Teile zählen für bewegtes Gewicht und Rekorde.
 - Änderungen im Training gelten fürs nächste Mal: Gewichte, Wiederholungen, Satzarten und Notiz kommen aus dem letzten Training. Übungen, Reihenfolge, Zahl der Sätze und Pause wandern beim Beenden in den Plan. Das Ende des Trainings zeigt, was gemerkt wurde, und kann den Plan zurücksetzen. Haben alle Sätze dasselbe Gewicht und wurde alles geschafft, schlägt die App wie bisher mehr vor.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
@@ -83,6 +84,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 - Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg.
 - Im Satz stehen `w` und `r` für das erste Gewicht, weitere in `drops`. Auswertungen gehen deshalb über `parts()` oder `doneParts()`. `itemId` am Eintrag nennt die Stelle im Plan, `next` hält die Sätze samt offen gebliebenen. Alle drei fehlen in älteren Trainings.
+- `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
 - Trainingsverlauf und Körperdaten verlassen das Gerät nur, wenn der Nutzer sie selbst teilt oder sichert, nie über das Konto.
@@ -121,6 +123,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Trainings-Bildschirm neu geordnet, Gewichtsanzeige passend zum Gerät (#19)
 - 23.12.2026: Mehrere Gewichte in einem Satz, Änderungen im Training gelten fürs nächste Mal (#18)
 - 23.12.2026: Stoppuhr und Timer im Vollbild (#17)
 - 23.12.2026: Feste Stoppuhr mit Timer im Training (#16)
