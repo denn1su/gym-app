@@ -9,6 +9,8 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
   const br = await chromium.launch(), errs = [];
   const mk = async () => {
     const c = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await c.newPage();
+    // Die Einrichtung nach dem Login prüft einrichtung.js, hier fragt sie nur nach dem Benutzernamen.
+    await p.addInitScript(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'eisen.einrichtung') f.call(this, k, v); }; });
     p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); return p;
   };
   const shot = async (p, n) => { if (process.env.SHOTS) { await p.waitForTimeout(2200); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
@@ -28,7 +30,7 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
     return async frage => {
       await adm('update', { localId: await uid(p), emailVerified: true, customAttributes: '{"approved":true}' });
       await tab(p, 'tools'); await p.reload(); if (frage) { await p.waitForSelector('.sheet [data-a=zuTo]'); return uid(p); }
-      await p.waitForSelector('.sheet #pfName'); await p.fill('#pfName', name); await p.click('.sheet [type=submit]'); await p.waitForSelector('#bd', { state: 'detached' }); await konto(p); await p.waitForSelector('text=Angemeldet als'); return uid(p);
+      await p.waitForSelector('[data-form=setup] #pfName'); await p.fill('#pfName', name); await p.click('[type=submit]'); await p.click('[data-a=suEnd]'); await konto(p); await p.waitForSelector('text=Angemeldet als'); return uid(p);
     };
   };
   const login = async (p, m) => { await konto(p); await p.fill('#acMail', m); await p.fill('#acPw', PW); await p.click('[type=submit]'); await p.waitForSelector('text=Angemeldet als'); };
