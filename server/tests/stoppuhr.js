@@ -25,7 +25,18 @@ const URL = process.env.APP || 'http://localhost:8098/';
     await go('uStart'); await p.clock.runFor(42000); await near(42);
     await p.click('.btn.pri[data-a=done]'); await p.clock.runFor(1000);
     await near(43); await p.waitForSelector('#rest[data-mode=run]'); await fits(); await shot('laeuft');
-    await p.reload(); await p.clock.runFor(1000); await near(45);
+    // Vollbild und zurück, die Uhr läuft dabei weiter
+    const full = () => p.evaluate(() => { const r = document.querySelector('#uhr').getBoundingClientRect(), t = document.querySelector('#uhr .t').getBoundingClientRect(); return r.top === 0 && r.width === innerWidth && r.height === innerHeight && t.left >= 0 && t.right <= innerWidth; });
+    const small = await p.locator('#uhr').boundingBox();
+    await go('uVoll'); A(await full()); await near(43); await fits(); await shot('voll');
+    await go('uStop'); await mode('halt'); A(await full()); await go('uStart'); await mode('run');
+    await p.setViewportSize({ width: 844, height: 390 }); A(await full()); await shot('voll-quer');
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await go('uVoll'); A.deepEqual(await p.locator('#uhr').boundingBox(), small); await near(43);
+
+    const sets = () => p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('eisen.v1')).current));
+    const before = await sets();
+    await p.reload(); A.equal(await sets(), before); await p.clock.runFor(1000); await near(45);
     await go('home'); await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-a=resume]');
     await go('uStop'); const held = await t(); await p.clock.runFor(5000); A.equal(await t(), held); await fits(); await shot('angehalten');
     await go('uStart'); await p.clock.runFor(2000); A.notEqual(await t(), held);
@@ -35,7 +46,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     await go('uMenu'); await go('uDur', 60); await p.click('[aria-label="5 Sekunden mehr"]');
     A.equal(await p.inputValue('.sheet input'), '1:05'); await p.clock.runFor(500); await new Promise(r => setTimeout(r, 400)); await shot('einstellen');
     await p.click('.sheet [data-a=uStart]'); await p.clock.runFor(5000); await near(60);
-    await p.clock.runFor(60500); await mode('alarm'); A.equal(await t(), 'Zeit um'); await fits(); await shot('um');
+    await p.clock.runFor(60500); await mode('alarm'); A.equal(await t(), 'Zeit um'); await go('uVoll'); A(await full()); await shot('voll-um'); await go('uVoll'); await fits(); await shot('um');
     await p.clock.runFor(7000); await mode('idle'); A.equal(await t(), '1:05'); await fits();
 
     // Unterster Knopf bleibt über der Leiste erreichbar
