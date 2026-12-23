@@ -9,6 +9,8 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
   const br = await chromium.launch(), errs = [];
   const mk = async () => {
     const c = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await c.newPage();
+    // Die Frage nach der Sicherung prüft sicherung.js.
+    await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));
     // Die Einrichtung nach dem Login prüft einrichtung.js, hier fragt sie nur nach dem Benutzernamen.
     await p.addInitScript(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'eisen.einrichtung') f.call(this, k, v); }; });
     p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); return p;

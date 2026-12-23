@@ -25,6 +25,14 @@ service cloud.firestore {
         && str(request.resource.data.enc, 8000) && request.resource.data.consentAt is int;
     }
 
+    // Sicherung der Trainings, verschlüsselt. Nur für einen selbst.
+    match /sicher/{uid} {
+      allow get, delete: if ok() && uid == me();
+      allow create, update: if ok() && uid == me()
+        && request.resource.data.keys().hasOnly(['enc', 'k', 'r'])
+        && str(request.resource.data.enc, 900000) && str(request.resource.data.k, 1000) && str(request.resource.data.r, 1000);
+    }
+
     // Benutzername und öffentlicher Schlüssel. Einzeln abrufbar, aber keine Liste aller Nutzer.
     match /public/{uid} {
       allow get: if ok();

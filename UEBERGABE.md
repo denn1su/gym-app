@@ -56,7 +56,7 @@ An der App, an Firebase und am Mail-Skript ändert sich dabei nichts.
 
 ## Trainingsdaten auf dem Handy
 
-Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des jeweiligen Geräts, nicht im Repository und nicht in Firebase. Wer die App löscht oder das Handy wechselt, verliert sie ohne Sicherung. Sichern: in der App **Profil > Daten sichern**, Code kopieren und privat aufheben. Am neuen Gerät dort wieder einfügen.
+Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jeweiligen Geräts. Wer zustimmt, sichert sie zusätzlich verschlüsselt im Konto (**Profil > Daten sichern**). Dann sind sie nach dem Anmelden auch auf einem neuen Gerät da, und mehrere Geräte bleiben gleich. Ohne diese Sicherung sind sie weg, wenn man die App löscht oder das Handy wechselt. Der andere Weg: dort den Code kopieren, privat aufheben und am neuen Gerät wieder einfügen.
 
 ## Was die App kann
 
@@ -77,6 +77,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Jedes Konto hat eigene Trainings, Pläne, Körperdaten, Einstellungen, Freunde und Freigaben. Nach dem Abmelden sind die Trainings nicht zu sehen, bleiben aber auf dem Gerät.
 - Trainings ohne Konto: Ein neu angelegtes Konto übernimmt sie, wenn es das einzige auf dem Gerät ist. Sonst, beim Anmelden mit einem vorhandenen Konto und beim Betreiber fragt die App, zu welchem sie gehören. Bis dahin steht der Hinweis auf der Startseite.
+- Sicherung im Konto: fragt einmal, erst nach Zustimmung geht etwas hinaus. Danach gleicht die App nach Änderungen, beim Öffnen und beim Verlassen ab. Haben zwei Geräte etwas geändert, führt `abgleich()` beides zusammen, auch Gelöschtes. Nach „Passwort vergessen“ macht jedes Gerät weiter, das schon angemeldet war. Ein neues braucht den Wiederherstellungscode, den die App beim Einschalten und unter „Daten sichern“ zeigt. Ohne beides ist die Sicherung verloren. Kennt die Datenbank die neuen Regeln noch nicht, steht dort „wird gerade eingerichtet“.
 - Benutzername ist Pflicht (`nameless()`, `takeWish()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die Einrichtung bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
 - Einrichtung nach dem Login (`V.setup`, `SCHRITT`, `offen()`): fragt nacheinander nur ab, was noch fehlt: Benutzername (Pflicht), Bild und Bio, Ziel, Körperdaten, Training, Plan, Erinnerungen und was Freunde sehen. Die Erinnerungen fehlen, solange Gerät oder Mail-Skript sie nicht können. Alles außer dem Namen lässt sich überspringen und wird beim nächsten Login wieder gefragt. Freigaben bleiben aus, bis jemand sie einschaltet. Nach dem Schließen der App geht es am selben Schritt weiter (`eisen.einrichtung`), ein laufendes Training wird nicht unterbrochen. Unter **Profil > Einstellungen > Einrichtung** startet man sie von Hand.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
@@ -113,9 +114,10 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Essen liegt in `foods`, `dishes`, `eaten` und `diet`. `essenOk()` prüft alles beim Laden und fasst Tage nach einem Jahr zu Tagessummen zusammen. `eaten` hält die Nährwerte selbst, je 100 g oder bei `por: 1` je Portion.
 - Open Food Facts erlaubt je Internetadresse etwa 15 Produktabfragen und 10 Suchen pro Minute. Deshalb nie beim Tippen suchen. Dort schreibt jeder mit, `readOff()` prüft daher jede Angabe. Beide Adressen stehen in der `Content-Security-Policy`.
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
+- Sicherung: ein Dokument `sicher/<Konto>` mit `enc` (alle Daten, gepackt, höchstens 900.000 Zeichen), `k` (Schlüssel und Code, verschlüsselt mit dem Passwort) und `r` (Schlüssel, verschlüsselt mit dem Code). Der Stand je Gerät liegt unter `eisen.sicher`. Neue Felder in `S` gehören in `fresh()`, dann gleicht die Sicherung sie von selbst ab. Einträge in Listen brauchen eine feste `id`. Ist der Speicher leer, ohne dass jemand gelöscht hat, holt die App alles zurück, statt es im Konto zu löschen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
-- Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
+- Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert, im Konto ebenfalls verschlüsselt und nur nach Zustimmung. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
 
@@ -158,7 +160,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
-- Bild, Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Termine und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername, Freundschaften und wer mit wem zuletzt wann geschrieben hat.
+- Bild, Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Termine, die Sicherung im Konto und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername, Freundschaften und wer mit wem zuletzt wann geschrieben hat.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
 
@@ -181,6 +183,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Trainings, Pläne, Körperdaten und Essen verschlüsselt im Konto sichern, mit Wiederherstellungscode. Neuer Test `server/tests/sicherung.js`. Gilt erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
 - 23.12.2026: Profilbilder in guter Qualität, auch bei Freunden. Vorher eingetragene Bilder dafür einmal neu auswählen. Benutzername im Profil immer in einer Zeile. Keine Änderung bei Google nötig
 - 23.12.2026: Sicherheitscheck der neuen Profil-Seiten. `server/tests/profil.js` prüft jetzt auch manipulierte Angaben von Freunden, überlange Texte sprengen das Layout nicht mehr
 - 23.12.2026: Kalorientracker mit Suche, Barcode-Scanner, eigenen Gerichten und Tagesziel. Neuer Test `server/tests/essen.js`. Keine Änderung bei Google nötig

@@ -1,6 +1,6 @@
 # EISEN – Trainingslog
 
-Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt auf dem Gerät, solange man ihn nicht selbst für Freunde freigibt.
+Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt auf dem Gerät, solange man ihn nicht selbst im Konto sichert oder für Freunde freigibt.
 
 - App: https://denn1su.github.io/gym-app/
 - `docs/` ist die veröffentlichte App. GitHub Pages veröffentlicht jeden Push auf `main` automatisch.
@@ -20,7 +20,7 @@ Die Oberfläche steht als eigener Skriptblock in `docs/index.html`. Der Dienst d
 - `server/Code.gs`: Codes per Mail (6 Stellen, für ein neues Passwort 8), Freigabe neuer Konten per Mail, Admin-Bereich, Erinnerungen, Löschen
 - `server/tests/`: Tests gegen den Firebase-Emulator
 
-Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Trainingstermine und alles für Freunde Freigegebene werden auf dem Gerät verschlüsselt. Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde, Geburtstag, Geschlecht und Körpermaße nie. Lesbar auf dem Server sind E-Mail, Benutzername, Freundschaften und, wenn eingeschaltet, die Uhrzeiten der Erinnerungen. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
+Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Trainingstermine und alles für Freunde Freigegebene werden auf dem Gerät verschlüsselt. Wer zustimmt, sichert auch alle Trainings, Pläne, Körperdaten und das Essen so im Konto. Sonst verlassen Alter, Größe und Gewicht das Gerät nur nach eigener Freigabe für Freunde, Geburtstag, Geschlecht und Körpermaße nie. Lesbar auf dem Server sind E-Mail, Benutzername, Freundschaften und, wenn eingeschaltet, die Uhrzeiten der Erinnerungen. Der Schlüssel hängt am Passwort: Nach „Passwort vergessen“ müssen die Angaben neu eingetragen werden.
 
 Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie in dieses Repository.
 
@@ -28,4 +28,4 @@ Geheime Schlüssel, Passwörter und die Adresse des App-Postfachs gehören nie i
 
 Geplante Trainings und Kalendereintrag: `python3 -m http.server 8098 -d docs` starten, dann `node server/tests/kalender.js`. Stoppuhr im Training: genauso, mit `node server/tests/stoppuhr.js`. Mehrere Gewichte im Satz und Merken fürs nächste Training: genauso, mit `node server/tests/saetze.js`. Vergleich mit dem letzten Training: genauso, mit `node server/tests/vergleich.js`. Trainingsdauer: genauso, mit `node server/tests/dauer.js`. Einzelnen Tag teilen: genauso, mit `node server/tests/teilen.js`. Profil-Seite: genauso, mit `node server/tests/profil.js`. Kalorientracker: genauso, mit `node server/tests/essen.js`. Umgang mit fremden Sicherungen: genauso, mit `node server/tests/sicherheit.js`.
 
-Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Prüfungen direkt am Mail-Skript: `node server/tests/script.js`. Admin-Bereich: `node server/tests/admin.js`. Einrichtung nach dem Login: `node server/tests/einrichtung.js`. Kontowechsel: `node server/tests/konten.js`. Erinnerungen: `node server/tests/erinnerungen.js`. Trainings je Konto: `node server/tests/daten.js`. Chat: `node server/tests/chat.js`. Alle mit frisch gestartetem Emulator und `server.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).
+Emulator mit `server/tests/firebase.json` starten (`firebase emulators:start --project demo-eisen`), dann `node server/tests/rules.js`. Prüfungen direkt am Mail-Skript: `node server/tests/script.js`. Admin-Bereich: `node server/tests/admin.js`. Einrichtung nach dem Login: `node server/tests/einrichtung.js`. Kontowechsel: `node server/tests/konten.js`. Erinnerungen: `node server/tests/erinnerungen.js`. Trainings je Konto: `node server/tests/daten.js`. Chat: `node server/tests/chat.js`. Sicherung im Konto: `node server/tests/sicherung.js`. Alle mit frisch gestartetem Emulator und `server.js`. Für den ganzen Ablauf auf leerem Emulator `node server/tests/server.js` starten und `node server/tests/app.js` ausführen (braucht Playwright).

@@ -37,7 +37,7 @@ const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('E
 const g=await neu('owner@test.de',{approved:true});await js(A+'projects/demo-eisen/accounts:update',{localId:g.id,emailVerified:false},own);
 ok('unbestätigte Betreiberadresse hat keine Sonderrolle',(await S('adminList',{token:adm.t})).users.find(u=>u.id===g.id).role===''&&(await S('adminDelete',{token:adm.t,uid:g.id})).ok&&!await konto(g.id));
 // In der App
-const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const nav=async(p,v)=>{await p.click('[data-a=tab][data-v=tools]');await p.click(`[data-a=sub][data-v=${v}]`)};
 const reg=async(p,m)=>{await nav(p,'account');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');await p.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);

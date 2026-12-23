@@ -8,7 +8,7 @@ const docs = async col => ((await (await fetch(`${N}/${col}`, { headers: own }))
 const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', ...own }, body: JSON.stringify({ fields }) });
 (async () => {
   const br = await chromium.launch(), errs = [];
-  const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); return p; };
+  const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); await c.route('**/documents/sicher/**', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{}' })); p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); return p; };
   const ls = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
   const tab = (p, v) => p.click(`[data-a=tab][data-v=${v}]`);
   const auf = async (p, m) => {
