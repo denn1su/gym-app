@@ -1,6 +1,6 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v7';
+const CACHE = 'eisen-v8';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png',
   ...['liegend.webp', 'start-langhantel.webp', 'start-kugel.webp', 'start-scheiben.webp', 'start-stapel.webp', 'scheibe.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp'].map(f => 'img/' + f)];
 
@@ -33,7 +33,20 @@ self.addEventListener('fetch', e => {
 
 // Erinnerungen. Die Nachricht vom Server ist leer: Text und Bild hat die App vorher hier auf dem Gerät abgelegt.
 // Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
+// Chat-Nachrichten bringen ihren Text verschlüsselt mit. Wer schreibt, steht nur auf diesem Gerät: "s" ist ein Kennwort,
+// das genau ein Freund bekommen hat. So kann sich niemand mit fremdem Namen melden.
+async function chat(e) {
+  let d = null, wer = {}; try { d = e.data.json(); } catch (err) {}
+  const r = await (await caches.open('push-eisen')).match('chat'); if (r) wer = await r.json();
+  const f = d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(wer, d.s) ? wer[d.s] : null;
+  const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: 'de', data: { go: f ? 'chat:' + f.v : 'freunde' } });
+  // Eine offene App holt die Nachricht sofort und räumt die Mitteilung weg, wenn der Chat gerade zu sehen ist.
+  l.filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: f ? f.v : '' }));
+}
 self.addEventListener('push', e => e.waitUntil((async () => {
+  if (e.data) return chat(e);
   const c = await caches.open('push-eisen'), lies = async k => { const r = await c.match(k); return r ? r.json() : []; };
   const jetzt = Date.now(), da = await lies('gezeigt'), key = x => x.tag + x.at;
   // Der Server sendet bis zu 3 Minuten zu früh, und offline kommt die Nachricht bis zu 2 Stunden später.

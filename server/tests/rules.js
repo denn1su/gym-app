@@ -53,7 +53,15 @@ await is('Plan im fremden Namen',w(c,put('plans/aaa_bbb_1',{from:'aaa',to:'bbb',
 await is('Plan zu groß',w(a,put('plans/aaa_bbb_2',{from:'aaa',to:'bbb',enc:'e'.repeat(60001)})),'nein');
 await is('Fremder liest Plan',get(c,'plans/aaa_bbb_0'),'nein');await is('Fremder listet Pläne',list(c,'plans','to','EQUAL','bbb'),'nein');await is('Fremder löscht Plan',w(c,del('plans/aaa_bbb_0')),'nein');
 await is('Absender listet',list(a,'plans','from','EQUAL','aaa'),'ja');await is('Empfänger listet',list(b,'plans','to','EQUAL','bbb'),'ja');await is('Empfänger löscht',w(b,del('plans/aaa_bbb_0')),'ja');
-await is('andere Sammlung',w(a,put('irgendwas/1',{a:'b'})),'nein');await is('Fremder löscht Freundschaft',w(c,del(F)),'nein');await is('Freund entfernen',w(b,del(F)),'ja');
+// Chat
+const ch=(p,q,e='e')=>put(`chats/${p}_${q}`,{from:p,to:q,enc:e});
+await is('Chat: noch leer lesen',get(a,'chats/aaa_bbb').then(x=>x===404?200:x),'ja');await is('Chat: Fremder prüft Existenz',get(c,'chats/aaa_bbb'),'nein');
+await is('Chat schreiben',w(a,ch('aaa','bbb')),'ja');await is('Chat ändern',w(a,ch('aaa','bbb','f')),'ja');await is('Gegenrichtung',w(b,ch('bbb','aaa')),'ja');
+await is('Chat im fremden Namen',w(b,ch('aaa','bbb')),'nein');await is('Chat unter falscher Kennung',w(a,put('chats/aaa_ccc',{from:'aaa',to:'bbb',enc:'e'})),'nein');await is('Chat ohne Freundschaft',w(a,ch('aaa','ccc')),'nein');await is('Fremder schreibt in den Chat',w(c,ch('ccc','bbb')),'nein');
+await is('Chat zu groß',w(a,ch('aaa','bbb','e'.repeat(40001))),'nein');await is('Chat mit Zusatzfeld',w(a,put('chats/aaa_bbb',{from:'aaa',to:'bbb',enc:'e',x:'y'})),'nein');await is('Chat nicht freigegeben',list(x,'chats','from','EQUAL','xxx'),'nein');
+await is('Empfänger liest',get(b,'chats/aaa_bbb'),'ja');await is('Empfänger listet Chats',list(b,'chats','to','EQUAL','bbb'),'ja');await is('Fremder liest Chat',get(c,'chats/aaa_bbb'),'nein');await is('Fremder listet Chats',list(c,'chats','to','EQUAL','bbb'),'nein');await is('alle Chats auflisten',list(a,'chats'),'nein');
+await is('Empfänger löscht Verlauf des Freundes',w(b,del('chats/aaa_bbb')),'nein');await is('Fremder löscht Chat',w(c,del('chats/aaa_bbb')),'nein');await is('eigenen Verlauf löschen',w(a,del('chats/aaa_bbb')),'ja');await w(a,ch('aaa','bbb'));
+await is('andere Sammlung',w(a,put('irgendwas/1',{a:'b'})),'nein');await is('Fremder löscht Freundschaft',w(c,del(F)),'nein');await is('Freund entfernen samt Chat',w(b,del(F),del('chats/aaa_bbb'),del('chats/bbb_aaa')),'ja');await is('danach nicht mehr schreiben',w(a,ch('aaa','bbb')),'nein');
 // Gelöschtes Konto: die alte Anmeldung ist gesperrt
 await is('Sperrvermerk selbst schreiben',w(c,put('deleted/ccc',{at:1})),'nein');await is('Sperrvermerk lesen',get(c,'deleted/ccc'),'nein');
 await fetch(B+':commit',{method:'POST',headers:H('owner'),body:JSON.stringify({writes:[put('deleted/ccc',{at:1}),del('users/ccc'),del('public/ccc'),del('usernames/carl')]})});
