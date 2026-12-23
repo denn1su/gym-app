@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com; script-src-attr 'none'; img-src 'self' data: blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#16205E">
 <title>EISEN – Trainingslog</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -378,12 +378,29 @@ const isWork=s=>s.type!=='W';
 /* ================= Speicher ================= */
 const KEY='eisen.v1';
 function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''}}}
+// Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
+// Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
+const FREITEXT=new Set(['name','planName','note','mit']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','chest','arm','leg']);
+function clean(v,k){
+  if(Array.isArray(v))return v.map(x=>clean(x,k));
+  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
+  if(ZAHL.has(k))return typeof v==='number'&&isFinite(v)?v:null;
+  if(FREITEXT.has(k))return typeof v==='string'?v.slice(0,2000):'';
+  if(typeof v==='string')return v.replace(/[<>"'`&]/g,'');
+  return v===undefined?null:v;
+}
+const objs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
 function migrate(s){
-  const f=fresh();
-  for(const k in f) if(s[k]===undefined) s[k]=f[k];
-  s.settings=Object.assign(f.settings,s.settings||{});
-  s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);
-  s.me=Object.assign(f.me,s.me||{});
+  const f=fresh();s=clean(s);
+  for(const k in f){if(s[k]===undefined)s[k]=f[k];if(Array.isArray(f[k]))s[k]=objs(s[k])}
+  const set=s.settings||{};for(const k in f.settings)if(typeof set[k]!==typeof f.settings[k]||set[k]===null||Array.isArray(set[k])!==Array.isArray(f.settings[k]))delete set[k];
+  s.settings=Object.assign(f.settings,set);s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);
+  s.exercises=s.exercises.filter(e=>e.id&&e.name);
+  s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3))})})});
+  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets)});if(w.prs)w.prs=objs(w.prs);return w.start!=null};
+  s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
+  s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{if(!Array.isArray(x.mit))x.mit=[]});
+  s.me=Object.assign(f.me,objs([s.me])[0]);
   const have=new Set(s.exercises.map(e=>e.id));
   PRE.forEach(([id,name,muscle])=>{if(!have.has(id))s.exercises.push({id,name,muscle})});
   return s;
@@ -945,7 +962,7 @@ V.settings=()=>{
   const s=S.settings;const tg=(k,l)=>`<button class="toggle" data-a="setTog" data-v="${k}">${l}<span class="sw ${s[k]?'on':''}"></span></button>`;
   return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label><div class="field">${tg('timer','Pausentimer')}</div>${s.timer?`<div class="field"><span>Standard-Pause</span><div class="chips">${[60,90,120,150,180].map(v=>`<button class="chip ${s.rest===v?'on':''}" data-a="setVal" data-k="rest" data-v="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div><div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${s.timer?tg('sound','Ton am Pausenende'):''}${tg('vibrate','Vibration (Android)')}</div>`;
 };
-V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
+V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
 /* ================= Aktionen ================= */
 const A={};
@@ -1009,19 +1026,20 @@ function readCode(raw){
   }
   return null;
 }
-async function useCode(raw){
+async function useCode(raw,nurPlan){
   let o=null;try{o=readCode(raw)}catch(e){}
   if(!o){toast(String(raw).trim()?'Der Code ist nicht vollständig. Bitte kopiere ihn noch einmal ganz.':'Füg zuerst einen Code ein');return}
   if(Array.isArray(o.d)){
     let p;try{p=importPlan(o)}catch(e){toast('Dieser Plan lässt sich nicht lesen');return}
     closeSheet(true);toast('Plan importiert');UI.planId=p.id;UI.dayIx=0;go('plan');return;
   }
+  if(nurPlan){toast('Das ist eine Sicherung, kein Plan. Laden kannst du sie nur unter Profil, Daten sichern');return}
   if(!await ask(`Sicherung mit ${plural(o.workouts.length,'Training','Trainings')} laden? Deine aktuellen Daten werden ersetzt.`,'Wiederherstellen',true))return;
   S=migrate(o);save();toast('Wiederhergestellt');go('home');
 }
 A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
-  $('#imok').onclick=()=>useCode($('#imc').value);
+  $('#imok').onclick=()=>useCode($('#imc').value,true);
 };
 A.renamePlan=async()=>{const p=planById(UI.planId);const n=await input('Plan umbenennen',p.name);if(!n)return;p.name=n;save();render()};
 A.addDay=async()=>{const p=planById(UI.planId);const n=await input('Neuer Trainingstag','','z. B. Push, Beine, Tag A');if(!n)return;p.days.push({id:uid(),name:n,items:[]});UI.dayIx=p.days.length-1;save();render()};
@@ -1355,19 +1373,29 @@ async function script(what, args = {}) {
   if (!r || r.error) throw new ApiError(r ? r.error : 'error', 400);
   return r;
 }
+// Der Speicher gilt für alle Tabs: Abmelden oder ein Kontowechsel in einem Tab gilt auch in den anderen.
+function sync() {
+  const n = store.get(SKEY); if ((n && n.uid) === (ses && ses.uid)) { if (n) ses = n; return; }
+  ses = n; me = n ? store.get(MEKEY) : null; clear(); X.step = 'login';
+  if (here()) { closeSheet(true); render(); }
+}
+window.addEventListener('storage', e => { if (e.key === SKEY || e.key === null) sync(); });
 let refreshing = null;
 function refresh(force) {
   const run = async () => {
-    const n = store.get(SKEY); if (n && ses && n.uid === ses.uid) ses = n;
+    sync();
     if (!ses) throw new ApiError('not_signed_in', 401);
     if (!force && ses.exp - 60e3 > Date.now()) return;
-    let d;
+    let d; const { rt, uid } = ses;
     try { d = await http(`${TOKEN}/v1/token?key=${C.key}`, { body: { grant_type: 'refresh_token', refresh_token: ses.rt } }); }
     catch (e) {
       if (e.status !== 400 && e.status !== 403) throw e;
       const waiting = !claims().approved; signedOut();
       throw new ApiError(waiting && /USER_NOT_FOUND|TOKEN_EXPIRED/.test(e.code) ? 'declined' : 'not_signed_in', 401);
     }
+    // Wer sich inzwischen abgemeldet hat, bleibt abgemeldet.
+    sync(); if (!ses || ses.uid !== uid) throw new ApiError('not_signed_in', 401);
+    if (ses.rt !== rt) return;
     setSes({ ...ses, at: d.id_token, rt: d.refresh_token, exp: Date.now() + d.expires_in * 1000 });
   };
   if (!refreshing) refreshing = (navigator.locks ? navigator.locks.request(SKEY, run) : run()).finally(() => { refreshing = null; });
@@ -1423,6 +1451,7 @@ const MSG = {
   nouser: 'Diesen Benutzernamen gibt es nicht.',
   self: 'Das bist du selbst.',
   already_friends: 'Ihr seid schon befreundet.',
+  key_changed: 'Bestätige zuerst unter „Freunde“ den neuen Schlüssel.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
   too_many: 'Dein Freund hat noch 9 offene Pläne oder Termine von dir.',
   pic: 'Dieses Bild lässt sich nicht öffnen. Bitte nimm ein anderes.',
@@ -1453,7 +1482,8 @@ async function load() {
   if (here() && !$('#bd')) render();
 }
 async function loadProfile() {
-  const [u, p] = await Promise.all([get('users/' + ses.uid), get('public/' + ses.uid)]);
+  const id = ses.uid, [u, p] = await Promise.all([get('users/' + id), get('public/' + id)]);
+  if (!ses || ses.uid !== id) throw new ApiError('not_signed_in', 401);
   X.pub = p;
   if (!u) { X.prof = null; setMe(null); return; }
   // Nach einem neuen Passwort passt der alte Schlüssel nicht mehr.
@@ -1474,6 +1504,15 @@ async function syncPic(f, old) {
   if (old) await commit(del('plans/' + id));
   if (want) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc: await sealRaw(f.key, ub64(want), id) }, NEW));
 }
+// Schlüssel der Freunde merkt sich das Gerät. Ändert sich einer, wird erst nach Bestätigung wieder etwas dafür verschlüsselt.
+// So fällt auf, wenn jemand mit Zugriff auf die Datenbank einen eigenen Schlüssel unterschiebt.
+const PINS = 'eisen.pins';
+const pins = () => (store.get(PINS) || {})[ses.uid] || {};
+function setPin(uid, pub) {
+  const all = store.get(PINS) || {}, m = all[ses.uid] = all[ses.uid] || {};
+  if (pub) m[uid] = pub; else delete m[uid];
+  store.set(PINS, all);
+}
 async function loadFriends() {
   const me = ses.uid;
   const [fs, all_, sent] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me), find('plans', 'from', 'EQUAL', me)]);
@@ -1481,7 +1520,10 @@ async function loadFriends() {
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
-    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', key: await shared(p.pub).catch(() => null) };
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', pub: p.pub, neu: false, key: null };
+    const pin = pins()[uid];
+    if (f.status === 'accepted' && !pin) setPin(uid, p.pub);
+    if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
     if (f.status === 'accepted' && o.key) {
       const pic = all_.find(x => isPic(x) && x.from === uid);
       if (pic) o.pic = await unsealPic(o.key, pic.enc, pic.id).catch(() => '');
@@ -1594,7 +1636,7 @@ V.friends = () => {
   let h = '';
   if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? 'Bin dabei' : 'Übernehmen'}</button></div></div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `<button class="ib" data-a="frDel" data-v="${esc(f.id)}" aria-label="${esc(f.username)} entfernen">${ic('trash')}</button>`)).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
+  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `${f.neu ? `<button class="btn sm" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` : ''}<button class="ib" data-a="frDel" data-v="${esc(f.id)}" aria-label="${esc(f.username)} entfernen">${ic('trash')}</button>`)).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
   if (outgoing.length) h += `<h2 class="lbl">Gesendet</h2>${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}`;
   h += `<h2 class="lbl">Freund hinzufügen</h2>` + form('add', fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
   return h;
@@ -1625,11 +1667,11 @@ const F = {
     await script('request', { token: await token(), name, msg: val('inMsg') });
     store.set(WISH, name); X.state = ''; render();
   },
-  async forgot() { takeMail(); await script('sendReset', { email: X.email }); step('reset'); },
+  async forgot() { takeMail(); X.rid = (await script('sendReset', { email: X.email })).id; step('reset'); },
   async reset() {
     goodPw();
     // Der Code gilt nur einmal: scheitert danach etwas, wird nicht erneut nach ihm gefragt.
-    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, code: code() })).oob;
+    if (!X.oob) X.oob = (await script('checkReset', { email: X.email, id: X.rid, code: code() })).oob;
     const d = await derive(X.email, val('acPw'));
     await auth('resetPassword', { oobCode: X.oob, newPassword: d.login });
     X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
@@ -1668,6 +1710,7 @@ const F = {
   async del() {
     await signIn(ses.email, await derive(ses.email, val('delPw')));
     await script('deleteAccount', { token: ses.at });
+    const all = store.get(PINS) || {}; delete all[ses.uid]; store.set(PINS, all);
     store.set(WISH, null); closeSheet(true); signedOut(); toast('Konto gelöscht'); go('account');
   },
 };
@@ -1728,12 +1771,17 @@ A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, 
 const again = t => { if (t) toast(t); X.fr = null; render(); };
 A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
 A.ibDel = (d, b) => run(b, async () => { await commit(del('plans/' + d.v)); again('Abgelehnt'); });
+A.frPin = async d => {
+  const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
+  if (!await ask(`„${esc(f.username)}“ hat einen neuen Schlüssel. Das passiert nach „Passwort vergessen“. Frag kurz nach, ob das stimmt, bevor ihr wieder Pläne teilt.`, 'Stimmt')) return;
+  setPin(f.id, f.pub); X.fr = null; render();
+};
 A.frDel = async d => {
   const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
   if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?`, 'Entfernen', true)) run(null, async () => {
     const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
     await commit(del('friendships/' + pairId(d.v)), ...a.filter(p => p.to === d.v).concat(b.filter(p => p.from === d.v)).map(p => del('plans/' + p.id)));
-    again();
+    setPin(d.v); again();
   });
 };
 A.ibAdd = (d, b) => run(b, async () => {
@@ -1756,7 +1804,7 @@ A.shareTo = d => {
 };
 A.toFriends = () => { closeSheet(true); go('friends'); };
 A.shareGo = (d, b) => run(b, async () => {
-  const f = X.fr.friends.find(x => x.id === d.f); if (!f || !f.key) fail('not_friends');
+  const f = X.fr.friends.find(x => x.id === d.f); if (f && f.neu) fail('key_changed'); if (!f || !f.key) fail('not_friends');
   const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
   const n = [...Array(9).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
   const enc = await seal(f.key, d.k ? E.terminPayload(d.v) : E.planPayload(d.v), pre + n); if (enc.length > 60000) fail('too_big');
