@@ -67,6 +67,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Vergleich nach jedem Training und im Verlauf: jede Übung wird mit dem letzten Mal am selben Trainingstag des Plans verglichen, sonst mit dem letzten Training, in dem sie vorkam (`vergleich()`, `messen()`). Es zählt der beste Satz nach geschätztem Maximum. Mehr Gewicht im Zielbereich der Wiederholungen ist immer stärker. Bei gleichem besten Satz entscheiden die Sätze, die es beide Male gab. Aufwärmsätze zählen nicht, eine andere Zahl an Sätzen wird nur genannt.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
+- Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“.
 - Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Der Eintrag heißt wie der Trainingstag. Bei Tagen wie „Tag 1“ nennt er die am meisten trainierten Muskeln, bei leeren Tagen den Plan. In Apple und Google Kalender steht zum Beispiel „🏋️ Gym: Rücken“ ohne Farbe, weil Apple Farben nur je Kalender kennt.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
@@ -124,6 +125,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Startseite zeigt nur geplante Trainings und schlägt keinen Plantag mehr vor
 - 23.12.2026: Titel im privaten Kalender „🏋️ Gym: Rücken“ statt Farbpunkt und Planname
 - 23.12.2026: Knöpfe neu: glatte Flächen, Hauptknopf als Langhantel, Plus und Minus als Scheiben (#22)
 - 23.12.2026: Gewichte im Training und im Scheibenrechner in 3D (#21)

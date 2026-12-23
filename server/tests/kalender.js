@@ -8,7 +8,7 @@ const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')));
 const p=await mk();
 // Alte Daten ohne "planned" müssen weiter laden
 await p.evaluate(()=>{localStorage.setItem('eisen.v1',JSON.stringify({v:1,updatedAt:1,exercises:[],plans:[],workouts:[],body:[],settings:{}}))});await p.reload();
-await p.click('[data-a=useTpl][data-v="0"]');await p.click('[data-a=tab][data-v=history]');
+await p.click('[data-a=useTpl][data-v="0"]');await p.click('[data-a=tab][data-v=home]');ok('Start: nichts geplant, kein Vorschlag',/Nichts\s+geplant/.test(await p.textContent('.hero'))&&await p.locator('main [data-a=tpNew]').count()===1&&await p.locator('.sl').count()===0);await shot(p,'start-leer');await p.click('[data-a=chooseDay]');await shot(p,'start-wahl');ok('sofort trainieren möglich',await p.locator('.sheet [data-a=startDay]').count()===3&&await p.locator('.sheet [data-a=startFree]').count()===1);await p.click('.sh-h .ib');await p.click('[data-a=tab][data-v=history]');
 ok('vergangener Tag nicht planbar',await p.locator('.cal .cell').nth(21).evaluate(e=>e.tagName)==='DIV');
 await p.click('[data-a=tpDay][aria-label^="26."]');await shot(p,'planen');
 await p.click('#tpW .chip:nth-child(2)');await p.fill('#tpT','18:30');await p.selectOption('#tpM','75');await p.click('#tpOk');await shot(p,'termin');
@@ -25,6 +25,8 @@ await p.click('.cell.tp');await p.click('[data-a=tpDel]');const h=await p.locato
 await p.click('[data-a=mon][data-v="-1"]');await p.click('[data-a=tpDay][aria-label^="23."]');await p.click('#tpW .chip:nth-child(3)');await p.click('#tpOk');await p.click('.sh-h .ib');
 await p.click('[data-a=tpDay][aria-label^="26."]');await p.click('#tpOk');await p.click('.sh-h .ib');await shot(p,'verlauf');
 await p.click('[data-a=tab][data-v=home]');const pl=(await S(p)).planned[0];ok('Startseite',/Heute um 18:00 Uhr/.test(await p.textContent('.hero'))&&await p.getAttribute('.sl','data-d')===pl.dayId);await shot(p,'start');
+{await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eisen.v1'));s.updatedAt+=1e6;s.planned=[{...s.planned[1]},{id:'fr',t:Date.now()+2*864e5,min:45,name:'Schwimmen',planId:null,dayId:null,mit:['bob'],c:2,auto:0}];localStorage.setItem('eisen.v1',JSON.stringify(s));window.__alt=localStorage.setItem;Storage.prototype.setItem=()=>{}});await p.reload();
+ok('Start: nächster Termin statt Tag',/Nächstes Training/.test(await p.textContent('.hero'))&&/Schwimmen/.test(await p.textContent('.hero'))&&/25\.12/.test(await p.textContent('.hero'))&&await p.locator('.sl').count()===0);await shot(p,'start-spaeter')}
 await p.setViewportSize({width:320,height:640});await p.click('[data-a=tab][data-v=history]');ok('320 px ohne Überlauf',await p.evaluate(()=>document.documentElement.scrollWidth<=320));await p.click('[data-a=tpNew]');await shot(p,'planen-320');ok('320 px Formular',await p.evaluate(()=>{const s=document.querySelector('.sheet');return s.scrollWidth<=s.clientWidth}));
 // Eigener Plan mit „Tag 1“: der Eintrag heißt wie der Plan
 {const q=await mk();await q.click('[data-a=useTpl][data-v="0"]');await q.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eisen.v1'));s.updatedAt=Date.now()+1e6;s.plans.push({id:'w',name:'Winterplan',days:[{id:'w1',name:'Tag 1',items:[{id:'i',exId:'bank',sets:4,repMin:6,repMax:8,rest:90}]},{id:'w2',name:'Tag 2',items:[]},{id:'w3',name:'Rücken',items:[]}]});s.planned=[{id:'alt',t:Date.now()+3*864e5,min:60,name:'Tag 1',planId:'w',dayId:'w1',mit:[]}];localStorage.setItem('eisen.v1',JSON.stringify(s));localStorage.setItem=()=>{}});await q.reload();

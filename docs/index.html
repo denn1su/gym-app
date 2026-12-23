@@ -617,9 +617,9 @@ function streak(){
   let n=0;while(weeks.has(t)){n++;t=wkStart(t-3*DAY)}
   return n;
 }
-function startWorkout(planId,dayId){
+function startWorkout(planId,dayId,geplant){
   const p=planById(planId);const d=p&&p.days.find(x=>x.id===dayId);
-  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:(plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id)||d||{name:'Freies Training'}).name,planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):[]};
+  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:(S.planned.find(x=>x.id===geplant)||plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id)||{name:d?tpName(p,d):'Freies Training'}).name,planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):[]};
   save();go('workout');
 }
 function finishWorkout(){
@@ -797,7 +797,7 @@ const senk=n=>{
   words(n).forEach(w=>{const l=z.length-1;if(l>=0&&em(z[l]+' '+w)<=lim)z[l]+=' '+w;else z.push(w)});
   return `<h1 class="d v" style="font-size:min(88px,calc((clamp(360px,52vh,440px) - 70px)/${Math.max(...z.map(em)).toFixed(2)}),calc(54vw/${(z.length*.84).toFixed(2)}))">${z.map(esc).join('\n')}</h1>`;
 };
-const bild=(l,n,s)=>`<section class="hero bild"><img src="img/liegend.webp" alt="">${l?`<div class="row b"><span>${l}</span><span>${dDE(Date.now(),{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div>`:''}${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
+const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="img/liegend.webp" alt="">${l?`<div class="row b"><span>${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div>`:''}${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
 const slide=(t,d)=>`<div class="sl" ${d}><span class="st">${t}</span><img src="img/knopf.webp" alt="" draggable="false"><input type="range" min="0" max="100" step="20" value="0" aria-label="${t}: nach rechts schieben oder Eingabetaste drücken"></div>`;
 const tplList=()=>`<div class="list">${TPL.map((t,i)=>`<button class="tool" data-a="useTpl" data-v="${i}"><div class="grow"><b>${t.name}</b><small>${t.desc}</small></div>${ic('right')}</button>`).join('')}</div>`;
 const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m};
@@ -829,21 +829,26 @@ const tpMuskeln=d=>{
 const tpName=(p,d)=>(NR.test(d.name)?tpMuskeln(d)||p.name:d.name).slice(0,60);
 const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)} Uhr`;
+// Das nächste geplante Training. Heute zählt nur, solange noch nicht trainiert wurde.
+const nextPlanned=()=>{const t=sod(Date.now()),fertig=byDay()[t];return S.planned.filter(x=>x.t>=t&&!(fertig&&sod(x.t)===t)).sort((a,b)=>a.t-b.t)[0]};
 
 V.home=()=>{
-  const now=Date.now(),c=S.current,heute=byDay()[sod(now)]?null:plannedOn(sod(now)).find(tpDayOf),tp=heute&&tpDayOf(heute);
-  const p=tp?tp.p:activePlan(),nd=tp?tp.d:nextDay(p);
+  const now=Date.now(),t0=sod(now),c=S.current,x=nextPlanned(),o=x&&tpDayOf(x),heute=x&&sod(x.t)===t0;
   let h,erste='';
   if(c){
     const dn=c.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),al=c.entries.reduce((a,e)=>a+e.sets.length,0);
     h=bild('Training läuft',c.name,[`${dn} von ${al} Sätzen`,'geschafft'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
-  }else if(nd){
-    const n=nd.items.length,it=nd.items[0];
-    h=bild(heute?`Heute um ${hm(heute.t)} Uhr`:'Nächstes Training',heute&&NR.test(nd.name)?heute.name:nd.name,n?[plural(n,'Übung','Übungen'),`etwa ${dayMin(nd)} Minuten`]:['Noch keine Übungen'])+slide('Training starten',`data-p="${p.id}" data-d="${nd.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderer Tag</button>`;
+  }else if(x){
+    const n=o?o.d.items.length:0,it=heute&&n?o.d.items[0]:null,morgen=sod(x.t)===sod(t0+36*36e5);
+    h=bild(heute||morgen?`${heute?'Heute':'Morgen'} um ${hm(x.t)} Uhr`:'Nächstes Training',x.name,[...(heute||morgen?[]:[hm(x.t)+' Uhr']),...(n?[plural(n,'Übung','Übungen'),`etwa ${dayMin(o.d)} Minuten`]:[`${x.min} Minuten`])],x.t)
+      +(heute?slide('Training starten',`data-p="${o?o.p.id:''}" data-d="${o?o.d.id:''}" data-x="${x.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderes Training</button>`
+      :`<button class="btn pri full" data-a="tpOpen" data-v="${x.id}">Termin ansehen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`);
     if(it){
       const{B}=vorlage(it.exId,it),b=B&&topSet(B.en),w=Math.max(0,...mkEntry(it.exId,it).sets.filter(isWork).flatMap(parts).map(s=>s.w||0));
       erste=`<h2 class="lbl">${esc(exById(it.exId).name)}</h2><div class="duel">${b?`<div><small>Letztes Mal</small><span class="d">${load1(b.w,b.r)}</span></div>`:''}<div class="h"><small>Heute</small><span class="d">${w?fw(w)+' kg':it.sets+' × '+rng(it)}</span></div></div>`;
     }
+  }else if(S.plans.length){
+    h=bild('','Nichts geplant',[])+`<button class="btn pri full" data-a="tpNew">Training planen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`;
   }else{
     h=bild('','Eisen',['Dein Trainingsbuch'])+`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
@@ -1232,9 +1237,9 @@ A.sub=d=>go(d.v);
 A.close=()=>closeSheet();
 A.home=()=>go('home');
 A.resume=()=>go('workout');
-A.startDay=d=>{closeSheet(true);if(S.current){toast('Es läuft schon ein Training');go('workout');return}startWorkout(d.p,d.d)};
+A.startDay=d=>{closeSheet(true);if(S.current){toast('Es läuft schon ein Training');go('workout');return}startWorkout(d.p,d.d,d.x)};
 A.startFree=()=>{closeSheet(true);if(S.current){go('workout');return}startWorkout(null,null)};
-A.chooseDay=()=>{const p=activePlan();if(!p)return;sheet('Tag wählen',`<div class="menu">${p.days.map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${dayIc(d.name)}<span class="grow">${esc(d.name)}</span><span class="mu" style="font-size:14px">${d.items.length} Übungen</span></button>`).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
+A.chooseDay=()=>{const p=activePlan();sheet('Was trainierst du?',`<div class="menu">${(p?p.days:[]).map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
 A.useTpl=d=>{
   const t=TPL[+d.v];const p={id:uid(),name:t.name,days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
   S.plans.push(p);S.activePlanId=p.id;save();closeSheet(true);toast('Plan angelegt');UI.planId=p.id;UI.dayIx=0;go('plan');
