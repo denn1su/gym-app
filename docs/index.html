@@ -2499,7 +2499,15 @@ A.admUser = d => {
   const mine = u.id === ses.uid, btn = (k, l, c) => `<button class="btn${c} full" style="margin-top:12px" data-a="admAsk" data-k="${k}" data-v="${esc(u.id)}">${l}</button>`;
   sheet(esc(u.name || 'Konto'), `<p style="overflow-wrap:anywhere">${esc(u.email)}</p><p class="sm mu">Dabei seit ${since(u.at)}${u.role ? ', ' + ROLE[u.role] : ''}</p>` +
     (mine ? '<p style="margin-top:14px">Das bist du selbst.</p>' : u.role === 'owner' || (u.role && !X.adm.owner) ? '<p style="margin-top:14px">Dieses Konto kann nur der Betreiber ändern.</p>' :
-      (X.adm.owner && u.state === 'ok' ? btn(u.role ? 'minus' : 'plus', u.role ? 'Admin-Rechte entziehen' : 'Zum Admin machen', '') : '') + btn('del', 'Konto löschen', ' bad')));
+      (X.adm.owner && u.state === 'ok' ? btn(u.role ? 'minus' : 'plus', u.role ? 'Admin-Rechte entziehen' : 'Zum Admin machen', '') : '') + `<button class="btn bad full" style="margin-top:12px" data-a="admDel" data-v="${esc(u.id)}">Konto löschen</button>`));
+};
+A.admDel = async d => {
+  const u = admUser(d.v); if (!u) return;
+  if (await ask(`<b style="overflow-wrap:anywhere">${esc(u.name || u.email)}</b> löschen? Der Zugang ist sofort weg. Profil, Freundschaften und geteilte Pläne werden endgültig gelöscht.`, 'Löschen', true)) run(null, async () => {
+    try { await script('adminDelete', { token: await token(), uid: u.id }); toast('Konto gelöscht'); A.admReload(); }
+    // Ältere Fassung des Mail-Skripts: verlangt dafür noch das Passwort.
+    catch (e) { if (e.code !== 'reauth_required') { A.admReload(); throw e; } A.admAsk({ k: 'del', v: u.id }); }
+  });
 };
 A.admAsk = d => {
   const u = admUser(d.v); if (!u) return;
