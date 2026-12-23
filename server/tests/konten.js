@@ -16,7 +16,7 @@ const uid=async p=>(await ls(p,'eisen.session')||{}).uid;
 const fill=async(p,m,n)=>{
  await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:await uid(p),emailVerified:true,customAttributes:'{"approved":true}'});
- await tab(p,'tools');await p.reload();await p.waitForSelector('.sheet #pfName');await p.fill('#pfName',n);await p.click('.sheet [type=submit]');await p.waitForSelector('#bd',{state:'detached'});
+ await tab(p,'tools');await p.reload();await p.waitForSelector('[data-form=setup] #pfName');await p.fill('#pfName',n);await p.click('[type=submit]');await p.click('[data-a=suEnd]');
  await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
 const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]')};
 const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
@@ -27,7 +27,7 @@ await tab(b,'friends');await b.click('[data-a=frAns][data-y="1"]');await b.waitF
 await a.evaluate(()=>{const k='eisen.v1',S=JSON.parse(localStorage.getItem(k));S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*864e5,end:Date.now()-i*864e5+36e5,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
 const frei=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=shOpen]');await p.waitForSelector('[data-a=shTog]')};
 await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelector('.toast:has-text("Gespeichert")');
-const slot=async()=>(await plans()).find(p=>p.id===`${ua}_${ub}_9`).enc,s1=await slot();
+const slot=async()=>((await plans()).find(p=>p.id===`${ua}_${ub}_9`)||{}).enc,s1=await slot();
 // Zweites Konto dazu
 await tab(a,'tools');await a.click('main [data-a=koOpen]');ok('aktives Konto steht im Fenster',/anna.*Aktiv/.test(await a.textContent('.sheet')));await a.click('[data-a=koNeu]');await a.waitForSelector('#acPw');
 ok('beim Hinzufügen bleibt das alte angemeldet',await uid(a)===ua);await shot(a,'hinzufuegen');await a.click('[data-a=koZu]');await a.waitForSelector('h2:has-text("Angemeldet als")');ok('Abbrechen führt zurück',await uid(a)===ua);
@@ -43,7 +43,7 @@ await tab(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('ne
 await tab(a,'history');await a.click('.li[data-a=hOpen]');await a.click('[data-a=hDel]');{const h=await a.locator('#askOk').boundingBox();await a.mouse.move(h.x+40,h.y+20);await a.mouse.down();await a.waitForTimeout(1300);await a.mouse.up()}await a.waitForTimeout(1200);
 ok('Verlauf ändert sich, das andere Konto teilt nichts',await slot()===s1&&(await plans()).every(p=>!p.id.includes(uc)));
 await zu(a,'anna');ok('Wechsel ohne Passwort',await uid(a)===ua&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===uc);
-{let s=s1;for(let i=0;i<40&&s===s1;i++){await a.waitForTimeout(150);s=await slot()}ok('Freigabe holt nach dem Zurückwechseln auf',s!==s1&&s.includes('|'))}
+{let s=s1;for(let i=0;i<40&&(!s||s===s1);i++){await a.waitForTimeout(150);s=await slot()}ok('Freigabe holt nach dem Zurückwechseln auf',s!==s1&&s.includes('|'))}
 await tab(a,'friends');await a.waitForSelector('[data-a=frOpen]');ok('Freunde des ersten Kontos wieder da',/bob/.test(await a.textContent('main')));
 // Offene Übertragung bleibt beim richtigen Konto
 await a.evaluate(()=>localStorage.setItem('eisen.offen','1'));await zu(a,'chef');ok('offene Übertragung wandert nicht mit',await ls(a,'eisen.offen')===null&&(await ls(a,'eisen.konten'))[0].offen===1);
@@ -63,7 +63,7 @@ await a.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eisen.session'));
 await konto(a);await a.click('[data-a=acOut]');await a.waitForSelector('[data-a=koTo]');ok('nach dem Abmelden steht das andere zur Wahl',!await uid(a)&&/anna/.test(await a.textContent('main')));await shot(a,'abgemeldet');
 await a.click('[data-a=koTo]');await a.waitForSelector('.hero:has-text("anna")');ok('ein Tipp genügt',await uid(a)===ua&&!(await ls(a,'eisen.konten')).length);
 // Gelöschtes Konto
-await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','chef@test.de');await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector('h2:has-text("Angemeldet als")');await zu(a,'anna');
+await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','chef@test.de');await a.fill('#acPw',PW);await a.click('[type=submit]');await a.click('[data-a=suEnd]');await zu(a,'anna');
 await adm('delete',{localId:uc});await a.evaluate(()=>{const k=JSON.parse(localStorage.getItem('eisen.konten'));k[0].ses.exp=0;localStorage.setItem('eisen.konten',JSON.stringify(k))});
 await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('.sheet [data-a=koTo]');await a.waitForFunction(()=>!localStorage.getItem('eisen.session'));await konto(a);await a.waitForSelector('#acMail');
 ok('nicht mehr gültiges Konto: neu anmelden, Adresse steht da, anderes bleibt',await a.inputValue('#acMail')==='chef@test.de'&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);

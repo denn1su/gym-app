@@ -41,8 +41,8 @@ const reg=async(p,m)=>{await nav(p,'account');await p.click('[data-v=signup]');a
  for(let i=0;i<20&&!await last(m);i++)await p.waitForTimeout(200);await p.fill('#acCode',await codeOf(m));await p.click('[type=submit]')};
 const bitte=async(p,m,n)=>{await reg(p,m);await p.waitForSelector('#inMsg');await p.fill('#pfName',n);await p.fill('#inMsg','<b>Hi</b> aus dem Gym');await p.click('[type=submit]');await p.waitForSelector('text=Warte auf Freigabe')};
 const [o,c,d]=await Promise.all([mk(),mk(),mk()]);
-await reg(o,'owner@test.de');await o.waitForSelector('#pfBio');ok('Betreiber ohne eigene Freigabe drin',true);
-await o.fill('#pfName','chef');await o.click('[type=submit]');await o.waitForSelector('[data-a=picOpen]');
+await reg(o,'owner@test.de');await o.waitForSelector('[data-form=setup] #pfName');ok('Betreiber ohne eigene Freigabe drin',true);
+await o.fill('#pfName','chef');await o.click('[type=submit]');await o.click('[data-a=suEnd]');await o.click('[data-a=tab][data-v=tools]');await o.waitForSelector('[data-a=picOpen]');
 await bitte(c,'carl@test.de','carl');await bitte(d,'dora@test.de','dora');
 ok('Nutzer sieht keinen Admin-Bereich',await c.locator('[data-v=admin]').count()===0);
 await o.evaluate(()=>{window.EISEN_OWNER.mail='owner@test.de'});
@@ -50,7 +50,7 @@ await o.click('[data-a=tab][data-v=plans]');await o.click('[data-a=tab][data-v=t
 ok('zwei Anfragen, Text ohne HTML',await o.locator('[data-a=admYes]').count()===2&&await o.locator('.card b').count()===0);await shot(o,'admin-liste');
 const card=n=>o.locator('.card',{hasText:n}),row=n=>o.locator('.li',{hasText:n});
 await card('carl').locator('[data-a=admYes]').click();await o.waitForFunction(()=>document.querySelectorAll('[data-a=admYes]').length===1);ok('Carl zugelassen, Mail kam',/zugelassen/.test((await last('carl@test.de')).body));
-await c.click('[data-a=acReload]');await c.waitForSelector('#pfBio');ok('Carl ist drin',true);
+await c.click('[data-a=acReload]');await c.click('[data-a=suEnd]');ok('Carl ist drin',true);
 await card('dora').locator('[data-a=admNo]').click();const b=await o.locator('#askOk').boundingBox();await o.mouse.move(b.x+20,b.y+20);await o.mouse.down();await o.waitForSelector('text=Keine offenen Anfragen');await o.mouse.up();ok('Dora abgelehnt',/nicht zugelassen/.test((await last('dora@test.de')).body));
 await row('anna').click();await shot(o,'admin-nutzer');await o.click('[data-k=plus]');await o.fill('#admPw','falsch');await o.click('.sheet [type=submit]');await o.waitForFunction(()=>/stimmt nicht/.test(document.querySelector('#acErr').textContent));ok('falsches Passwort: nichts geändert',!/admin/.test((await konto(anna.id)).customAttributes));
 await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForSelector('.sheet',{state:'detached'});await row('anna').locator('.tag').waitFor();ok('Anna ist Admin',(await S('adminList',{token:anna.t})).ok);
@@ -64,7 +64,7 @@ await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortab
 await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
 // Nutzer mit einer anderen Schreibweise der Betreiberadresse: Eintrag da, Rechte nicht
-await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
+await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
 await c.addInitScript(()=>{let v;Object.defineProperty(window,'EISEN_OWNER',{get:()=>v,set:o=>{v={...o,mail:'app.konto@googlemail.com'}}})});await c.reload();await nav(c,'admin');await c.waitForSelector('text=mit denselben Punkten');ok('andere Schreibweise wird erklärt',await c.locator('[data-a=admUser]').count()===0);
 ok('keine Fehler in der App',errs.length===0);if(errs.length)console.log(errs);await br.close();
 })().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)});
