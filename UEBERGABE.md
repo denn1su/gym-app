@@ -98,7 +98,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag.
 - Bild, Bio, Ziel, Erfahrung, geteilte Pläne und Termine sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
-- Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden.
+- Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
 
 ## Festgelegt
@@ -120,5 +120,5 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - 23.12.2026: Feste Stoppuhr mit Timer im Training (#16)
 - 23.12.2026: Kalendereinträge mit Farbe, Planauswahl und eigenem Namen (#12)
-- 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10), Sicherungen werden beim Laden streng geprüft, Abmelden gilt in allen Tabs, neue Schlüssel von Freunden müssen bestätigt werden (#11)
+- 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10), Sicherungen werden beim Laden streng geprüft, Abmelden gilt in allen Tabs, neue Schlüssel von Freunden müssen bestätigt werden (#11). Codes für ein neues Passwort dürfen in der App 6 oder 8 Stellen haben (#15)
 - 22.12.2026: App veröffentlicht, Update-Fenster (#1), blaues Design (#2), Konten und Freunde (#3), Profil mit Bild (#4)
