@@ -62,7 +62,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 - Pläne anlegen, Trainings protokollieren, Verlauf, Übungen und Muskeln auswerten
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
-- Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit.
+- Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Tage wie „Tag 1“ heißen im Kalender wie der Plan. Apple und Google zeigen die Farbe als Punkt im Titel, weil Apple Farben nur je Kalender kennt.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
@@ -117,5 +117,6 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Kalendereinträge mit Farbe, Planauswahl und eigenem Namen (#12)
 - 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10)
 - 22.12.2026: App veröffentlicht, Update-Fenster (#1), blaues Design (#2), Konten und Freunde (#3), Profil mit Bild (#4)
