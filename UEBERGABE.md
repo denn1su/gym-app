@@ -66,6 +66,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Änderungen im Training gelten fürs nächste Mal: Gewichte, Wiederholungen, Satzarten und Notiz kommen aus dem letzten Training. Übungen, Reihenfolge, Zahl der Sätze und Pause wandern beim Beenden in den Plan. Das Ende des Trainings zeigt, was gemerkt wurde, und kann den Plan zurücksetzen. Haben alle Sätze dasselbe Gewicht und wurde alles geschafft, schlägt die App wie bisher mehr vor.
 - Vergleich nach jedem Training und im Verlauf: jede Übung wird mit dem letzten Mal am selben Trainingstag des Plans verglichen, sonst mit dem letzten Training, in dem sie vorkam (`vergleich()`, `messen()`). Es zählt der beste Satz nach geschätztem Maximum. Mehr Gewicht im Zielbereich der Wiederholungen ist immer stärker. Bei gleichem besten Satz entscheiden die Sätze, die es beide Male gab. Aufwärmsätze zählen nicht, eine andere Zahl an Sätzen wird nur genannt.
 - Im Training steht bei jedem erledigten Satz der Unterschied zum letzten Mal, zum Beispiel „+2,5 kg“ oder „−1 Wdh.“ (`satzDiff()`).
+- Einzelnen Trainingstag teilen: im Plan beim Tag auf das Teilen-Symbol, dann „An Freund senden“ oder „Als Code teilen“. Der Rest des Plans geht nicht mit. Beim Empfänger wird daraus ein eigener Plan mit nur diesem Tag (`planPayload(id, dayId)`), das Format der Codes bleibt gleich. Den ganzen Plan teilt man über das Menü am Plan.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
 - Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“.
@@ -142,6 +143,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 23.12.2026: Freigaben für Freunde einzeln in den Einstellungen, Freundesprofil mit Erfolgen, Alter, Größe, Gewicht, Ziel und Erfahrung, Freunde-Seite mit Suche oben. Keine Änderung bei Google nötig
+- 23.12.2026: Einzelnen Trainingstag teilen, an einen Freund oder als Code. Neuer Test `server/tests/teilen.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Freundesprofil mit Trainingstagen, Übungen, Gewichten und Plan, nur nach eigener Freigabe. Keine Änderung bei Google nötig
 - 23.12.2026: Admin-Bereich in der App und im Mail-Skript. Neuer Test `server/tests/admin.js`
 - 23.12.2026: Mail-Skript und Zugriffsregeln gehärtet, bei Google eingefügt und veröffentlicht. Neuer Test `server/tests/script.js`

@@ -44,6 +44,9 @@ const raw=JSON.stringify(await(await fetch('http://127.0.0.1:8085/v1/projects/de
 ok('Admin sieht in der Datenbank nur Verschlüsseltes',raw.length>1500&&!/Brusttag|1995|Push|bank|anna@|\/9j\//.test(raw));
 await b.click('[data-a=ibAdd]');await b.waitForSelector('text=Plan übernommen');const st=await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans);ok('Plan bei Bob',st.length===1&&st[0].days[0].items.length===6);
 await nav(b,'friends');await b.waitForSelector('[data-a=frOpen]');ok('Eingang leer',await b.locator('[data-a=ibAdd]').count()===0);
+// Nur einen Tag senden
+await a.click('[data-a=tab][data-v=plans]');await a.click('[data-a=editPlan]');await a.click('[data-a=shareDay]');await a.click('[data-a=shareTo]');await a.click('[data-a=shareGo]');await a.waitForSelector('text=Tag gesendet');
+await nav(b,'friends');await b.click('[data-a=ibAdd]');await b.waitForSelector('text=Plan übernommen');const tg=(await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans));ok('Bob bekommt nur den einen Tag',tg.length===2&&tg[1].days.length===1&&tg[1].days[0].items.length===6);
 // Geplantes Training teilen
 await a.click('[data-a=tab][data-v=history]');await a.click('[data-a=tpNew]');await a.click('#tpW .chip:first-child');await a.fill('#tpT','23:55');await a.click('#tpOk');await a.click('[data-a=shareTo]');await a.click('[data-a=shareGo]');await a.waitForSelector('text=Training gesendet');ok('Anna sieht, mit wem',/mit bob/.test(await a.textContent('main')));
 const enc=JSON.stringify(await(await fetch('http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents/plans',{headers:{authorization:'Bearer owner'}})).json());ok('Termin nur verschlüsselt',!/termin|Push|Drücken/i.test(enc));
@@ -92,7 +95,7 @@ const a2=await a.context().newPage();await a2.goto(B);const alt=await a2.evaluat
 await nav(a,'account');await a.click('[data-a=acOut]');await a2.waitForSelector('text=Melde dich an');await a2.waitForTimeout(500);ok('Abmelden gilt in beiden Tabs',await a2.evaluate(()=>!localStorage.getItem('eisen.session')));await a2.close();
 await a.fill('#acMail','anna@test.de');await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector('text=Angemeldet als');ok('neu angemeldet',!!alt);
 // Löschen
-await nav(b,'account');await b.click('[data-a=acDel]');await b.fill('#delPw','falsch');await b.click('.sheet [type=submit]');await err(b,'stimmt nicht');await b.fill('#delPw','neues-passwort1');await b.click('.sheet [type=submit]');await b.waitForSelector('text=Konto gelöscht');ok('Konto gelöscht, lokale Pläne bleiben',await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans.length===1&&!localStorage.getItem('eisen.session')));
+await nav(b,'account');await b.click('[data-a=acDel]');await b.fill('#delPw','falsch');await b.click('.sheet [type=submit]');await err(b,'stimmt nicht');await b.fill('#delPw','neues-passwort1');await b.click('.sheet [type=submit]');await b.waitForSelector('text=Konto gelöscht');ok('Konto gelöscht, lokale Pläne bleiben',await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.v1')).plans.length===2&&!localStorage.getItem('eisen.session')));
 await nav(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('Bob bei Anna weg',true);
 ok('Passwort, Bio, Alter nie im Klartext gesendet',seen.length===0);if(seen.length)console.log(seen);
 // Aufräumen nach 7 Tagen
