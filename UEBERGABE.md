@@ -1,0 +1,121 @@
+# Übergabe: EISEN (Gym-App)
+
+**Stand: 23.12.2026**
+
+Mit dieser Datei kann jemand die App weiterführen, der sie noch nicht kennt: du selbst, eine andere Person oder Claude in einem anderen Konto. Sie wird bei jeder größeren Änderung mitgepflegt (Regel in `CLAUDE.md`).
+
+Dieses Repository ist öffentlich. Passwörter, geheime Schlüssel und private Notizen stehen deshalb nicht hier.
+
+## Auf einen Blick
+
+| Was | Wo |
+|---|---|
+| App | https://denn1su.github.io/gym-app/ |
+| Code | https://github.com/denn1su/gym-app, Branch `main` |
+| Veröffentlichung | GitHub Pages aus `docs/`, automatisch bei jedem Push auf `main` |
+| Anmeldung und Datenbank | Google Firebase, Projekt `gym-app-bc6f4`, kostenloser Tarif |
+| E-Mails und Freigabe neuer Konten | Google Apps Script „gym-app“ im Google-Konto der App |
+| Kosten | keine, und das soll so bleiben |
+
+## Diese Zugänge braucht man
+
+Alles hängt an zwei Konten. Wer beide hat, hat die ganze App.
+
+1. **GitHub-Konto `denn1su`**: Code und Veröffentlichung.
+2. **Google-Konto der App** (die Kontaktadresse in der Datenschutzerklärung der App): Firebase, Mail-Skript und die Mails, mit denen neue Konten zugelassen werden.
+
+Für beide sollte gelten:
+
+- Die hinterlegte E-Mail-Adresse und Telefonnummer zur Wiederherstellung sind privat und dauerhaft erreichbar.
+- Passwort und Wiederherstellungscodes liegen in einem privaten Passwortmanager.
+- Die Zwei-Faktor-Anmeldung hängt an einem eigenen Gerät.
+
+Dazu kommt das eigene EISEN-Konto in der App: Seine E-Mail-Adresse lässt sich in der App nicht ändern, und Codes für ein neues Passwort gehen nur dorthin. Es sollte deshalb mit einer dauerhaften privaten Adresse angelegt sein. Sonst ein neues Konto mit der richtigen Adresse anlegen und das alte in der App löschen. Die Trainings auf dem Gerät vorher sichern.
+
+Das Claude-Konto ist nur ein Werkzeug. Die App läuft ohne es weiter.
+
+## Umzug in ein anderes Claude-Konto
+
+Projekt, Chats, Notizen, Projektdateien und Artefakte ziehen nicht von selbst mit um.
+
+**Solange das alte Konto noch offen ist**
+
+1. Das private Sicherungspaket aus dem Projekt herunterladen (`EISEN-Sicherung-privat.zip`) und privat ablegen. Es enthält, was nicht in dieses Repository gehört oder nur im Projekt liegt: Design-Quellen, Android-Projekt mit Signaturschlüssel und Arbeitsnotizen. Nie öffentlich hochladen.
+2. Artefakte, die man behalten möchte, einzeln sichern, zum Beispiel den Styleguide.
+3. Die Zugänge oben prüfen.
+
+**Im neuen Konto**
+
+1. Ein neues Projekt anlegen und als Projektanweisung eintragen: „Die Gym-App immer über das Repository https://github.com/denn1su/gym-app mit GitHub Pages deployen und als PWA veröffentlichen. Zuerst UEBERGABE.md lesen und sie immer aktuell halten.“
+2. GitHub unter https://claude.ai/connect-github verbinden und `gym-app` freigeben.
+3. Das Repository zum Projekt hinzufügen und das Sicherungspaket hochladen.
+4. Als erste Nachricht schreiben: „Lies UEBERGABE.md im Repository gym-app und die Notizen im Sicherungspaket und arbeite dort weiter.“
+5. Danach in den GitHub-Einstellungen unter „Applications“ prüfen, welche Zugriffe noch gebraucht werden.
+
+An der App, an Firebase und am Mail-Skript ändert sich dabei nichts.
+
+## Trainingsdaten auf dem Handy
+
+Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des jeweiligen Geräts, nicht im Repository und nicht in Firebase. Wer die App löscht oder das Handy wechselt, verliert sie ohne Sicherung. Sichern: in der App **Profil > Daten sichern**, Code kopieren und privat aufheben. Am neuen Gerät dort wieder einfügen.
+
+## Was die App kann
+
+- Pläne anlegen, Trainings protokollieren, Verlauf, Übungen und Muskeln auswerten
+- Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
+- Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit.
+- „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
+- Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
+- Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
+
+## Aufbau des Codes
+
+- `docs/index.html`: die ganze App in einer Datei und zugleich die Quelle. Es gibt keinen Build-Schritt.
+- `docs/sw.js`: Offline-Betrieb. Neue oder geänderte Dateien in `FILES` eintragen und den Namen in `CACHE` hochzählen.
+- `docs/img/`, `docs/icons/`, `docs/manifest.webmanifest`: Bilder, App-Symbole, PWA-Angaben
+- `server/Code.gs`, `server/appsscript.json`: Mail-Skript und seine Rechte
+- `server/firestore.rules`: Zugriffsregeln der Datenbank
+- `server/tests/`: Tests, Aufruf steht in der `README.md`. Lehnt der Emulator den Pfad `../firestore.rules` ab, die Regeldatei neben `firebase.json` kopieren und den Pfad dort anpassen, ohne das mitzucommitten.
+
+### Worauf man achten muss
+
+- Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg.
+- Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
+- Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
+- Trainingsverlauf und Körperdaten verlassen das Gerät nur, wenn der Nutzer sie selbst teilt oder sichert, nie über das Konto.
+
+## Änderungen am Server
+
+Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
+
+- **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, Inhalt von `server/Code.gs` einfügen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+
+Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
+
+### Im Betrieb
+
+- Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
+- Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag.
+- Bild, Bio, Ziel, Erfahrung, geteilte Pläne und Termine sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
+- Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden.
+- Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
+
+## Festgelegt
+
+- Alles bleibt kostenlos. Kein Supabase, kein eigener Webspace, keine weiteren Registrierungen.
+- Neue Konten werden einzeln zugelassen. Mindestalter für ein Konto ist 16.
+- Suchmaschinen sollen die App nicht aufnehmen (`noindex`).
+- Design: dunkel, Nachtblau, große Überschriften in Großbuchstaben, realistische Hantelbilder, wenig Worte. Kein Orange. Farben und Schriften stehen als Variablen am Anfang von `docs/index.html`.
+
+## Noch offen
+
+- Kalendereintrag in der installierten iPhone-App ausprobieren
+- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen
+- Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
+- Später gewünscht: Verwaltungsbereich zum Löschen von Nutzern und Ernennen weiterer Verwalter
+- Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
+
+## Verlauf
+
+- 23.12.2026: Übergabe angelegt. Dunkles Design in Nachtblau (#5), Anmeldung für alle (#6), Symbole in der Navigation (#7), Timer abschaltbar (#8), Trainings planen und Kalender (#9), Meine Daten und Entwicklung (#10)
+- 22.12.2026: App veröffentlicht, Update-Fenster (#1), blaues Design (#2), Konten und Freunde (#3), Profil mit Bild (#4)

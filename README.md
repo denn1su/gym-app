@@ -5,6 +5,8 @@ Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt immer
 - App: https://denn1su.github.io/gym-app/
 - `docs/` ist die veröffentlichte App. GitHub Pages veröffentlicht jeden Push auf `main` automatisch.
 
+Aufbau, Zugänge, Betrieb und Umzug: [UEBERGABE.md](UEBERGABE.md)
+
 ## Installieren
 
 - **iPhone:** Link in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
