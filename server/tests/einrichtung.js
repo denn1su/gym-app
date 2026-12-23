@@ -5,7 +5,7 @@ const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},own=
 const adm=(fn,b)=>fetch(A+fn,{method:'POST',headers:{'content-type':'application/json',...own},body:JSON.stringify(b)});
 (async()=>{
 const br=await chromium.launch(),errs=[];
-const mk=async(w=390,h=844,x=br)=>{const c=await x.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const mk=async(w=390,h=844,x=br)=>{const c=await x.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.evaluate(()=>document.querySelector('.toast')?.remove());await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const titel=(p,t)=>p.waitForFunction(t=>document.querySelector('.top h1')?.textContent===t,t);

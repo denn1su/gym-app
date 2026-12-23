@@ -16,7 +16,7 @@ const auf=(g,bytes)=>{const b=Buffer.from(bytes),salt=b.subarray(0,16),pub=b.sub
 const br=await chromium.launch({channel:'chromium'}),errs=[],raus=[];
 const stub=([n,p,a])=>{let s=localStorage.getItem('test.sub');const mk=e=>({endpoint:e,toJSON:()=>({keys:{p256dh:p,auth:a}}),unsubscribe:async()=>{localStorage.removeItem('test.sub');s=null;return true}});
  PushManager.prototype.getSubscription=async()=>s&&mk(s);PushManager.prototype.subscribe=async()=>{s='https://fcm.googleapis.com/fcm/send/'+n;localStorage.setItem('test.sub',s);return mk(s)}};
-const mk=async n=>{const g=geraet(),c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications']});await c.addInitScript(stub,[n,g.p,g.a]);const p=await c.newPage();p.g=g;p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('request',r=>raus.push(r.postData()||''));await p.goto(B);return p};
+const mk=async n=>{const g=geraet(),c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications']});await c.addInitScript(stub,[n,g.p,g.a]);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();p.g=g;p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('request',r=>raus.push(r.postData()||''));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2300);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`),ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const neu=async(p,u)=>{

@@ -7,7 +7,7 @@ const adm=async(fn,b)=>(await fetch(A+fn,{method:'POST',headers:{'content-type':
 const names=async()=>((await(await fetch(N+'/usernames',{headers:own})).json()).documents||[]).map(d=>d.name.split('/').pop()).sort().join();
 (async()=>{
 const br=await chromium.launch(),errs=[];
-const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(600);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`);
 // Konto mit bestätigter Adresse und Freigabe, aber noch ohne Benutzernamen

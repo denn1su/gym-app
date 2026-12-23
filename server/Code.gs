@@ -262,7 +262,7 @@ function erase_(uid, mark) {
     from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: op, value: { stringValue: uid } } } } }) || [])
     .forEach(x => { if (x.document) del[x.document.name] = 1; });
   find('usernames', 'uid', 'EQUAL'); find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL'); find('chats', 'from', 'EQUAL'); find('chats', 'to', 'EQUAL');
-  del[root + '/users/' + uid] = 1; del[root + '/public/' + uid] = 1;
+  del[root + '/users/' + uid] = 1; del[root + '/public/' + uid] = 1; del[root + '/sicher/' + uid] = 1;
   const all = Object.keys(del);
   if (mark) db_('POST', '/' + root + ':commit', { writes: [{ update: { name: root + '/deleted/' + uid, fields: { at: { integerValue: String(Date.now()) } } } }] });
   for (let i = 0; i < all.length; i += 400) db_('POST', '/' + root + ':commit', { writes: all.slice(i, i + 400).map(n => ({ delete: n })) });
