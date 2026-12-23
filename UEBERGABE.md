@@ -88,6 +88,11 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Chat zwischen bestätigten Freunden: über das Symbol auf der Freunde-Karte oder im Freundesprofil. Text, Pläne, einzelne Tage und Einladungen zum Training (Plus links). Annehmen, Ablehnen und Absagen stehen als Zeile im Verlauf („… hat angenommen“). Eigene Nachrichten lassen sich für beide löschen, ein noch offenes Angebot wird damit zurückgezogen. Wer einen Freund entfernt, löscht den Chat für beide. Auch über „An Freund senden“ Verschicktes steht dort.
 - Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Mitteilungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
+- Essen (`V.food`, Abschnitt „Essen“ im Skript): Tagebuch nach vier Mahlzeiten mit Tagesziel, Eiweiß, Kohlenhydraten, Fett und den letzten sieben Tagen. Zu finden unter **Profil > Essen und Kalorien**, nach dem Einschalten auch auf der Startseite. Abschaltbar, das Tagebuch bleibt dann erhalten.
+  - Suche in rund 7.100 Lebensmitteln, offline (`docs/data/lebensmittel.json`, `essSuchen()`, `ALIAS` für andere Wörter). Produkte sucht die App bei Open Food Facts, nur nach einem Tipp auf „Im Internet suchen“.
+  - Barcode-Scanner (`A.fScan`, EAN und UPC) mit Eingabe der Nummer als Ersatz. Unbekannte Produkte trägt man einmal von der Packung ein, danach kennt sie das Gerät.
+  - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
+  - Vorschlag fürs Tagesziel aus Körperdaten, Alltag und Trainings der letzten vier Wochen (`zielVorschlag()`). Unter 18 kein Ziel, bei Untergewicht kein Abzug, nie unter dem Grundumsatz und nie unter 1.200 kcal (`KMIN`).
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -95,6 +100,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - `docs/index.html`: die ganze App in einer Datei und zugleich die Quelle. Es gibt keinen Build-Schritt.
 - `docs/sw.js`: Offline-Betrieb. Neue oder geänderte Dateien in `FILES` eintragen und den Namen in `CACHE` hochzählen.
 - `docs/img/`, `docs/icons/`, `docs/manifest.webmanifest`: Bilder, App-Symbole, PWA-Angaben. `docs/img/3d/` enthält die 3D-Einzelteile aus einem Blickwinkel, `stange()` und `geraet()` setzen sie nach den Maßen in `T3` zusammen. Neue Bilder brauchen neue Maße und einen neuen Cache-Namen in `sw.js`
+- `docs/data/lebensmittel.json`: Auszug aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0, Namensnennung steht in der App). Neu bauen mit `server/lebensmittel.py`
+- `docs/lib/zxing/`: Barcode-Leser zxing-wasm 3.1.9, unverändert, Lizenz liegt daneben. Er liegt bei, weil Safari keinen eigenen Leser hat, und wird erst beim Scannen geladen
 - `server/Code.gs`, `server/appsscript.json`: Mail-Skript und seine Rechte
 - `server/firestore.rules`: Zugriffsregeln der Datenbank
 - `server/tests/`: Tests, Aufruf steht in der `README.md`. Lehnt der Emulator den Pfad `../firestore.rules` ab, die Regeldatei neben `firebase.json` kopieren und den Pfad dort anpassen, ohne das mitzucommitten.
@@ -103,6 +110,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 - Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg. `eisen.v1` hält die Daten ohne Konto, `eisen.v1:<Kennung>` die eines Kontos, `eisen.daten` nennt das gerade geöffnete. Gewechselt wird nur über `oeffne()`, verschoben nur über `verschiebe()`: Es führt zusammen und löscht erst nach geprüfter Kopie. Ein Konto bekommt seine Daten erst nach der Zulassung (`zuordnen()`). Solange eine Zuordnung offen ist, geht nichts Neues an Freunde. Läuft nur die Anmeldung ab, bleiben die Trainings sichtbar.
 - Im Satz stehen `w` und `r` für das erste Gewicht, weitere in `drops`. Auswertungen gehen deshalb über `parts()` oder `doneParts()`. `itemId` am Eintrag nennt die Stelle im Plan, `next` hält die Sätze samt offen gebliebenen. Alle drei fehlen in älteren Trainings.
+- Essen liegt in `foods`, `dishes`, `eaten` und `diet`. `essenOk()` prüft alles beim Laden und fasst Tage nach einem Jahr zu Tagessummen zusammen. `eaten` hält die Nährwerte selbst, je 100 g oder bei `por: 1` je Portion.
+- Open Food Facts erlaubt je Internetadresse etwa 15 Produktabfragen und 10 Suchen pro Minute. Deshalb nie beim Tippen suchen. Dort schreibt jeder mit, `readOff()` prüft daher jede Angabe. Beide Adressen stehen in der `Content-Security-Policy`.
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
@@ -162,6 +171,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Zugriffsregeln und Mail-Skript mit dem Chat bei Google einfügen, danach Chat und Mitteilungen auf zwei echten Handys ausprobieren
 - Mail-Skript mit den Erinnerungen bei Google einfügen, einmal `setup` ausführen und „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
 - Kalendereintrag in der installierten iPhone-App ausprobieren
@@ -173,6 +183,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - 23.12.2026: Profilbilder in guter Qualität, auch bei Freunden. Vorher eingetragene Bilder dafür einmal neu auswählen. Benutzername im Profil immer in einer Zeile. Keine Änderung bei Google nötig
 - 23.12.2026: Sicherheitscheck der neuen Profil-Seiten. `server/tests/profil.js` prüft jetzt auch manipulierte Angaben von Freunden, überlange Texte sprengen das Layout nicht mehr
+- 23.12.2026: Kalorientracker mit Suche, Barcode-Scanner, eigenen Gerichten und Tagesziel. Neuer Test `server/tests/essen.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Der Wunschname gehört zum Konto, das ihn eingegeben hat. Geteiltes und Nachrichten an frühere Freunde werden beim nächsten Laden gelöscht. Neues Konto nach einer abgelaufenen Anmeldung: Die App fragt, wohin die Trainings gehören. Neuer Test `server/tests/reste.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Chat zwischen Freunden mit Plänen, Einladungen, Zusagen und Mitteilungen. Neuer Test `server/tests/chat.js`. Erscheint erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
 - 23.12.2026: Einrichtung nach dem Login fragt alle wichtigen Angaben und Einstellungen nacheinander ab. Neuer Test `server/tests/einrichtung.js`. Keine Änderung bei Google nötig
