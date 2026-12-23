@@ -75,7 +75,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Profil: Die blaue Fläche füllt den Bildschirm und zeigt das bewegte Gewicht der Woche, verglichen mit demselben Stand der Vorwoche, dazu acht Wochen als Balken (`profWoche()`). Darunter neuester Rekord, letztes Training, die drei Übungen mit dem größten Zuwachs in vier Wochen und das Gewicht (`profAktuell()`), dann Konto und Werkzeug. Wer ohne Gewichte trainiert, sieht Sätze. Kopf und Kontozeilen liefert der Konto-Block über `EISEN.profil()`.
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
-- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings, Pläne und Körperdaten gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
+- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Jedes Konto hat eigene Trainings, Pläne, Körperdaten, Einstellungen, Freunde und Freigaben. Nach dem Abmelden sind die Trainings nicht zu sehen, bleiben aber auf dem Gerät.
+- Trainings ohne Konto: Ein neu angelegtes Konto übernimmt sie, wenn es das einzige auf dem Gerät ist. Sonst, beim Anmelden mit einem vorhandenen Konto und beim Betreiber fragt die App, zu welchem sie gehören. Bis dahin steht der Hinweis auf der Startseite.
 - Benutzername ist Pflicht (`nameless()`, `takeWish()`, `askName()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die App bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
 - Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres, geplante Trainings und den aktuellen Plan. Gemeinsame Termine, bei denen eine Seite zugesagt hat, stehen dort immer, weil beide sie kennen. Aufbau wie das eigene Profil (`freundKopf()`, `freundTraining()` mit denselben Bausteinen `profKopf()`, `profWoche()`, `rekBand()`, `zuletzt()`, `zuwachs()`). Woche, letztes Training und Zuwachs brauchen freigegebene Trainings, Rekorde freigegebene Erfolge. Fehlt etwas, fällt der Teil weg.
@@ -99,7 +100,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 
 ### Worauf man achten muss
 
-- Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg.
+- Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg. `eisen.v1` hält die Daten ohne Konto, `eisen.v1:<Kennung>` die eines Kontos, `eisen.daten` nennt das gerade geöffnete. Gewechselt wird nur über `oeffne()`, verschoben nur über `verschiebe()`: Es führt zusammen und löscht erst nach geprüfter Kopie. Ein Konto bekommt seine Daten erst nach der Zulassung (`zuordnen()`). Solange eine Zuordnung offen ist, geht nichts Neues an Freunde. Läuft nur die Anmeldung ab, bleiben die Trainings sichtbar.
 - Im Satz stehen `w` und `r` für das erste Gewicht, weitere in `drops`. Auswertungen gehen deshalb über `parts()` oder `doneParts()`. `itemId` am Eintrag nennt die Stelle im Plan, `next` hält die Sätze samt offen gebliebenen. Alle drei fehlen in älteren Trainings.
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
@@ -138,7 +139,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
 - Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
-- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus. Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
+- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus und holt die Rechte dafür beim Öffnen des Profils neu (`rights()`). Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
 - Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
@@ -165,12 +166,14 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
-- Admin-Bereich mit dem echten Betreiberkonto ausprobieren. Das Mail-Skript dafür ist seit 23.12.2026 bei Google eingefügt (Version 3)
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
 - 23.12.2026: Chat zwischen Freunden mit Plänen, Einladungen, Zusagen und Mitteilungen. Neuer Test `server/tests/chat.js`. Erscheint erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
+- 23.12.2026: Neue oder entzogene Admin-Rechte zeigt die App kurz nach dem Öffnen des Profils. Keine Änderung bei Google nötig
+- 23.12.2026: Betreiber im Admin-Bereich nur mit bestätigter Adresse. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
+- 23.12.2026: Trainings, Pläne, Körperdaten und Einstellungen gehören zum Konto statt zum Gerät. Neuer Test `server/tests/daten.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
 - 23.12.2026: Freundesprofil sieht aus wie das eigene Profil. Profilbild größer, mit mehr Abstand nach oben und per Tipp groß zu sehen. „Schnitt pro Woche“ ersetzt durch acht Wochen als Balken. Keine Änderung bei Google nötig
 - 23.12.2026: Bild auf der Startseite wechselt zwischen fünf Motiven

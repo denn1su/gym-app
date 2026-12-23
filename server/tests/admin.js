@@ -33,6 +33,9 @@ await no('unbekanntes Konto',S('adminDelete',{token:adm.t,uid:'gibtsnicht'}),'go
 await no('Entscheidung ohne offene Anfrage',S('adminDecide',{token:adm.t,uid:anna.id,yes:false}),'already_decided');
 ok('Admin löscht Nutzer, Mail kommt',(await S('adminDelete',{token:adm.t,uid:bob.id})).ok&&!await konto(bob.id)&&!await da('usernames/bob')&&!await da('public/'+bob.id)&&await da('deleted/'+bob.id)&&/gelöscht/.test((await last('bob@test.de')).body));
 const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('Eigenes Konto löschen braucht frische Anmeldung',S('deleteAccount',{token:anna.t}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));ok('Admin löscht auch ohne frische Anmeldung',(await S('adminDelete',{token:adm.t,uid:emil.id})).ok&&!await konto(emil.id));await skip(-400);
+// Betreiber ist nur, wer die Adresse bestätigt hat
+const g=await neu('owner@test.de',{approved:true});await js(A+'projects/demo-eisen/accounts:update',{localId:g.id,emailVerified:false},own);
+ok('unbestätigte Betreiberadresse hat keine Sonderrolle',(await S('adminList',{token:adm.t})).users.find(u=>u.id===g.id).role===''&&(await S('adminDelete',{token:adm.t,uid:g.id})).ok&&!await konto(g.id));
 // In der App
 const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
@@ -63,8 +66,14 @@ const halt=async()=>{const b=await o.locator('#askOk').boundingBox();await o.mou
 await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortabfrage statt Fehler',!!await konto(anna.id));await o.unroute('**/script');await o.click('.sh-h .ib');
 await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
+await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
+// Ernannt, während die App offen ist: erscheint ohne neue Anmeldung, verschwindet nach dem Entzug
+const cid=await c.evaluate(()=>JSON.parse(localStorage.getItem('eisen.session')).uid),setz=a=>js(A+'projects/demo-eisen/accounts:update',{localId:cid,customAttributes:JSON.stringify(a)},own),spaeter=()=>c.evaluate(()=>{const n=Date.now;Date.now=()=>n()+61e3});
+await setz({approved:true,admin:true});await spaeter();await c.click('[data-a=tab][data-v=plans]');await c.click('[data-a=tab][data-v=tools]');await c.waitForSelector('[data-v=admin]');ok('neuer Admin sieht den Bereich ohne neue Anmeldung',true);
+await c.click('[data-v=admin]');await c.waitForSelector('[data-a=admUser]');ok('und die Nutzer',true);
+await setz({approved:true});await spaeter();await c.click('[data-a=tab][data-v=tools]');await c.waitForSelector('[data-v=admin]',{state:'detached'});ok('nach dem Entzug weg, weiter angemeldet',await c.locator('[data-a=picOpen]').count()>0);
 // Nutzer mit einer anderen Schreibweise der Betreiberadresse: Eintrag da, Rechte nicht
-await c.fill('#pfName','carl');await c.click('[type=submit]');await c.waitForSelector('[data-a=picOpen]');await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
+await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
 await c.addInitScript(()=>{let v;Object.defineProperty(window,'EISEN_OWNER',{get:()=>v,set:o=>{v={...o,mail:'app.konto@googlemail.com'}}})});await c.reload();await nav(c,'admin');await c.waitForSelector('text=mit denselben Punkten');ok('andere Schreibweise wird erklärt',await c.locator('[data-a=admUser]').count()===0);
 ok('keine Fehler in der App',errs.length===0);if(errs.length)console.log(errs);await br.close();
 })().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)});
