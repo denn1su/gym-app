@@ -292,6 +292,19 @@ body:has(.uhr.voll){overflow:hidden}
 .code{font:14px/1.35 ui-monospace,Menlo,monospace;min-height:120px;word-break:break-all}
 .toast{position:fixed;left:50%;top:calc(var(--st) + 20px);transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
 
+/* ---- Freunde ---- */
+.suche{display:flex;gap:8px;align-items:flex-end}
+.suche .field{flex:1;min-width:0;margin:0}
+.suche .btn{min-height:54px}
+.freund{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--a);padding:16px 14px 16px 16px;margin-bottom:8px;border-radius:4px}
+.freund .ava{width:68px;height:78px;font-size:42px}
+.freund .d{display:block;font-size:30px;text-transform:none;line-height:1}
+.freund small{display:block;font-size:15px;margin-top:5px;overflow-wrap:anywhere}
+.freund .ok{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-weight:700}
+.freund .ok svg{width:17px;height:17px}
+.toggle:has(small){padding:9px 0}
+.toggle small{display:block;font-size:15px;font-weight:500;color:var(--mu);overflow-wrap:anywhere}
+
 /* ---- Verlauf ---- */
 .chart svg{width:100%;height:auto;display:block}
 .mbar{display:grid;grid-template-columns:100px minmax(0,1fr) 34px;gap:8px;align-items:center;height:42px;font-size:16px;font-weight:700}
@@ -1140,12 +1153,12 @@ function ageOf(bday){
   const n=new Date(),a=n.getFullYear()-m[1]-((n.getMonth()+1)*100+n.getDate()<+(m[2]+m[3])?1:0);
   return a>=10&&a<=110?a:null;
 }
-const meInfo=()=>{const a=ageOf(S.me.bday),w=lastW();return [a!=null?a+' Jahre':'',S.me.h?fw(S.me.h)+' cm':'',w?fw(w)+' kg':''].filter(Boolean).join(', ')};
+const meInfo=()=>koerperTxt(shareInfo());
 const ageTxt=v=>{const a=ageOf(v);return a!=null?`Du bist ${a} Jahre alt.`:v?'Bitte prüfe das Datum.':'Dein Alter rechnet die App selbst aus.'};
 const pick=(k,o,v)=>`<div class="chips" role="group">${o.map(([x,l])=>`<button class="chip ${v===x?'on':''}" aria-pressed="${v===x}" data-a="mePick" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
 V.me=()=>{
   const m=S.me,w=lastW(),n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
-  return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="b" aria-live="polite" style="margin-top:8px;color:var(--acc)">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div><div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div><button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}</div>`:'<p>Körperfett, Bauch, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Diese Angaben bleiben auf deinem Handy, auch wenn du ein Konto hast.</p>`;
+  return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="b" aria-live="polite" style="margin-top:8px;color:var(--acc)">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div><div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div><button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}</div>`:'<p>Körperfett, Bauch, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Diese Angaben bleiben auf deinem Handy. Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst.</p>`;
 };
 
 /* Ein Kalendermonat, zusammengefasst. k = Jahr * 12 + Monat */
@@ -1227,7 +1240,7 @@ function statBody(){
   const b=sorted(S.body),l=b[b.length-1];
   let h=l?`<div class="row" style="align-items:flex-end;margin-bottom:24px"><div class="grow"><div class="sm b">${sod(l.t)===sod(Date.now())?'Heute':dDE(l.t,{day:'numeric',month:'long'})}</div><div class="d num" style="font-size:min(76px,19vw);white-space:nowrap">${fw(l.w)} kg</div></div>${b.length>1?diff(b[0].w,l.w,b[0].t,'kg'):''}</div>${chart(b.map(x=>({x:x.t,y:x.w})))}`:'';
   h+=`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num"><button class="btn pri" data-a="bwAdd">Eintragen</button></div><button class="link" style="margin-top:6px" data-a="msOpen">Messwerte eintragen</button>`;
-  h+=entwicklung()+einordnung()+'<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Körperdaten bleiben auf deinem Handy.</p>';
+  h+=entwicklung()+einordnung()+'<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Messwerte bleiben auf deinem Handy.</p>';
   if(l)h+=`<h2 class="lbl">Gewogen</h2><div class="list">${b.slice(-10).reverse().map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</span><b>${fw(x.w)} kg</b><button class="ib" style="margin-right:-10px" data-a="bwDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
   const ms=sorted(S.meas).slice(-10).reverse();
   if(ms.length)h+=`<h2 class="lbl">Gemessen</h2><div class="list">${ms.map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}<small>${MEAS.filter(([k])=>x[k]!=null).map(([k,n,u])=>`${n} ${fw(x[k])} ${u}`).join(', ')}</small></span><button class="ib" style="margin-right:-10px" data-a="msDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
@@ -1509,38 +1522,59 @@ function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
-// Was Freunde nach der Freigabe sehen: Trainings des letzten Jahres und der aktive Plan.
-// Notizen, Anstrengung, Körpergewicht und Körpermaße sind nicht dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
-function trainingPayload(max){
+// Was Freunde sehen, und zwar nur, was in "has" steht: train, plan, erfolge, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
+// Notizen, Anstrengung, Geburtstag und Messwerte sind nie dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
+const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),plan:(activePlan()||{name:''}).name});
+function trainingPayload(max,has){
   const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
-  const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=activePlan(),w=[];
+  const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=has.has('plan')&&activePlan(),w=[],o={v:1,x},f=shareInfo();
   const plan=p?[p.name,p.days.map(d=>[d.name,d.items.map(i=>[nr(i.exId),i.sets,i.repMin,i.repMax])])]:null;
-  let n=bytes([plan,x]);
+  if(plan)o.p=plan;
+  o.i=Object.fromEntries(['age','h','kg'].filter(k=>has.has(k)&&f[k]!=null).map(k=>[k,f[k]]));
+  if(has.has('erfolge'))o.e=[S.workouts.length,S.workouts.reduce((a,q)=>a+(q.prs||[]).length,0),streak(),records(12).map(q=>[exById(q.exId).name.slice(0,60),String(q.txt).split('→')[0].trim().slice(0,40),Math.round(q.t/6e4)])];
+  if(!has.has('train'))return o;
+  let n=bytes(o);
   for(const o of [...S.workouts].sort((a,b)=>b.start-a.start)){
     if(!(o.start>=ab&&o.end>=o.start))continue;
     const v=x.length,z=[Math.round(o.start/6e4),Math.max(1,Math.round((o.end-o.start)/6e4)),o.name,o.planName||'',o.entries.map(e=>[nr(e.exId),e.sets.filter(s=>s.done&&s.r!=null).map(s=>[s.type,...parts(s).flatMap(q=>[q.w,q.r])])])];
     n+=bytes(z)+bytes(x.slice(v));if(n>max)break;w.push(z);
   }
-  return{v:1,x,p:plan,w};
+  o.w=w;return o;
+}
+// Nimmt aus einem schon geteilten Stand alles heraus, was nicht mehr freigegeben ist. Das braucht ein Gerät, das die Trainings selbst nicht hat.
+function shareOnly(o,has){
+  if(!has.has('train'))delete o.w;if(!has.has('plan'))delete o.p;if(!has.has('erfolge'))delete o.e;
+  for(const k in o.i||{})if(!has.has(k))delete o.i[k];
+  const alt=o.x||[],x=[],ix=new Map(),nr=i=>{if(!ix.has(i)){ix.set(i,x.length);x.push(alt[i])}return ix.get(i)};
+  if(o.p)o.p[1].forEach(d=>d[1].forEach(i=>{i[0]=nr(i[0])}));
+  if(o.w)o.w.forEach(z=>z[4].forEach(e=>{e[0]=nr(e[0])}));
+  o.x=x;return o;
 }
 // Kommt von einem anderen Gerät: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
 function readTraining(o){
-  if(!o||o.v!==1||!Array.isArray(o.w))return null;
+  if(!o||o.v!==1||![o.w,o.p,o.e].some(Array.isArray)&&!(o.i&&typeof o.i==='object'))return null;
   const l=(a,n)=>Array.isArray(a)?a.slice(0,n).filter(Array.isArray):[],x=Array.isArray(o.x)?o.x:[],name=i=>txt(x[i],60,'Übung'),jetzt=Date.now();
-  const w=l(o.w,1000).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>{
+  const w=Array.isArray(o.w)?l(o.w,1000).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>{
     const start=Math.round(z[0])*6e4;
     return{start,end:start+int(z[1],1,1440,1)*6e4,name:txt(z[2],60,'Training'),planName:txt(z[3],60,''),entries:l(z[4],60).map(e=>({name:name(e[0]),sets:l(e[1],60).map(([type,...q])=>{
       const t=[];for(let i=0;i+1<q.length&&i<20;i+=2)t.push({w:q[i]==null?null:num(q[i],0,2000,null),r:int(q[i+1],0,1000,0)});
       return t.length?{type:['N','W','D','F'].includes(type)?type:'N',done:true,...t[0],drops:t.slice(1)}:null;
     }).filter(Boolean)})).filter(e=>e.sets.length)};
-  }).sort((a,b)=>a.start-b.start);
+  }).sort((a,b)=>a.start-b.start):null;
   const p=Array.isArray(o.p)?{name:txt(o.p[0],60,'Plan'),days:l(o.p[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))}:null;
-  return{w,p};
+  const e=Array.isArray(o.e)?{n:int(o.e[0],0,1e5,0),r:int(o.e[1],0,1e5,0),s:int(o.e[2],0,5000,0),l:l(o.e[3],12).filter(q=>Number.isFinite(q[2])&&Math.abs(q[2]*6e4-jetzt)<9000*DAY).map(q=>({name:txt(q[0],60,'Übung'),txt:txt(q[1],40,''),t:q[2]*6e4}))}:null;
+  const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
+  return{w,p,e,i};
 }
-function freundTraining({w,p},mon){
+const trainWoche=w=>w.filter(x=>x.start>=wkStart(Date.now())).length;
+const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(i.kg)+' kg':''].filter(Boolean).join(', ');
+const freundTraining=(t,mon)=>(t.e?freundErfolge(t.e):'')+(t.w?freundTage(t.w,mon):'')+(t.p?freundPlan(t.p):'');
+const freundErfolge=e=>`<h2 class="lbl">Erfolge</h2><div class="stats">${[[e.n,'Trainings'],[e.r,'Rekorde'],[e.s,'Wochen am Stück']].map(([a,b])=>`<div class="stat"><b class="num">${a}</b><small>${b}</small></div>`).join('')}</div>${e.l.length?`<div style="margin-top:18px">${e.l.map(q=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(q.name)}</b><small>Rekord am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><b class="num" style="white-space:nowrap">${esc(q.txt)}</b></div>`).join('')}</div>`:''}`;
+const freundPlan=p=>`<h2 class="lbl">Aktueller Plan</h2><p class="b" style="overflow-wrap:anywhere">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`;
+function freundTage(w,mon){
   const ws=wkStart(Date.now()),ab=wkStart(ws-27*DAY),erste=w.length?wkStart(w[0].start):ws,wochen=Math.min(4,Math.round((ws-erste)/(7*DAY)));
-  const n=w.filter(x=>x.start>=ws).length,schnitt=wochen>0?w.filter(x=>x.start>=ab&&x.start<ws).length/wochen:0;
-  let h=`<div class="duel" style="margin-top:22px">${wochen>0?`<div><small>Schnitt pro Woche</small><span class="d">${fw(Math.round(schnitt*10)/10)}</span></div>`:''}<div class="h"><small>Diese Woche</small><span class="d">${n}</span></div></div>`;
+  const n=trainWoche(w),schnitt=wochen>0?w.filter(x=>x.start>=ab&&x.start<ws).length/wochen:0;
+  let h=`<div class="duel" style="margin-top:30px">${wochen>0?`<div><small>Schnitt pro Woche</small><span class="d">${fw(Math.round(schnitt*10)/10)}</span></div>`:''}<div class="h"><small>Diese Woche</small><span class="d">${n}</span></div></div>`;
   const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+mon);
   const y=d.getFullYear(),mo=d.getMonth(),heute=sod(Date.now()),m=new Map(),li=[];
   w.forEach((x,i)=>{const q=new Date(x.start);if(q.getFullYear()===y&&q.getMonth()===mo){m.set(sod(x.start),i);li.unshift([x,i])}});
@@ -1550,7 +1584,6 @@ function freundTraining({w,p},mon){
     return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${mk}</button>`;
   }).join('')}</div>`;
   h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||'<div class="empty">Kein Training in diesem Monat.</div>'}</div>`;
-  if(p)h+=`<h2 class="lbl">Aktueller Plan</h2><p class="b" style="overflow-wrap:anywhere">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`;
   return h;
 }
 const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
@@ -1561,8 +1594,8 @@ A.stTab=d=>{if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
 const okW=v=>v&&v>=20&&v<=400;
 function addW(w){const t=Date.now();S.body=S.body.filter(x=>sod(x.t)!==sod(t));S.body.push({t,w})}
-A.bwAdd=()=>{const v=pn($('#bw').value);if(!okW(v)){toast('Bitte gültiges Gewicht');return}addW(v);save();render();toast('Gespeichert')};
-A.bwDel=d=>{S.body=S.body.filter(x=>x.t!==+d.v);save();render()};
+A.bwAdd=()=>{const v=pn($('#bw').value);if(!okW(v)){toast('Bitte gültiges Gewicht');return}addW(v);save();freigabeNeu();render();toast('Gespeichert')};
+A.bwDel=d=>{S.body=S.body.filter(x=>x.t!==+d.v);save();freigabeNeu();render()};
 A.devMon=d=>{UI.dev=+d.v;render();const h=$('.duel');if(h)h.scrollIntoView({block:'center'})};
 /* --- Meine Daten --- */
 // Auswahl nur umschalten, nicht neu zeichnen: sonst gehen getippte Werte verloren.
@@ -1575,7 +1608,7 @@ A.meSave=()=>{
   if(wt&&!okW(w)){toast('Bitte prüfe dein Gewicht');return}
   S.me.bday=b;S.me.h=ht?h:null;
   if(wt&&fw(w)!==fw(lastW()))addW(w);
-  save();toast('Gespeichert');go('tools');
+  save();freigabeNeu();toast('Gespeichert');go('tools');
 };
 A.msOpen=()=>{
   sheet('Messwerte eintragen',`<p>Leere Felder werden nicht gespeichert.</p>${MEAS.map(([k,l,u])=>`<label class="field"><span>${l} in ${u==='%'?'Prozent':u}</span><input id="ms_${k}" inputmode="decimal" class="num" placeholder="${lastM(k)?'zuletzt '+fw(lastM(k)[k]):''}"></label>`).join('')}<button class="btn pri full" style="margin-top:20px" data-a="msSave">Speichern</button>`);
@@ -1669,7 +1702,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,readTraining,freundTraining,freundDetail};
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,fit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}});
 if(S.current)UI.r='workout';
@@ -1856,7 +1889,7 @@ const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inb
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
 function signedOut() { setSes(null); setMe(null); clear(); X.step = 'login'; if (here()) render(); }
-const here = () => ['account', 'friends', 'friend', 'ftrain', 'tools', 'admin'].includes(UI.r);
+const here = () => ['account', 'friends', 'friend', 'ftrain', 'shares', 'tools', 'admin'].includes(UI.r);
 // Im Hintergrund wird nur neu gezeichnet, wenn die Seite gerade darauf wartet. Sonst gingen Eingaben verloren.
 const waiting = () => !!$('main .lade');
 let running = null;
@@ -1891,15 +1924,23 @@ async function loadProfile() {
   try {
     const k = await aes(ub64(ses.key));
     X.prof = { ...await unseal(k, text, ses.uid), pic: pic ? await unsealPic(k, pic, ses.uid + '|bild').catch(() => '') : '', consentAt: u.consentAt };
+    // Bis 23.12.2026 gab es nur eine gemeinsame Freigabe für Trainings und Plan.
+    if (!Array.isArray(X.prof.shares)) { X.prof.shares = X.prof.share_train ? ['train', 'plan'] : []; X.prof.share_dev = X.prof.share_train || ''; }
+    delete X.prof.share_train;
   } catch (e) { X.prof = { lost: true, consentAt: u.consentAt }; }
-  const { bio, goal, experience, pic: img, share_train: share } = X.prof;
-  setMe({ username: p ? p.username : '', bio, goal, experience, pic: img, share });
+  keepMe();
 }
-// Trainings liegen nur auf dem Gerät. Die Freigabe nennt deshalb das Gerät, von dem sie kommen,
+function keepMe() {
+  const { bio, goal, experience, pic, share_dev: share } = X.prof;
+  setMe({ username: X.pub ? X.pub.username : '', bio, goal, experience, pic, share, shares: X.prof.lost ? 0 : granted().size });
+}
+// Was für Freunde freigegeben ist. Bild und Bio liegen im Konto, alles andere (shares) kommt vom Gerät.
+const granted = () => new Set([...(X.prof.share_pic ? ['pic'] : []), ...(X.prof.share_bio ? ['bio'] : []), ...X.prof.shares]);
+// Trainings und Körperdaten liegen nur auf dem Gerät. Die Freigabe (share_dev) nennt deshalb das Gerät, von dem sie kommen,
 // damit ein zweites Gerät mit leerem Verlauf sie nicht überschreibt. PENDING: noch nicht bei allen Freunden angekommen.
 const DEVKEY = 'eisen.geraet', PENDING = 'eisen.offen';
 const device = () => { let d = store.get(DEVKEY); if (!d) { d = b64(crypto.getRandomValues(new Uint8Array(12))); store.set(DEVKEY, d); } return d; };
-// Platz _9 zwischen zwei Freunden trägt das Bild und, durch "|" getrennt, die Trainings. Pläne liegen auf _0 bis _8.
+// Platz _9 zwischen zwei Freunden trägt das Bild und, durch "|" getrennt, alles andere Freigegebene. Pläne liegen auf _0 bis _8.
 const isShare = p => p.id.endsWith('_9');
 // Trainings werden vor dem Verschlüsseln gepackt, so passt meist ein ganzes Jahr auf den Platz. Ganz alte Browser können das nicht.
 const TR_BYTES = 40000, stream = (u, t) => new Response(new Blob([u]).stream().pipeThrough(t));
@@ -1910,27 +1951,38 @@ async function unpack(u) {
   const rd = stream(u, new DecompressionStream('gzip')).body.getReader(), d = new TextDecoder(); let t = '', n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) return t + d.decode(); n += value.length; if (n > 1e6) { rd.cancel(); throw new Error('zu groß'); } t += d.decode(value, { stream: true }); }
 }
-async function myTraining() {
-  if (!X.prof.share_train || X.prof.share_train !== device()) return null;
+// Ziel und Erfahrung stehen im Konto, deshalb hält sie jedes Gerät aktuell.
+function withProfile(o) {
+  o.i = o.i || {};
+  for (const [k, v] of [['goal', X.prof.goal], ['exp', X.prof.experience]]) if (v && X.prof.shares.includes(k)) o.i[k] = v; else delete o.i[k];
+  return JSON.stringify(o);
+}
+async function myShare() {
+  if (!X.prof.shares.length || X.prof.share_dev !== device()) return null;
   for (let max = 600000; ; max *= .7) {
-    const text = JSON.stringify(E.trainingPayload(max)), bytes = await pack(text);
+    const text = withProfile(E.trainingPayload(max, new Set(X.prof.shares))), bytes = await pack(text);
     if (bytes.length <= TR_BYTES || max < 1000) return { text, bytes };
   }
 }
 async function syncShare(f, old, mine) {
-  const id = `${ses.uid}_${f.id}_9`, { share_pic, pic, share_train } = X.prof, [oldPic, oldTr = ''] = old ? old.enc.split('|') : [''];
-  let p = share_pic && pic ? oldPic : '', t = share_train ? oldTr : '';
+  const id = `${ses.uid}_${f.id}_9`, { share_pic, pic, shares } = X.prof, [oldPic, oldTr = ''] = old ? old.enc.split('|') : [''];
+  let p = share_pic && pic ? oldPic : '', t = '';
   // Ohne bestätigten Schlüssel wird nichts Neues verschlüsselt, Entzogenes aber trotzdem gelöscht.
   if (f.key) {
     if (share_pic && pic && pic !== (oldPic && await unsealPic(f.key, oldPic, id).catch(() => ''))) p = await sealRaw(f.key, ub64(pic), id);
-    if (mine && mine.text !== (oldTr && await unsealRaw(f.key, oldTr, id + '|training').then(unpack).catch(() => ''))) t = await sealRaw(f.key, mine.bytes, id + '|training');
+    if (shares.length) {
+      const was = oldTr && await unsealRaw(f.key, oldTr, id + '|training').then(unpack).catch(() => '');
+      // Kommt der Stand von einem anderen Gerät, wird hier nur entfernt, was nicht mehr freigegeben ist.
+      const text = mine ? mine.text : was && withProfile(E.shareOnly(JSON.parse(was), new Set(shares)));
+      t = text === was ? oldTr : await sealRaw(f.key, mine ? mine.bytes : await pack(text), id + '|training');
+    }
   }
   const enc = p + (t ? '|' + t : '');
   if (enc === (old ? old.enc : '')) return;
   if (old) await commit(del('plans/' + id));
   if (enc) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc }, NEW));
 }
-// Bringt die freigegebenen Trainings im Hintergrund auf den neuesten Stand.
+// Bringt alles Freigegebene im Hintergrund auf den neuesten Stand.
 async function syncQuiet() { if (running) await running; if (ses) await load(true); }
 const sharing = () => !!(ses && me && me.share && me.share === device());
 E.neu = () => { if (sharing()) { store.set(PENDING, 1); syncQuiet(); } };
@@ -1948,7 +2000,8 @@ function setPin(uid, pub) {
 async function loadFriends() {
   const me = ses.uid;
   const [fs, all_, sent] = await Promise.all([find('friendships', 'users', 'ARRAY_CONTAINS', me), find('plans', 'to', 'EQUAL', me), find('plans', 'from', 'EQUAL', me)]);
-  const plans = all_.filter(p => !isShare(p)), syncs = [], mine = await myTraining();
+  const plans = all_.filter(p => !isShare(p)), syncs = [], mine = await myShare();
+  const sync = p => { p.catch(() => {}); syncs.push(p); };
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
@@ -1956,15 +2009,17 @@ async function loadFriends() {
     const pin = pins()[uid];
     if (f.status === 'accepted' && !pin) setPin(uid, p.pub);
     if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
-    if (f.status === 'accepted') syncs.push(syncShare(o, sent.find(x => isShare(x) && x.to === uid), mine));
+    if (f.status === 'accepted') {
+      sync(syncShare(o, sent.find(x => isShare(x) && x.to === uid), mine));
+      // Eigene Bio für diesen Freund aktuell halten.
+      const want = X.prof.share_bio ? X.prof.bio : '', have = !f.bio[me] ? (o.key ? '' : want) : o.key ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : want ? want : null;
+      if (want !== have) sync(commit(put('friendships/' + f.id, { bio: want ? { [me]: await seal(o.key, want, me + '>' + uid) } : {} }, only(['bio.`' + me + '`']))));
+    }
     if (f.status === 'accepted' && o.key) {
       const got = all_.find(x => isShare(x) && x.from === uid), [pic, tr] = got ? got.enc.split('|') : [];
       if (pic) o.pic = await unsealPic(o.key, pic, got.id).catch(() => '');
       if (tr) o.tr = await unsealRaw(o.key, tr, got.id + '|training').then(unpack).then(t => E.readTraining(JSON.parse(t))).catch(() => null);
       if (f.bio[uid]) o.bio = await unseal(o.key, f.bio[uid], uid + '>' + me).then(b => String(b).slice(0, 200)).catch(() => '');
-      // Eigene Bio für diesen Freund aktuell halten.
-      const want = X.prof.share_bio ? X.prof.bio : '', have = f.bio[me] ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : '';
-      if (want !== have) commit(put('friendships/' + f.id, { bio: want ? { [me]: await seal(o.key, want, me + '>' + uid) } : {} }, only(['bio.`' + me + '`']))).catch(() => {});
     }
     return o;
   }));
@@ -2026,16 +2081,17 @@ const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="
 const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:var(--acc)"><span>${l}</span></label>`;
 const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']];
 const LEVELS = [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']];
+const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${pic}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
 function profForm(p) {
   const n = !p; p = p || {};
-  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen, dein Bild und deine Bio nur mit deiner Freigabe. Alle Angaben hier außer dem Benutzernamen werden verschlüsselt gespeichert.') +
+  return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
     fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
-    `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` + chk('pfShare', 'Bio für Freunde freigeben', p.share_bio) +
+    `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` +
     sel('pfGoal', 'Ziel', p.goal, GOALS) +
     sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
     errBox + pri(n ? 'Profil anlegen' : 'Speichern')) +
-    (n ? '' : '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte bleiben nur auf deinem Handy.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>');
+    (n ? '' : '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte stehen unter „Meine Daten“.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>');
 }
 const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty lade">Lädt …</div>';
 
@@ -2051,34 +2107,36 @@ V.account = () => {
 const O = window.EISEN_OWNER;
 const PRIVACY = [
   ['Wer ist verantwortlich?', `${esc(O.name)}, ${esc(O.mail)}. Dorthin kannst du dich mit allen Fragen zu deinen Daten wenden.`],
-  ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Für Geburtstag, Geschlecht, Größe, Körpergewicht und Körpermaße gilt das auch, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
+  ['Ohne Konto', 'Trainings und Pläne bleiben auf deinem Gerät. Geburtstag, Geschlecht und Körpermaße bleiben auch dann dort, wenn du ein Konto hast. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.'],
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert.'],
-  ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen Bild und Bio nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
-  ['Trainings für Freunde', 'Nur wenn du es in deinem Profil freigibst, sehen deine Freunde deine Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten sowie deinen aktuellen Plan. Das gilt auch für Freunde, die später dazukommen. Die Daten werden auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können sie nicht lesen. Beendest du die Freigabe, werden sie vom Server gelöscht. Körpergewicht, Körpermaße und Notizen sind nie dabei.'],
+  ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
   ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
-  ['Deine Rechte', 'Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du dein Konto löschst. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten. Du kannst dich außerdem bei einer Datenschutzbehörde beschweren.'],
+  ['Deine Rechte', 'Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du Freigaben ausschaltest oder dein Konto löschst. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten. Du kannst dich außerdem bei einer Datenschutzbehörde beschweren.'],
 ];
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 23. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns, open) => {
-  const who = `${face(f.username, f.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(f.username)}</b>${f.bio ? `<small style="overflow-wrap:anywhere">${esc(f.bio)}</small>` : ''}</span>`;
-  return `<div class="li">${open ? `<button class="row grow" style="gap:14px;text-align:left" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${who}${ic('right')}</button>` : who}${btns}</div>`;
+const person = (f, btns) => `<div class="li">${face(f.username, f.pic, ' s')}<b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b>${btns}</div>`;
+// Bestätigte Freunde stehen auf einer farbigen Karte, Anfragen als schlichte Zeile.
+const friendCard = f => {
+  const n = f.tr && f.tr.w ? E.trainWoche(f.tr.w) : null;
+  return `<button class="freund" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${ic('right')}</button>`;
 };
-const shareRow = () => `<button class="tool" data-a="trOpen"><div class="ic">${ic('cal')}</div><div class="grow"><b>Meine Trainings für Freunde</b><small>${me && me.share ? 'Freigegeben' : 'Nicht freigegeben'}</small></div>${ic('right')}</button>`;
+const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
-  let h = '';
+  let h = form('add', `<div class="suche">${fld('Freund suchen', 'frName', 'type="search" enterkeyhint="send" placeholder="Benutzername" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"')}<button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
   if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? 'Bin dabei' : 'Übernehmen'}</button></div></div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `<h2 class="lbl">Deine Freunde</h2>${friends.map(f => person(f, `${f.neu ? `<button class="btn sm" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` : ''}`, true)).join('')}<div class="list" style="margin-top:18px">${shareRow()}</div>` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros.</div>';
-  if (outgoing.length) h += `<h2 class="lbl">Gesendet</h2>${outgoing.map(f => person(f, '<span class="tag">Offen</span>')).join('')}`;
-  h += `<h2 class="lbl">Freund hinzufügen</h2>` + form('add', fld('Benutzername', 'frName', 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"') + errBox + pri('Anfrage senden'));
+  h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>';
+  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, '<span class="tag">Wartet auf Antwort</span>')).join('')}`;
+  h += `<div class="list" style="margin-top:26px">${shareRow()}</div>`;
   return h;
 };
 
@@ -2088,13 +2146,14 @@ V.friend = () => {
   const f = friend();
   if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   TITLES.friend = f.username;
-  return `<div class="row" style="gap:18px">${face(f.username, f.pic)}<p class="grow" style="overflow-wrap:anywhere">${f.bio ? esc(f.bio) : '<span class="mu">Keine Bio freigegeben.</span>'}</p></div>` +
+  const i = f.tr ? f.tr.i : {}, line = [E.koerperTxt(i), [nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')].filter(Boolean), more = f.tr ? E.freundTraining(f.tr, X.fmon) : '';
+  return `<div class="row" style="gap:18px">${face(f.username, f.pic)}<div class="grow" style="overflow-wrap:anywhere">${f.bio ? `<p>${esc(f.bio)}</p>` : ''}${line.map((x, n) => `<p class="sm b" style="margin-top:${n || f.bio ? 6 : 0}px">${esc(x)}</p>`).join('')}</div></div>` +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
-      f.tr ? E.freundTraining(f.tr, X.fmon) : `<div class="empty" style="margin-top:22px">Hier siehst du Trainingstage, Übungen und Gewichte, sobald ${esc(f.username)} sie im eigenen Profil für Freunde freigibt.</div>`) +
+      more || `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>`) +
     `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`;
 };
 V.ftrain = () => {
-  const f = friend(), w = f && f.tr && f.tr.w[X.ftr];
+  const f = friend(), w = f && f.tr && f.tr.w && f.tr.w[X.ftr];
   if (!w) { UI.r = 'friend'; return V.friend(); }
   TITLES.ftrain = w.name;
   return E.freundDetail(w);
@@ -2102,27 +2161,51 @@ V.ftrain = () => {
 A.frOpen = d => { X.fid = d.v; X.fmon = 0; go('friend'); };
 A.frMon = d => { X.fmon = Math.min(0, X.fmon + +d.v); render(); };
 A.frTr = d => { X.ftr = +d.v; go('ftrain'); };
-A.trOpen = () => {
-  if (X.prof === undefined) { toast(X.err || 'Lädt noch …'); X.err = ''; load(); return; }
-  if (!X.prof || X.prof.lost) { go('account'); return; }
-  const on = X.prof.share_train, here_ = on === device();
-  const yes = l => `<button class="btn pri full" type="button" style="margin-top:4px" data-a="trSet" data-v="1">${l}</button>`;
-  sheet('Trainings für Freunde', form('none', (on
-    ? `<p>${here_ ? '<b>Freigegeben.</b> Neue Trainings kommen von selbst dazu.' : '<b>Freigegeben von einem anderen Gerät.</b> Deine Freunde sehen die Trainings, die dort gespeichert sind.'}</p>`
-    : '<p>Deine Freunde sehen dann in deinem Profil:</p>') +
-    '<ul style="margin:12px 0 0 20px"><li>an welchen Tagen, wann und wie lange du trainiert hast</li><li>Übungen, Sätze und Gewichte</li><li>deinen aktuellen Plan</li></ul>' +
-    '<p class="sm mu" style="margin-top:14px">Das gilt für die Trainings des letzten Jahres und für alle Freunde, auch für spätere. Körpergewicht, Körpermaße und Notizen sind nicht dabei. Alles wird auf deinem Handy verschlüsselt. Wenn du die Freigabe beendest, wird es vom Server gelöscht.</p>' + errBox +
-    (on ? (here_ ? '' : yes('Stattdessen dieses Gerät nehmen')) + '<button class="btn full" type="button" style="margin-top:8px" data-a="trSet" data-v="">Freigabe beenden</button>' : yes('Für Freunde freigeben'))));
+/* ---- Freigaben ---- */
+TITLES.shares = 'Freigaben'; SUB.shares = 'settings';
+const settings = V.settings;
+V.settings = () => (ses && me && me.username ? `<div class="list" style="margin-bottom:22px">${shareRow()}</div>` : '') + settings();
+A.shOpen = () => { X.err = ''; go('shares'); };
+let want = null, takeOver = false, saving = false;
+V.shares = () => {
+  if (!ses || X.prof === null || (X.prof && X.prof.lost)) return '<div class="empty">Dafür brauchst du ein Konto mit Profil.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>';
+  if (X.prof === undefined) { if (!X.err) load(); return spin(); }
+  const on = want || granted(), i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
+  const sec = (t, l) => `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
+  return '<p>Deine Freunde sehen nur, was du hier einschaltest. Das gilt auch für Freunde, die später dazukommen.</p>' +
+    (other ? '<div class="empty" style="margin-top:18px">Trainings, Erfolge und Körperdaten kommen von einem anderen Gerät. Hier kannst du sie nur aus- und einschalten.</div><button class="btn full" style="margin-top:10px" data-a="shDev">Dieses Gerät nehmen</button>' : '') +
+    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['plan', 'Aktueller Plan', dev(i.plan)]]) +
+    sec('Über dich', [['pic', 'Profilbild', X.prof.pic ? 'Eingetragen' : no], ['bio', 'Bio', X.prof.bio || no], ['goal', 'Ziel', nameOf(GOALS, X.prof.goal) || no], ['exp', 'Erfahrung', nameOf(LEVELS, X.prof.experience) || no]]) +
+    sec('Körper', [['age', 'Alter', dev(E.koerperTxt({ age: i.age }))], ['h', 'Größe', dev(E.koerperTxt({ h: i.h }))], ['kg', 'Gewicht', dev(E.koerperTxt({ kg: i.kg }))]]) +
+    '<p class="sm mu" style="margin-top:18px">Alles wird auf deinem Handy verschlüsselt, nur deine Freunde können es lesen. Schaltest du etwas aus, wird es vom Server gelöscht. Geburtstag, Geschlecht, Messwerte und Notizen sehen Freunde nie.</p>';
 };
-A.trSet = (d, b) => run(b, async () => {
-  if (running) await running;
-  if (!X.prof || X.prof.lost) fail('error');
-  const { pic, consentAt, birth_year, ...o } = X.prof; o.share_train = d.v ? device() : '';
-  await commit(await profDoc(o, pic));
-  store.set(PENDING, 1); closeSheet(true); clear(); await load();
-  const ok = !X.err && await X.synced;
-  toast(!ok ? 'Gespeichert. Der Rest folgt, sobald du wieder Internet hast.' : d.v ? 'Für Freunde freigegeben' : 'Freigabe beendet');
-});
+A.shTog = (d, b) => {
+  if (!X.prof || X.prof.lost) return;
+  want = new Set(want || granted()); const on = !want.has(d.v); on ? want.add(d.v) : want.delete(d.v);
+  // Nur den Schalter umlegen, nicht neu zeichnen: so geht auch schnelles Tippen.
+  b.setAttribute('aria-checked', on); b.querySelector('.sw').classList.toggle('on', on);
+  saveShares();
+};
+A.shDev = async () => { if (await ask('Freunde sehen dann die Trainings und Körperdaten von diesem Gerät statt vom anderen.', 'Umstellen')) { takeOver = true; want = want || granted(); saveShares(); } };
+// Speichert sofort. Wird währenddessen weiter getippt, folgt der neueste Stand direkt danach.
+async function saveShares() {
+  if (saving) return;
+  saving = true; const id = ses.uid;
+  try {
+    while (want) {
+      const w = want, take = takeOver;
+      if (running) await running;
+      if (!ses || ses.uid !== id || !X.prof || X.prof.lost) fail('error');
+      const shares = [...w].filter(k => k !== 'pic' && k !== 'bio'), { pic, consentAt, birth_year, ...o } = X.prof;
+      Object.assign(o, { share_pic: w.has('pic'), share_bio: w.has('bio'), shares, share_dev: !shares.length ? '' : take ? device() : o.share_dev || device() });
+      await commit(await profDoc(o, pic));
+      X.prof = { ...o, pic, consentAt }; keepMe(); store.set(PENDING, 1);
+      if (want === w) { want = null; takeOver = false; if (take && UI.r === 'shares' && !$('#bd')) render(); }
+      if (!want) { X.synced = null; await syncQuiet(); if (!want) toast(await X.synced ? 'Gespeichert' : 'Gespeichert. Der Rest folgt, sobald du wieder Internet hast.'); }
+    }
+  } catch (e) { want = null; takeOver = false; toast(msg(e.code)); if (UI.r === 'shares') render(); }
+  saving = false;
+}
 
 /* ---- Admin-Bereich ---- */
 // Entscheidet nur, ob der Bereich zu sehen ist. Die Rechte prüft server/Code.gs bei jeder Anfrage.
@@ -2198,7 +2281,7 @@ const F = {
     if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
     const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
     const was = X.prof && !X.prof.lost ? X.prof : {};
-    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: $('#pfShare').checked, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, share_train: was.share_train || '', priv: pair.priv };
+    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: !!was.share_bio, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, shares: was.shares || [], share_dev: was.share_dev || '', priv: pair.priv };
     const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
     if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
     try { await commit(...w); }
@@ -2207,7 +2290,6 @@ const F = {
   },
   async pic() {
     const { pic: old, consentAt, birth_year, ...o } = X.prof;
-    o.share_pic = $('#picShare').checked;
     await commit(await profDoc(o, crop ? crop.jpeg() : old));
     closeSheet(true); clear(); await load(); toast('Gespeichert'); render();
   },
@@ -2279,7 +2361,7 @@ A.picOpen = () => {
   crop = null;
   sheet('Profilbild', form('pic', `<div id="picNow" style="display:flex;justify-content:center">${face(me.username, me.pic, ' big')}</div><div id="picEdit" hidden><canvas id="picCv" class="crop" width="480" height="480"></canvas><label class="field"><span>Größe</span><input id="picZoom" type="range" min="1" max="4" step="0.02" value="1" style="padding:0;accent-color:var(--acc)"></label><p class="sm mu">Zieh das Bild an die richtige Stelle.</p></div>` +
     `<input id="picFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn full" type="button" style="margin-top:16px" data-a="picPick">${me.pic ? 'Anderes Bild wählen' : 'Bild wählen'}</button>` +
-    chk('picShare', 'Freunde dürfen mein Bild sehen', X.prof.share_pic) + '<p class="sm mu" style="margin-top:12px">Das Bild wird auf deinem Handy verschlüsselt. Ohne Häkchen siehst nur du es.</p>' + errBox + pri('Speichern') + (me.pic ? '<button class="btn bad full" type="button" style="margin-top:8px" data-a="picDel">Bild entfernen</button>' : '')));
+    `<p class="sm mu" style="margin-top:12px">Das Bild wird auf deinem Handy verschlüsselt. ${X.prof.share_pic ? 'Deine Freunde sehen es.' : 'Nur du siehst es, bis du es in den Einstellungen freigibst.'}</p>` + errBox + pri('Speichern') + (me.pic ? '<button class="btn bad full" type="button" style="margin-top:8px" data-a="picDel">Bild entfernen</button>' : '')));
   $('#picFile').onchange = e => { const f = e.target.files[0]; if (f) run($('[data-a=picPick]'), () => openCrop(f)); };
 };
 A.picPick = () => $('#picFile').click();
@@ -2364,11 +2446,10 @@ A.shareGo = (d, b) => run(b, async () => {
 E.terminMenu = id => `<button data-a="shareTo" data-k="termin" data-v="${esc(id)}">${ic('users')}An Gym Bro senden</button>`;
 E.shareMenu = id => `<button data-a="shareTo" data-v="${esc(id)}">${ic('users')}An Freund senden</button>`;
 const tools = V.tools;
-const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 V.tools = () => {
   if (ses && !X.state && !X.err) load();
-  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button>${ses && me && me.username ? shareRow() : ''}</div>`;
-  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', me && me.share ? 'Deine Körperdaten bleiben auf deinem Handy. Deine Trainings sehen nur deine Freunde.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.');
+  const row = `<h2 class="lbl">Konto</h2><div class="list"><button class="tool" data-a="sub" data-v="account"><div class="ic">${ic('me')}</div><div class="grow"><b>${ses ? 'Mein Konto' : 'Anmelden oder registrieren'}</b></div>${ic('right')}</button>${isAdmin() ? `<button class="tool" data-a="sub" data-v="admin"><div class="ic">${ic('users')}</div><div class="grow"><b>Admin-Bereich</b></div>${ic('right')}</button>` : ''}<button class="tool" data-a="privacy"><div class="ic">${ic('lock')}</div><div class="grow"><b>Datenschutz</b></div>${ic('right')}</button></div>`;
+  let h = tools().replace('<h2 class="lbl">Werkzeug', () => row + '<h2 class="lbl">Werkzeug').replace('Alle Daten bleiben auf deinem Handy.', me && me.share ? 'Was du freigegeben hast, sehen nur deine Freunde. Alles andere bleibt auf deinem Handy.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.');
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
     const top = `<div class="row" style="align-items:flex-start;gap:18px"><button class="avb" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${face(me.username, me.pic)}<span class="cam">${ic('cam')}</span></button><div class="grow r"><div class="d" style="${E.fit(me.username, 52, 170)};text-transform:none;overflow-wrap:anywhere">${esc(me.username)}</div><button class="link" data-a="sub" data-v="account">Profil bearbeiten</button></div></div>` +
