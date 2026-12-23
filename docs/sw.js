@@ -1,7 +1,8 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'eisen-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+  ...['liegend.webp', 'scheibe.webp', 'knopf.webp', 'gummi.jpg', 'stange.jpg', 'p25.webp', 'p20.webp', 'p15.webp', 'p10.webp', 'p5.webp', 'p2_5.webp', 'p1_25.webp'].map(f => 'img/' + f)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
