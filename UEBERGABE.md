@@ -67,7 +67,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Vergleich nach jedem Training und im Verlauf: jede Übung wird mit dem letzten Mal am selben Trainingstag des Plans verglichen, sonst mit dem letzten Training, in dem sie vorkam (`vergleich()`, `messen()`). Es zählt der beste Satz nach geschätztem Maximum. Mehr Gewicht im Zielbereich der Wiederholungen ist immer stärker. Bei gleichem besten Satz entscheiden die Sätze, die es beide Male gab. Aufwärmsätze zählen nicht, eine andere Zahl an Sätzen wird nur genannt.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
-- Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Tage wie „Tag 1“ heißen im Kalender wie der Plan. Apple und Google zeigen die Farbe als Punkt im Titel, weil Apple Farben nur je Kalender kennt.
+- Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag, Name und eine von sechs Farben sind wählbar. Tage wie „Tag 1“ heißen im Kalender wie der Plan. In Apple und Google Kalender steht „🏋️ Gym: Planname“ ohne Farbe, weil Apple Farben nur je Kalender kennt.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
@@ -124,6 +124,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Titel im privaten Kalender „🏋️ Gym: Planname“ statt Farbpunkt
 - 23.12.2026: Knöpfe neu: glatte Flächen, Hauptknopf als Langhantel, Plus und Minus als Scheiben (#22)
 - 23.12.2026: Gewichte im Training und im Scheibenrechner in 3D (#21)
 - 23.12.2026: Vergleich mit dem letzten Mal nach jedem Training (#20)

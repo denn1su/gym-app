@@ -813,8 +813,8 @@ const dayCell=(t,m)=>{
 const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const plannedOn=t=>S.planned.filter(x=>sod(x.t)===t).sort((a,b)=>a.t-b.t);
 const tpDayOf=x=>{const p=planById(x.planId),d=p&&p.days.find(y=>y.id===x.dayId);return d?{p,d}:null};
-// Farbe in EISEN und der passende Punkt für private Kalender, die keine eigenen Farben je Termin kennen
-const FARBEN=[['Blau','#93A5FF','🔵'],['Grün','#5FD38D','🟢'],['Rot','#FF7F7F','🔴'],['Gelb','#F5D04C','🟡'],['Lila','#C9A0FF','🟣'],['Weiß','#ECEEF1','⚪']];
+// Farben für geplante Trainings, nur in EISEN
+const FARBEN=[['Blau','#93A5FF'],['Grün','#5FD38D'],['Rot','#FF7F7F'],['Gelb','#F5D04C'],['Lila','#C9A0FF'],['Weiß','#ECEEF1']];
 const farbe=x=>(FARBEN[x.c]||FARBEN[0])[1];
 const tpIc=x=>{const o=tpDayOf(x);return dayIc(o&&!NR.test(o.d.name)?o.d.name:x.name)};
 // „Tag 1“ in „Winterplan“ wird „Winterplan“, „Push“ in „Push / Pull / Beine“ bleibt „Push“, sonst „Plan: Tag“
@@ -1439,7 +1439,7 @@ A.tpDel=async d=>{
 };
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
-const tpTitle=x=>(FARBEN[x.c]||FARBEN[0])[2]+' '+x.name;
+const tpTitle=x=>'🏋️ Gym: '+x.name.replace(/^gym:\s*/i,'');
 const tpInfo=x=>{const o=tpDayOf(x);return o?[o.d.name,...o.d.items.map(i=>`${exById(i.exId).name}, ${i.sets} × ${rng(i)}`)].join('\n'):''};
 const gLink=(x,voll)=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:tpTitle(x),dates:utc(x.t)+'/'+utc(x.t+x.min*6e4),...(voll&&tpInfo(x)?{details:tpInfo(x)}:{})});
 function icsOf(x){
