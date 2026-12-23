@@ -74,8 +74,10 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Dauer eines Trainings: Sätze mal „Minuten pro Satz“ aus den Einstellungen (`setMin`, Standard 5, vom Start eines Satzes bis zum Start des nächsten, mit Pause). Gilt für Startseite, Pläne und Termine, dort auf Viertelstunden aufgerundet. Kommende Termine mit berechneter Dauer (`minAuto`) folgen der Einstellung, selbst gewählte Dauern bleiben. Der Pausentimer ist davon unabhängig.
 - „Meine Daten“ (Geburtstag, Geschlecht, Größe) und Körperentwicklung von Monat zu Monat
 - Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
-- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings und Pläne gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
-- Freundesprofil: ein Tipp auf einen Freund zeigt Bild, Bio und, wenn dort freigegeben, Trainingstage, Schnitt pro Woche, jedes Training mit Übungen und Gewichten und den aktuellen Plan. Freigeben und beenden unter **Profil > Meine Trainings für Freunde**. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Notizen, Anstrengung und Körperdaten sind nie dabei.
+- Mehrere Konten auf einem Gerät: unter **Profil > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Trainings, Pläne und Körperdaten gehören zum Gerät und sind in jedem Konto dieselben, Freunde und Freigaben gehören zum Konto.
+- Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
+- Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres und den aktuellen Plan.
+- Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
@@ -95,9 +97,9 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
-- Der Trainingsverlauf verlässt das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer ihn sichert. Körperdaten verlassen es nie über das Konto. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht im Freigabe-Fenster und in der Datenschutzerklärung.
-- `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebene Trainings überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
-- Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, die gepackten Trainings des letzten Jahres mit aktivem Plan (`syncShare()`, `trainingPayload()`). `share_train` im verschlüsselten Profil nennt das Gerät, von dem sie kommen, damit ein zweites Gerät sie nicht überschreibt. Alles von Freunden läuft durch `readTraining()`.
+- Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
+- `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
+- Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
 
 ## Änderungen am Server
 
@@ -121,7 +123,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
-- Bild, Bio, Ziel, Erfahrung, geteilte Pläne, Termine und freigegebene Trainings sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
+- Bild, Bio, Ziel, Erfahrung, geteilte Pläne, Termine und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername und Freundschaften.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
 - Name und Kontakt des Betreibers stehen in der Datenschutzerklärung in `docs/index.html`. Bei einem neuen Betreiber dort ändern.
 
@@ -135,7 +137,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Noch offen
 
 - Kalendereintrag in der installierten iPhone-App ausprobieren
-- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Trainings freigeben
+- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
 - Mail-Skript mit Admin-Bereich bei Google einfügen (siehe „Änderungen am Server“) und mit der App-Adresse ein EISEN-Konto anlegen, falls es noch keins gibt
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
@@ -143,6 +145,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 23.12.2026: Zwischen mehreren Konten wechseln, ohne sich neu anzumelden. Neuer Test `server/tests/konten.js`. Keine Änderung bei Google nötig
+- 23.12.2026: Freigaben für Freunde einzeln in den Einstellungen, Freundesprofil mit Erfolgen, Alter, Größe, Gewicht, Ziel und Erfahrung, Freunde-Seite mit Suche oben. Keine Änderung bei Google nötig
 - 23.12.2026: Einzelnen Trainingstag teilen, an einen Freund oder als Code. Neuer Test `server/tests/teilen.js`. Keine Änderung bei Google nötig
 - 23.12.2026: Freundesprofil mit Trainingstagen, Übungen, Gewichten und Plan, nur nach eigener Freigabe. Keine Änderung bei Google nötig
 - 23.12.2026: Admin-Bereich in der App und im Mail-Skript. Neuer Test `server/tests/admin.js`

@@ -21,10 +21,11 @@ const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data
 const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
 const [a,b]=await Promise.all([mk(),mk()]);
 await konto(a);await konto(b);const [ua,ub]=await Promise.all([fill(a,'anna@test.de','anna'),fill(b,'bob@test.de','bob')]);
-await tab(a,'friends');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Offen');
+await tab(a,'friends');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
 await tab(b,'friends');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('[data-a=frOpen]');
 await a.evaluate(()=>{const k='eisen.v1',S=JSON.parse(localStorage.getItem(k));S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*864e5,end:Date.now()-i*864e5+36e5,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
-await tab(a,'tools');await a.click('main [data-a=trOpen]');await a.click('[data-a=trSet][data-v="1"]');await a.waitForSelector('.toast:has-text("Für Freunde freigegeben")');
+const frei=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=shOpen]');await p.waitForSelector('[data-a=shTog]')};
+await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelector('.toast:has-text("Gespeichert")');
 const slot=async()=>(await plans()).find(p=>p.id===`${ua}_${ub}_9`).enc,s1=await slot();
 // Zweites Konto dazu
 await tab(a,'tools');await a.click('main [data-a=koOpen]');ok('aktives Konto steht im Fenster',/anna.*Aktiv/.test(await a.textContent('.sheet')));await a.click('[data-a=koNeu]');await a.waitForSelector('#acPw');
@@ -34,7 +35,7 @@ await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#
 await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector('h2:has-text("Angemeldet als")');ok('dasselbe Konto wird nicht doppelt geführt',!(await ls(a,'eisen.konten')||[]).length);
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');const uc=await fill(a,'chef@test.de','chef');
 ok('zweites Konto aktiv, erstes wartet',uc!==ua&&await uid(a)===uc&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);
-ok('neues Konto erbt keine Freigabe und keine Bio',/Nicht freigegeben/.test(await a.textContent('main'))&&!/Bio von anna/.test(await a.textContent('main')));
+ok('neues Konto erbt keine Freigabe und keine Bio',(await ls(a,'eisen.me')).shares===0&&!/Bio von anna/.test(await a.textContent('main')));
 await a.click('main [data-a=koOpen]');await shot(a,'wechseln');await a.click('.sh-h .ib');await shot(a,'profil');
 await tab(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('neues Konto sieht die Freunde des alten nicht',await a.locator('text=bob').count()===0);
 // Trainings, die mit dem zweiten Konto entstehen
@@ -49,6 +50,9 @@ await a.evaluate(()=>localStorage.setItem('eisen.offen','1'));await zu(a,'chef')
 await zu(a,'anna');const vor=JSON.stringify(await plans());await a.route('**/documents**',async r=>{await new Promise(x=>setTimeout(x,700));r.continue().catch(()=>{})});
 await tab(a,'friends');await a.waitForTimeout(900);await zu(a,'chef');await tab(a,'friends');await a.waitForSelector('text=Noch keine Freunde',{timeout:20000});await a.unroute('**/documents**');
 ok('Wechsel mitten im Laden vermischt nichts',await a.locator('text=bob').count()===0&&JSON.stringify(await plans())===vor);
+// Freigabe ausschalten und sofort wechseln
+await zu(a,'anna');await frei(a);await a.route('**/documents:commit',async r=>{await new Promise(x=>setTimeout(x,900));r.continue().catch(()=>{})});await a.click('[data-a=shTog][data-v=train]');await zu(a,'chef');await a.unroute('**/documents:commit');
+ok('gerade ausgeschaltete Freigabe ist beim Wechsel gespeichert',!(await plans()).some(p=>p.id.endsWith('_9')&&p.enc.includes('|')));await frei(a);ok('und das andere Konto gibt nichts frei',await a.locator('[aria-checked=true]').count()===0);
 // Zweiter Tab, und während einer Anfrage von dort
 const a2=await a.context().newPage();a2.setDefaultTimeout(9000);await a2.goto(B);await tab(a2,'friends');await a2.waitForSelector('text=Noch keine Freunde');await zu(a,'anna');await a2.waitForSelector('[data-a=frOpen]');ok('zweiter Tab wechselt mit',/bob/.test(await a2.textContent('main')));
 await a2.route('**/token?key=*',async r=>{await new Promise(x=>setTimeout(x,2500));r.fulfill({status:400,contentType:'application/json',body:'{"error":{"message":"TOKEN_EXPIRED"}}'}).catch(()=>{})});
