@@ -81,6 +81,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Profil eines Freundes: Verschickte Termine stehen dort sofort, denn sie kommen vom eigenen Gerät (`gemeinsam()`). Umrandet heißt „noch keine Antwort“, gefüllt „gemeinsam mit dir“, abgesagte fehlen. Im laufenden Monat nennt die Liste alles Kommende.
 - Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
+- Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Erinnerungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -102,6 +103,15 @@ Trainings, Pläne, Gewicht und Körpermaße liegen nur im Browser-Speicher des j
 - Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
+
+### Erinnerungen
+
+- Die App schreibt Text, Bild und Zeitpunkt jeder Mitteilung in den Cache `push-eisen` auf dem Gerät (`pushListe()`, `abgleichen()`) und schickt dem Mail-Skript nur Push-Adresse und Zeitpunkte. Das passiert nach jedem `save()`, das etwas daran ändert.
+- `remind()` im Mail-Skript läuft alle 5 Minuten und schickt fälligen Geräten eine **leere** Nachricht. `sw.js` sucht dazu den Text heraus. Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
+- Neue Arten von Erinnerungen brauchen deshalb nur die App, nicht das Skript. Erinnert wird höchstens 60 Tage voraus, mit 30 Zeitpunkten je Gerät und 5 Geräten je Konto.
+- Den Schlüssel gegenüber den Push-Diensten (VAPID) würfelt das Skript beim ersten Mal selbst. Er liegt unter `vapid` in den Skripteigenschaften und gehört nirgendwo anders hin. Läuft das Skript unter einem neuen Google-Projekt, entsteht ein neuer, und alle schalten die Erinnerungen neu ein.
+- Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus.
+- Kennt das eingefügte Mail-Skript die Erinnerungen noch nicht, zeigt die Seite „werden gerade eingerichtet“ und schaltet sich danach von selbst frei.
 
 ## Änderungen am Server
 
@@ -138,6 +148,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Mail-Skript mit den Erinnerungen bei Google einfügen, einmal `setup` ausführen und „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
@@ -146,6 +157,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 23.12.2026: Erinnerungen als Push-Mitteilung vor dem Training, zum Planen der Woche und bei Erfolgen. Neuer Test `server/tests/erinnerungen.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist
 - 23.12.2026: Verschickte Trainings stehen auch ohne Antwort im Profil des Freundes, Zusagen zählen den ganzen Tag
 - 23.12.2026: Admins löschen Nutzer ohne Passwort. Gilt erst, wenn das Mail-Skript das nächste Mal bei Google eingefügt wird
 - 23.12.2026: Admin-Bereich erscheint auch bei anderer Schreibweise der Gmail-Adresse und sagt, welches Konto gemeint ist
