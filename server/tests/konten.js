@@ -16,7 +16,8 @@ const uid=async p=>(await ls(p,'eisen.session')||{}).uid;
 const fill=async(p,m,n)=>{
  await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:await uid(p),emailVerified:true,customAttributes:'{"approved":true}'});
- await tab(p,'tools');await p.reload();await tab(p,'tools');await p.click('[data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfName',n);await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
+ await tab(p,'tools');await p.reload();await p.waitForSelector('.sheet #pfName');await p.fill('#pfName',n);await p.click('.sheet [type=submit]');await p.waitForSelector('#bd',{state:'detached'});
+ await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
 const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]')};
 const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
 const [a,b]=await Promise.all([mk(),mk()]);

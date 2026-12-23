@@ -2029,10 +2029,23 @@ async function loadNow(quiet) {
     }
     if (!c.email_verified) X.state = 'code';
     else if (!c.approved) X.state = s.waiting ? 'wait' : 'intro';
-    else { X.state = 'ok'; await loadProfile(); if (X.prof && !X.prof.lost) await loadFriends(); }
+    else { X.state = 'ok'; await loadProfile(); if (await takeWish()) quiet = false; if (X.prof && !X.prof.lost) await loadFriends(); }
   } catch (e) { if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
+  askName();
 }
+// Ohne Benutzernamen findet einen niemand. Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen.
+// Klappt das nicht, etwa weil er vergeben ist, fragt die App bei jedem Öffnen danach, nur nicht mitten im Training.
+const nameless = () => !!ses && X.state === 'ok' && (X.prof === null || (!!X.prof && !X.pub));
+async function takeWish() {
+  const name = store.get(WISH); if (!nameless() || !NAME.test(name || '')) return;
+  try { await saveProfile(name); await loadProfile(); return true; } catch (e) { if (e.code !== 'username_taken') throw e; }
+}
+function askName() {
+  if (!nameless() || $('#bd') || ['account', 'friends', 'workout'].includes(UI.r)) return;
+  sheet('Dein Benutzername', nameForm());
+}
+const nameForm = () => form('name', '<p>Wähle einen Benutzernamen, damit deine Freunde dich finden.</p>' + nameFld(store.get(WISH)) + errBox + pri('Speichern'));
 async function loadProfile() {
   const id = ses.uid, [u, p] = await Promise.all([get('users/' + id), get('public/' + id)]);
   if (!ses || ses.uid !== id) throw new ApiError('not_signed_in', 401);
@@ -2213,6 +2226,7 @@ const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24
 const fld = (l, id, attrs, v = '') => `<label class="field"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
 const pw = (l, id, ac) => fld(l, id, `type="password" autocomplete="${ac}" maxlength="72"`);
 const mail = () => fld('E-Mail', 'acMail', 'type="email" autocomplete="email" autocapitalize="none" maxlength="254"', X.email);
+const nameFld = v => fld('Benutzername (Pflicht)', 'pfName', 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', v || '') + '<p class="sm mu" style="margin-top:6px">Darüber finden dich deine Freunde. 3 bis 20 Zeichen, nur a–z, 0–9 und _.</p>';
 const pri = l => `<button class="btn pri full" type="submit" style="margin-top:4px">${l}</button>`;
 const link = (s, l) => `<button class="btn full" type="button" style="margin-top:8px" data-a="acStep" data-v="${s}">${l}</button>`;
 const form = (a, h) => `<form data-form="${a}" novalidate>${h}</form>`;
@@ -2228,7 +2242,7 @@ const STEP = {
 };
 const GATE = {
   code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
-  intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', store.get(WISH) || '') + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
+  intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + nameFld(store.get(WISH)) + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
   wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
 const codeFld = n => fld(n ? 'Code aus der E-Mail' : '6-stelliger Code', 'acCode', `inputmode="numeric" autocomplete="one-time-code" maxlength="${n || 6}" class="num" style="font:900 ${n ? 40 : 48}px/1 var(--fd);letter-spacing:${n ? .12 : .2}em;text-align:center"`);
@@ -2241,7 +2255,7 @@ const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${
 function profForm(p) {
   const n = !p; p = p || {};
   return form('profile', head(n ? 'Dein Profil' : 'Profil', p.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
-    fld('Benutzername', 'pfName', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', X.pub ? X.pub.username : store.get(WISH) || '') +
+    nameFld(X.pub ? X.pub.username : store.get(WISH)) +
     `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` +
     sel('pfGoal', 'Ziel', p.goal, GOALS) +
     sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
@@ -2283,6 +2297,7 @@ const friendCard = f => {
 };
 const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
+  if (nameless()) return nameForm();
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
@@ -2403,6 +2418,18 @@ const profDoc = async (o, pic) => {
   const { uid, key } = ses, consentAt = X.prof ? X.prof.consentAt : Date.now(), k = await aes(ub64(key));
   return put('users/' + uid, { enc: await seal(k, o, uid) + (pic ? '|' + await sealRaw(k, ub64(pic), uid + '|bild') : ''), consentAt });
 };
+const NAME = /^[a-z0-9_]{3,20}$/;
+const typedName = () => { const n = val('pfName').trim().toLowerCase(); if (!NAME.test(n)) fail('username_invalid'); return n; };
+async function saveProfile(name, neu = {}) {
+  const old = X.pub && X.pub.username, me = ses.uid, was = X.prof && !X.prof.lost ? X.prof : {};
+  const pair = was.priv && X.pub ? { priv: was.priv, pub: X.pub.pub } : await newPair();
+  const o = { bio: was.bio || '', share_bio: !!was.share_bio, goal: was.goal || '', experience: was.experience || '', share_pic: !!was.share_pic, shares: was.shares || [], share_dev: was.share_dev || '', ...neu, priv: pair.priv };
+  const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
+  if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
+  try { await commit(...w); }
+  catch (e) { if (name !== old && (e.status === 403 || e.status === 409) && await get('usernames/' + name)) fail('username_taken'); throw e; }
+  store.set(WISH, null);
+}
 const F = {
   async login() { takeMail(); await signIn(X.email, await derive(X.email, val('acPw'))); clear(); go('account'); },
   async signup() {
@@ -2415,7 +2442,7 @@ const F = {
   },
   async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
   async intro() {
-    const name = val('pfName').trim().toLowerCase();
+    const name = typedName();
     await script('request', { token: await token(), name, msg: val('inMsg') });
     store.set(WISH, name); X.state = ''; render();
   },
@@ -2434,16 +2461,13 @@ const F = {
     X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account');
   },
   async profile() {
-    const name = val('pfName').trim().toLowerCase(), old = X.pub && X.pub.username, me = ses.uid;
-    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('username_invalid');
-    const pair = X.prof && X.prof.priv ? { priv: X.prof.priv, pub: X.pub.pub } : await newPair();
-    const was = X.prof && !X.prof.lost ? X.prof : {};
-    const o = { bio: val('pfBio').trim().slice(0, 200), share_bio: !!was.share_bio, goal: val('pfGoal'), experience: val('pfExp'), share_pic: !!was.share_pic, shares: was.shares || [], share_dev: was.share_dev || '', priv: pair.priv };
-    const w = [await profDoc(o, was.pic), put('public/' + me, { username: name, pub: pair.pub })];
-    if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
-    try { await commit(...w); }
-    catch (e) { if (name !== old && (e.status === 403 || e.status === 409) && await get('usernames/' + name)) fail('username_taken'); throw e; }
-    store.set(WISH, null); clear(); await load(); toast('Gespeichert'); go('tools');
+    await saveProfile(typedName(), { bio: val('pfBio').trim().slice(0, 200), goal: val('pfGoal'), experience: val('pfExp') });
+    clear(); await load(); toast('Gespeichert'); go('tools');
+  },
+  async name() {
+    if (!nameless()) fail('error');
+    await saveProfile(typedName());
+    closeSheet(true); clear(); await load(); toast('Gespeichert'); render();
   },
   async pic() {
     const { pic: old, consentAt, birth_year, ...o } = X.prof;
@@ -2659,7 +2683,7 @@ let neu = null;
 try { neu = sessionStorage.getItem(WECHSEL); sessionStorage.removeItem(WECHSEL); } catch (e) {}
 if (neu && ses) { UI.r = 'tools'; toast('Angemeldet als ' + ((me && me.username) || ses.email)); }
 render();
-if (sharing()) syncQuiet(); else retry();
+if (sharing()) syncQuiet(); else if (ses && !(me && me.username)) load(true); else retry();
 })();
 </script>
 <script>
