@@ -1,7 +1,7 @@
 rules_version = '2';
 // EISEN: Wer darf was in der Datenbank. Grundregel: nichts, außer es steht hier.
 // Zugang haben nur Konten mit bestätigter E-Mail, die der Betreiber zugelassen hat ("approved" setzt nur Code.gs).
-// Inhalte (Bild, Bio, Ziele, Pläne) kommen bereits verschlüsselt vom Handy.
+// Inhalte (Bild, Bio, Ziele, Pläne, Chat) kommen bereits verschlüsselt vom Handy.
 service cloud.firestore {
   match /databases/{db}/documents {
     function ok() {
@@ -92,6 +92,23 @@ service cloud.firestore {
         && id.split('_')[0] == me() && id.split('_')[1] == request.resource.data.to
         && str(request.resource.data.enc, 60000)
         && friends(me(), request.resource.data.to);
+    }
+
+    // Chat: je Richtung ein Dokument absender_empfänger mit den letzten Nachrichten, verschlüsselt.
+    // Schreiben darf nur der Absender, und nur solange beide befreundet sind.
+    match /chats/{id} {
+      allow get: if ok() && (resource == null ? me() in id.split('_') : (resource.data.from == me() || resource.data.to == me()));
+      allow list: if ok() && (resource.data.from == me() || resource.data.to == me());
+      allow create, update: if ok()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'enc'])
+        && request.resource.data.from == me()
+        && request.resource.data.to is string && request.resource.data.to != me()
+        && id == me() + '_' + request.resource.data.to
+        && str(request.resource.data.enc, 40000)
+        && friends(me(), request.resource.data.to);
+      // Der Empfänger darf nur löschen, wenn im selben Schritt oder schon vorher die Freundschaft endet.
+      allow delete: if ok() && (resource.data.from == me()
+        || (resource.data.to == me() && !existsAfter(/databases/$(db)/documents/friendships/$(pair(me(), resource.data.from)))));
     }
   }
 }

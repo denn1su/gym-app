@@ -23,14 +23,17 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
   for (const n of ['anna', 'bob', 'carl', 'dora']) { const p = n === 'anna' ? a : await mk(), u = await auf(p, n + '@test.de'); await frei(p, u); await name(p, n); ids.push(u); }
   const [ua, ub, uc, ud] = ids, bund = (u, status) => { const users = [ua, u].sort(); return setDoc('friendships/' + users.join('_'), { users: { arrayValue: { values: users.map(stringValue => ({ stringValue })) } }, from: { stringValue: ua }, status: { stringValue: status }, bio: { mapValue: { fields: {} } } }); };
   const paket = (von, an, i) => setDoc(`plans/${von}_${an}_${i}`, { from: { stringValue: von }, to: { stringValue: an }, enc: { stringValue: 'x' } });
+  const brief = an => setDoc(`chats/${ua}_${an}`, { from: { stringValue: ua }, to: { stringValue: an }, enc: { stringValue: 'x' } });
   await bund(uc, 'accepted'); await bund(ud, 'declined');
-  await Promise.all([paket(ua, ub, 9), paket(ua, ub, 0), paket(ua, uc, 0), paket(ua, ud, 9), paket(ub, ua, 0)]);
+  await Promise.all([paket(ua, ub, 9), paket(ua, ub, 0), paket(ua, uc, 0), paket(ua, ud, 9), paket(ub, ua, 0), brief(ub), brief(uc)]);
   await tab(a, 'friends'); await a.waitForSelector('#frName'); await a.waitForTimeout(1200);
   const da = await docs('plans');
   ok('ohne Freundschaft wird das eigene Geteilte gelöscht', !da.some(x => x.startsWith(`${ua}_${ub}_`)));
   ok('abgelehnte Anfrage: auch', !da.some(x => x.startsWith(`${ua}_${ud}_`)));
   ok('an bestätigte Freunde Geschicktes bleibt', da.includes(`${ua}_${uc}_0`));
   ok('fremde Pakete bleiben unberührt', da.includes(`${ub}_${ua}_0`));
+
+  const dc = await docs('chats'); ok('Nachrichten ebenso: nur an bestätigte Freunde bleiben sie', !dc.includes(`${ua}_${ub}`) && dc.includes(`${ua}_${uc}`));
 
   // Wunschname
   const h = await mk(), ue = await auf(h, 'emil@test.de'); await frei(h, ue, {});
