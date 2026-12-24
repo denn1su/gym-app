@@ -209,7 +209,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
-- Neues Mail-Skript bei Google einfügen (Meldungen über Freundschaften, Konto, Anmeldungen und Updates). Die Regeln bleiben gleich
+- Meldungen über Freundschaften, Konto, Anmeldungen und Updates auf echten Handys ausprobieren
 - Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Chat und Mitteilungen auf zwei echten Handys ausprobieren
@@ -221,6 +221,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Neues Mail-Skript bei Google eingefügt (Version 6, wie in `server/Code.gs`, Datei `Eisen5.gs`). Die Meldungen über Freundschaften, Konto, Anmeldungen und Updates gelten damit
 - 24.12.2026: Trainings ändern und nachtragen, „Heute geschafft“ auf der Startseite, Einladungen mit Übungen, Anfragen zurückziehen, „Abnehmen“ in der Einrichtung nur einmal, kurze Meldungen unten statt über der Überschrift. Keine Änderung bei Google nötig
 - 24.12.2026: Bedienung der ganzen App in simulierten Durchläufen geprüft und Stolperstellen behoben. Neuer Test `server/tests/bedienung.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Trainings im Kalender mit Farbe und Icon ihres Plans, auch bei Freunden. Keine Änderung bei Google nötig
