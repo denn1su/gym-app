@@ -334,6 +334,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .hero.bild>.row .glo{margin:-10px 0 -10px -10px}.hero.bild>.row .glo svg{width:28px;height:28px;stroke-width:3}
 .neu .ic{position:relative}.neu.frisch .ic::after{content:"";position:absolute;top:-3px;right:-4px;width:10px;height:10px;border-radius:5px;background:var(--acc)}
 .neu b,.neu small{overflow-wrap:anywhere}
+.nl{display:flex;align-items:center;border-bottom:1px solid var(--line)}.nl .tool{flex:1;min-width:0;border:0}.nl .ib{margin-right:-10px;color:var(--mu)}
 .tabs button{position:relative}
 .tabs .nz{position:absolute;top:5px;left:calc(50% + 7px)}
 .fz{position:relative}
@@ -4709,7 +4710,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-8';
+const NEU = '2026-12-24-9';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -4973,7 +4974,8 @@ if (geht) {
 /* ================= Glocke =================
    Knopf oben auf den Hauptseiten und die Seite „Neues“: alles, was einen selbst betrifft.
    Oben steht, was wartet (E.lage(), kommt jedes Mal frisch), darunter, was passiert ist (E.melde()).
-   Das liegt je Konto nur auf diesem Gerät: l Einträge, ges schon gesehene Wartende, aus gestellte Freundschaftsanfragen, adm, v Version, weg Tipp ausgeblendet. */
+   Das liegt je Konto nur auf diesem Gerät: l Einträge, ges schon gesehene Wartende, aus gestellte Freundschaftsanfragen, adm, v Version, weg Tipp ausgeblendet.
+   Gelöschtes: d am Eintrag und fort für Wartendes. Es bleibt bis zu 30 Tage vermerkt, sonst käme dieselbe Meldung auf einem zweiten Weg wieder. */
 (function () {
 'use strict';
 const E = window.EISEN; if (!E) return;
@@ -4983,7 +4985,7 @@ const alles = () => { try { const o = JSON.parse(localStorage.getItem(GKEY)); re
 const liste = x => Array.isArray(x) ? x : [];
 function lies() {
   const a = alles(), o = Object.hasOwn(a, uid()) && a[uid()] || {};
-  return { ...o, l: liste(o.l).filter(e => e && typeof e.x === 'string' && e.t > Date.now() - 30 * TAG).slice(0, 40), ges: liste(o.ges) };
+  return { ...o, l: liste(o.l).filter(e => e && typeof e.x === 'string' && e.t > Date.now() - 30 * TAG).slice(0, 40), ges: liste(o.ges), fort: liste(o.fort) };
 }
 const merk = o => { try { localStorage.setItem(GKEY, JSON.stringify({ ...alles(), [uid()]: { ...lies(), ...o } })); } catch (e) {} };
 
@@ -4998,11 +5000,11 @@ E.glockeHat = (von, s) => lies().l.some(e => e.von === von && e.s === s);
 let lage = null;
 function wartet() {
   const neu = E.lage && E.lage(); if (neu) lage = neu;
-  const l = lage && lage.uid === uid() ? [...lage.l] : [];
+  const fort = lies().fort, l = lage && lage.uid === uid() ? lage.l.filter(e => !fort.includes(e.k)) : [];
   if (E.pushTipp && E.pushTipp() && !lies().weg) l.push({ k: 'tipp', i: 'bell', x: 'Schalte deine Mitteilungen ein', b: 'Tippe einmal auf „Alles einschalten“. Dann erfährst du alles auch, wenn EISEN zu ist.', g: 'push' });
   return l;
 }
-const zahl = () => { const z = lies(); return z.l.filter(e => e.n).length + wartet().filter(e => !z.ges.includes(e.k)).length; };
+const zahl = () => { const z = lies(); return z.l.filter(e => e.n && !e.d).length + wartet().filter(e => !z.ges.includes(e.k)).length; };
 const innen = n => ic('bell') + (n ? `<i class="nz" aria-hidden="true">${n > 99 ? '99+' : n}</i>` : ''), name = n => 'Neues' + (n ? `, ${n} ungelesen` : '');
 E.glocke = () => { const n = zahl(); return `<button class="ib glo" data-a="glocke" aria-label="${name(n)}">${innen(n)}</button>`; };
 // Nur die Glocke neu zeichnen, damit Eingaben auf der Seite stehen bleiben.
@@ -5049,20 +5051,31 @@ let frisch = new Set();
 const wann = t => { const d = new Date(t), h = new Date().setHours(0, 0, 0, 0), u = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return (t >= h ? 'Heute' : t >= new Date(h - TAG / 2).setHours(0, 0, 0, 0) ? 'Gestern' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + ', ' + u; };
 // Ein Update kann in neu.json unter "tour" eine Seite der Tour nennen. Kennt diese Fassung sie nicht, bleibt es beim Text.
 const tour = g => g.startsWith('tour:') ? g.slice(5) : '', ziel = e => { const g = e.g || '', t = tour(g); return t && !(E.tourHat && E.tourAuf && E.tourHat(t)) ? '' : g; };
-const zeile = (o, id, zeit) => { const e = { ...o, g: ziel(o) }; const t = e.g ? 'button' : 'div'; return `<${t} class="tool neu${frisch.has(id) ? ' frisch' : ''}" ${e.g ? `data-a="glGo" data-v="${esc(e.g)}" data-n="${esc(e.von || '')}"` : ''}><span class="ic">${ic(e.i || 'cal')}</span><span class="grow"><b>${esc(e.x)}</b>${e.b ? `<small>${esc(e.b)}</small>` : ''}${zeit ? `<small>${wann(e.t)}</small>` : ''}</span>${e.g ? ic('right') : ''}</${t}>`; };
+const zeile = (o, id, zeit) => { const e = { ...o, g: ziel(o) }; const t = e.g ? 'button' : 'div'; return `<div class="nl"><${t} class="tool neu${frisch.has(id) ? ' frisch' : ''}" ${e.g ? `data-a="glGo" data-v="${esc(e.g)}" data-n="${esc(e.von || '')}"` : ''}><span class="ic">${ic(e.i || 'cal')}</span><span class="grow"><b>${esc(e.x)}</b>${e.b ? `<small>${esc(e.b)}</small>` : ''}${zeit ? `<small>${wann(e.t)}</small>` : ''}</span></${t}><button class="ib" data-a="glDel" data-v="${esc(id)}" aria-label="Löschen: ${esc(e.x)}">${ic('x')}</button></div>`; };
+const kenn = e => e.k + '|' + e.t;
 V.glocke = () => {
-  const z = lies(), w = wartet(), id = e => e.k + '|' + e.t;
+  const z = lies(), w = wartet(), da = z.l.filter(e => !e.d), id = kenn;
   // Der Punkt bleibt, solange die Seite offen ist, die Zahl an der Glocke ist danach weg.
   if (document.visibilityState === 'visible') {
     w.filter(e => !z.ges.includes(e.k)).forEach(e => frisch.add(e.k)); z.l.filter(e => e.n).forEach(e => frisch.add(id(e)));
     merk({ l: z.l.map(e => ({ ...e, n: 0 })), ges: [...new Set([...w.map(e => e.k), ...z.ges])].slice(0, 200) });
   }
-  if (!w.length && !z.l.length) return '<div class="empty">Gerade nichts Neues. Hier stehen Anfragen, Einladungen, Zu- und Absagen, Nachrichten und Updates.</div>';
-  return (w.length ? `<h2 class="lbl" style="margin-top:0">Wartet auf dich</h2>${w.map(e => zeile(e, e.k)).join('')}${w.some(e => e.k === 'tipp') ? '<button class="link" data-a="glWeg">Tipp ausblenden</button>' : ''}` : '') +
-    (z.l.length ? `<h2 class="lbl"${w.length ? '' : ' style="margin-top:0"'}>Zuletzt</h2>${z.l.map(e => zeile(e, id(e), true)).join('')}` : '');
+  if (!w.length && !da.length) return '<div class="empty">Gerade nichts Neues. Hier stehen Anfragen, Einladungen, Zu- und Absagen, Nachrichten und Updates.</div>';
+  return (w.length ? `<h2 class="lbl" style="margin-top:0">Wartet auf dich</h2>${w.map(e => zeile(e, e.k)).join('')}` : '') +
+    (da.length ? `<h2 class="lbl"${w.length ? '' : ' style="margin-top:0"'}>Zuletzt</h2>${da.map(e => zeile(e, id(e), true)).join('')}` : '') + `<button class="btn full" style="margin-top:22px" data-a="glLeer">${ic('trash')}Alle löschen</button>`;
 };
 A.glocke = () => { frisch = new Set(); if (UI.r !== 'glocke') SUB.glocke = ['home', 'plans', 'history', 'stats', 'friends', 'tools'].includes(UI.r) ? UI.r : 'home'; go('glocke'); if (E.frisch) E.frisch(); };
-A.glWeg = () => { merk({ weg: 1 }); render(); };
+// Löscht nur den Eintrag. Eine Anfrage oder Einladung selbst bleibt unter „Freunde“ stehen, bis sie beantwortet ist.
+function loesche(ids) {
+  const z = lies(), w = wartet().map(e => e.k).filter(k => ids.includes(k));
+  merk({ l: z.l.map(e => ids.includes(kenn(e)) ? { ...e, d: 1, n: 0 } : e), fort: [...new Set([...w.filter(k => k !== 'tipp'), ...z.fort])].slice(0, 200), ...(w.includes('tipp') ? { weg: 1 } : {}) });
+  render();
+}
+A.glDel = d => loesche([d.v]);
+A.glLeer = async () => {
+  const ids = [...wartet().map(e => e.k), ...lies().l.map(kenn)];
+  if (await E.ask('Alle Benachrichtigungen löschen? Offene Anfragen und Einladungen findest du weiter unter „Freunde“.', 'Löschen')) loesche(ids);
+};
 A.glGo = d => {
   const i = d.v.indexOf(':'), was = i < 0 ? d.v : d.v.slice(0, i), id = i < 0 ? '' : d.v.slice(i + 1);
   if (was === 'push' || was === 'admin') A.sub({ v: was });
