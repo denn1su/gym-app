@@ -48,6 +48,13 @@ await b.click('[data-a=ibAdd]');await b.waitForSelector('text=Training eingetrag
 await a.reload();ok('Zusage steht bei Anna',await bis(async()=>/bob ist dabei/.test(JSON.stringify(await ls(a,'eisen.glocke')))));
 await a.evaluate(()=>EISEN.closeSheet());await auf(a);await shot(a,'anna');ok('mit Zeitpunkt',/bob ist dabei[\s\S]*Heute, \d\d:\d\d/.test(await text(a)));ok('Zusage steht nicht doppelt als Nachricht da',!/Neue Nachricht/.test(await text(a)));
 await a.click('.neu:has-text("bob ist dabei")');ok('Tipp öffnet das Training',await a.waitForSelector('#bd').then(()=>true));await a.evaluate(()=>EISEN.closeSheet());
+/* ---- Löschen ---- */
+await auf(a);await a.click('.nl:has-text("bob ist dabei") [data-a=glDel]');ok('einzeln gelöscht, der Rest bleibt',!/ist dabei/.test(await text(a))&&/hat deine Anfrage angenommen/.test(await text(a)));
+await a.evaluate(()=>EISEN.A.tab({v:'home'}));await a.reload();await a.waitForTimeout(1800);await auf(a);ok('bleibt weg, auch als Nachricht',!/ist dabei|Neue Nachricht/.test(await text(a)));
+await a.evaluate(id=>EISEN.A.chOpen({v:id}),b.uid);await a.fill('#chTx','Eins');await a.click('.los');await a.waitForSelector('.bl:has-text("Eins") .hs');await a.click('.chk [data-a=back]');
+await b.reload();await bis(async()=>await n(b)===1);await b.click('[data-a=glocke]');await b.waitForSelector('text=Neue Nachricht von anna');await b.click('[data-a=glLeer]');await b.click('#askOk');ok('alle gelöscht',/Gerade nichts Neues/.test(await text(b)));await shot(b,'leer');
+await b.reload();await b.waitForTimeout(1800);ok('auch nach dem Neuladen',await n(b)===0);
+await a.evaluate(id=>EISEN.A.chOpen({v:id}),b.uid);await a.fill('#chTx','Zwei');await a.click('.los');await a.waitForSelector('.bl:has-text("Zwei") .hs');await a.click('.chk [data-a=back]');await b.reload();ok('eine neue Nachricht meldet sich wieder',await bis(async()=>await n(b)===1));await auf(b);await shot(b,'loeschen');await b.evaluate(id=>EISEN.A.chOpen({v:id}),a.uid);await b.waitForSelector('text=Zwei');await b.click('.chk [data-a=back]');
 /* ---- Anmeldung und Rechte ---- */
 const w=await js(A+'accounts:signUp?key=k',{email:'w@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w.localId,emailVerified:true},own);const wt=(await js(A+'accounts:signInWithPassword?key=k',{email:'w@test.de',password:PW,returnSecureToken:true})).idToken;
 await js(B+'script',{do:'request',token:wt,name:'wilma',msg:'Hallo hier Wilma'});
@@ -65,7 +72,7 @@ await b.evaluate(()=>{EISEN.tourHat=i=>i==='glocke';EISEN.tourAuf=i=>window.auf=
 /* ---- Passwort, vom Service Worker gemerkt ---- */
 await b.evaluate(async u=>{const c=await caches.open('push-eisen');await c.put('glocke',new Response(JSON.stringify([{k:'p',u,t:Date.now()},{k:'p',u:'fremd',t:Date.now()}])))},b.uid);await b.reload();ok('Passwort-Warnung nur für das eigene Konto',await bis(async()=>/Neues Passwort angefordert/.test(JSON.stringify(await ls(b,'eisen.glocke'))))&&await b.evaluate(async()=>{const l=await(await(await caches.open('push-eisen')).match('glocke')).json();return l.length===1&&l[0].u==='fremd'}));
 /* ---- Unsinn im Speicher, Abmelden ---- */
-await auf(b);await b.click('[data-a=glWeg]').catch(()=>{});await tab(b,'home');await b.click('[data-a=glocke]');ok('Tipp bleibt ausgeblendet',!/Alles einschalten/.test(await text(b)));
+await auf(b);await b.click('.nl:has-text("Mitteilungen") [data-a=glDel]').catch(()=>{});await tab(b,'home');await b.click('[data-a=glocke]');ok('Tipp bleibt ausgeblendet',!/Alles einschalten/.test(await text(b)));
 for(const s of['kein json','[]','{"'+b.uid+'":{"l":5,"ges":"x","aus":null}}','{"'+b.uid+'":{"l":[null,{"x":5},{"k":"a","t":9e15,"x":"<img src=x onerror=alert(1)>","g":"\\"><b>"}]}}']){await b.evaluate(s=>localStorage.setItem('eisen.glocke',s),s);await b.reload();await auf(b)}ok('Unsinn im Speicher bleibt harmlos',!await b.locator('main img').count());
 await tab(b,'tools');await b.click('main [data-a=sub][data-v=account]');await b.click('[data-a=acOut]');await b.click('#askOk',{timeout:1500}).catch(()=>{});await bis(async()=>!await ls(b,'eisen.session'));await auf(b);ok('abgemeldet: nichts vom Konto zu sehen',!/anna|Passwort|Admin/.test(await text(b)));
 ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});
