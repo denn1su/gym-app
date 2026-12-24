@@ -1,4 +1,4 @@
-// Bedienung: „Satz fertig“ immer sichtbar, Nachfragen vor Datenverlust, Zurück-Wege, Übungssuche. Aufruf wie kalender.js, Anleitung in der README.
+// Bedienung: „Satz fertig“ immer sichtbar, Nachfragen vor Datenverlust, Zurück-Wege, Übungssuche, „Heute geschafft“, Trainings nachtragen und ändern. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('playwright');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
@@ -49,5 +49,34 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.click('main [data-v=me]'); await p.fill('#meH', '184'); await p.click('[data-a=back]'); A.equal(await toast(p), 'Gespeichert'); A.equal((await S(p)).me.h, 184);
   await p.click('main [data-v=me]'); await p.fill('#meH', '9'); await p.click('[data-a=back]'); A.match(await toast(p), /Größe/); A.equal(await p.locator('#meH').count(), 1);
   await T('home'); A.equal((await S(p)).me.h, 184);
+  // Kurze Meldungen liegen unter der Überschrift und über der Leiste, im Training oben
+  await p.evaluate(() => { window.EISEN.A.tab({ v: 'history' }); window.EISEN.toast('Test'); });
+  const lage = () => p.evaluate(() => { const r = q => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, t = r('.toast'); return { oben: t.top, frei: r('.tabs') ? r('.tabs').top - t.bottom : null }; });
+  { const l = await lage(); A(l.oben > 600 && l.frei >= 0, JSON.stringify(l)); }
+
+  // Nach dem Training: „Heute geschafft“
+  await T('home'); await p.click('main [data-a=resume]');
+  await p.evaluate(() => window.EISEN.toast('Test')); A((await lage()).oben < 200);
+  await p.click('.wtop [data-a=finish]'); await p.click('#bd .btn:not(.ghost)'); await p.evaluate(() => window.EISEN.A.tab({ v: 'home' }));
+  A.match(await p.textContent('main'), /Heute\s*geschafft/); A.doesNotMatch(await p.textContent('main'), /Nichts geplant/);
+  await p.click('main [data-a=tpNew]'); A.equal(await p.inputValue('#tpD'), '2026-12-24'); await p.click('#bd [data-a=close]');
+
+  // Nachtragen: Vorschlag vom letzten Mal, Rekorde danach werden neu gerechnet, verlassen fragt nach
+  await T('history'); await p.click('button.cell[aria-label^="22."]'); await p.locator('#bd [data-a=ntTag]').nth(2).click();
+  A.equal(await p.inputValue('#weD'), '2026-12-22'); A.equal(await p.inputValue('#weT'), '18:00');
+  const feld = (e, s, k) => p.locator(`[data-we="${e}.${s}.0.${k}"]`);
+  await feld(0, 0, 'w').fill('100,5'); await feld(0, 0, 'r').fill('5'); await T('home'); A.match(await p.textContent('.sheet'), /noch nicht gespeichert/); await p.click('#bd .ghost');
+  await p.fill('#weD', '2026-12-24'); await p.click('[data-a=weOk]'); A.match(await toast(p), /Zukunft/); await p.fill('#weD', '2026-12-22');
+  await p.click('[data-a=weOk]'); A.equal(await toast(p), 'Training nachgetragen');
+  { const s = await S(p), w = s.workouts[0]; A.equal(s.workouts.length, 2); A.equal(new Date(w.start).toISOString(), '2026-12-22T17:00:00.000Z'); A.equal(w.entries[0].sets[0].w, 100.5); A.equal(w.entries[0].sets[0].r, 5); A(w.start < s.workouts[1].start); }
+  // Ändern: gleiche Einheit, neuer Wert, leere Wiederholungen halten an, Rekord folgt
+  const id0 = (await S(p)).workouts[0].id; await p.click('[data-a=weNeu]'); await feld(0, 0, 'r').fill(''); await p.click('[data-a=weOk]'); A.match(await toast(p), /Satz 1: Wiederholungen fehlen/);
+  await feld(0, 0, 'r').fill('7'); await p.fill('#weN', 'Beine <b>'); await p.click('[data-a=weSet]'); await p.click('[data-a=weOk]');
+  { const s = await S(p); A.equal(s.workouts.length, 2); A.equal(s.workouts[0].id, id0); A.equal(s.workouts[0].name, 'Beine <b>'); A.equal(s.workouts[0].entries[0].sets[0].r, 7); }
+  A.equal(await p.locator('main b:has-text("undefined"), main b > b').count(), 0);
+  // Rekord: das spätere Training mit mehr Gewicht bekommt ihn, nach dem Senken davor
+  const rek = async kg => { await T('history'); await p.evaluate(id => window.EISEN.A.hOpen({ v: id }), id0); await p.click('[data-a=weNeu]'); const l = p.locator('[data-we$=".0.w"]'); for (let i = 0; i < await l.count(); i++) await l.nth(i).fill(kg); const r = p.locator('[data-we$=".0.r"]'); for (let i = 0; i < await r.count(); i++) if (!await r.nth(i).inputValue()) await r.nth(i).fill('5'); await p.click('[data-a=weOk]'); return S(p); };
+  { let s = await rek('30'); const n = s.workouts[1].id, ex = s.workouts[1].entries[0].exId; await p.evaluate(id => window.EISEN.A.hOpen({ v: id }), n); await p.click('[data-a=weNeu]'); await feld(0, 0, 'w').fill('60'); await feld(0, 0, 'r').fill('5'); await p.click('[data-a=weOk]');
+    s = await S(p); A(s.workouts[1].prs.some(r => r.exId === ex && r.v === 60), JSON.stringify(s.workouts[1].prs)); s = await rek('80'); A(!s.workouts[1].prs.some(r => r.exId === ex)); }
   A.deepEqual(errs, []); await b.close(); console.log('ok');
 })().catch(e => { console.error(e); process.exit(1); });

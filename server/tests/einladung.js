@@ -98,6 +98,16 @@ for(const [n,allein] of[['Klimmzug',true],['Rudern',false]]){
  ok(n+': ausgeladen, bleibt nur bei Anna',await bis(async()=>!(await pl(b)).some(x=>x.name===n))&&(await pl(a)).some(x=>x.name===n&&!x.mit.length&&!x.zus)&&await bis(async()=>new RegExp(`anna hat dich von „${n}“ ausgeladen`).test(await b.textContent('#chL'))));await sagAb(a,n,true)}
 await plane('Dehnen','14:00',true);await bis(async()=>await karte(b,'Dehnen').locator('[data-a=ibAdd]').count()===1);await ladAus('Dehnen');ok('vor der Antwort ausgeladen: Einladung weg',await leer()&&await bis(async()=>!await karte(b,'Dehnen').locator('[data-a=ibAdd]').count()));await sagAb(a,'Dehnen',true);
 
+/* ---- Übungen gehen mit, Gewichte nicht ---- */
+await raus1(a);await a.evaluate(()=>{window.EISEN.tplPlan(0)});await plane('Krafttag','10:00');await taste(b,'Krafttag','ibAdd');await b.waitForSelector('.sheet [data-a=tpDel]');
+{const s=await D(a),x=s.planned.find(x=>x.name==='Krafttag'),d=s.plans.find(p=>p.id===x.planId).days.find(d=>d.id===x.dayId),y=(await pl(b)).find(x=>x.name==='Krafttag');
+ok('Einladung bringt die Übungen mit',y.items.length===d.items.length&&y.items.every((i,n)=>i.ex===d.items[n].exId&&i.sets===d.items[n].sets&&i.repMin===d.items[n].repMin));
+ok('ohne Gewichte',!/"w":|weight|kg/.test(JSON.stringify(y.items)));ok('Fenster zeigt sie',(await b.textContent('.sheet')).includes(y.items[0].name));await shot(b,'uebungen');await zu(b);
+ok('Übungen stehen nirgends offen',!raus.some(r=>r.includes(y.items[0].name)));
+await sagAb(a,'Krafttag');await bis(async()=>!(await pl(b)).some(x=>x.name==='Krafttag'));
+await plane('Krafttag','10:00');await andere(b,'Krafttag','10:30');await taste(a,'Krafttag','ibAdd');await a.waitForSelector('.sheet [data-a=tpDel]');await zu(a);await bis(async()=>/10:30/.test(await zeiten(b)));ok('bleiben bei anderer Uhrzeit',(await pl(b)).find(x=>x.name==='Krafttag')?.items.length===d.items.length)}
+await sagAb(a,'Krafttag');await bis(async()=>!(await pl(b)).some(x=>x.name==='Krafttag'));
+
 /* ---- Zurückgezogen und erfunden ---- */
 await plane('Bauch','07:00');await andere(b,'Bauch','07:30');await b.locator('.bl.kt.ich').last().click();await b.click('[data-a=chDel]');await b.waitForSelector('#bd',{state:'detached'});ok('gelöschter Vorschlag ist zurückgezogen',!(await D(b)).angebote.length&&await leer());
 const vor=await zeiten(b);ok('Zusage ohne eigenen Vorschlag trägt nichts ein',await b.evaluate(()=>window.EISEN.zusage({k:'zusage',i:'erfunden',s:Date.now()+9e7,j:1},'anna'))===false&&await zeiten(b)===vor);
@@ -119,5 +129,13 @@ ok('Freund ist online',await bis(async()=>await an(a)==='jetzt online'));await s
 await sicht(b,'hidden');ok('App verlassen: zuletzt online',await (async()=>{for(let i=0;i<40;i++){if(/^zuletzt online heute um \d\d:\d\d$/.test(await an(a)))return true;await a.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await a.waitForTimeout(300)}return false})());await shot(a,'zuletzt');
 await sicht(b,'visible');ok('wieder da',await bis(async()=>await an(a)==='jetzt online'));
 await raus1(b);await tab(b,'tools');await b.click('main [data-v=settings]');await b.click('[data-a=setTog][data-v=online]');ok('ausgeschaltet: nichts mehr zu sehen',await bis(async()=>await an(a)===''));await chat(b);await b.waitForTimeout(500);ok('und auch bei anderen nicht',await an(b)==='');await sende(b,'Bin noch da');await ruck();await a.waitForSelector('text=Bin noch da');ok('auch eine Nachricht verrät es nicht',await an(a)==='');
+
+/* ---- Anfrage zurückziehen: offen und schon abgelehnt sieht gleich aus ---- */
+const c=await mk();await neu(c,'carl');await raus1(a);
+const frage=async()=>{await tab(a,'friends');await a.fill('#frName','carl');await a.click('main [type=submit]');await a.waitForSelector('[data-a=frWeg]')},weg=async()=>{await a.click('[data-a=frWeg]');await shot(a,'zurueckziehen');await a.click('#bd .btn:not(.ghost)');await a.waitForSelector('.toast:has-text("Anfrage zurückgezogen")');return a.waitForSelector('[data-a=frWeg]',{state:'detached'}).then(()=>true,()=>false)},stand=async()=>(await docs('friendships')).find(d=>d.name.includes(c.uid))?.fields.status.stringValue;
+await frage();ok('Anfrage liegt beim Server',await stand()==='pending');ok('zurückgezogen: weg',await weg()&&await stand()===undefined);
+await frage();await tab(c,'friends');await c.click('[data-a=frAns][data-y=""]');await bis(async()=>await stand()==='declined');ok('abgelehnt: gleiche Meldung, hier verschwunden',await weg());
+await a.reload();await tab(a,'friends');await a.waitForSelector('[data-a=chOpen]');ok('bleibt verschwunden',await a.locator('[data-a=frWeg]').count()===0);
+await frage();ok('neue Anfrage ist wieder zu sehen',await a.locator('[data-a=frWeg]').count()===1);
 
 ok('nichts bleibt auf dem Server liegen',await leer());ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});

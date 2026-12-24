@@ -9,7 +9,7 @@ const p=await mk();
 // Alte Daten ohne "planned" müssen weiter laden
 await p.evaluate(()=>{localStorage.setItem('eisen.v1',JSON.stringify({v:1,updatedAt:1,exercises:[],plans:[],workouts:[],body:[],settings:{}}))});await p.reload();
 await p.click('[data-a=useTpl][data-v="0"]');await p.click('[data-a=tab][data-v=home]');ok('Start: nichts geplant, kein Vorschlag',/Nichts\s+geplant/.test(await p.textContent('.hero'))&&await p.locator('main [data-a=tpNew]').count()===1&&await p.locator('.sl').count()===0);await shot(p,'start-leer');await p.click('[data-a=chooseDay]');await shot(p,'start-wahl');ok('sofort trainieren möglich',await p.locator('.sheet [data-a=startDay]').count()===3&&await p.locator('.sheet [data-a=startFree]').count()===1);await p.click('.sh-h .ib');await p.click('[data-a=tab][data-v=history]');
-ok('vergangener Tag nicht planbar',await p.locator('.cal .cell').nth(21).evaluate(e=>e.tagName)==='DIV');
+ok('vergangener Tag: nachtragen statt planen',await p.locator('.cal .cell').nth(21).getAttribute('data-a')==='ntNeu');
 await p.click('[data-a=tpDay][aria-label^="26."]');await shot(p,'planen');
 await p.click('#tpW .chip:nth-child(2)');await p.fill('#tpT','18:30');await p.selectOption('#tpM','75');await p.click('#tpOk');await shot(p,'termin');
 let x=(await S(p)).planned[0];ok('gespeichert',x.t===Date.parse('2026-12-26T18:30+01:00')&&x.min===75&&!!x.dayId);
