@@ -717,7 +717,19 @@ window.addEventListener('storage',e=>{
 
 const exById=id=>S.exercises.find(e=>e.id===id)||{id,name:'Unbekannte Übung',muscle:'–'};
 const planById=id=>S.plans.find(p=>p.id===id);
-const activePlan=()=>planById(S.activePlanId)||S.plans[0]||null;
+// Mehrere Pläne können aktiv sein. activePlanId nennt einen davon, damit ältere Fassungen der App auf einem zweiten Gerät weiter einen finden.
+// Sind es mehrere, tragen alle aktiv: 1. Ein Plan ist immer aktiv, solange es einen gibt.
+const aktivePlaene=()=>{const l=S.plans.filter(p=>p.aktiv||p.id===S.activePlanId);return l.length?l:S.plans.slice(0,1)};
+const activePlan=()=>planById(S.activePlanId)||aktivePlaene()[0]||null;
+// false, wenn sonst keiner mehr aktiv wäre
+function setAktiv(id,an){
+  const l=aktivePlaene().filter(p=>p.id!==id);if(an)l.push(planById(id));if(!l.length)return false;
+  S.plans.forEach(p=>{if(l.length>1&&l.includes(p))p.aktiv=1;else delete p.aktiv});
+  if(!l.some(p=>p.id===S.activePlanId))S.activePlanId=l[0].id;
+  return true;
+}
+// Vorauswahl beim Planen: der aktive Plan, nach dem zuletzt trainiert wurde
+const letzterPlan=()=>{const l=aktivePlaene();for(let i=S.workouts.length-1;i>=0;i--){const p=l.find(x=>x.id===S.workouts[i].planId);if(p)return p}return activePlan()};
 
 /* ================= Logik ================= */
 function lastEntry(exId,itemId){
@@ -1103,19 +1115,23 @@ function records(max){
 }
 
 V.plans=()=>{
-  const p=activePlan();
-  if(!p)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div><h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
-  const rest=S.plans.filter(x=>x!==p);
-  let h=`<div class="row"><div class="grow"><div class="sm b">Aktiver Plan</div><h2 class="d" style="font-size:40px;margin-top:2px">${esc(p.name)}</h2></div><button class="ib" data-a="planMenu" data-v="${p.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`;
+  const akt=aktivePlaene();
+  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div><h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
+  const rest=S.plans.filter(x=>!akt.includes(x));
+  let h=akt.length>1?`<div class="sm b">${akt.length} aktive Pläne</div>`:'';
+  akt.forEach((p,n)=>{
+  h+=`<div class="row" ${n?'style="margin-top:30px"':''}><div class="grow">${akt.length>1?'':'<div class="sm b">Aktiver Plan</div>'}<h2 class="d" style="font-size:40px;margin-top:2px">${esc(p.name)}</h2></div><button class="ib" data-a="planMenu" data-v="${p.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`;
   h+=`<div class="days">${p.days.map((d,i)=>`<button class="dayc" data-a="editPlan" data-v="${p.id}" data-i="${i}"><span class="d" style="font-size:min(28px,calc((min(100vw,640px) - 90px)/${(3*Math.max(1.6,wide(d.name))).toFixed(1)}))">${esc(d.name)}</span><span class="dot">${dayIc(d.name)}</span><span class="sm b">${plural(d.items.length,'Übung','Übungen')}</span></button>`).join('')}</div><button class="btn full" style="margin-top:14px" data-a="editPlan" data-v="${p.id}"><em>Plan bearbeiten</em></button>`;
-  if(rest.length)h+=`<h2 class="lbl">Weitere Pläne</h2><div class="list">${rest.map(x=>`<div class="li"><button class="grow" style="text-align:left;min-height:44px" data-a="editPlan" data-v="${x.id}"><b>${esc(x.name)}</b><small>${plural(x.days.length,'Tag','Tage')}, ${plural(x.days.reduce((a,d)=>a+d.items.length,0),'Übung','Übungen')}</small></button><button class="ib" style="margin-right:-10px" data-a="planMenu" data-v="${x.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`).join('')}</div>`;
+  });
+  if(rest.length)h+=`<h2 class="lbl">Weitere Pläne</h2><div class="list">${rest.map(x=>`<div class="li"><button class="grow" style="text-align:left;min-height:44px" data-a="editPlan" data-v="${x.id}"><b>${esc(x.name)}</b><small>${plural(x.days.length,'Tag','Tage')}, ${plural(x.days.reduce((a,d)=>a+d.items.length,0),'Übung','Übungen')}</small></button><button class="chip" data-a="activate" data-v="${x.id}" aria-label="${esc(x.name)} aktivieren">Aktivieren</button><button class="ib" style="margin:0 -10px 0 -8px" data-a="planMenu" data-v="${x.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`).join('')}</div>`;
   h+=`<h2 class="lbl">Vorlagen</h2>${tplList()}`;
   return h;
 };
 V.plan=()=>{
   const p=planById(UI.planId);if(!p){UI.r='plans';return V.plans()}
   const di=UI.dayIx=Math.max(0,Math.min(UI.dayIx||0,p.days.length-1)),d=p.days[di];
-  let h=p.id!==S.activePlanId?`<button class="btn full sm" style="margin-bottom:16px" data-a="activate" data-v="${p.id}">Als aktiven Plan setzen</button>`:'';
+  const an=aktivePlaene().includes(p);
+  let h=`<button class="toggle" style="margin-bottom:16px" role="switch" aria-checked="${an}" data-a="${an?'deactivate':'activate'}" data-v="${p.id}"><span class="grow">Aktiv<small>Steht bei „Jetzt trainieren“ zur Wahl</small></span><span class="sw ${an?'on':''}"></span></button>`;
   h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
   if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>`;
   h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button></div>`;
@@ -1545,10 +1561,10 @@ A.home=()=>go('home');
 A.resume=()=>go('workout');
 A.startDay=d=>{closeSheet(true);if(S.current){toast('Es läuft schon ein Training');go('workout');return}startWorkout(d.p,d.d,d.x)};
 A.startFree=()=>{closeSheet(true);if(S.current){go('workout');return}startWorkout(null,null)};
-A.chooseDay=()=>{const p=activePlan();sheet('Was trainierst du?',`<div class="menu">${(p?p.days:[]).map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
+A.chooseDay=()=>{const l=aktivePlaene();sheet('Was trainierst du?',`<div class="menu">${l.map(p=>(l.length>1?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(p.name)}</h4>`:'')+p.days.map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
 function tplPlan(v){
   const t=TPL[+v];const p={id:uid(),name:t.name,days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
-  S.plans.push(p);S.activePlanId=p.id;save();return p;
+  S.plans.push(p);setAktiv(p.id,1);save();freigabeNeu();return p;
 }
 A.useTpl=d=>{const p=tplPlan(d.v);closeSheet(true);toast('Plan angelegt');UI.planId=p.id;UI.dayIx=0;go('plan')};
 A.newPlan=async()=>{const n=await input('Neuer Plan','','z. B. Mein Push/Pull');if(!n)return;const p={id:uid(),name:n,days:[{id:uid(),name:'Tag 1',items:[]}]};S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();UI.planId=p.id;UI.dayIx=0;go('plan')};
@@ -1557,10 +1573,11 @@ A.dayTab=d=>{UI.dayIx=+d.v;render()};
 A.addMenu=()=>sheet('Neuer Plan',`<div class="menu"><button data-a="newPlan">${ic('edit')}Eigenen Plan erstellen</button><button data-a="tplMenu">${ic('plans')}Vorlage aussuchen</button><button data-a="importPlan">${ic('copy')}Code einfügen</button></div>`);
 A.tplMenu=()=>sheet('Vorlagen',tplList());
 A.myName=async()=>{const n=await input('Dein Name',S.settings.name);if(n===null)return;S.settings.name=n.slice(0,24);save();render()};
-A.activate=d=>{S.activePlanId=d.v;save();toast('Aktiver Plan gesetzt');render()};
-A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu"><button data-a="activate" data-v="${p.id}">${ic('check')}Als aktiv setzen</button><button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Als Code teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="editPlan"]'))closeSheet(true)})};
-A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
-A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=S.plans[0]?S.plans[0].id:null;save();render()};
+A.activate=d=>{const p=planById(d.v);if(!p)return;setAktiv(p.id,1);save();freigabeNeu();toast(`„${p.name}“ ist jetzt aktiv`);render()};
+A.deactivate=d=>{const p=planById(d.v);if(!p)return;if(!setAktiv(p.id,0)){toast('Ein Plan bleibt immer aktiv. Aktiviere zuerst einen anderen.');return}save();freigabeNeu();toast(`„${p.name}“ ist nicht mehr aktiv`);render()};
+A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu">${!aktivePlaene().includes(p)?`<button data-a="activate" data-v="${p.id}">${ic('check')}Aktivieren</button>`:aktivePlaene().length>1?`<button data-a="deactivate" data-v="${p.id}">${ic('minus')}Nicht mehr aktiv</button>`:''}<button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Als Code teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="deactivate"],[data-a="editPlan"]'))closeSheet(true)})};
+A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();delete p.aktiv;p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
+A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=(aktivePlaene()[0]||{id:null}).id;save();freigabeNeu();render()};
 // Ein einzelner Tag geht als eigener Plan mit nur diesem Tag raus. So lesen ihn auch ältere Fassungen der App.
 A.shareDay=d=>{const p=planById(d.v),x=p.days.find(y=>y.id===d.d);sheet(`„${esc(tpName(p,x))}“ teilen`,`<p class="mu" style="margin-bottom:10px">Nur dieser Tag, der Rest von „${esc(p.name)}“ bleibt bei dir.</p><div class="menu">${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id,x.id):''}<button data-a="sharePlan" data-v="${p.id}" data-d="${x.id}">${ic('share')}Als Code teilen</button></div>`)};
 A.sharePlan=d=>{
@@ -1714,8 +1731,8 @@ A.tpDay=d=>{
 };
 A.tpNew=d=>{
   const old=d.v?tpById(d.v):null,own=old&&tpDayOf(old),z=n=>String(n).padStart(2,'0'),FREI={id:'',name:'Ohne Plan'};
-  const ps=[...S.plans.filter(p=>p.days.length),FREI];
-  let p=own?own.p:old?FREI:activePlan()||FREI;if(!ps.includes(p))p=ps[0];
+  const akt=aktivePlaene(),ps=[...akt,...S.plans.filter(p=>!akt.includes(p))].filter(p=>p.days.length).concat(FREI);
+  let p=own?own.p:old?FREI:letzterPlan()||FREI;if(!ps.includes(p))p=ps[0];
   let day=own?own.d:p.id?nextDay(p):null;
   const last=S.planned[S.planned.length-1],t0=old?new Date(old.t):new Date(+d.t||sod(Date.now()));
   if(!old){const l=last?new Date(last.t):null;t0.setHours(l?l.getHours():18,l?l.getMinutes():0,0,0)}
@@ -1898,12 +1915,17 @@ function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
 // Was Freunde sehen, und zwar nur, was in "has" steht: train, termine, plan, erfolge, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
 // Notizen, Anstrengung, Geburtstag und Messwerte sind nie dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
-const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),plan:(activePlan()||{name:''}).name});
+const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),plan:aktivePlaene().map(p=>p.name).join(', ')});
 function trainingPayload(max,has){
   const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
   const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=has.has('plan')&&activePlan(),w=[],o={v:1,x},f=shareInfo();
   const plan=p?[p.name,p.days.map(d=>[d.name,d.items.map(i=>[nr(i.exId),i.sets,i.repMin,i.repMax])])]:null;
   if(plan)o.p=plan;
+  // Weitere aktive Pläne stehen im selben Feld, damit auch ältere Fassungen sie beim Zurücknehmen löschen. Übungen stehen dort mit Namen, weil shareOnly() dort die Nummern nur im ersten Plan anpasst.
+  if(plan)for(const q of aktivePlaene().filter(q=>q!==p).slice(0,9)){
+    const z=[q.name,q.days.map(d=>[d.name,d.items.map(i=>[exById(i.exId).name.slice(0,60),i.sets,i.repMin,i.repMax])])];
+    if(bytes(o)+bytes(z)>max)break;(plan[2]=plan[2]||[]).push(z);
+  }
   o.i=Object.fromEntries(['age','h','kg'].filter(k=>has.has(k)&&f[k]!=null).map(k=>[k,f[k]]));
   if(has.has('erfolge'))o.e=[S.workouts.length,S.workouts.reduce((a,q)=>a+(q.prs||[]).length,0),streak(),records(12).map(q=>[exById(q.exId).name.slice(0,60),String(q.txt).split('→')[0].trim().slice(0,40),Math.round(q.t/6e4)])];
   if(has.has('termine'))o.t=kommend().slice(0,60).map(x=>[Math.round(x.t/6e4),x.min,x.name.slice(0,60),x.c||0]);
@@ -1936,7 +1958,8 @@ function readTraining(o){
       return t.length?{type:['N','W','D','F'].includes(type)?type:'N',done:true,...t[0],drops:t.slice(1)}:null;
     }).filter(Boolean)})).filter(e=>e.sets.length)};
   }).sort((a,b)=>a.start-b.start):null;
-  const p=Array.isArray(o.p)?{name:txt(o.p[0],60,'Plan'),days:l(o.p[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))}:null;
+  const plan=a=>({name:txt(a[0],60,'Plan'),days:l(a[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:typeof i[0]==='string'?txt(i[0],60,'Übung'):name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))});
+  const p=Array.isArray(o.p)?[o.p,...l(o.p[2],9)].map(plan):null;
   const e=Array.isArray(o.e)?{n:int(o.e[0],0,1e5,0),r:int(o.e[1],0,1e5,0),s:int(o.e[2],0,5000,0),l:l(o.e[3],12).filter(q=>Number.isFinite(q[2])&&Math.abs(q[2]*6e4-jetzt)<9000*DAY).map(q=>({name:txt(q[0],60,'Übung'),txt:txt(q[1],40,''),t:q[2]*6e4}))}:null;
   const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
   const t=Array.isArray(o.t)?l(o.t,60).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>({t:z[0]*6e4,min:int(z[1],5,600,60),name:txt(z[2],60,'Training'),c:FARBEN[z[3]]&&Number.isInteger(z[3])?z[3]:0})):null;
@@ -1960,7 +1983,7 @@ const freundTraining=(t,mon,gem=[])=>{
 const freundZahlen=e=>pz('Trainings','insgesamt',e.n)+pz('Rekorde','insgesamt',e.r)+(e.s>1?pz('Am Stück','jede Woche trainiert',plural(e.s,'Woche','Wochen')):'');
 // Der neueste Rekord steht schon oben.
 const freundErfolge=e=>{const l=e.l.slice(1);return l.length?`<h2 class="lbl">Weitere Rekorde</h2>${l.map(q=>pz(q.name,`Am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}`,q.txt)).join('')}`:''};
-const freundPlan=p=>`<h2 class="lbl">Aktueller Plan</h2><p class="b" style="overflow-wrap:anywhere">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`;
+const freundPlan=l=>`<h2 class="lbl">${l.length>1?'Aktuelle Pläne':'Aktueller Plan'}</h2>`+l.map((p,n)=>`<p class="b" style="overflow-wrap:anywhere${n?';margin-top:26px':''}">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`).join('');
 function freundTage(w0,pl,mon){
   const w=w0||[];
   let h='';
@@ -3111,7 +3134,7 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
-  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder wann zuletzt. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
@@ -3184,7 +3207,7 @@ function shareRows() {
   const on = want || granted(), i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
   const sec = (t, l) => `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" type="button" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
   return (other ? '<div class="empty" style="margin-top:18px">Trainings, Erfolge und Körperdaten kommen von einem anderen Gerät. Hier kannst du sie nur aus- und einschalten.</div><button class="btn full" type="button" style="margin-top:10px" data-a="shDev">Dieses Gerät nehmen</button>' : '') +
-    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktueller Plan', dev(i.plan)]]) +
+    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
     sec('Über dich', [['pic', 'Profilbild', X.prof.pic ? 'Eingetragen' : no], ['bio', 'Bio', X.prof.bio || no], ['goal', 'Ziel', nameOf(GOALS, X.prof.goal) || no], ['exp', 'Erfahrung', nameOf(LEVELS, X.prof.experience) || no]]) +
     sec('Körper', [['age', 'Alter', dev(E.koerperTxt({ age: i.age }))], ['h', 'Größe', dev(E.koerperTxt({ h: i.h }))], ['kg', 'Gewicht', dev(E.koerperTxt({ kg: i.kg }))]]);
 }
