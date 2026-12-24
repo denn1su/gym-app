@@ -294,6 +294,12 @@ body:has(.uhr.voll){overflow:hidden}
 .code{font:14px/1.35 ui-monospace,Menlo,monospace;min-height:120px;word-break:break-all}
 .toast{position:fixed;left:50%;top:calc(var(--st) + 20px);transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
 
+/* ---- Wischen ---- */
+/* Nur die Inhalte wandern mit. Die Leisten sind fest verankert und würden sonst springen. */
+#app.wz>:not(main,.tabs,.wbar,.pill),#app.wz>main>*{transform:translateX(var(--wx,0));opacity:var(--wo,1)}
+#app.wz.wa>:not(main,.tabs,.wbar,.pill),#app.wz.wa>main>*{transition:transform .15s ease-out,opacity .15s}
+@media (pointer:coarse){.sheet{position:relative}.sheet::before{content:"";position:absolute;top:9px;left:calc(50% - 20px);width:40px;height:4px;background:var(--mu);opacity:.6;border-radius:2px}}
+
 /* ---- Freunde ---- */
 .suche{display:flex;gap:8px;align-items:flex-end}
 .suche .field{flex:1;min-width:0;margin:0}
@@ -4202,6 +4208,113 @@ if (geht) {
   window.addEventListener('online', E.pushNeu);
   E.pushNeu();
 }
+})();
+</script>
+<script>
+/* ================= Wischen =================
+   Nach rechts: zurück, wo oben ein Zurück-Pfeil ist. Seiten zum Blättern (Kalender, Essen, Tage im Plan, Übungen im Training)
+   blättern stattdessen, dort geht es vom linken Rand aus zurück. Nach unten: Fenster schließen.
+   Alles läuft über die Knöpfe, die ohnehin auf der Seite stehen. Fehlt der Knopf, passiert nichts. */
+(() => {
+const { UI, SUB, $, closeSheet, IOS } = window.EISEN, app = $('#app'), RAND = 30;
+let w = null, ruhe = 0;
+const nachbar = (el, d) => { const x = el && (d > 0 ? el.previousElementSibling : el.nextElementSibling); return x && x.dataset.a === el.dataset.a ? x : null; };
+// Knopf zum Blättern. d > 0 heißt: Finger geht nach rechts, also eins zurück.
+const blatt = d => ({
+  history: () => $(`#app .act [data-a=mon][data-v="${d > 0 ? -1 : 1}"]`),
+  food: () => $(`#app [data-a=fTag][data-v="${d > 0 ? -1 : 1}"]`),
+  plan: () => nachbar($('#app [data-a=dayTab].on'), d),
+  workout: () => nachbar($('#app [data-a=toEx][aria-current]'), d),
+}[UI.r] || (() => null))();
+const zurueck = () => $('#app [data-a=back],#app [data-a=suBack]');
+const ziel = (d, rand) => d > 0 ? (rand && zurueck()) || blatt(1) || zurueck() : blatt(-1);
+// Was selbst gezogen, getippt oder seitlich gescrollt wird, behält seine Geste.
+const EIGEN = 'input:focus,textarea:focus,[type=range],canvas,.sl,.halt,.crop';
+const rollt = (el, quer) => {
+  for (; el && el !== document.body; el = el.parentElement) {
+    const c = getComputedStyle(el);
+    if (quer ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(c.overflowX) : el.scrollTop > 0 && /auto|scroll/.test(c.overflowY)) return true;
+  }
+  return false;
+};
+// Halb Getipptes nicht verlieren. Im Training und im Chat ist es gesichert, eine Suche darf weg.
+const tippt = () => { const a = document.activeElement; return a && a.matches('input,textarea,select') && a.value && !['workout', 'chat'].includes(UI.r) && !['fq', 'frName'].includes(a.id); };
+// Markierter Text auf der Seite. Chrome meldet auch markierte Eingaben, die zählen nicht.
+const markiert = () => !document.activeElement.matches('input,textarea') && !!String(getSelection());
+const setz = (x, o = 1) => { app.style.setProperty('--wx', x + 'px'); app.style.setProperty('--wo', o); };
+const frei = () => { app.classList.remove('wz', 'wa'); app.style.removeProperty('--wx'); app.style.removeProperty('--wo'); };
+function heim(o) { if (o.sheet) { o.sheet.style.transition = 'transform .15s'; o.sheet.style.transform = ''; } else { app.classList.add('wa'); setz(0); ruhe = Date.now() + 160; setTimeout(() => { if (!w || !w.fest) frei(); }, 160); } }
+
+document.addEventListener('touchstart', e => {
+  if (w && w.fest) heim(w);
+  w = null;
+  if (e.touches.length !== 1 || Date.now() < ruhe || (window.visualViewport && visualViewport.scale > 1.05) || markiert()) return;
+  const t = e.touches[0], el = e.target, bd = $('#bd');
+  if (!el.closest || el.closest(EIGEN) || tippt()) return;
+  const o = { el, x: t.clientX, y: t.clientY, dx: 0, dy: 0, v: 0, t: e.timeStamp };
+  if (bd) { const s = el.closest('.sheet'); if (s && !rollt(el, false)) w = { ...o, sheet: s }; return; }
+  if (UI.voll || !app.contains(el) || rollt(el, true)) return;
+  w = { ...o, rand: t.clientX <= RAND };
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!w) return;
+  if (e.touches.length !== 1) { if (w.fest) heim(w); w = null; return; }
+  const t = e.touches[0], dx = t.clientX - w.x, dy = t.clientY - w.y;
+  if (!w.fest) {
+    if (Math.hypot(dx, dy) < 5) return;
+    // Die erste Richtung entscheidet. Alles andere bleibt beim normalen Scrollen.
+    if (!e.cancelable || !(w.sheet ? dy > Math.abs(dx) * 1.5 : Math.abs(dx) > Math.abs(dy) * 1.5 && ziel(dx, w.rand))) { w = null; return; }
+    w.fest = Math.sign(w.sheet ? dy : dx);
+    if (w.sheet) { w.sheet.style.animation = 'none'; w.sheet.style.transition = 'none'; } else { app.classList.remove('wa'); app.classList.add('wz'); }
+  }
+  e.preventDefault();
+  const n = w.sheet ? dy : dx, vor = w.sheet ? w.dy : w.dx, dt = e.timeStamp - w.t;
+  if (dt > 0) w.v = (n - vor) / dt;
+  w.dx = dx; w.dy = dy; w.t = e.timeStamp;
+  const m = Math.max(0, n * w.fest);
+  if (w.sheet) w.sheet.style.transform = `translateY(${m}px)`; else setz(m * w.fest, 1 - Math.min(.5, m / innerWidth));
+}, { passive: false });
+
+document.addEventListener('touchend', e => {
+  const o = w; w = null; if (!o || !o.fest) return;
+  const m = (o.sheet ? o.dy : o.dx) * o.fest, v = e.timeStamp - o.t > 80 ? 0 : o.v * o.fest;
+  if (!(v > -.1 && (m > Math.min(110, innerWidth * .28) || (m > 36 && v > .3)))) return heim(o);
+  if (o.sheet) { if (o.sheet.isConnected) closeSheet(); return; }
+  ruhe = Date.now() + 320; app.classList.add('wa'); setz(o.fest * innerWidth, 0);
+  setTimeout(() => {
+    // Erst jetzt nachsehen: Die Seite kann sich inzwischen neu aufgebaut haben.
+    const b = $('#bd') ? null : ziel(o.fest, o.rand), a = document.activeElement;
+    if (b) { if (a && a.matches('input,textarea')) a.blur(); const c = b.isConnected ? b : ziel(o.fest, o.rand); if (c) c.click(); }
+    app.classList.remove('wa'); setz(b ? -o.fest * 40 : 0, 0); void app.offsetWidth; app.classList.add('wa'); setz(0);
+    setTimeout(() => { if (!w || !w.fest) frei(); }, 160);
+  }, 130);
+});
+// Baut sich die Seite unter dem Finger neu auf, kommt von dieser Berührung nichts mehr an.
+new MutationObserver(() => { if (w && !w.el.isConnected) { const o = w; w = null; if (o.fest) heim(o); } }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('touchcancel', () => { const o = w; w = null; if (o && o.fest) heim(o); });
+
+/* ---- Zurück-Geste und Zurück-Taste von Android ----
+   Ohne Einträge im Verlauf würde sie die App schließen. Deshalb gibt es je Ebene einen Eintrag, z zählt sie.
+   Auf dem iPhone nicht: Dort würde das System sonst zusätzlich seine eigene Zurück-Geste zeigen. */
+if (IOS || !/Android/.test(navigator.userAgent) || window.AndroidBridge) return;
+let z = (history.state && history.state.z) || 0, still = false, warte = 0;
+const tiefe = () => {
+  let n = ($('#bd') ? 1 : 0) + (UI.voll ? 1 : 0), r = UI.r;
+  if (r === 'setup') return n + ($('#app [data-a=suBack]') ? 1 : 0);
+  for (let i = 0; SUB[r] && i < 8; i++) { n++; r = SUB[r]; }
+  return n + (r === 'home' ? 0 : 1);
+};
+const gleich = () => { if (still) return; const n = tiefe(); while (z < n) history.pushState({ z: ++z }, ''); if (z > n) { still = true; history.go(n - z); } };
+const bald = () => { clearTimeout(warte); warte = setTimeout(gleich, 50); };
+window.addEventListener('popstate', e => {
+  const n = (e.state && e.state.z) || 0, k = still ? 0 : z - n; still = false; z = n;
+  for (let i = 0; i < k; i++) window.__eisenBack();
+  bald();
+});
+const mo = new MutationObserver(bald); mo.observe(app, { childList: true }); mo.observe(document.body, { childList: true });
+document.addEventListener('click', bald);
+bald();
 })();
 </script>
 <script>
