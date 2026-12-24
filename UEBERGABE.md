@@ -149,11 +149,13 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ### Erinnerungen
 
-- Die App schreibt Text, Bild und Zeitpunkt jeder Mitteilung in den Cache `push-eisen` auf dem Gerät (`pushListe()`, `abgleichen()`) und schickt dem Mail-Skript nur Push-Adresse und Zeitpunkte. Das passiert nach jedem `save()`, das etwas daran ändert.
+- Die App schreibt Text, Bild und Zeitpunkt jeder Mitteilung in den Cache `push-eisen` auf dem Gerät (`pushListe()`, `abgleichen()`) und schickt dem Mail-Skript nur Push-Adresse und Zeitpunkte. Das passiert sofort nach jedem `save()`, das etwas daran ändert, auch wenn die App gleich danach geschlossen wird (`keepalive`). Nach einem Fehler folgen drei weitere Versuche, und nach 12 Stunden wird auch ohne Änderung neu gemeldet.
+- Ist ein Training zu kurzfristig für den eingestellten Vorlauf geplant, gilt der nächstkürzere (`VORLAUF`, zuletzt 15 Minuten).
+- Jeder Eintrag in der Liste trägt das Konto (`u`). Wechselt man das Konto auf dem Gerät, bleiben die Erinnerungen der anderen angemeldeten Konten bestehen. Nachrichten kommen nur für das aktive Konto an.
 - `remind()` im Mail-Skript läuft alle 5 Minuten und schickt fälligen Geräten eine **leere** Nachricht. `sw.js` sucht dazu den Text heraus. Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
 - Neue Arten von Erinnerungen brauchen deshalb nur die App, nicht das Skript. Erinnert wird höchstens 60 Tage voraus, mit 30 Zeitpunkten je Gerät und 5 Geräten je Konto.
 - Den Schlüssel gegenüber den Push-Diensten (VAPID) würfelt das Skript beim ersten Mal selbst. Er liegt unter `vapid` in den Skripteigenschaften und gehört nirgendwo anders hin. Läuft das Skript unter einem neuen Google-Projekt, entsteht ein neuer, und alle schalten die Erinnerungen neu ein.
-- Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus.
+- Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus und trägt das Gerät aus. Meldet sich dasselbe Konto wieder an, geht es von selbst weiter (`ruht`), bei einem anderen bleibt es aus.
 - Kennt das eingefügte Mail-Skript die Erinnerungen noch nicht, zeigt die Seite „werden gerade eingerichtet“ und schaltet sich danach von selbst frei.
 
 ## Änderungen am Server
@@ -196,7 +198,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Chat und Mitteilungen auf zwei echten Handys ausprobieren
-- Erinnerungen: „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
+- Erinnerungen: eine Erinnerung vor dem Training auf einem echten iPhone abwarten, „Test senden“ auf einem Android-Handy ausprobieren („Test senden“ klappt auf dem iPhone)
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
 - Sicherung im Konto mit echtem Konto ausprobieren, auch das Zurückholen auf einem zweiten Gerät
@@ -206,6 +208,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - 24.12.2026: „schreibt gerade …“ im Chat. Keine Änderung bei Google nötig
 - 24.12.2026: Im Chat antworten, mit Emojis reagieren, Nachrichten bearbeiten und kopieren. Neuer Test `server/tests/nachrichten.js`. Keine Änderung bei Google nötig
+- 24.12.2026: Erinnerungen vor dem Training gehen nicht mehr verloren, wenn die App gleich nach dem Planen geschlossen wird, das Training kurzfristig geplant ist oder das Konto gewechselt wird. Die Seite „Mitteilungen“ nennt die nächste Erinnerung. Neuer Test `server/tests/erinnerungwege.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Halsumfang und Hüfte bei den Messwerten, Körperfett als Schätzung, Überschriften in Fenstern ohne Trennung im Wort. Neuer Test `server/tests/koerperfett.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Mehrere Pläne können gleichzeitig aktiv sein. Freunde sehen mit der Freigabe alle aktiven. Neuer Test `server/tests/plaene.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Mehr Abstand oben auf dem iPhone, damit nichts unter der Weichzeichnung von iOS liegt. Neuer Test `server/tests/abstand.js`. Keine Änderung bei Google nötig

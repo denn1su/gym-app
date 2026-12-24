@@ -2529,21 +2529,28 @@ setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60000
 /* ================= Erinnerungen =================
    Texte und Zeitpunkte der Mitteilungen. Sie bleiben auf dem Gerät, der Server erfährt nur die Uhrzeiten (Block "Erinnerungen" unten).
    Uhrzeiten stehen ausgeschrieben im Text, nie „in einer Stunde“: Eine Mitteilung kann auch verspätet ankommen.
-   k, g, z: Zeilen auf dem Bild, das Android zeigt. go: was ein Tipp öffnet. */
+   k, g, z: Zeilen auf dem Bild, das Android zeigt. go: was ein Tipp öffnet.
+   alt: die zuletzt abgelegte Liste. Ein fälliger Eintrag bleibt bis zum Training stehen: Die Nachricht kann verspätet kommen,
+   und so gibt es für dasselbe Training keine zweite Erinnerung. */
+const VORLAUF=[180,120,60,30,15];
 const kurz=id=>exById(id).name.replace(/\s*\(.*\)$/,'');
-function pushListe(c){
+function pushListe(c,alt=[]){
   const jetzt=Date.now(),l=[];
   if(c.vor)S.planned.forEach(x=>{
-    const at=x.t-c.min*6e4;if(at<=jetzt)return;
+    if(x.t<=jetzt)return;
+    // Zu kurzfristig für den eingestellten Vorlauf: der nächstkürzere, der noch passt.
+    const war=alt.find(y=>y.tag==='vor-'+x.id&&y.t===x.t&&y.at<=jetzt+4*6e4),min=[c.min,...VORLAUF.filter(m=>m<c.min)].find(m=>x.t-m*6e4>jetzt+2*6e4);
+    if(!war&&!min)return;
+    const at=war?war.at:x.t-min*6e4;
     const o=tpDayOf(x),it=o?o.d.items:[],ja=(x.ja||[]).concat(x.von?[x.von]:[]).filter((n,i,a)=>n&&a.indexOf(n)===i);
     const hat=it.map(i=>{const e=lastEntry(i.exId,i.id)||lastEntry(i.exId),b=e&&topSet(e.en);return b&&b.w?`${kurz(i.exId)} zuletzt ${fw(b.w)} kg × ${b.r}. Heute mehr?`:''}).find(Boolean);
     const text=hat||(it.length?it.slice(0,2).map(i=>kurz(i.exId)).join(', ')+(it.length>2?` und ${it.length-2} weitere`:'')+'. Pack die Tasche.':'Pack die Tasche.');
-    l.push({at,tag:'vor-'+x.id,title:`${x.name} um ${hm(x.t)} Uhr`,body:(ja.length?`Mit ${ja.join(' und ')}. `:'')+text,go:'termin:'+x.id,knopf:'Training ansehen',k:`Um ${hm(x.t)} Uhr`,g:x.name,z:ja.length?'Mit '+ja.join(' und '):it.length?plural(it.length,'Übung','Übungen'):''});
+    l.push({at,t:x.t,tag:'vor-'+x.id,title:`${x.name} um ${hm(x.t)} Uhr`,body:(ja.length?`Mit ${ja.join(' und ')}. `:'')+text,go:'termin:'+x.id,knopf:'Training ansehen',k:`Um ${hm(x.t)} Uhr`,g:x.name,z:ja.length?'Mit '+ja.join(' und '):it.length?plural(it.length,'Übung','Übungen'):''});
   });
   if(c.woche){
     const [h,m]=c.zeit.split(':').map(Number),n=S.workouts.filter(w=>wkStart(w.start)===wkStart(jetzt)).length;
     for(let i=0,z=0;z<4;i++){
-      const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getDay()!==c.tag||+d<=jetzt)continue;
+      const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getDay()!==c.tag||+d<=jetzt-125*6e4)continue;
       z++;const mo=new Date(wkStart(+d));mo.setDate(mo.getDate()+7);const so=new Date(mo);so.setDate(so.getDate()+7);
       if(S.planned.some(x=>x.t>=+mo&&x.t<+so))continue;
       l.push({at:+d,tag:'woche',title:'Nächste Woche ist noch leer',body:(z===1&&n?`Diese Woche ${plural(n,'Training','Trainings')} geschafft. `:'')+'Leg jetzt deine Tage fest.',go:'woche',knopf:'Woche planen',k:'Nächste Woche',g:'Plan deine Tage',z:`Ab ${dDE(+mo,{day:'numeric',month:'long'})}`});
@@ -2661,10 +2668,11 @@ let ses = store.get(SKEY);
 function setSes(d) { ses = d; store.set(SKEY, d); }
 const claims = (s = ses) => { try { return JSON.parse(td.decode(ub64(s.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return {}; } };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
-async function http(url, { method = 'POST', body, token, type = 'application/json' } = {}) {
+async function http(url, { method = 'POST', body, token, type = 'application/json', keepalive = false } = {}) {
   let r;
   try {
-    r = await fetch(url, { method, cache: 'no-store', referrerPolicy: 'no-referrer', headers: { ...(body === undefined ? {} : { 'Content-Type': type }), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const o = { method, keepalive, cache: 'no-store', referrerPolicy: 'no-referrer', headers: { ...(body === undefined ? {} : { 'Content-Type': type }), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) };
+    r = await fetch(url, o).catch(e => { if (!keepalive) throw e; return fetch(url, { ...o, keepalive: false }); });
   } catch (e) { throw new ApiError('offline', 0); }
   const t = await r.text(); let d = null;
   try { d = t ? JSON.parse(t) : null; } catch (e) {}
@@ -2674,7 +2682,8 @@ async function http(url, { method = 'POST', body, token, type = 'application/jso
 const auth = (fn, body) => http(`${AUTH}/v1/accounts:${fn}?key=${C.key}`, { body });
 // Apps Script beantwortet nur einfache Anfragen, deshalb text/plain.
 async function script(what, args = {}) {
-  const r = await http(C.script, { body: { do: what, ...args }, type: 'text/plain' });
+  // Mitteilungen sollen auch hinausgehen, wenn die App gleich danach geschlossen wird.
+  const r = await http(C.script, { body: { do: what, ...args }, type: 'text/plain', keepalive: what === 'push' || what === 'pushChat' });
   if (!r || r.error) throw new ApiError(r ? r.error : 'error', 400);
   return r;
 }
@@ -2983,6 +2992,7 @@ const REPLY = 'eisen.antwort', replies = () => store.get(REPLY) || [];
 const setReplies = l => store.set(REPLY, l.length ? l : null);
 // Bei mehreren Konten antwortet das, mit dem der Termin angenommen wurde.
 E.uid = () => ses ? ses.uid : '';
+E.uids = () => (ses ? [ses.uid] : []).concat(konten().map(k => k.ses.uid));
 E.antwort = ({ n, ...o }) => {
   // Absagen stehen auch im Chat. Zusagen trägt dort das Annehmen selbst ein.
   reply(o, true); if (o.j) return;
@@ -3182,7 +3192,7 @@ const PRIVACY = [
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
-  ['Erinnerungen', 'Schaltest du Erinnerungen ein, speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du die Erinnerungen ausschaltest, dich abmeldest oder dein Konto löschst. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
+  ['Erinnerungen', 'Schaltest du Erinnerungen ein, speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du die Erinnerungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
   ['Wer verarbeitet die Daten?', 'Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.'],
   ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
@@ -4087,7 +4097,7 @@ A.koTo = async d => {
 };
 A.koWeg = async d => {
   const k = konten().find(x => x.ses.uid === d.v); if (!k) return;
-  if (await ask(`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, 'Abmelden')) { drop(d.v); toast('Abgemeldet'); render(); }
+  if (await ask(`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, 'Abmelden')) { drop(d.v); if (E.pushNeu) E.pushNeu(); toast('Abgemeldet'); render(); }
 };
 A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
@@ -4293,8 +4303,9 @@ E.msg = msg;
 (function () {
 'use strict';
 const E = window.EISEN; if (!E || !E.server) return;
-const { V, A, UI, TITLES, SUB, $, ic, toast, render } = E;
-const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false };
+const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
+const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null };
+const ARTEN = ['vor', 'woche', 'erfolge', 'chat'], STUNDE = 36e5;
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
 let c = lies(), key = '', err = '', bald = false, busy = false;
 const merk = o => { c = { ...lies(), ...o }; try { localStorage.setItem(PKEY, JSON.stringify(c)); } catch (e) {} };
@@ -4329,32 +4340,54 @@ async function bild(x) {
     return cv.toDataURL('image/jpeg', .82);
   } catch (e) { return ''; }
 }
-const nurText = ({ at, tag, title, body, go, knopf }) => ({ at, tag, title, body, go, knopf });
+const nurText = ({ at, t, u, tag, title, body, go, knopf }) => ({ at, t, u, tag, title, body, go, knopf });
 const mitBild = async x => ({ ...nurText(x), image: E.IOS ? '' : await bild(x) });
 
 /* ---- Abgleich mit Gerät und Server ---- */
-let stand = '', zeit = 0, kette = Promise.resolve();
-// Nach jedem Speichern aufgerufen. Arbeitet nur, wenn sich an den Erinnerungen etwas ändert.
-E.pushNeu = () => { if (!an()) return; clearTimeout(zeit); zeit = setTimeout(() => abgleich().catch(() => {}), 1500); };
+let stand = '', zeit = 0, kette = Promise.resolve(), naechste = null;
+// Nach jedem Speichern aufgerufen. Arbeitet nur, wenn sich an den Erinnerungen etwas ändert. Klappt es nicht, folgen drei weitere Versuche.
+const WARTEN = [10e3, 60e3, 300e3];
+function starten(n = 0) { clearTimeout(zeit); zeit = 0; return abgleich().catch(() => { if (!zeit && n < WARTEN.length) zeit = setTimeout(() => starten(n + 1), WARTEN[n]); }); }
+E.pushNeu = () => { if (!an() && !c.ruht) return; clearTimeout(zeit); zeit = setTimeout(starten, 300); };
 const abgleich = () => { const p = kette.then(abgleichen); kette = p.catch(() => {}); return p; };
 async function abgleichen() {
-  c = lies(); if (!an()) return;
-  const uid = E.uid(); if (!uid) return beenden();
-  const sub = await (await reg()).pushManager.getSubscription();
-  if (!sub || Notification.permission !== 'granted') { await beenden(); merk({ weg: true }); if (UI.r === 'push') render(); return; }
+  c = lies(); const uid = E.uid();
+  if (!uid) { if (an()) await ruhen(); return; }
+  // Wieder da: Die Erinnerungen dieses Kontos gehen von selbst weiter.
+  if (!an() && c.ruht && c.ruht.uid === uid && geht && Notification.permission === 'granted') merk({ ...Object.fromEntries(ARTEN.map(k => [k, c.ruht[k] === true])), ruht: null });
+  if (!an()) return;
+  const sub = await geraet();
+  if (!sub) { await beenden(); merk({ weg: true }); if (UI.r === 'push') render(); return; }
   // Was sw.js kurz vor der Zeit schon gezeigt hat, nicht noch einmal einplanen.
-  const da = new Set(await holen('gezeigt')), l = E.pushListe(c).filter(x => x.at < Date.now() + 60 * 864e5 && !da.has(x.tag + x.at)).slice(0, 30);
-  const neu = JSON.stringify(l);
-  if (neu !== stand) { const fertig = []; for (const x of l) fertig.push(fertig.length < 10 ? await mitBild(x) : nurText(x)); await ablegen('liste', fertig); stand = neu; }
-  const t = [...new Set(l.map(x => Math.round(x.at / 6e4)))], alt = c.sent, jetzt = Date.now() / 6e4;
-  if (alt && alt.uid === uid && alt.sub === sub.endpoint && !!alt.chat === c.chat && String(alt.t.filter(x => x > jetzt)) === String(t)) return;
-  if (!t.length && !alt && !c.chat) return;
-  const chat = c.chat; await E.server('push', { sub: sub.endpoint, t, chat }); merk({ sent: { uid, sub: sub.endpoint, t, chat } });
-  E.chatGeraete();
+  const da = new Set(await holen('gezeigt')), alt = await holen('liste'), uids = E.uids(), jetzt = Date.now();
+  // Andere Konten, die auf diesem Gerät angemeldet sind, behalten ihre Erinnerungen.
+  const andere = alt.filter(x => x.u && x.u !== uid && uids.includes(x.u) && x.at > jetzt - 125 * 6e4);
+  const l = E.pushListe(c, alt.filter(x => !x.u || x.u === uid)).map(x => ({ ...x, u: uid })).concat(andere).filter(x => x.at < jetzt + 60 * 864e5).sort((a, b) => a.at - b.at).slice(0, 30);
+  const neu = JSON.stringify(l), anders = neu !== stand; if (anders) await ablegen('liste', l.map(x => ({ ...nurText(x), image: x.image })));
+  const kommt = l.filter(x => x.at > jetzt && !da.has(x.tag + x.at)); naechste = kommt[0] || null;
+  const t = [...new Set(kommt.map(x => Math.round(x.at / 6e4)))], s = c.sent, m = jetzt / 6e4;
+  // Zweimal am Tag auch ohne Änderung, falls der Server das Gerät inzwischen verloren hat.
+  const gleich = s && s.uid === uid && s.sub === sub.endpoint && !!s.chat === c.chat && s.z > jetzt - 12 * STUNDE && s.z <= jetzt && String(s.t.filter(x => x > m)) === String(t.filter(x => x > m));
+  if (!gleich && (t.length || s || c.chat)) {
+    const chat = c.chat; await E.server('push', { sub: sub.endpoint, t, chat }); merk({ sent: { uid, sub: sub.endpoint, t, chat, z: jetzt } });
+    E.chatGeraete();
+  }
+  // Die Bilder brauchen am längsten und kommen deshalb zuletzt.
+  if (anders) { if (!E.IOS) { const fertig = []; for (const x of l) fertig.push(!x.image && x.k && fertig.length < 10 ? await mitBild(x) : { ...nurText(x), image: x.image }); await ablegen('liste', fertig); } stand = neu; }
+  if (UI.r === 'push' && !document.activeElement.matches('input')) render();
 }
+// Hat das Gerät seine Push-Adresse verloren, holt sich die App eine neue. Das geht ohne Nachfrage, solange die Erlaubnis gilt.
+async function geraet() {
+  if (!geht || Notification.permission !== 'granted') return null;
+  const sub = await (await reg()).pushManager.getSubscription(); if (sub) return sub;
+  if (!key) key = (await E.server('pushKey')).key || '';
+  return key ? anmelden().catch(() => null) : null;
+}
+// Nach dem Abmelden: alles aus wie bei beenden(), aber gemerkt, was dieses Konto eingeschaltet hatte.
+async function ruhen(uid = c.sent && c.sent.uid) { const r = { uid, ...Object.fromEntries(ARTEN.map(k => [k, c[k]])) }; await beenden(); if (uid) merk({ ruht: r }); }
 // Alles aus: beim Server austragen, solange die Anmeldung noch gilt, und die Push-Adresse ungültig machen.
 async function beenden() {
-  merk({ vor: false, woche: false, erfolge: false, chat: false, sent: null }); stand = '';
+  merk({ vor: false, woche: false, erfolge: false, chat: false, sent: null }); stand = ''; naechste = null;
   if (!geht) return;
   const r = await navigator.serviceWorker.getRegistration(), sub = r && await r.pushManager.getSubscription();
   await caches.delete('push-eisen');
@@ -4411,11 +4444,12 @@ V.push = () => {
   const sw = (k, n, d) => `<button class="toggle" role="switch" aria-checked="${!!c[k]}" data-a="puTog" data-v="${k}"><span class="grow">${n}<small>${d}</small></span><span class="sw ${c[k] ? 'on' : ''}"></span></button>`;
   const chips = (k, l) => `<div class="chips" style="margin:14px 0 18px">${l.map(([v, n]) => `<button class="chip ${c[k] === v ? 'on' : ''}" aria-pressed="${c[k] === v}" data-a="puSet" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
   return (c.weg ? '<div class="empty" style="margin-bottom:14px">Dein Gerät hat die Erinnerungen beendet. Schalte sie hier wieder ein.</div>' : '') +
-    sw('vor', 'Vor dem Training', 'Für jedes geplante Training') + (c.vor ? chips('min', [[30, '30 Min.'], [60, '1 Std.'], [120, '2 Std.'], [180, '3 Std.']]) : '') +
+    sw('vor', 'Vor dem Training', 'Kurzfristig geplant? Dann kommt sie später') + (c.vor ? chips('min', [[30, '30 Min.'], [60, '1 Std.'], [120, '2 Std.'], [180, '3 Std.']]) : '') +
     sw('woche', 'Woche planen', 'Nur, wenn die nächste Woche noch leer ist') + (c.woche ? chips('tag', TAGE) + `<label class="field" style="margin:0 0 18px"><span>Uhrzeit</span><input type="time" id="puZeit" value="${c.zeit}"></label>` : '') +
     sw('chat', 'Nachrichten', 'Wenn dir ein Freund schreibt, etwas schickt oder zusagt') +
     sw('erfolge', 'Erfolge', 'Rekorde, runde Zahlen und Wochen am Stück, gleich nach dem Training') +
     (an() ? `<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
+    (naechste && c.sent ? `<p class="sm" style="margin-top:14px">Nächste Erinnerung: ${esc(new Date(naechste.at).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} Uhr<br><span class="mu">${esc(naechste.title)}</span></p>` : '') +
     '<p class="sm mu" style="margin-top:18px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es geht, weiß nur dein Handy. Nachrichten von Freunden kommen verschlüsselt an.</p>';
 };
 A.puLaden = () => { err = ''; render(); };
@@ -4425,7 +4459,7 @@ A.puTog = async d => {
     // Die Frage nach der Erlaubnis muss direkt aus dem Tippen kommen, sonst lehnt das iPhone sie ab.
     if (!c[d.v]) {
       const ja = Notification.permission === 'granted' || await Notification.requestPermission() === 'granted'; if (!ja) return;
-      await anmelden(); merk({ [d.v]: true, weg: false }); if (UI.r === 'push' || $('[data-a=puTog]')) render();
+      await anmelden(); merk({ [d.v]: true, weg: false, ruht: null }); if (UI.r === 'push' || $('[data-a=puTog]')) render();
       await abgleich();
     } else {
       merk({ [d.v]: false }); render();
@@ -4449,9 +4483,9 @@ A.puTest = async () => {
 };
 const settings = V.settings;
 V.settings = () => `<div class="list"><button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Mitteilungen</b><small>${an() ? [c.vor && 'Training', c.woche && 'Woche planen', c.chat && 'Nachrichten', c.erfolge && 'Erfolge'].filter(Boolean).join(', ') : 'Aus'}</small></div>${ic('right')}</button></div>` + settings();
-// Beim Abmelden enden die Erinnerungen auf diesem Gerät.
+// Beim Abmelden enden die Erinnerungen auf diesem Gerät. Meldet sich dasselbe Konto wieder an, gehen sie weiter.
 const abmelden = A.acOut;
-A.acOut = async d => { if (an()) await beenden().catch(() => {}); abmelden(d); };
+A.acOut = async d => { if (an()) { clearTimeout(zeit); await Promise.race([kette, new Promise(ok => setTimeout(ok, 4000))]); await ruhen(E.uid()).catch(() => {}); } abmelden(d); };
 
 /* ---- Tipp auf eine Mitteilung ---- */
 if (geht) {
@@ -4476,7 +4510,7 @@ if (geht) {
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) E.pushGo(e.data.go); });
   const z = new URLSearchParams(location.search).get('z');
   if (z) { history.replaceState(null, '', location.pathname); E.pushGo(z); }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') E.pushNeu(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') E.pushNeu(); else if (zeit) starten(); });
   window.addEventListener('online', E.pushNeu);
   E.pushNeu();
 }
