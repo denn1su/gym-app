@@ -57,7 +57,7 @@ l=await liste();ok('Server kennt nur die Uhrzeit',l.length===1&&String(l[0].t)==
 const bis=async n=>{for(let i=0;i<40;i++){if((await liste())[0]?.t.length===n)return true;await p1.waitForTimeout(150)}return false};
 await p1.click('[data-v=woche]');ok('Woche planen: nur leere Wochen',await bis(4)||await bis(5));
 await p1.click('[data-v=erfolge]');await p1.waitForSelector('[data-v=erfolge][aria-checked=true]');await p1.click('[data-k=min][data-v="120"]');await p1.waitForTimeout(2500);
-ok('Vorlauf zu kurz: entfällt',!(await liste())[0].t.includes(t/6e4-60));await p1.click('[data-k=min][data-v="60"]');await p1.waitForTimeout(2500);ok('wieder da',(await liste())[0].t.includes(t/6e4-60));await shot(p1,'erinnerungen');
+ok('Vorlauf zu kurz: der nächstkürzere',(await liste())[0].t.includes(t/6e4-60));await p1.click('[data-k=min][data-v="60"]');await p1.waitForTimeout(2500);ok('wieder da',(await liste())[0].t.includes(t/6e4-60));await shot(p1,'erinnerungen');
 // Echte Nachricht an den Service Worker
 const push=()=>cdp.send('ServiceWorker.deliverPushMessage',{origin:B.slice(0,-1),registrationId:sw,data:''}),da=()=>p1.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(n=>({t:n.title,b:n.body,go:n.data.go,tag:n.tag})));
 const wart=async f=>{for(let i=0;i<40;i++){const l=await da();if(l.some(f))return l;await p1.waitForTimeout(150)}return da()};
