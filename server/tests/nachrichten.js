@@ -46,6 +46,7 @@ await a.reload();await chat(a);ok('Reaktion bleibt nach dem Neustart',await bis(
 await sende(a,'Um 18 Ur');await a.fill('#chTx','Entwurf');await bl(a,'Um 18').click();await shot(a,'menue-eigen');await a.click('[data-a=chBearb]');ok('Text steht im Feld',await a.inputValue('#chTx')==='Um 18 Ur');await a.fill('#chTx','Um 18 Uhr');await a.click('.cbar .los');
 ok('bearbeitet, bei beiden, und der Entwurf ist noch da',await bis(async()=>/Um 18 Uhr.*Bearbeitet/.test(await bl(b,'Um 18').textContent()))&&await a.inputValue('#chTx')==='Entwurf'&&await a.locator('.bl',{hasText:'Um 18'}).count()===1);
 await bl(a,'Um 18').click();await a.click('[data-a=chBearb]');await a.click('[data-a=chZw]');ok('Bearbeiten verwerfen',await a.inputValue('#chTx')==='Entwurf'&&!await a.locator('#chZ').isVisible());await a.fill('#chTx','');
+const lang='Eine längere Nachricht, wie man sie eben so schreibt, wenn man sich zum Training verabredet';await sende(a,lang);await bl(a,lang).click();await a.click('[data-a=chAntw]');ok('lange Nachricht: Verwerfen bleibt im Bild',await a.evaluate(()=>{const r=document.querySelector('[data-a=chZw]').getBoundingClientRect();return r.left>0&&r.right<=innerWidth}));await a.click('[data-a=chZw]');
 await bl(b,'Um 18').click();await b.click('[data-a=chKopie]');ok('kopiert',await b.evaluate(()=>navigator.clipboard.readText())==='Um 18 Uhr');
 
 /* ---- Schreibt gerade ---- */
