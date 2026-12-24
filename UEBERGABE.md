@@ -95,6 +95,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Essen (`V.food`, Abschnitt „Essen“ im Skript): Tagebuch nach vier Mahlzeiten und Getränken mit Tagesziel, Eiweiß, Kohlenhydraten, Fett und den letzten sieben Tagen. Zu finden unter **Profil > Essen und Kalorien**, nach dem Einschalten auch auf der Startseite. Abschaltbar, das Tagebuch bleibt dann erhalten.
   - Suche in rund 7.100 Lebensmitteln, offline (`docs/data/lebensmittel.json`, `essSuchen()`, `ALIAS` für andere Wörter). Produkte sucht die App bei Open Food Facts, nur nach einem Tipp auf „Im Internet suchen“.
   - Barcode-Scanner (`A.fScan`, EAN und UPC) mit Eingabe der Nummer als Ersatz. Unbekannte Produkte trägt man einmal von der Packung ein, danach kennt sie das Gerät.
+  - Kamera auf dem iPhone: iOS vergisst die Erlaubnis in Apps vom Home-Bildschirm beim Schließen, das lässt sich nicht ändern ([WebKit 327237](https://bugs.webkit.org/show_bug.cgi?id=327237)). Solange die App offen ist, behält `kamWeg()` den Zugriff zwischen zwei Scans und schaltet die Kamera über `mediaSession.setCameraActive` aus (ab iOS 18.4). Geht das nicht, endet der Zugriff wie überall sonst.
   - Getränke: eigener Abschnitt mit Litern am Tag, Mengen in ml, übliche Größen je Getränk (`GROESSEN`: Glas, Dose, Flasche, Tasse), ein Glas Wasser mit einem Tipp. Getränke landen von selbst dort, jede andere Mahlzeit ist wählbar.
   - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
   - Vorschlag fürs Tagesziel aus Körperdaten, Alltag und Trainings der letzten vier Wochen (`zielVorschlag()`). Unter 18 kein Ziel, bei Untergewicht kein Abzug, nie unter dem Grundumsatz und nie unter 1.200 kcal (`KMIN`).
@@ -194,6 +195,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 24.12.2026: Profil und Freundesprofil ruhiger: großes Foto, Name, eine Liste. Keine Änderung bei Google nötig
+- 24.12.2026: Scanner fragt auf dem iPhone nicht mehr bei jedem Scan nach der Kamera, solange die App offen ist. Keine Änderung bei Google nötig
 - 24.12.2026: Wischen zum Zurückgehen, Blättern und Schließen von Fenstern, Zurück-Geste auf Android. Neuer Test `server/tests/wischen.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Einladungen zum Training mit Vorschlag einer anderen Uhrzeit, ein Nein entfernt das Training bei beiden. Lesebestätigung mit Hantelscheiben. Gelesene Mitteilungen verschwinden. Neuer Test `server/tests/einladung.js`
 - 24.12.2026: Getränke im Kalorientracker: eigener Abschnitt, Milliliter, übliche Größen, Säfte, Milch und Pflanzendrinks als Getränke erkannt. Keine Änderung bei Google nötig
