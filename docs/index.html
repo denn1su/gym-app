@@ -4002,7 +4002,7 @@ const F = {
     // Das Skript löscht die Sicherung auch, ältere Fassungen davon noch nicht.
     await siKette; if (siAn()) await commit(del('sicher/' + ses.uid)).catch(() => {});
     await script('deleteAccount', { token: ses.at }); siWeg(ses.uid);
-    for (const k of [PINS, SEEN, GERAET, 'eisen.glocke']) { const all = store.get(k) || {}; delete all[ses.uid]; store.set(k, all); }
+    for (const k of [PINS, SEEN, GERAET, WEG, 'eisen.glocke']) { const all = store.get(k) || {}; delete all[ses.uid]; store.set(k, all); }
     store.set(WISH, null); closeSheet(true); loesen(ses.uid); signedOut(); toast('Konto gelöscht'); go('account');
   },
 };
@@ -4759,7 +4759,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-11';
+const NEU = '2026-12-24-12';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

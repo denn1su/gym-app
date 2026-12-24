@@ -240,6 +240,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Beim Löschen des Kontos verschwindet auch die Liste zurückgezogener Anfragen vom Gerät. Keine Änderung bei Google nötig
 - 24.12.2026: Bedienung nach Glocke und Tour noch einmal geprüft. Die Frage nach Mitteilungen wartet, solange jemand etwas aus der Tour ausprobiert. Keine Änderung bei Google nötig
 - 24.12.2026: Tab-Wechsel ohne springende Knöpfe: Glocke, Zurück-Pfeil und Leiste stehen überall gleich, die Markierung unten ist eine rollende Langhantel. Neuer Test `server/tests/tabs.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
