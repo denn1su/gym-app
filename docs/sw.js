@@ -1,6 +1,6 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v10';
+const CACHE = 'eisen-v11';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png', 'data/lebensmittel.json',
   ...['liegend.webp', 'start-langhantel.webp', 'start-kugel.webp', 'start-scheiben.webp', 'start-stapel.webp', 'scheibe.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp'].map(f => 'img/' + f)];
 
@@ -33,11 +33,32 @@ self.addEventListener('fetch', e => {
 
 // Erinnerungen. Die Nachricht vom Server ist leer: Text und Bild hat die App vorher hier auf dem Gerät abgelegt.
 // Jede Nachricht muss etwas anzeigen, sonst entzieht das iPhone die Erlaubnis.
+// Meldungen vom Mail-Skript: Freundschaften, Konto, Anmeldungen, Updates. Das Gerät hat sie vorher selbst verschlüsselt,
+// darin steht nur ein Kennwort. Der Cache-Eintrag „arten“ sagt, wofür es steht.
+const ART = {
+  a: ['Neue Anmeldung', 'Jemand wartet auf deine Freigabe.', 'admin'],
+  f: ['Neue Freundschaftsanfrage', 'Schau nach, wer es ist.', 'freunde'],
+  g: ['Anfrage angenommen', 'Du hast einen neuen Freund bei EISEN.', 'freunde'],
+  r: ['Deine Rechte haben sich geändert', 'Im Profil siehst du, ob du Admin bist.', 'konto'],
+  p: ['Neues Passwort angefordert', 'Warst du das nicht? Dann ändere sofort das Passwort deines E-Mail-Kontos.', 'konto'],
+  u: ['Neu in EISEN', 'Eine neue Version ist da.', 'home']
+};
+async function art(k) {
+  let [title, body, go] = ART[k];
+  if (k === 'u') try {
+    const r = await fetch('neu.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) }), d = await r.json();
+    if (typeof d.text === 'string' && d.text) body = d.text.slice(0, 200);
+  } catch (err) {}
+  await self.registration.showNotification(title, { body, tag: 'art-' + k, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: 'de', data: { go } });
+  if ('fg'.includes(k)) (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: '' }));
+}
 // Chat-Nachrichten bringen ihren Text verschlüsselt mit. Wer schreibt, steht nur auf diesem Gerät: "s" ist ein Kennwort,
 // das genau ein Freund bekommen hat. So kann sich niemand mit fremdem Namen melden.
 async function chat(e) {
   let d = null, wer = {}; try { d = e.data.json(); } catch (err) {}
-  const r = await (await caches.open('push-eisen')).match('chat'); if (r) wer = await r.json();
+  const c = await caches.open('push-eisen'), a = await c.match('arten'), arten = a ? await a.json() : {};
+  if (d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(arten, d.s) && ART[arten[d.s]]) return art(arten[d.s]);
+  const r = await c.match('chat'); if (r) wer = await r.json();
   const f = d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(wer, d.s) ? wer[d.s] : null;
   const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
