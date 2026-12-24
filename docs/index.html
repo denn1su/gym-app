@@ -1816,9 +1816,9 @@ function ablehnen(o,name){
   if(o.v===1){const x=meiner(ref,name);return x&&!(x.ja||[]).includes(name)?abgelehnt(x,name):false}
   const n=S.planned.length;angebotWeg(name,ref);if(ref)S.planned=S.planned.filter(y=>!(y.von===name&&y.ref===ref));save();freigabeNeu();return S.planned.length<n;
 }
-// Der Termin verschwindet, sobald niemand mehr dabei sein kann. true: ist weg.
+// Ein eigenes Training bleibt immer stehen. Nur ein gemeinsam geplantes (gem) verschwindet, sobald niemand mehr dabei sein kann. true: ist weg.
 function abgelehnt(x,name){
-  x.nein=[...(x.nein||[]).filter(n=>n!==name),name];const weg=x.mit.every(n=>x.nein.includes(n));
+  x.nein=[...(x.nein||[]).filter(n=>n!==name),name];const weg=!!x.gem&&x.mit.every(n=>x.nein.includes(n));
   if(weg)S.planned=S.planned.filter(y=>y!==x);save();freigabeNeu();return weg;
 }
 // Zu- oder Absage an den, der eingeladen hat. Verschickt wird sie vom Konto-Block.
