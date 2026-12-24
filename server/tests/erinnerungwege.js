@@ -14,7 +14,7 @@ const br=await chromium.launch({channel:'chromium'}),errs=[];
 const stub=()=>{let s=JSON.parse(localStorage.getItem('test.sub')||'null');const mk=e=>({endpoint:e,unsubscribe:async()=>{localStorage.removeItem('test.sub');s=null;return true}});
  PushManager.prototype.getSubscription=async()=>s&&mk(s);PushManager.prototype.subscribe=async()=>{s='https://fcm.googleapis.com/fcm/send/g'+Math.random();localStorage.setItem('test.sub',JSON.stringify(s));return mk(s)}};
 const c=await br.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications']});await c.addInitScript(stub);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));
-const auf=async()=>{p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B)};await auf();
+const auf=async()=>{p=await c.newPage();await p.addLocatorHandler(p.locator('#puJa'),()=>p.click('.sheet .ghost[data-a=close]'));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B)};await auf();
 const ls=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k),tab=v=>p.click(`[data-a=tab][data-v=${v}]`);
 const konto=async()=>{await p.waitForTimeout(1500);if(await p.locator('[data-a=suEnd]').count())await p.click('[data-a=suEnd]');await tab('tools');await p.waitForLoadState('networkidle');await p.click('main [data-a=sub][data-v=account]')};
 const seite=async()=>{await tab('tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=push]')};

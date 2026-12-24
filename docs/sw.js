@@ -41,7 +41,7 @@ const ART = {
   g: ['Anfrage angenommen', 'Du hast einen neuen Freund bei EISEN.', 'freunde'],
   r: ['Deine Rechte haben sich geändert', 'Im Profil siehst du, ob du Admin bist.', 'konto'],
   p: ['Neues Passwort angefordert', 'Warst du das nicht? Dann ändere sofort das Passwort deines E-Mail-Kontos.', 'konto'],
-  u: ['Neu in EISEN', 'Eine neue Version ist da.', 'home']
+  u: ['Neu in EISEN', 'Eine neue Version ist da.', 'glocke']
 };
 async function art(k) {
   let [title, body, go] = ART[k];
@@ -50,6 +50,11 @@ async function art(k) {
     if (typeof d.text === 'string' && d.text) body = d.text.slice(0, 200);
   } catch (err) {}
   await self.registration.showNotification(title, { body, tag: 'art-' + k, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: 'de', data: { go } });
+  // Wichtig genug, um auch in der App noch in der Glocke zu stehen, wenn die Mitteilung weggewischt ist.
+  if (k === 'p') try {
+    const c = await caches.open('push-eisen'), lies = async n => { const r = await c.match(n); return r ? r.json() : null; }, w = await lies('konto');
+    if (w && w.u) await c.put('glocke', new Response(JSON.stringify([...(await lies('glocke') || []), { k, u: w.u, t: Date.now() }].slice(-10))));
+  } catch (err) {}
   if ('fg'.includes(k)) (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: '' }));
 }
 // Chat-Nachrichten bringen ihren Text verschlüsselt mit. Wer schreibt, steht nur auf diesem Gerät: "s" ist ein Kennwort,

@@ -108,7 +108,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - „Meine Daten senden“ (Plus im Chat): eine Karte mit dem Stand von jetzt aus Erfolgen, Trainings der Woche, Gewicht, Körperfett, Umfängen, Größe und Alter, auf Wunsch mit Veränderung zum letzten Wert aus einem früheren Monat. Vorausgewählt sind nur die Erfolge, die Vorschau zeigt genau das, was hinausgeht. Freigaben ändern sich dadurch nicht, in der Mitteilung stehen keine Werte. Code: `datenStand()`, `readDaten()`, `datenZeilen()`, Nachricht `k: 'daten'`. Ältere App-Fassungen zeigen die Karte nicht an.
 - „Jetzt online“, „schreibt gerade …“ und „zuletzt online“ im Kopf des Chats, in den Einstellungen abschaltbar, dann sieht man es auch bei Freunden nicht.
 - Mitteilungen verschwinden, sobald man das Zugehörige in der App geöffnet hat (`E.gesehen()`).
-- Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Mitteilungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
+- Glocke oben auf den Hauptseiten mit der Seite „Neues“ (`V.glocke`): oben, was wartet (Anfragen, Einladungen, Nachrichten, für Admins neue Anmeldungen), darunter, was passiert ist (Zu- und Absagen, angenommene Anfragen, geänderte Rechte, angefordertes Passwort, Updates). Ein Tipp öffnet das Zugehörige. Die Zahl verschwindet, sobald man die Seite geöffnet hat.
+- Erinnerungen als Push-Mitteilung auf Android und iPhone. Die App fragt einmal beim Öffnen oder in der Einrichtung, mit der Erlaubnis ist alles an. Einzeln ausschalten unter **Profil > Einstellungen > Mitteilungen**, bewusst Ausgeschaltetes bleibt aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
 - Essen (`V.food`, Abschnitt „Essen“ im Skript): Tagebuch nach vier Mahlzeiten und Getränken mit Tagesziel, Eiweiß, Kohlenhydraten, Fett und den letzten sieben Tagen. Zu finden unter **Profil > Essen und Kalorien**, nach dem Einschalten auch auf der Startseite. Abschaltbar, das Tagebuch bleibt dann erhalten.
   - Suche in rund 7.100 Lebensmitteln, offline (`docs/data/lebensmittel.json`, `essSuchen()`, `ALIAS` für andere Wörter). Produkte sucht die App bei Open Food Facts, nur nach einem Tipp auf „Im Internet suchen“.
   - Barcode-Scanner (`A.fScan`, EAN und UPC) mit Eingabe der Nummer als Ersatz. Unbekannte Produkte trägt man einmal von der Packung ein, danach kennt sie das Gerät.
@@ -157,7 +158,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 3. In `docs/neu.json` neben `id` und `text` die Kennung der Seite als `"tour"` eintragen. Gibt es keine passende Seite, das Feld weglassen.
 4. `node server/tests/tour.js` prüft Kennungen, Textlängen und ob jede Seite auf alle Handygrößen passt.
 
-Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt Neues über die Mitteilungen, `EISEN.tourAuf(id)` zeigt dazu die einzelne Seite. Andere Fragen beim Öffnen der App warten auf `EISEN.tourDran()` und kommen über `EISEN.nachTour()` danach. Tests nehmen Playwright über `server/tests/pw.js`, dort gilt die Tour als erledigt.
+Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt Neues über die Glocke, ein Tipp auf den Eintrag zeigt mit `EISEN.tourAuf(id)` die einzelne Seite. Andere Fragen beim Öffnen der App warten auf `EISEN.tourDran()` und kommen über `EISEN.nachTour()` danach. Tests nehmen Playwright über `server/tests/pw.js`, dort gilt die Tour als erledigt.
 
 ### Chat
 
@@ -181,6 +182,9 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 - Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus und trägt das Gerät aus. Meldet sich dasselbe Konto wieder an, geht es von selbst weiter (`ruht`), bei einem anderen bleibt es aus.
 - Andere Meldungen löst das Mail-Skript aus (`melde_()`): neue Anmeldung wartet (nur Admins), Freundschaftsanfrage und Zusage, Admin-Rechte geändert, neues Passwort angefordert, Update. Für jede eingeschaltete Art verschlüsselt das Gerät vorher eine Nachricht für sich selbst und hinterlegt sie (`fernListe()`). Das Skript reicht sie nur weiter, die Texte stehen in `sw.js` unter `ART`. Zu- oder Absage der eigenen Anmeldung kommt weiter als Mail.
 - **Bei jeder Veröffentlichung von `docs/`** eine neue Kennung in `docs/neu.json` und in `NEU` in `index.html` eintragen (Datum und laufende Nummer) und in `neu.json` in einem Satz schreiben, was neu ist, höchstens 160 Zeichen. `remind()` sieht alle 5 Minuten nach und meldet jede neue Kennung sofort allen Geräten, die sie noch nicht haben. `node server/tests/neu.js` prüft das vor dem Veröffentlichen.
+- Einschalten (`pushFragen()`, `fehlt()`, Entscheidungen je Konto in `eisen.push` unter `je`): Wer zugestimmt hat (`alles`), bekommt auch später dazugekommene Arten von selbst. Was unter `aus` steht, schaltet die App nie selbst ein. Ohne ein Antippen gibt kein Handy die Erlaubnis.
+- Glocke: Einträge liegen je Konto nur auf dem Gerät (`eisen.glocke`, höchstens 40 aus 30 Tagen), nicht in Sicherungen. Neue Ereignisse mit `EISEN.melde()` eintragen, Wartendes gehört in `EISEN.lage()`. Alle Texte dort sind roh und werden erst beim Anzeigen mit `esc()` behandelt.
+- Optional nennt `docs/neu.json` unter `tour` eine Seite der Tour (a-z, 0-9, Bindestrich). Ein Tipp auf den Update-Eintrag öffnet sie mit `EISEN.tourAuf()`, wenn `EISEN.tourHat()` sie kennt.
 - Kennt das eingefügte Mail-Skript die anderen Meldungen noch nicht, fehlen nur deren Schalter.
 - Kennt das eingefügte Mail-Skript die Erinnerungen noch nicht, zeigt die Seite „werden gerade eingerichtet“ und schaltet sich danach von selbst frei.
 
@@ -235,6 +239,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
+- 24.12.2026: Glocke mit der Seite „Neues“. Mitteilungen sind nach einmaligem Erlauben alle an und einzeln ausschaltbar, Datenschutztext angepasst. Neuer Test `server/tests/glocke.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Neues Mail-Skript bei Google eingefügt (Version 6, wie in `server/Code.gs`, Datei `Eisen5.gs`). Die Meldungen über Freundschaften, Konto, Anmeldungen und Updates gelten damit
 - 24.12.2026: Trainings ändern und nachtragen, „Heute geschafft“ auf der Startseite, Einladungen mit Übungen, Anfragen zurückziehen, „Abnehmen“ in der Einrichtung nur einmal, kurze Meldungen unten statt über der Überschrift. Keine Änderung bei Google nötig
 - 24.12.2026: Bedienung der ganzen App in simulierten Durchläufen geprüft und Stolperstellen behoben. Neuer Test `server/tests/bedienung.js`. Keine Änderung bei Google nötig

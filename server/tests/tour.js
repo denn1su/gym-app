@@ -23,7 +23,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.reload(); await ruhe(p); A.equal(await r(p), 'home');
   // Noch einmal aus dem Profil, zurück geht es dorthin
   await p.click('.tabs [data-v=tools]'); await p.click('main [data-a=tour]'); A.equal(await h1(p), T[0].t); await p.click('.top [data-a=toEnd]'); A.equal(await r(p), 'tools');
-  // Einzelne Seite, zum Beispiel aus einer Mitteilung. Unbekannte Kennungen öffnen nichts.
+  // Einzelne Seite, zum Beispiel aus der Glocke. Unbekannte Kennungen öffnen nichts.
   for (const id of ['gibtsnicht', '__proto__', '', null, '<b>']) A.equal(await p.evaluate(i => window.EISEN.tourAuf(i), id), false);
   A.equal(await r(p), 'tools'); A.equal(await p.evaluate(() => window.EISEN.tourAuf('essen')), true); A.equal(await h1(p), 'Essen'); A.equal(await p.locator('.fort').count(), 0);
   await p.click('main [data-a=toEnd]'); A.equal(await r(p), 'tools'); A.deepEqual(await stand(p), { ok: 1 });
