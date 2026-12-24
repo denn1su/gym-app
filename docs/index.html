@@ -287,7 +287,7 @@ body:has(.uhr.voll){overflow:hidden}
 .bd{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
 .sheet{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--s1);padding:24px 20px calc(24px + var(--sb));animation:up .2s ease-out}
 .sheet .sh-h{display:flex;align-items:flex-start;gap:8px;margin-bottom:14px}
-.sheet .sh-h h3{font:900 38px/.95 var(--fd);text-transform:uppercase;flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.sheet .sh-h h3{font:900 38px/.95 var(--fd);text-transform:uppercase;flex:1;min-width:0;text-wrap:balance}
 .sheet .sh-h .ib{margin:-6px -10px 0 0}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}@keyframes fd{from{opacity:0}}
 .menu button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);font-weight:700;text-align:left;min-height:56px}
@@ -566,7 +566,7 @@ const tag=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth
 const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
 // Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
 // Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
-const FREITEXT=new Set(['name','planName','note','mit','marke']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr']);
+const FREITEXT=new Set(['name','planName','note','mit','marke']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr']);
 function clean(v,k){
   if(Array.isArray(v))return v.map(x=>clean(x,k));
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
@@ -971,6 +971,8 @@ function sheet(title,body,onClose){
   d.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="sh-h"><h3>${title}</h3><button class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></div>${body}</div>`;
   d.addEventListener('click',e=>{if(e.target===d)closeSheet()});
   document.body.appendChild(d);sheetCb=onClose||null;
+  // Überschriften brechen nur zwischen Wörtern um. Passt ein Wort nicht in die Zeile, wird die Schrift kleiner, erst danach trennt der Browser.
+  const h=d.querySelector('h3');let g=38;while(h.scrollWidth>h.clientWidth&&g>24)h.style.fontSize=(g-=2)+'px';if(h.scrollWidth>h.clientWidth)h.style.overflowWrap='anywhere';
   return d;
 }
 function closeSheet(silent){const d=$('#bd');if(d)d.remove();const cb=sheetCb;sheetCb=null;if(cb&&!silent)cb()}
@@ -1367,11 +1369,34 @@ function statMus(){
   return h;
 }
 /* ---- Körper: eigene Daten und Entwicklung. Bleibt alles auf dem Gerät. ---- */
-const MEAS=[['fat','Körperfett','%',2,70],['waist','Bauch','cm',30,250],['chest','Brust','cm',40,250],['arm','Oberarm','cm',10,90],['leg','Oberschenkel','cm',20,130]];
+const MEAS=[['fat','Körperfett','%',2,70],['waist','Bauch','cm',30,250],['neck','Hals','cm',20,80],['hip','Hüfte','cm',40,250],['chest','Brust','cm',40,250],['arm','Oberarm','cm',10,90],['leg','Oberschenkel','cm',20,130]];
 const SEX=[['m','Männlich'],['w','Weiblich'],['d','Divers']],AIM=[['down','Abnehmen'],['hold','Halten'],['up','Zunehmen']];
 const sorted=l=>[...l].sort((a,b)=>a.t-b.t);
 const lastW=()=>{const b=sorted(S.body);return b.length?b[b.length-1].w:null};
 const lastM=k=>sorted(S.meas).filter(x=>x[k]!=null).pop();
+/* Körperfett aus Umfängen nach der Formel der US-Marine (Hodgdon und Beckett 1984), alles in cm. Bei „Divers“ gilt die Spanne beider Formeln.
+   Gespeichert wird die Schätzung nie, sie entsteht immer neu aus den Messwerten. So überschreibt sie auch keinen selbst eingetragenen Wert.
+   Ergebnis: v (Prozent, eine oder zwei Zahlen), fehlt (was noch gebraucht wird), falsch (Werte passen nicht zusammen) oder jung (unter 18). */
+function fettAus(m){
+  const {h,sex,bday}=S.me,age=ageOf(bday),ok=k=>{const [,,,lo,hi]=MEAS.find(x=>x[0]===k);return m[k]>=lo&&m[k]<=hi},L=Math.log10;
+  if(age!=null&&age<18)return{jung:1};
+  const fehlt=[['waist','Bauch'],['neck','Hals'],...(sex==='w'||sex==='d'?[['hip','Hüfte']]:[])].filter(([k])=>!ok(k)).map(x=>x[1]),me=[...(sex?[]:['Geschlecht']),...(h>=100&&h<=250?[]:['Größe'])];
+  if(fehlt.length||me.length)return{fehlt,me};
+  const v=[];
+  if(sex!=='w')v.push(495/(1.0324-.19077*L(m.waist-m.neck)+.15456*L(h))-450);
+  if(sex!=='m')v.push(495/(1.29579-.35004*L(m.waist+m.hip-m.neck)+.221*L(h))-450);
+  return m.neck<m.waist&&v.every(x=>x>=2&&x<=70)?{v:v.map(x=>Math.round(x*10)/10).sort((a,b)=>a-b)}:{falsch:1};
+}
+const fettTxt=v=>[...new Set(v.map(fw))].join(' bis ')+' %';
+const fettVon=()=>`Aus ${S.me.sex==='m'?'Bauch, Hals':'Bauch, Hals, Hüfte'} und Größe. Kann 3 bis 4 Punkte abweichen.`;
+const letzte=()=>Object.fromEntries(MEAS.map(([k])=>[k,(lastM(k)||{})[k]]));
+const und=l=>l.length>1?l.slice(0,-1).join(', ')+' und '+l[l.length-1]:l[0];
+// Zeile unter den Messwerten in „Meine Daten“. Ohne gemessenen Hals steht dort nichts.
+function fettZeile(){
+  const x=lastM('neck')?fettAus(letzte()):{};
+  if(x.v)return `<div class="li"><span class="grow">Körperfett, geschätzt<small>${fettVon()}</small></span><b style="white-space:nowrap">${fettTxt(x.v)}</b></div>`;
+  return x.fehlt?`<p class="sm mu" style="margin-top:12px">Um dein Körperfett zu schätzen, braucht die App noch: ${und([...x.fehlt,...x.me])}.</p>`:'';
+}
 // Alter am heutigen Tag, null bei leerem oder unmöglichem Datum
 function ageOf(bday){
   const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(bday||'');if(!m)return null;
@@ -1386,7 +1411,7 @@ function meForm(){
   const m=S.me,w=lastW(),n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
   return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="b" aria-live="polite" style="margin-top:8px;color:var(--acc)">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div><div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div>`;
 }
-V.me=()=>meForm()+`<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}</div>`:'<p>Körperfett, Bauch, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst.</p>`;
+V.me=()=>meForm()+`<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}<div id="meFett">${fettZeile()}</div></div>`:'<p>Körperfett, Bauch, Hals, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst.</p>`;
 
 /* Ein Kalendermonat, zusammengefasst. k = Jahr * 12 + Monat */
 const monKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
@@ -1442,12 +1467,12 @@ function urteil(a,b){
 function entwicklung(){
   const ks=monate(),h='<h2 class="lbl">Monat für Monat</h2>';
   if(ks.length<2)return h+`<div class="empty">Die erste Einschätzung kommt, sobald du in zwei Monaten etwas eingetragen oder trainiert hast. Wieg dich am besten einmal pro Woche.</div>`;
-  const ix=Math.max(0,ks.slice(0,-1).indexOf(UI.dev)),b=monat(ks[ix]),a=monat(ks[ix+1]),f=kraft(a,b),u=urteil(a,b);
+  const ix=Math.max(0,ks.slice(0,-1).indexOf(UI.dev)),b=monat(ks[ix]),a=monat(ks[ix+1]),f=kraft(a,b),u=urteil(a,b),fa=fettAus(a.m).v,fb=fettAus(b.m).v;
   const kopf=(k)=>monName(k,Math.floor(k/12)===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'});
   const val=(x)=>x.w!=null?`${fw(Math.round(x.w*10)/10)} kg`:'–';
   const li=(l,v)=>`<div class="li"><span class="grow">${l}</span><b class="num">${v}</b></div>`;
   return h+`<div class="duel"><div><small>${kopf(a.k)}</small><span class="d num">${val(a)}</span></div><div class="h"><small>${kopf(b.k)}</small><span class="d num">${val(b)}</span></div></div><div class="urteil"><div class="d">${u.ti}</div>${u.tx.map(t=>`<p>${t}</p>`).join('')}</div>
-${a.w!=null&&b.w!=null?li('Unterschied im Schnitt',sgn(b.w-a.w,'kg')):''}${f?li('Kraft',sgn(f.p,'%')):''}${li('Trainings',`${a.n} → ${b.n}`)}${MEAS.filter(([k])=>a.m[k]!=null&&b.m[k]!=null).map(([k,l,q])=>li(l,sgn(b.m[k]-a.m[k],q==='%'?'Punkte':q))).join('')}
+${a.w!=null&&b.w!=null?li('Unterschied im Schnitt',sgn(b.w-a.w,'kg')):''}${f?li('Kraft',sgn(f.p,'%')):''}${li('Trainings',`${a.n} → ${b.n}`)}${fa&&fb&&fa.length===1?li('Körperfett, geschätzt',sgn(fb[0]-fa[0],'Punkte')):''}${MEAS.filter(([k])=>a.m[k]!=null&&b.m[k]!=null).map(([k,l,q])=>li(l,sgn(b.m[k]-a.m[k],q==='%'?'Punkte':q))).join('')}
 ${ks.length>2?`<h2 class="lbl">Alle Monate</h2><div>${ks.slice(0,-1).slice(0,12).map((k,i)=>{const x=monat(k),y=monat(ks[i+1]);return `<button class="li mon ${i===ix?'on':''}" aria-pressed="${i===ix}" data-a="devMon" data-v="${k}"><span class="grow"><b>${kopf(k)}</b><small>${urteil(y,x).ti}</small></span><b class="num r">${val(x)}${x.w!=null&&y.w!=null?`<small>${sgn(x.w-y.w,'kg')}</small>`:''}</b></button>`}).join('')}</div>`:''}`;
 }
 /* Einordnung des aktuellen Stands. BMI-Stufen: WHO. Bauch zu Größe: NICE NG246. Grundumsatz: Mifflin-St Jeor. */
@@ -1460,6 +1485,7 @@ function einordnung(){
   let o=li('BMI',v<18.5?'Unter dem Normalbereich':v<25?'Im Normalbereich':v<30?'Über dem Normalbereich':'Deutlich über dem Normalbereich',fw(v));
   o+=li('Normalbereich für deine Größe','BMI 18,5 bis 25',`${z(18.5)} bis ${z(25)} kg`);
   if(wa){const q=wa.waist/h;o+=li('Bauch im Verhältnis zur Größe',q<.4?'Sehr niedrig':q<.5?'Im gesunden Bereich':q<.6?'Erhöht, günstig ist unter 0,5':'Deutlich erhöht, günstig ist unter 0,5',(Math.floor(q*100)/100).toFixed(2).replace('.',','))}
+  const kf=fettAus(letzte()).v;if(kf)o+=li('Körperfett, geschätzt',fettVon(),fettTxt(kf));
   if(S.me.sex)o+=li('Grundumsatz','Kalorien am Tag ohne Bewegung, geschätzt',S.me.sex==='d'?`${kc(g-161)} bis ${kc(g+5)}`:kc(g+(S.me.sex==='m'?5:-161)));
   return head+o+'<p class="sm mu" style="margin-top:12px">Der BMI unterscheidet nicht zwischen Muskeln und Fett. Mit viel Muskeln liegt er oft höher, ohne dass das schlecht ist.</p>';
 }
@@ -1467,7 +1493,7 @@ function statBody(){
   const b=sorted(S.body),l=b[b.length-1];
   let h=l?`<div class="row" style="align-items:flex-end;margin-bottom:24px"><div class="grow"><div class="sm b">${sod(l.t)===sod(Date.now())?'Heute':dDE(l.t,{day:'numeric',month:'long'})}</div><div class="d num" style="font-size:min(76px,19vw);white-space:nowrap">${fw(l.w)} kg</div></div>${b.length>1?diff(b[0].w,l.w,b[0].t,'kg'):''}</div>${chart(b.map(x=>({x:x.t,y:x.w})))}`:'';
   h+=`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num"><button class="btn pri" data-a="bwAdd">Eintragen</button></div><button class="link" style="margin-top:6px" data-a="msOpen">Messwerte eintragen</button>`;
-  h+=entwicklung()+einordnung()+'<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Messwerte bleiben auf deinem Handy.</p>';
+  h+=entwicklung()+einordnung()+'<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Messwerte bleiben auf deinem Handy, solange du sie nicht im Konto sicherst.</p>';
   if(l)h+=`<h2 class="lbl">Gewogen</h2><div class="list">${b.slice(-10).reverse().map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</span><b>${fw(x.w)} kg</b><button class="ib" style="margin-right:-10px" data-a="bwDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
   const ms=sorted(S.meas).slice(-10).reverse();
   if(ms.length)h+=`<h2 class="lbl">Gemessen</h2><div class="list">${ms.map(x=>`<div class="li" style="padding:3px 0"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}<small>${MEAS.filter(([k])=>x[k]!=null).map(([k,n,u])=>`${n} ${fw(x[k])} ${u}`).join(', ')}</small></span><button class="ib" style="margin-right:-10px" data-a="msDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`).join('')}</div>`;
@@ -2017,7 +2043,7 @@ A.bwDel=d=>{S.body=S.body.filter(x=>x.t!==+d.v);save();freigabeNeu();render()};
 A.devMon=d=>{UI.dev=+d.v;render();const h=$('.duel');if(h)h.scrollIntoView({block:'center'})};
 /* --- Meine Daten --- */
 // Auswahl nur umschalten, nicht neu zeichnen: sonst gehen getippte Werte verloren.
-A.mePick=(d,b)=>{const v=S.me[d.k]===d.v?'':d.v;S.me[d.k]=v;save();b.parentNode.querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})};
+A.mePick=(d,b)=>{const v=S.me[d.k]===d.v?'':d.v;S.me[d.k]=v;save();b.parentNode.querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});if($('#meFett'))$('#meFett').innerHTML=fettZeile()};
 function meStore(){
   const b=$('#meB').value,ht=$('#meH').value.trim(),wt=$('#meW').value.trim();let h=pn(ht);const w=pn(wt);
   if(b&&ageOf(b)==null){toast('Bitte prüfe deinen Geburtstag');return false}
@@ -2029,13 +2055,25 @@ function meStore(){
   save();freigabeNeu();return true;
 }
 A.meSave=()=>{if(meStore()){toast('Gespeichert');go('tools')}};
+// Getippte Messwerte, leere Felder mit dem letzten Wert
+const msWerte=()=>Object.fromEntries(MEAS.map(([k])=>{const i=$('#ms_'+k),x=i?i.value.trim():'';return[k,x?pn(x):(lastM(k)||{})[k]]}));
+function msFett(){
+  const x=fettAus(msWerte());
+  if(x.jung)return '<p class="sm mu">Dein Körperfett schätzt die App erst ab 18, weil die Formel nur für Erwachsene gilt.</p>';
+  if(x.v)return `<p class="b">Körperfett geschätzt: <span style="color:var(--acc);white-space:nowrap">${fettTxt(x.v)}</span></p><p class="sm mu" style="margin-top:4px">${fettVon()} Dein selbst eingetragener Wert bleibt, wie er ist.</p>`;
+  if(x.falsch)return '<p class="sm">Die Umfänge passen nicht zusammen. Bitte miss noch einmal nach.</p>';
+  return `<p class="sm mu">Die App schätzt dein Körperfett aus deinen Umfängen. Es fehlt noch: ${und([...x.fehlt,...x.me])}.${x.me.length?` ${und(x.me)} trägst du unter „Meine Daten“ ein.`:''}</p>`;
+}
 A.msOpen=()=>{
-  sheet('Messwerte eintragen',`<p>Leere Felder werden nicht gespeichert.</p>${MEAS.map(([k,l,u])=>`<label class="field"><span>${l} in ${u==='%'?'Prozent':u}</span><input id="ms_${k}" inputmode="decimal" class="num" placeholder="${lastM(k)?'zuletzt '+fw(lastM(k)[k]):''}"></label>`).join('')}<button class="btn pri full" style="margin-top:20px" data-a="msSave">Speichern</button>`);
+  const w=S.me.sex==='w',hip=w||S.me.sex==='d',tip={waist:w?'An der schmalsten Stelle':'Auf Höhe des Bauchnabels, locker ausgeatmet',neck:'Direkt unter dem Kehlkopf',hip:'An der breitesten Stelle'},feld=([k,l,u])=>`<label class="field"><span>${l} in ${u==='%'?'Prozent':u}</span><input id="ms_${k}" inputmode="decimal" class="num" placeholder="${lastM(k)?'zuletzt '+fw(lastM(k)[k]):''}"${tip[k]?` aria-describedby="mt_${k}"`:''}></label>${tip[k]?`<p id="mt_${k}" class="sm mu" style="margin-top:6px">${tip[k]}</p>`:''}`;
+  const l=MEAS.filter(([k])=>k!=='hip'||hip),n=l.findIndex(([k])=>k===(hip?'hip':'neck'))+1;
+  sheet('Messwerte eintragen',`<p>Leere Felder werden nicht gespeichert.</p>${l.slice(0,n).map(feld).join('')}<div id="msFett" aria-live="polite" style="margin-top:16px">${msFett()}</div>${l.slice(n).map(feld).join('')}<button class="btn pri full" style="margin-top:20px" data-a="msSave">Speichern</button>`);
 };
 A.msSave=()=>{
   const o={};
-  for(const [k,l,,lo,hi] of MEAS){const x=$('#ms_'+k).value.trim();if(!x)continue;const v=pn(x);if(!(v>=lo&&v<=hi)){toast(`Bitte prüfe: ${l}`);return}o[k]=v}
+  for(const [k,l,,lo,hi] of MEAS){const x=$('#ms_'+k)?$('#ms_'+k).value.trim():'';if(!x)continue;const v=pn(x);if(!(v>=lo&&v<=hi)){toast(`Bitte prüfe: ${l}`);return}o[k]=v}
   if(!Object.keys(o).length){toast('Trag mindestens einen Wert ein');return}
+  const um=msWerte();if((o.neck||o.waist)&&um.neck>=um.waist){toast('Bitte prüfe: Hals und Bauch');return}
   const t=Date.now(),alt=S.meas.find(x=>sod(x.t)===sod(t));
   S.meas=S.meas.filter(x=>x!==alt);S.meas.push({...alt,...o,t});
   // Getippte Werte in „Meine Daten“ über das Neuzeichnen retten
@@ -2043,7 +2081,7 @@ A.msSave=()=>{
   save();closeSheet(true);render();keep.forEach(([i,v])=>{if(v!=null&&$('#'+i))$('#'+i).value=v});if($('#meAge'))$('#meAge').textContent=ageTxt($('#meB').value);toast('Gespeichert');
 };
 A.msDel=d=>{S.meas=S.meas.filter(x=>x.t!==+d.v);save();render()};
-document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textContent=ageTxt(e.target.value)});
+document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textContent=ageTxt(e.target.value);if(/^ms_/.test(e.target.id))$('#msFett').innerHTML=msFett()});
 /* --- Tools --- */
 A.plStep=d=>{plateTarget=Math.max(S.settings.bar,(plateTarget||0)+(+d.v)*S.settings.step*2);render()};
 A.plSet=d=>{plateTarget=+d.v;render()};
