@@ -238,6 +238,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Beim Löschen des Kontos verschwindet auch die Liste zurückgezogener Anfragen vom Gerät. Keine Änderung bei Google nötig
 - 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Benachrichtigungen in der Glocke einzeln oder alle löschen. Keine Änderung bei Google nötig
 - 24.12.2026: Glocke mit der Seite „Neues“. Mitteilungen sind nach einmaligem Erlauben alle an und einzeln ausschaltbar, Datenschutztext angepasst. Neuer Test `server/tests/glocke.js`. Keine Änderung bei Google nötig
