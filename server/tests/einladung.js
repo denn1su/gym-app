@@ -91,6 +91,13 @@ await taste(b,'Kreuzheben','ibAdd');await b.waitForSelector('.sheet [data-a=tpDe
 await plane('Dips','05:00');await bis(async()=>(await pl(a)).some(x=>x.name==='Dips'&&x.mit.length));const dips=(await pl(a)).find(x=>x.name==='Dips'),nein=n=>a.evaluate(([x,n])=>window.EISEN.zusage({k:'zusage',i:x.id,s:x.t,j:0},n),[dips,n]);
 await a.evaluate(id=>window.EISEN.terminSent(id,'carl',true),dips.id);await taste(b,'Dips','ibDel');ok('zu dritt: einer sagt nein, es bleibt',await bis(async()=>(await pl(a)).find(x=>x.name==='Dips').nein.join()==='bob'));await nein('carl');ok('der letzte sagt nein: weg',!(await pl(a)).some(x=>x.name==='Dips'));
 
+/* ---- Ausladen ---- */
+const ladAus=async n=>{await raus1(a);await tab(a,'history');for(let i=0;i<2&&!await a.locator(`.tpc:has-text("${n}")`).count();i++)await a.click('[data-a=mon][data-v="1"]');await a.click(`.tpc:has-text("${n}")`);if(n==='Klimmzug')await shot(a,'ausladen');await a.click('.sheet [data-a=tpAus]');await a.waitForTimeout(400);const o=await a.locator('#askOk').boundingBox();await a.mouse.move(o.x+20,o.y+20);await a.mouse.down();await a.waitForTimeout(1300);await a.mouse.up();await chat(a)};
+for(const [n,allein] of[['Klimmzug',true],['Rudern',false]]){
+ await plane(n,'14:00',allein);await taste(b,n,'ibAdd');await b.waitForSelector('.sheet [data-a=tpDel]');await zu(b);await bis(async()=>(await pl(a)).find(x=>x.name===n).ja?.join()==='bob');await ladAus(n);
+ ok(n+': ausgeladen, bleibt nur bei Anna',await bis(async()=>!(await pl(b)).some(x=>x.name===n))&&(await pl(a)).some(x=>x.name===n&&!x.mit.length&&!x.zus)&&await bis(async()=>new RegExp(`anna hat dich von „${n}“ ausgeladen`).test(await b.textContent('#chL'))));await sagAb(a,n,true)}
+await plane('Dehnen','14:00',true);await bis(async()=>await karte(b,'Dehnen').locator('[data-a=ibAdd]').count()===1);await ladAus('Dehnen');ok('vor der Antwort ausgeladen: Einladung weg',await leer()&&await bis(async()=>!await karte(b,'Dehnen').locator('[data-a=ibAdd]').count()));await sagAb(a,'Dehnen',true);
+
 /* ---- Zurückgezogen und erfunden ---- */
 await plane('Bauch','07:00');await andere(b,'Bauch','07:30');await b.locator('.bl.kt.ich').last().click();await b.click('[data-a=chDel]');await b.waitForSelector('#bd',{state:'detached'});ok('gelöschter Vorschlag ist zurückgezogen',!(await D(b)).angebote.length&&await leer());
 const vor=await zeiten(b);ok('Zusage ohne eigenen Vorschlag trägt nichts ein',await b.evaluate(()=>window.EISEN.zusage({k:'zusage',i:'erfunden',s:Date.now()+9e7,j:1},'anna'))===false&&await zeiten(b)===vor);
@@ -105,5 +112,12 @@ const laenge=async()=>(await docs('chats')).find(d=>d.name.includes('/'+b.uid+'_
 await raus1(b);await tab(b,'tools');await b.click('main [data-v=settings]');await b.click('[data-a=setTog][data-v=gelesen]');await shot(b,'gelesen-schalter');ok('Ausschalten löscht den Lesestand',await bis(async()=>await laenge()!==l1)&&await bis(async()=>await letzte(a)==='Gesendet'));
 await sende(a,'Noch da?');await chat(b);await b.waitForSelector('text=Noch da?');await ruck();await a.waitForTimeout(1500);ok('ausgeschaltet: bleibt bei einer Scheibe',await letzte(a)==='Gesendet');
 await sende(b,'Ja');await ruck();await a.waitForSelector('text=Ja');await b.waitForTimeout(1500);await ruck();await b.waitForTimeout(800);ok('wer ausschaltet, sieht auch keine',await letzte(b)==='Gesendet');
+
+/* ---- Online ---- */
+const an=p=>p.textContent('#chOn'),sicht=(p,v)=>p.evaluate(v=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))},v);
+ok('Freund ist online',await bis(async()=>await an(a)==='jetzt online'));await shot(a,'online');
+await sicht(b,'hidden');ok('App verlassen: zuletzt online',await (async()=>{for(let i=0;i<40;i++){if(/^zuletzt online heute um \d\d:\d\d$/.test(await an(a)))return true;await a.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await a.waitForTimeout(300)}return false})());await shot(a,'zuletzt');
+await sicht(b,'visible');ok('wieder da',await bis(async()=>await an(a)==='jetzt online'));
+await raus1(b);await tab(b,'tools');await b.click('main [data-v=settings]');await b.click('[data-a=setTog][data-v=online]');ok('ausgeschaltet: nichts mehr zu sehen',await bis(async()=>await an(a)===''));await chat(b);await b.waitForTimeout(500);ok('und auch bei anderen nicht',await an(b)==='');await sende(b,'Bin noch da');await ruck();await a.waitForSelector('text=Bin noch da');ok('auch eine Nachricht verrät es nicht',await an(a)==='');
 
 ok('nichts bleibt auf dem Server liegen',await leer());ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});

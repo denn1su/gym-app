@@ -325,6 +325,7 @@ body:has(.uhr.voll){overflow:hidden}
 .hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:calc(var(--st) + 8px);padding-bottom:8px;overflow:visible}
 .chk .ib{margin-left:-10px}
 .chk .row{text-align:left;min-height:56px}
+.chk small{display:block;font-size:15px;font-weight:600;color:#DDE2FF;margin-top:3px}.chk small:empty{display:none}.chk small.an{color:#6BE39A}
 .chk h1{text-transform:none;overflow-wrap:anywhere;line-height:1}
 main:has(.cbar)~.tabs,main:has(.cbar)~.pill{display:none}
 main:has(.cbar){padding-bottom:calc(96px + var(--sb))}
@@ -548,7 +549,7 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
 // Kleinstes Tagesziel in kcal, das die App annimmt oder vorschlägt
 const KMIN=1200;
 // Getränke stehen im Tagebuch als m: 3 mit tr: 1. Fassungen der App vor dem 24.12.2026 zeigen sie so bei den Snacks, statt sie zu verwerfen.
@@ -1523,7 +1524,7 @@ const pauseWahl=(s=S.settings)=>`<div class="field">${tg('timer','Pausentimer')}
 const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div>`;
 V.settings=()=>{
   const s=S.settings;
-  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>'):''}</div>`;
+  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder wann zuletzt, und du siehst es bei ihnen</small></span>'):''}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -1765,7 +1766,7 @@ A.tpNew=d=>{
 A.tpOpen=d=>{
   const x=tpById(d.v);if(!x)return;if(window.EISEN.gesehen)window.EISEN.gesehen('vor-'+x.id);const own=tpDayOf(x),v=esc(x.id),E=window.EISEN,alt=x.alt||[];
   const apple=`<button data-a="tpFile" data-v="${v}">${ic('cal')}${IOS?'In Apple Kalender eintragen':'Als Kalenderdatei öffnen'}</button>`,google=`<button data-a="tpGoogle" data-v="${v}">${ic('cal')}In Google Kalender eintragen</button>`;
-  sheet(x.zus?'Gemeinsam geplant':'Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}<p class="mu sm" style="margin-top:8px">${x.zus?'Gemeinsames Training. Sagt einer ab, verschwindet es bei euch beiden.':x.von?`Training von ${esc(x.von)}. Du bist nur eingeladen.`:'Dein eigenes Training. Du kannst es weitergeben, es bleibt dir immer erhalten.'}</p>${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${dabei(x).length?ic('x')+'Absagen':ic('trash')+'Löschen'}</button></div>`);
+  sheet(x.zus?'Gemeinsam geplant':'Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}<p class="mu sm" style="margin-top:8px">${x.zus?'Gemeinsames Training. Sagt einer ab, verschwindet es bei euch beiden.':x.von?`Training von ${esc(x.von)}. Du bist nur eingeladen.`:'Dein eigenes Training. Du kannst es weitergeben, es bleibt dir immer erhalten.'}</p>${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button>${dabei(x).filter(n=>n!==x.von).map(n=>`<button data-a="tpAus" data-v="${v}" data-n="${esc(n)}">${ic('minus')}<span class="grow" style="overflow-wrap:anywhere">${esc(n)} ausladen</span></button>`).join('')}<button class="bad" data-a="tpDel" data-v="${v}">${dabei(x).length?ic('x')+'Absagen':ic('trash')+'Löschen'}</button></div>`);
 };
 // Wer von einem geplanten Training noch weiß und eine Absage bekommt
 const dabei=x=>x.t>Date.now()&&window.EISEN.uid()?(x.mit||[]).filter(n=>n===x.von||!(x.nein||[]).includes(n)):[];
@@ -1776,6 +1777,13 @@ A.tpDel=async d=>{
   S.planned=S.planned.filter(y=>y!==x);if(x.von)angebotWeg(x.von,x.ref);save();if(x.von)antwort(x,0);
   const rest=l.filter(n=>n!==x.von);if(rest.length)window.EISEN.absagen({i:x.id,s:x.t,n:x.name},rest);
   freigabeNeu();render();
+};
+// Freund wieder ausladen: Das Training bleibt hier stehen, bei ihm verschwindet es.
+A.tpAus=async d=>{
+  const x=tpById(d.v),n=d.n;if(!x||n===x.von||!x.mit.includes(n))return;closeSheet(true);
+  if(!await ask(`${esc(n)} von „${esc(x.name)}“ ausladen? Bei dir bleibt das Training stehen, bei ${esc(n)} verschwindet es. ${esc(n)} bekommt Bescheid.`,'Ausladen',true)||!tpById(x.id))return;
+  for(const k of['mit','ja','nein','alt'])if(x[k])x[k]=x[k].filter(m=>m!==n);
+  if(!x.mit.length)x.zus=0;save();window.EISEN.absagen({i:x.id,s:x.t,n:x.name},[n],true);freigabeNeu();render();
 };
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
@@ -1850,15 +1858,15 @@ function alteZusagen(namen){
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
   const neu=()=>{if(['home','history','friend'].includes(UI.r)&&!$('#bd'))render()},a=S.angebote.find(y=>y.von===name&&y.ref===o.i&&y.t===o.s);
-  if(a&&o.w!==1){
+  if(a&&!o.w){
     if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,g:a.zus},name,true);else{angebotWeg(name,a.ref);save()}
     toast(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`);neu();return true;
   }
-  // w: Wer eingeladen hat, sagt das ganze Training ab.
-  if(o.w===1&&!o.j){
+  // w: Wer eingeladen hat, sagt das ganze Training ab (1) oder lädt einen wieder aus (2).
+  if((o.w===1||o.w===2)&&!o.j){
     const da=y=>y.von===name&&y.ref===o.i&&!!o.i,x=S.planned.find(da)||S.angebote.find(da);if(!x)return false;
     // Ein weitergegebenes Training bleibt beim Freund stehen und gehört dann ihm allein.
-    S.planned=S.planned.filter(y=>!da(y)||!y.zus);S.planned.filter(da).forEach(y=>{y.von='';y.ja=[];y.nein=[name]});angebotWeg(name,o.i);save();freigabeNeu();toast(`${name} hat abgesagt: ${x.name}`);neu();return true;
+    S.planned=S.planned.filter(y=>!da(y)||!y.zus&&o.w===1);S.planned.filter(da).forEach(y=>{y.von='';y.ja=[];y.nein=[name]});angebotWeg(name,o.i);save();freigabeNeu();toast(o.w===2?`${name} hat dich ausgeladen: ${x.name}`:`${name} hat abgesagt: ${x.name}`);neu();return true;
   }
   const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
   if(x.t===o.s){
@@ -2010,7 +2018,7 @@ document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textCon
 /* --- Tools --- */
 A.plStep=d=>{plateTarget=Math.max(S.settings.bar,(plateTarget||0)+(+d.v)*S.settings.step*2);render()};
 A.plSet=d=>{plateTarget=+d.v;render()};
-A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render();if(d.v==='gelesen')window.EISEN.lesenNeu()};
+A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render();if(['gelesen','online'].includes(d.v))window.EISEN.lesenNeu()};
 A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
@@ -2492,7 +2500,7 @@ function pushGo(z){
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,teilbar,gemeinsam,
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,
   meForm,meStore,tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -2786,7 +2794,7 @@ async function loadNow(quiet) {
   } catch (e) { if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
   // Erst eine Sicherung zurückholen, sonst fragt die Einrichtung nach Dingen, die schon da sind.
   if (X.state === 'ok') { nachziehen(); await siStart(); }
-  geraete().catch(() => {}); leseWeg();
+  geraete().catch(() => {}); leseWeg(); puls();
   if (setupStart()) return;
   zeigNeu();
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
@@ -2909,12 +2917,13 @@ E.antwort = ({ n, ...o }) => {
   danach(() => { if (n && ses && ses.uid === uid && (o.uid || uid) === uid && X.fr) sagLeise(X.fr.friends.find(f => f.username === o.an), { k: 'ab', w: 'termin', n, s: o.s }); });
 };
 // Der Einladende sagt ab. Ein noch offenes Angebot wird beim Versand zurückgezogen, wer es schon angenommen hat, bekommt die Absage.
-E.absagen = ({ i, s, n }, namen) => {
+// aus: nur diese Freunde ausladen, das Training selbst bleibt.
+E.absagen = ({ i, s, n }, namen, aus) => {
   const uid = E.uid(); if (!uid || D.offen() !== uid) return;
   const weg = X.inbox.filter(p => namen.includes(p.from) && p.termin && p.payload.v === 1 && p.payload.i === i);
   X.inbox = X.inbox.filter(p => !weg.includes(p)); if (weg.length) commit(...weg.map(p => del('plans/' + p.id))).catch(() => {});
-  namen.forEach(an => reply({ an, i, s, j: 0, w: 1 }, true));
-  danach(() => { if (ses && ses.uid === uid && X.fr) namen.forEach(an => sagLeise(X.fr.friends.find(f => f.username === an), { k: 'ab', w: 'termin', n, s })); });
+  namen.forEach(an => reply({ an, i, s, j: 0, w: aus ? 2 : 1 }, true));
+  danach(() => { if (ses && ses.uid === uid && X.fr) namen.forEach(an => sagLeise(X.fr.friends.find(f => f.username === an), { k: 'ab', w: 'termin', n, s, ...(aus ? { a: 1 } : {}) })); });
 };
 E.zeitVon = (id, name) => { const p = X.inbox && X.inbox.find(p => p.from === name && p.termin && p.payload.v === 1 && p.payload.i === id); return p ? p.termin.t : 0; };
 const reply = (o, still) => { o.uid = o.uid || E.uid(); if (!o.uid) return; setReplies([...replies().filter(x => !(x.uid === o.uid && x.an === o.an && x.i === o.i && x.s === o.s)), o].slice(-50)); if (!o.j && !still) syncQuiet(); };
@@ -2936,7 +2945,7 @@ async function antwortenJetzt(friends, used) {
       if (!f || !f.key) continue;
       if (x.w && await zurueck(f, x.i)) { setReplies(replies().filter(y => JSON.stringify(y) !== JSON.stringify(x))); continue; }
       const pre = `${ses.uid}_${f.id}_`, n = [...Array(7).keys()].find(i => !used.includes(pre + i)); if (n === undefined) continue;
-      await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j, ...(x.w ? { w: 1 } : {}) }, pre + n) }, NEW));
+      await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j, ...(x.w ? { w: x.w } : {}) }, pre + n) }, NEW));
       used.push(pre + n);
     }
     setReplies(replies().filter(y => JSON.stringify(y) !== JSON.stringify(x)));
@@ -3098,7 +3107,7 @@ const PRIVACY = [
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
   ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
-  ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
+  ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder wann zuletzt. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Erinnerungen', 'Schaltest du Erinnerungen ein, speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du die Erinnerungen ausschaltest, dich abmeldest oder dein Konto löschst. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
@@ -3557,7 +3566,7 @@ document.addEventListener('submit', e => {
 });
 /* ================= Chat ================= */
 // Je Richtung liegt ein Dokument unter chats/ (absender_empfänger): die letzten Nachrichten (l) und die Geräte, die Mitteilungen möchten (d),
-// dazu bis wohin man selbst gelesen hat (r). Gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes.
+// dazu bis wohin man selbst gelesen hat (r) und ob die App offen ist (o). Gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes.
 // Nachrichten (k): text (x), plan und termin (n, s) mit den Daten auf einem Platz unter plans/, dazu ja, nein, ab als Antwort auf die Nachricht m.
 // Ein Termin mit m ersetzt den aus dieser Nachricht, v heißt: Vorschlag des Eingeladenen für eine andere Zeit.
 const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab'];
@@ -3576,6 +3585,7 @@ function readMsg(m, max) {
   if (m.w === 'termin') o.w = m.w;
   if (m.k === 'termin' && m.v === 1) o.v = 1;
   if (m.k === 'termin' && m.g === 1) o.g = 1;
+  if (m.k === 'ab' && m.a === 1) o.a = 1;
   return o;
 }
 const readStand = r => r && typeof r.i === 'string' && /^[\w-]{6,24}$/.test(r.i) && Number.isFinite(r.t) ? { i: r.i, t: r.t } : undefined;
@@ -3585,7 +3595,7 @@ async function readChat(f, d) {
   try {
     const r = JSON.parse(await unpack(await unsealRaw(f.key, d.enc, d.id + '|chat'))), max = Date.parse(d._u) + 6e4, da = new Set();
     o.l = (Array.isArray(r.l) ? r.l.slice(-CHAT_ZAHL) : []).map(m => readMsg(m, max)).filter(m => m && !da.has(m.i) && da.add(m.i));
-    o.r = readStand(r.r);
+    o.r = readStand(r.r); o.o = r.o === 1 || r.o === 2 ? r.o : 0;
     o.d = (Array.isArray(r.d) ? r.d.slice(-5) : []).map(readDev).filter(Boolean);
   } catch (e) {} // Nach einem neuen Schlüssel ist der alte Verlauf nicht mehr lesbar.
   return o;
@@ -3599,11 +3609,11 @@ async function schreib(uid, f, fn) {
   if (!f.key) fail('key_changed');
   const id = uid + '_' + f.id;
   for (let n = 0; ; n++) {
-    const d = await get('chats/' + id), c = await readChat(f, d); fn(c); c.l = c.l.slice(-CHAT_ZAHL);
+    const d = await get('chats/' + id), c = await readChat(f, d); fn(c); c.o = zeigtOnline() ? (document.visibilityState === 'visible' ? 1 : 2) : 0; c.l = c.l.slice(-CHAT_ZAHL);
     // Passt nicht alles hinein, fallen die ältesten Nachrichten weg.
-    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
+    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r, o: c.o || undefined })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
     if (!ses || ses.uid !== uid) fail('not_signed_in');
-    try { c.u = (await commit(put('chats/' + id, { from: uid, to: f.id, enc }, d ? { currentDocument: { updateTime: d._u } } : NEW))).writeResults[0].updateTime; }
+    try { c.u = (await commit(put('chats/' + id, { from: uid, to: f.id, enc }, d ? { currentDocument: { updateTime: d._u } } : NEW))).writeResults[0].updateTime; uhrAb = Date.parse(c.u) - Date.now(); }
     catch (e) { if (n < 4 && (e.status === 409 || e.status === 400)) continue; if (e.status === 403) fail('not_friends'); throw e; }
     const set = () => { const g = frBy(f.id); if (g && ses && ses.uid === uid && !neuer(g.cout.u, c.u)) { g.cout = c; zeigNeu(); } };
     set(); if (running) running.then(set);
@@ -3619,7 +3629,7 @@ const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Dat
 
 /* ---- Mitteilungen ---- */
 const wann = m => m.s ? ', ' + E.tpWhen(m.s) : '';
-const kurzTxt = m => ({ text: () => m.x, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `Hat abgesagt: ${m.n}${wann(m)}` })[m.k]();
+const kurzTxt = m => ({ text: () => m.x, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `${m.a ? 'Hat dich ausgeladen' : 'Hat abgesagt'}: ${m.n}${wann(m)}` })[m.k]();
 const cat = (...l) => { const a = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; l.forEach(x => { a.set(x, i); i += x.length; }); return a; };
 const un64 = t => ub64(t.replace(/-/g, '+').replace(/_/g, '/'));
 // Web-Push-Verschlüsselung (RFC 8291). Lesen kann den Text nur der Browser des Empfängers, nicht das Mail-Skript und nicht Apple oder Google.
@@ -3680,10 +3690,31 @@ function bestaetige(f, m) {
   steht[id] = m.i; post(f, c => { if (lesen()) c.r = { i: m.i, t: m.t }; }).catch(() => {}).then(() => { delete steht[id]; });
 }
 function leseWeg() {
-  if (!X.chat || !X.fr || !ses || D.offen() !== ses.uid || E.lesen()) return;
-  X.fr.friends.forEach(f => { if (f.key && f.cout.r) post(f, c => { if (!lesen()) delete c.r; }).catch(() => {}); });
+  if (!X.chat || !X.fr || !ses || D.offen() !== ses.uid || (E.lesen() && E.onlineAn())) return;
+  // Den Online-Status lässt schreib() von selbst weg, wenn er ausgeschaltet ist.
+  X.fr.friends.forEach(f => { if (f.key && ((!E.lesen() && f.cout.r) || (!E.onlineAn() && f.cout.o))) post(f, c => { if (!lesen()) delete c.r; }).catch(() => {}); });
 }
-E.lesenNeu = () => { if (X.fr) leseWeg(); else syncQuiet(); };
+/* Online: Jedes Schreiben ins eigene Dokument trägt ein, ob die App offen ist (o: 1) oder gerade verlassen wurde (2). Die Zeit dazu ist der Zeitpunkt des Schreibens
+   auf dem Server, die Uhren der Handys spielen keine Rolle. Aufgefrischt wird alle drei Minuten, nur in Chats mit Nachrichten und höchstens in den zehn neuesten. Das schont das kostenlose Kontingent. */
+const PULS = 18e4;
+let uhrAb = 0;
+const zeigtOnline = () => !!ses && D.offen() === ses.uid && E.onlineAn();
+const neueste = f => Math.max(0, ...[f.cin.l, f.cout.l].map(l => l.length ? l[l.length - 1].t : 0));
+const alterVon = c => Date.now() + uhrAb - Date.parse(c.u);
+function puls() {
+  if (!X.chat || !X.fr || !zeigtOnline()) return;
+  const da = document.visibilityState === 'visible' ? 1 : 2;
+  X.fr.friends.filter(f => f.key && neueste(f) && (f.cout.o !== da || (da === 1 && alterVon(f.cout) > PULS - 1e4))).sort((a, b) => neueste(b) - neueste(a)).slice(0, 10).forEach(f => post(f, () => {}).catch(() => {}));
+}
+setInterval(() => { if (document.visibilityState === 'visible') puls(); }, PULS);
+document.addEventListener('visibilitychange', () => puls());
+function onlineTxt(f) {
+  if (!zeigtOnline() || !f.cin.o || !f.cin.u) return '';
+  if (f.cin.o === 1 && alterVon(f.cin) < PULS + 6e4) return 'jetzt online';
+  const t = Date.parse(f.cin.u), d = tag(t); return `zuletzt online ${d === 'Heute' ? 'heute' : d === 'Gestern' ? 'gestern' : 'am ' + new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} um ${uhr(t)}`;
+}
+function malOnline() { const e = $('#chOn'), f = frBy(X.fid); if (!e || !f) return; const t = onlineTxt(f); e.textContent = t; e.classList.toggle('an', t === 'jetzt online'); }
+E.lesenNeu = () => { if (X.fr) { leseWeg(); puls(); } else syncQuiet(); };
 function hatGelesen(f, m) {
   const r = lesen() && f.cin.r; if (!r) return false;
   const l = f.cout.l, i = l.findIndex(x => x.i === r.i); return i >= 0 ? l.findIndex(x => x.i === m.i) <= i : m.t <= r.t;
@@ -3713,14 +3744,15 @@ function chatHtml(f) {
     const d = tag(m.t), h = d === day ? '' : `<p class="tagz">${d}</p>`; day = d;
     const n = `„${esc(m.n || '')}“`, w = esc(wann(m));
     if (m.k === 'ja') return h + `<p class="ev ja">${ic('check')}<span>${m.w ? (m.ich ? 'Du bist' : name + ' ist') + ' dabei: ' + esc(m.n) + w : (m.ich ? 'Du hast ' : name + ' hat ') + n + ' angenommen'}</span></p>`;
+    if (m.k === 'ab' && m.a) return h + `<p class="ev">${ic('x')}<span>${m.ich ? 'Du hast ' + name : name + ' hat dich'} von ${n} ausgeladen</span></p>`;
     if (m.k === 'nein' || m.k === 'ab') return h + `<p class="ev">${ic('x')}<span>${m.ich ? 'Du hast ' : name + ' hat '}${n}${m.k === 'ab' ? ' abgesagt' : ' abgelehnt'}</span></p>`;
     const zeit = `<small>${m.p ? 'Wird gesendet' : uhr(m.t) + (m.ich ? scheiben(hatGelesen(f, m) ? 2 : 1) : '')}</small>`;
     if (m.k === 'text') return h + (m.ich ? `<button class="bl ich" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}><span>${esc(m.x)}</span>${zeit}</button>` : `<div class="bl"><span>${esc(m.x)}</span>${zeit}</div>`);
     // Plan oder Termin als Karte, mit dem, was daraus geworden ist
     const re = all.filter(x => x.m === m.i && (!x.ich !== !m.ich || x.k === 'termin')).pop(), box = !m.ich && !re && X.inbox.find(p => p.von === f.id && p.q === m.i), t = m.k === 'termin';
     // Später abgesagt, von wem auch immer
-    const ab = t && all.some(x => x.k === 'ab' && x.s === m.s && x.n === m.n && x.t >= m.t);
-    const st = ab ? 'Abgesagt' : re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
+    const ab = t && all.find(x => x.k === 'ab' && x.s === m.s && x.n === m.n && x.t >= m.t);
+    const st = ab ? (ab.a ? 'Ausgeladen' : 'Abgesagt') : re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
     const inh = `<span class="sm b">${t ? (m.v || m.m ? 'Andere Uhrzeit' : m.g ? 'Gemeinsames Training' : 'Einladung zum Training') : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' && !ab ? 'ja' : ''}">${re && re.k === 'ja' && !ab ? ic('check') : ''}${st}</span>` : ''}`;
     const knopf = box ? `<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(box.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(box.id)}">${box.termin ? jaTxt(box) : 'Annehmen'}</button></div>${andereZeit(box)}` : '';
     return h + (m.ich ? `<button class="bl kt ich" data-a="chMsg" data-v="${esc(m.i)}">${inh}${zeit}</button>` : `<div class="bl kt">${inh}${knopf}${zeit}</div>`);
@@ -3729,6 +3761,7 @@ function chatHtml(f) {
 const unten = () => window.scrollTo(0, document.documentElement.scrollHeight);
 function malen(immer) {
   const f = frBy(X.fid), b = $('#chL'); if (!f || !b) return;
+  malOnline();
   const h = chatHtml(f), da = document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 160;
   if (b.__h !== h) { b.innerHTML = h; b.__h = h; if (da || immer) unten(); }
   if (document.visibilityState === 'visible') { gelesen(f); raeumen(f.id); }
@@ -3740,7 +3773,7 @@ V.chat = () => {
   const f = frBy(X.fid);
   if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.state !== 'intro' && X.state !== 'wait' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   takt(4000); setTimeout(() => { malen(true); hoch(); }, 0);
-  return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<h1 class="d h-m">${esc(f.username)}</h1></button></section>` +
+  return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<span class="grow"><h1 class="d h-m">${esc(f.username)}</h1><small id="chOn" role="status"></small></span></button></section>` +
     (E.pushAn && E.pushAn() === false ? `<button class="tool" data-a="sub" data-v="push"><span class="ic">${ic('bell')}</span><span class="grow"><b>Mitteilungen einschalten</b><small>Damit du neue Nachrichten sofort siehst</small></span>${ic('right')}</button>` : '') +
     `<div id="chL" class="chl" role="log" aria-live="polite"></div>` +
     `<form data-form="chat" class="cbar" novalidate><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
@@ -3770,9 +3803,10 @@ async function holen() {
       const c = m ? await readChat(f, await get(id)) : null, g = frBy(f.id); if (!ses || ses.uid !== uid) return;
       // Der Verlauf ist weg: Vermutlich ist die Freundschaft beendet. Neu laden klärt es.
       if (!c || !c.u) { await syncQuiet(); if (UI.r === 'chat' && X.fr && !frBy(f.id)) render(); }
-      else if (g) { const da = new Set(g.cin.l.map(x => x.i)); neu = true; g.cin = c; if (c.l.some(x => !da.has(x.i) && (x.k === 'plan' || x.k === 'termin' || x.w))) await syncQuiet(); zeigNeu(); }
+      else if (g) { const da = new Set(g.cin.l.map(x => x.i)); neu = c.l.some(x => !da.has(x.i)); g.cin = c; if (c.l.some(x => !da.has(x.i) && (x.k === 'plan' || x.k === 'termin' || x.w))) await syncQuiet(); zeigNeu(); }
     }
   } catch (e) {}
+  malOnline();
   if (UI.r === 'chat' && !uhrz) takt(neu ? 4000 : Math.min(20000, warte * 1.25));
 }
 const nachsehen = () => { if (UI.r === 'chat') { warte = 4000; holen(); } else if (ses && X.chat) { geholt = Date.now(); syncQuiet(); } };
