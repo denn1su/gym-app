@@ -90,6 +90,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Sicherung im Konto: fragt einmal, erst nach Zustimmung geht etwas hinaus. Danach gleicht die App nach Änderungen, beim Öffnen und beim Verlassen ab. Haben zwei Geräte etwas geändert, führt `abgleich()` beides zusammen, auch Gelöschtes. Nach „Passwort vergessen“ macht jedes Gerät weiter, das schon angemeldet war. Ein neues braucht den Wiederherstellungscode, den die App beim Einschalten und unter „Daten sichern“ zeigt. Ohne beides ist die Sicherung verloren. Kennt die Datenbank die neuen Regeln noch nicht, steht dort „wird gerade eingerichtet“.
 - Benutzername ist Pflicht (`nameless()`, `takeWish()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die Einrichtung bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
 - Einrichtung nach dem Login (`V.setup`, `SCHRITT`, `offen()`): fragt nacheinander nur ab, was noch fehlt: Benutzername (Pflicht), Bild und Bio, Ziel, Körperdaten, Training, Plan, Erinnerungen und was Freunde sehen. Die Erinnerungen fehlen, solange Gerät oder Mail-Skript sie nicht können. Alles außer dem Namen lässt sich überspringen und wird beim nächsten Login wieder gefragt. Freigaben bleiben aus, bis jemand sie einschaltet. Nach dem Schließen der App geht es am selben Schritt weiter (`eisen.einrichtung`), ein laufendes Training wird nicht unterbrochen. Unter **Profil > Einstellungen > Einrichtung** startet man sie von Hand.
+- Tour (`TOUR`, `V.tour`): eine Funktion je Seite mit Beispielbild, kurzer Anleitung und Knopf zum Ausprobieren. Öffnet sich auf jedem Gerät einmal von selbst auf der Startseite, auch bei bestehenden Nutzern, aber nie vor der Einrichtung, im Training oder über einem Fenster (`tourStart()`). Wer etwas ausprobiert, setzt sie auf der Startseite fort. Danach steht sie unter **Profil > So geht EISEN**. Stand je Gerät in `eisen.tour`, nicht in Sicherungen.
 - Freunde-Seite: oben die Suche nach dem Benutzernamen, dann Eingänge und Anfragen, darunter bestätigte Freunde als farbige Karten.
 - Gesendete Freundschaftsanfragen lassen sich zurückziehen (`A.frWeg`). Eine abgelehnte darf der Absender beim Server nicht löschen, sie wird dann nur auf dem Gerät ausgeblendet (`eisen.zurueckgezogen`, je Konto), mit derselben Meldung. Eine Ablehnung bleibt so unsichtbar. Eine neue Anfrage hebt das auf.
 - Freundesprofil: ein Tipp auf einen Freund zeigt alles, was dort freigegeben ist: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge, Trainings des letzten Jahres, geplante Trainings und die aktiven Pläne. Gemeinsame Termine, bei denen eine Seite zugesagt hat, stehen dort immer, weil beide sie kennen. Aufbau wie das eigene Profil (`freundKopf()` für die Liste, `freundTraining()` für Kalender, weitere Rekorde und Plan). Woche, letztes Training und Verbesserung brauchen freigegebene Trainings, Rekorde freigegebene Erfolge. Fehlt etwas, fällt der Teil weg.
@@ -146,6 +147,17 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert, im Konto ebenfalls verschlüsselt und nur nach Zustimmung. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
+
+### Tour aktuell halten
+
+**Jede neue oder geänderte Funktion kommt auch in die Tour**, im selben Pull Request:
+
+1. In `docs/index.html` in der Liste `TOUR` eine Seite ergänzen oder die vorhandene anpassen. Die Felder erklärt der Kommentar darüber. Bilder bestehen aus Bausteinen der App und erfundenen Beispielen, nie aus Daten des Nutzers.
+2. Kleinigkeiten brauchen keine eigene Seite, dann nur den Text der passenden Seite prüfen. Die Tour soll kurz bleiben.
+3. In `docs/neu.json` neben `id` und `text` die Kennung der Seite als `"tour"` eintragen. Gibt es keine passende Seite, das Feld weglassen.
+4. `node server/tests/tour.js` prüft Kennungen, Textlängen und ob jede Seite auf alle Handygrößen passt.
+
+Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt Neues über die Mitteilungen, `EISEN.tourAuf(id)` zeigt dazu die einzelne Seite. Andere Fragen beim Öffnen der App warten auf `EISEN.tourDran()` und kommen über `EISEN.nachTour()` danach. Tests nehmen Playwright über `server/tests/pw.js`, dort gilt die Tour als erledigt.
 
 ### Chat
 
@@ -209,6 +221,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Tour auf einem echten iPhone und Android-Handy ausprobieren
 - Meldungen über Freundschaften, Konto, Anmeldungen und Updates auf echten Handys ausprobieren
 - Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
@@ -221,6 +234,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Neues Mail-Skript bei Google eingefügt (Version 6, wie in `server/Code.gs`, Datei `Eisen5.gs`). Die Meldungen über Freundschaften, Konto, Anmeldungen und Updates gelten damit
 - 24.12.2026: Trainings ändern und nachtragen, „Heute geschafft“ auf der Startseite, Einladungen mit Übungen, Anfragen zurückziehen, „Abnehmen“ in der Einrichtung nur einmal, kurze Meldungen unten statt über der Überschrift. Keine Änderung bei Google nötig
 - 24.12.2026: Bedienung der ganzen App in simulierten Durchläufen geprüft und Stolperstellen behoben. Neuer Test `server/tests/bedienung.js`. Keine Änderung bei Google nötig

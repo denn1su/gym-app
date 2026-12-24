@@ -1,6 +1,6 @@
 // Eigene Daten als Karte im Chat: Auswahl, Vorschau, Senden, Löschen, Prüfung fremder Karten.
 // Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/',N='http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents',own={authorization:'Bearer owner'},PW='langes-passwort';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const js=async(u,b,h={})=>(await fetch(u,b===undefined?{headers:h}:{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)})).json();

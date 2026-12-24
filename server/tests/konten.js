@@ -1,5 +1,5 @@
 // Zwischen Konten wechseln ohne neue Anmeldung. Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-eisen/accounts:',N='http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const own={authorization:'Bearer owner'},PW='langes-passwort';

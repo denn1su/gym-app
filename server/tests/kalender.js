@@ -1,5 +1,5 @@
 // Geplante Trainings ohne Konto. Braucht einen Server für docs/: python3 -m http.server 8098 -d docs
-const {chromium,devices}=require('playwright'),fs=require('fs');const B='http://localhost:8098/';
+const {chromium,devices}=require('./pw'),fs=require('fs');const B='http://localhost:8098/';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 (async()=>{const br=await chromium.launch(),errs=[];
 const mk=async o=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block',timezoneId:'Europe/Berlin',locale:'de-DE',...o}),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));await p.clock.install({time:new Date('2026-12-23T12:00:00+01:00')});await p.goto(B);return p};

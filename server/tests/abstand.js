@@ -1,5 +1,5 @@
 // Abstand oben: Auf dem iPhone liegt alles unter der Weichzeichnung von iOS, anderswo kommt nichts dazu. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 // Höhe der Statusleiste: iPhone SE, 14, 17 Pro

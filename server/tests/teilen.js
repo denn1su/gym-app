@@ -1,5 +1,5 @@
 // Einen einzelnen Trainingstag per Code teilen. Braucht einen Server für docs/: python3 -m http.server 8098 -d docs
-const { chromium } = require('playwright'); const B = 'http://localhost:8098/';
+const { chromium } = require('./pw'); const B = 'http://localhost:8098/';
 const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.exitCode = 1 };
 (async () => {
   const br = await chromium.launch(), errs = [];

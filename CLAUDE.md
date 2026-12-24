@@ -6,3 +6,4 @@
 - Ein Push auf `main` veröffentlicht `docs/` sofort für alle.
 - Antworten und Texte in der App auf Deutsch.
 - **Jede Änderung vor dem Veröffentlichen auf Sicherheit prüfen.** Mindestens: Alles, was von anderen Nutzern, aus Codes oder Sicherungen kommt, wird streng geprüft und mit `esc()` angezeigt. Ohne Freigabe verlässt nichts das Gerät, und Geteiltes geht nur verschlüsselt hinaus. Zurückgenommene Freigaben werden gelöscht. Rechte prüfen Server und Zugriffsregeln, nicht nur die App. Beim Kontowechsel vermischt sich nichts. Im Pull Request steht in einem Satz, was geprüft wurde. Offene Funde gehören nicht hinein, sondern in den Thread.
+- **Tour aktuell halten.** Neue oder geänderte Funktionen kommen im selben Pull Request in die Tour (`TOUR` in `docs/index.html`). Wie das geht, steht in `UEBERGABE.md` unter „Tour aktuell halten“.

@@ -1,5 +1,5 @@
 // Profil-Seite und Profil eines Freundes: Woche, Rekord, letztes Training, stärkste Übungen, Gewicht. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 (async () => {

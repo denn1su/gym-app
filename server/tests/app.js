@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const B='http://localhost:8099/';
+const {chromium}=require('./pw');const B='http://localhost:8099/';
 (async()=>{const br=await chromium.launch();const errs=[];
 const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('response',async r=>{if(r.status()>=400&&!r.url().includes('favicon'))errs.push(r.status()+' '+r.url().slice(0,90)+(await r.text().catch(()=>'')).slice(0,300))});await p.goto(B);return p};
 const J=async u=>(await fetch(B+u)).json(),mails=()=>J('mails'),last=async to=>(await mails()).filter(m=>m.to===to).pop();

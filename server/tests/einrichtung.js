@@ -1,5 +1,5 @@
 // Einrichtung nach dem Login: fragt nacheinander ab, was fehlt. Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-eisen/accounts:',N='http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},own={authorization:'Bearer owner'},PW='langes-passwort';
 const adm=(fn,b)=>fetch(A+fn,{method:'POST',headers:{'content-type':'application/json',...own},body:JSON.stringify(b)});
@@ -55,5 +55,10 @@ const e=await mk();await reg(e,'emil@test.de');await e.reload();await titel(e,'B
 const b2=await chromium.launch({channel:'chromium'}),f=await mk(390,844,b2);await f.context().grantPermissions(['notifications']);await login(f,'anna@test.de');for(const t of ['Dein Körper','Dein Training','Dein Plan']){await titel(f,t);await skip(f)}await titel(f,'Mitteilungen');ok('Erinnerungen als Schritt, anfangs aus',await f.locator('[data-a=puTog]').count()===7&&!await f.locator('[aria-checked=true]').count());await shot(f,'erinnerungen');await f.click('[data-a=suBack]');await titel(f,'Dein Plan');await skip(f);await vor(f);await f.waitForSelector('.tabs');await b2.close();
 // Trainings ohne Konto auf dem Gerät: erst die Frage, wem sie gehören, dann die Einrichtung
 const g=await mk();await g.evaluate(()=>window.EISEN.tplPlan(0));await login(g,'bob@test.de');await g.waitForSelector('.sheet [data-a=zuTo]');ok('erst die Frage nach dem Konto',!await g.locator('[data-form=setup]').count());await g.waitForTimeout(800);await g.click('.sheet [data-a=zuTo]');await titel(g,'Bild und Bio');ok('danach die Einrichtung, der Plan ist schon da',await g.locator('.fort i').count()===5);
+// Tour: Die Einrichtung geht vor, danach öffnet sie sich einmal. Ein vorhandenes Konto sieht sie auch einmal.
+{const b3=await require('playwright').chromium.launch(),t=await mk(390,844,b3),dran=()=>t.evaluate(()=>window.EISEN.UI.r);
+await t.waitForSelector('main.to');await t.click('.top [data-a=toEnd]');await login(t,'bob@test.de');await titel(t,'Bild und Bio');await t.evaluate(()=>localStorage.removeItem('eisen.tour'));await t.reload();await titel(t,'Bild und Bio');await t.waitForTimeout(800);ok('Tour wartet auf die Einrichtung',await dran()==='setup');
+await t.click('[data-a=suEnd]');await t.waitForSelector('main.to');ok('danach öffnet sie sich',true);await t.click('.top [data-a=toEnd]');
+await t.evaluate(()=>localStorage.removeItem('eisen.tour'));await t.reload();await t.waitForSelector('main.to');await t.click('.top [data-a=toEnd]');await t.reload();await t.waitForTimeout(1500);ok('angemeldet nur einmal',await dran()==='home');await b3.close()}
 ok('keine Fehler '+errs.join(),!errs.length);await br.close();
 })().catch(e=>{console.log('ABBRUCH',e);process.exit(1)});

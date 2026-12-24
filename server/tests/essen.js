@@ -1,6 +1,6 @@
 // Kalorientracker: Einrichten, Suche, Gerichte, Tagebuch, Scanner. Open Food Facts wird nachgestellt, die Kamera ist ein Testbild.
 // Braucht einen Server für docs/: python3 -m http.server 8098 -d docs
-const { chromium } = require('playwright'), B = 'http://localhost:8098/', fs = require('fs'), os = require('os'), path = require('path');
+const { chromium } = require('./pw'), B = 'http://localhost:8098/', fs = require('fs'), os = require('os'), path = require('path');
 const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.exitCode = 1 };
 const X = '"\'><img src=x onerror="window.PWN=1"><b class=pwn>';
 // Kamerabild mit EAN-13 als Y4M, ein Bild reicht
