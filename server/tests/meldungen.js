@@ -68,6 +68,7 @@ await neuJson({id:'v1'});await P('?uid=fremd');await lauf();ok('erstes Mal: nur 
 await neuJson({id:'v2'});await P('?uid=fremd');ok('nur der Zeitplan darf das',await still());await lauf();const l=(await P()).pushes.slice(z);z+=l.length;ok('neue Version: beide Geräte',l.length===2);
 await tab(b,'friends');await b.push(auf(b.g,l.find(y=>y.url.endsWith('/b')).payload));const text=JSON.parse(require('fs').readFileSync(__dirname+'/../../docs/neu.json','utf8')).text;ok('mit dem, was neu ist',await bis(async()=>(await b.da()).some(n=>n.t==='Neu in EISEN'&&n.b===text)));await tab(b,'home');ok('weg, sobald die Startseite offen ist',await bis(async()=>!(await b.da()).some(n=>n.tag==='art-u')));
 await neuJson({id:'v3'});await lauf();ok('jede weitere sofort',(await P()).pushes.length===z+2);z+=2;
+for(const id of['v2','v3','v1','v3'])await neuJson({id}),await lauf();ok('alte Kennung aus dem Zwischenspeicher: nichts',await still());
 for(const s of['kein json','{"id":"<b>"}','{"id":5}',''])await neuJson(s),await lauf();ok('Unsinn statt neu.json: nichts',await still());
 await neuJson({id:hier});await lauf();ok('wer die Version schon hat, bekommt nichts',await still());
 // Ausschalten
