@@ -2415,7 +2415,7 @@ const seal = (key, o, bind) => sealRaw(key, te.encode(JSON.stringify(o)), bind);
 const unseal = async (key, t, bind) => JSON.parse(td.decode(await unsealRaw(key, t, bind)));
 // Bilder sind kleine JPEGs. Alles andere wird verworfen.
 const PIC_MAX = 4600;
-const BIG_MAX = 40000;
+const BIG_MAX = 66000;
 // Bilder von Freunden: nur JPEG und nur mit vernünftigen Maßen, damit ein manipuliertes Bild beim Auspacken nicht den Speicher füllt.
 function jpegOk(u, max) {
   if (u[0] !== 255 || u[1] !== 216 || u.length > max) return false;
@@ -2545,7 +2545,7 @@ const menge = s => [[s.workouts.length, 'Training', 'Trainings'], [s.plans.lengt
 function fragen() {
   const s = herrenlos(); if (!s || $('#bd')) return;
   sheet('Welches Konto?', `<p style="margin-bottom:14px"><b>${menge(s)}</b> auf diesem Gerät ${s.workouts.length + s.plans.length === 1 ? 'gehört' : 'gehören'} noch zu keinem Konto. Ab jetzt hat jedes Konto seine eigenen Trainings, Pläne und Körperdaten. Tippe auf das richtige Konto.</p>` +
-    [{ ses, me }, ...konten().filter(k => zugelassen(k.ses))].map(k => { const n = k.me && k.me.username, t = n || k.ses.email; return `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="zuTo" data-v="${esc(k.ses.uid)}">${face(t, k.me && k.me.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>${ic('right')}</button></div>`; }).join('') +
+    [{ ses, me }, ...konten().filter(k => zugelassen(k.ses))].map(k => { const n = k.me && k.me.username, t = n || k.ses.email; return `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="zuTo" data-v="${esc(k.ses.uid)}">${face(t, k.me && (k.me.big || k.me.pic), ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>${ic('right')}</button></div>`; }).join('') +
     '<button class="btn full" style="margin-top:18px" data-a="zuFrei">Keinem Konto zuordnen</button><p class="sm mu" style="margin-top:14px">Ohne Konto siehst du sie nur, wenn du abgemeldet bist. Es wird nichts gelöscht.</p>', setupStart);
 }
 A.zuFrag = () => { store.set(FREI, 2); closeSheet(true); fragen(); };
@@ -2608,7 +2608,7 @@ const MSG = {
   already_friends: 'Ihr seid schon befreundet.',
   key_changed: 'Bestätige zuerst unter „Freunde“ den neuen Schlüssel.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
-  too_many: 'Dein Freund hat noch 8 offene Pläne oder Termine von dir.',
+  too_many: 'Dein Freund hat noch 7 offene Pläne oder Termine von dir.',
   pic: 'Dieses Bild lässt sich nicht öffnen. Bitte nimm ein anderes.',
   too_big: 'Das ist zu groß zum Teilen.',
   reauth_required: 'Bitte gib dein Passwort noch einmal ein.',
@@ -2692,21 +2692,29 @@ const granted = () => new Set([...(X.prof.share_pic ? ['pic'] : []), ...(X.prof.
 // damit ein zweites Gerät mit leerem Verlauf sie nicht überschreibt. PENDING: noch nicht bei allen Freunden angekommen.
 const DEVKEY = 'eisen.geraet', PENDING = 'eisen.offen';
 const device = () => { let d = store.get(DEVKEY); if (!d) { d = b64(crypto.getRandomValues(new Uint8Array(12))); store.set(DEVKEY, d); } return d; };
-// Platz _9 zwischen zwei Freunden trägt das Bild und, durch "|" getrennt, alles andere Freigegebene. Pläne liegen auf _0 bis _7.
-// Platz _8 trägt das scharfe Bild, erkennbar am "g|" davor. Bis 23.12.2026 lagen dort auch Pläne.
-const isShare = p => p.id.endsWith('_9'), isBig = p => p.id.endsWith('_8') && p.enc.startsWith('g|');
+// Platz _9 zwischen zwei Freunden trägt das Bild und, durch "|" getrennt, alles andere Freigegebene. Pläne liegen auf _0 bis _6.
+// Platz _8 trägt das scharfe Bild, erkennbar am "g|" davor. Was dort nicht hineinpasst, steht mit "h|" auf _7. Früher lagen auf beiden auch Pläne.
+const isShare = p => p.id.endsWith('_9'), isBig = p => p.id.endsWith('_8') && p.enc.startsWith('g|') || p.id.endsWith('_7') && p.enc.startsWith('h|');
+const BIG_TEIL = 59000;
 const bigBind = async (id, pic) => id + '|gross|' + b64(new Uint8Array(await sub.digest('SHA-256', te.encode(pic))));
-const openBig = async (key, p, pic) => p && pic ? unsealPic(key, p.enc.slice(2), await bigBind(p.id, pic), BIG_MAX).catch(() => '') : '';
-async function syncBig(f, old) {
-  if (old && !isBig(old)) return;
-  const id = `${ses.uid}_${f.id}_8`, { share_pic, pic } = X.prof, an = share_pic && pic;
+// l: Dokumente zwischen zwei Freunden in einer Richtung, darunter ein oder zwei Teile des Bildes
+const openBig = async (key, l, pic) => {
+  const [p, q] = ['_8', '_7'].map(e => l.find(x => isBig(x) && x.id.endsWith(e)));
+  return p && pic ? unsealPic(key, p.enc.slice(2) + (q ? q.enc.slice(2) : ''), await bigBind(p.id, pic), BIG_MAX).catch(() => '') : '';
+};
+async function syncBig(f, sent) {
+  const pre = `${ses.uid}_${f.id}_`, alt = sent.filter(p => p.id === pre + 8 || p.id === pre + 7), old = alt.filter(isBig);
+  const { share_pic, pic } = X.prof, an = share_pic && pic;
   if (an && !f.key) return;
   const da = an ? await openBig(f.key, old, pic) : '';
   // Ein Gerät, das nur das kleine Bild kennt, holt sich hier das scharfe zurück.
   if (da) { if (me && me.pic === pic && !me.big) setMe({ ...me, big: da }); return; }
-  const enc = an && me && me.pic === pic && me.big ? 'g|' + await sealRaw(f.key, ub64(me.big), await bigBind(id, pic)) : '';
-  if (old) await commit(del('plans/' + id));
-  if (enc) await commit(put('plans/' + id, { from: ses.uid, to: f.id, enc }, NEW));
+  const t = an && me && me.pic === pic && me.big ? await sealRaw(f.key, ub64(me.big), await bigBind(pre + 8, pic)) : '';
+  if (old.length) await commit(...old.map(p => del('plans/' + p.id)));
+  // Liegt auf einem der Plätze noch ein alter Plan, wartet das Bild, bis er abgeholt ist.
+  if (!t || alt.some(p => !isBig(p) && (p.id === pre + 8 || t.length > BIG_TEIL))) return;
+  const teil = (n, enc) => put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW);
+  await commit(teil(8, 'g|' + t.slice(0, BIG_TEIL)), ...(t.length > BIG_TEIL ? [teil(7, 'h|' + t.slice(BIG_TEIL))] : []));
 }
 // Trainings werden vor dem Verschlüsseln gepackt, so passt meist ein ganzes Jahr auf den Platz. Ganz alte Browser können das nicht.
 const TR_BYTES = 40000, stream = (u, t) => new Response(new Blob([u]).stream().pipeThrough(t));
@@ -2778,7 +2786,7 @@ async function sendReplies(friends, used) {
     const f = friends.find(q => q.username === x.an);
     if (x.s >= heute()) {
       if (!f || !f.key) continue;
-      const pre = `${ses.uid}_${f.id}_`, n = [...Array(8).keys()].find(i => !used.includes(pre + i)); if (n === undefined) continue;
+      const pre = `${ses.uid}_${f.id}_`, n = [...Array(7).keys()].find(i => !used.includes(pre + i)); if (n === undefined) continue;
       await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j }, pre + n) }, NEW));
       used.push(pre + n);
     }
@@ -2813,7 +2821,7 @@ async function loadFriends() {
     if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
     if (f.status === 'accepted') {
       sync(syncShare(o, sent.find(x => isShare(x) && x.to === uid), mine));
-      sync(syncBig(o, sent.find(x => x.id === `${me}_${uid}_8`)));
+      sync(syncBig(o, sent.filter(x => x.to === uid)));
       // Eigene Bio für diesen Freund aktuell halten.
       const want = X.prof.share_bio ? X.prof.bio : '', have = !f.bio[me] ? (o.key ? '' : want) : o.key ? await unseal(o.key, f.bio[me], me + '>' + uid).catch(() => null) : want ? want : null;
       if (want !== have) sync(commit(put('friendships/' + f.id, { bio: want ? { [me]: await seal(o.key, want, me + '>' + uid) } : {} }, only(['bio.`' + me + '`']))));
@@ -2821,7 +2829,7 @@ async function loadFriends() {
     if (f.status === 'accepted' && o.key) {
       const got = all_.find(x => isShare(x) && x.from === uid), [pic, tr] = got ? got.enc.split('|') : [];
       if (pic) o.pic = await unsealPic(o.key, pic, got.id).catch(() => '');
-      if (o.pic) o.big = await openBig(o.key, all_.find(x => isBig(x) && x.from === uid), o.pic);
+      if (o.pic) o.big = await openBig(o.key, all_.filter(x => x.from === uid), o.pic);
       if (tr) o.tr = await unsealRaw(o.key, tr, got.id + '|training').then(unpack).then(t => E.readTraining(JSON.parse(t))).catch(() => null);
       if (cin && cout) { o.cin = await readChat(o, cin.find(c => c.from === uid)); o.cout = await readChat(o, cout.find(c => c.to === uid)); }
       // Während des Ladens kann schon Neueres angekommen oder geschrieben worden sein.
@@ -2946,12 +2954,12 @@ const PRIVACY = [
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 23. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns) => `<div class="li">${face(f.username, f.pic, ' s')}<b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b>${btns}</div>`;
+const person = (f, btns) => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b>${btns}</div>`;
 // Bestätigte Freunde stehen auf einer farbigen Karte, Anfragen als schlichte Zeile.
 const friendCard = f => {
   const n = f.tr && f.tr.w ? E.trainWoche(f.tr.w) : null;
   const u = ungelesen(f), chat = X.chat && f.key ? `<button class="ib zuchat" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${esc(f.username)}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}${zahl(u)}</button>` : '';
-  return `<div class="fz"><button class="freund${chat ? ' mit' : ''}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${chat ? '' : ic('right')}</button>${chat}</div>`;
+  return `<div class="fz"><button class="freund${chat ? ' mit' : ''}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.big || f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${chat ? '' : ic('right')}</button>${chat}</div>`;
 };
 const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
@@ -3346,7 +3354,12 @@ const F = {
   },
   async pic() {
     const { pic: old, consentAt, birth_year, ...o } = X.prof;
-    await commit(await profDoc(o, crop ? zuschnitt() : old));
+    const pic = crop ? zuschnitt() : old, uid = ses.uid;
+    await commit(await profDoc(o, pic));
+    // Sofort merken: Ein noch laufendes Laden kennt das neue Bild nicht, und die scharfe Fassung liegt nur hier.
+    if (running) await running;
+    if (!ses || ses.uid !== uid) fail('not_signed_in');
+    X.prof = { ...o, pic, consentAt }; keepMe();
     closeSheet(true); clear(); await load(); toast('Gespeichert'); render();
   },
   async add() {
@@ -3545,7 +3558,7 @@ V.chat = () => {
   const f = frBy(X.fid);
   if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.state !== 'intro' && X.state !== 'wait' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   takt(4000); setTimeout(() => { malen(true); hoch(); }, 0);
-  return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.pic, ' s')}<h1 class="d h-m">${esc(f.username)}</h1></button></section>` +
+  return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<h1 class="d h-m">${esc(f.username)}</h1></button></section>` +
     (E.pushAn && E.pushAn() === false ? `<button class="tool" data-a="sub" data-v="push"><span class="ic">${ic('bell')}</span><span class="grow"><b>Mitteilungen einschalten</b><small>Damit du neue Nachrichten sofort siehst</small></span>${ic('right')}</button>` : '') +
     `<div id="chL" class="chl" role="log" aria-live="polite"></div>` +
     `<form data-form="chat" class="cbar" novalidate><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
@@ -3624,7 +3637,8 @@ let crop = null;
 async function openCrop(file) {
   const img = new Image(), url = URL.createObjectURL(file);
   try { img.src = url; await img.decode(); } catch (e) { fail('pic'); } finally { URL.revokeObjectURL(url); }
-  const f = Math.min(1, 1000 / Math.min(img.naturalWidth, img.naturalHeight)), src = document.createElement('canvas');
+  // Groß genug, damit auch ein vergrößerter Ausschnitt scharf bleibt, und klein genug für den Speicher am Handy
+  const iw = img.naturalWidth, ih = img.naturalHeight, f = Math.min(1, 2400 / Math.min(iw, ih), Math.sqrt(12e6 / (iw * ih))), src = document.createElement('canvas');
   src.width = Math.max(1, Math.round(img.naturalWidth * f)); src.height = Math.max(1, Math.round(img.naturalHeight * f));
   src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
   const cv = $('#picCv'); if (!cv) return;
@@ -3644,14 +3658,14 @@ async function openCrop(file) {
     const c = document.createElement('canvas');
     for (const px of sizes) {
       c.width = c.height = px; paint(c);
-      for (let q = von; q > bis; q -= .06) { const d = c.toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= max * 4 / 3) return d; }
+      for (let q = von; q > bis; q -= .06) { const d = c.toDataURL('image/jpeg', q).split(',')[1]; if (d && d.length <= max * 4 / 3) return d; }
     }
     fail('pic');
   } };
 }
 // Der gewählte Ausschnitt: klein fürs Konto, dazu die scharfe Fassung für dieses Gerät und die Freunde
-const zuschnitt = () => { const pic = crop.jpeg(); neuBild = { pic, big: crop.jpeg(BIG_MAX, [720, 640, 512, 400, 320, 240], .88, .5) }; return pic; };
-const picFields = () => `<div id="picNow" style="display:flex;justify-content:center">${face(me.username, me.big || me.pic, ' big')}</div><div id="picEdit" hidden><canvas id="picCv" class="crop" width="480" height="480"></canvas><label class="field"><span>Größe</span><input id="picZoom" type="range" min="1" max="4" step="0.02" value="1" style="padding:0;accent-color:var(--acc)"></label><p class="sm mu">Zieh das Bild an die richtige Stelle.</p></div>` +
+const zuschnitt = () => { const pic = crop.jpeg(); neuBild = { pic, big: crop.jpeg(BIG_MAX, [1024, 960, 840, 720, 640, 512, 400, 320], .88, .58) }; return pic; };
+const picFields = () => `<div id="picNow" style="display:flex;justify-content:center">${face(me.username, me.big || me.pic, ' big')}</div><div id="picEdit" hidden><canvas id="picCv" class="crop" width="1080" height="1080"></canvas><label class="field"><span>Größe</span><input id="picZoom" type="range" min="1" max="4" step="0.02" value="1" style="padding:0;accent-color:var(--acc)"></label><p class="sm mu">Zieh das Bild an die richtige Stelle.</p></div>` +
     `<input id="picFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn full" type="button" style="margin-top:16px" data-a="picPick">${me.pic ? 'Anderes Bild wählen' : 'Bild wählen'}</button>`;
 // Tipp auf ein Profilbild zeigt es groß, beim eigenen kann man es dort auch ändern. Ohne Bild gibt es nichts zu vergrößern.
 const foto = (name, pic, id, sonst) => pic || sonst ? `<button style="display:block" data-a="${pic ? 'picBig' : sonst}" data-v="${esc(id)}" aria-label="${pic ? 'Profilbild groß ansehen' : 'Profilbild hinzufügen'}">${face(name, pic, ' xl')}</button>` : face(name, pic, ' xl');
@@ -3679,7 +3693,7 @@ A.acOut = () => { D.oeffne(''); signedOut(); go('account'); toast('Abgemeldet. D
 // Konten wechseln
 const kontoLi = k => {
   const n = k.me && k.me.username, t = n || k.ses.email, on = !!ses && k.ses.uid === ses.uid;
-  const who = `${face(t, k.me && k.me.pic, ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>`;
+  const who = `${face(t, k.me && (k.me.big || k.me.pic), ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>`;
   return on ? `<div class="li">${who}<span class="tag fill">Aktiv</span></div>` : `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="koTo" data-v="${esc(k.ses.uid)}" aria-label="Zu ${esc(t)} wechseln">${who}</button><button class="ib" data-a="koWeg" data-v="${esc(k.ses.uid)}" aria-label="${esc(t)} abmelden">${ic('x')}</button></div>`;
 };
 A.koOpen = () => sheet('Konto wechseln', (ses ? kontoLi({ ses, me }) : '') + konten().map(kontoLi).join('') + '<button class="btn full" style="margin-top:18px" data-a="koNeu">Konto hinzufügen</button><p class="sm mu" style="margin-top:14px">Jedes Konto hat eigene Trainings, Pläne, Körperdaten und Freunde.</p>' + (ses && D.offen() === ses.uid && D.stand('') ? '<button class="link" data-a="zuFrag">Trainings ohne Konto zuordnen</button>' : ''));
@@ -3786,7 +3800,7 @@ A.shareGo = (d, b) => run(b, async () => {
   eigene();
   const f = X.fr.friends.find(x => x.id === d.f); if (f && f.neu) fail('key_changed'); if (!f || !f.key) fail('not_friends');
   const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
-  const n = [...Array(8).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
+  const n = [...Array(7).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
   const o = { ...(d.k ? E.terminPayload(d.v) : E.planPayload(d.v, d.d)), q: mid() }, enc = await seal(f.key, o, pre + n); if (enc.length > 60000) fail('too_big');
   try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
   closeSheet(true); sagLeise(f, { i: o.q, k: d.k ? 'termin' : 'plan', n: String(o.n).slice(0, 60), ...(d.k ? { s: o.s } : {}) });
@@ -3807,6 +3821,7 @@ E.profil = () => {
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', '), body = E.meInfo();
     o.kopf = E.profKopf(`<div class="avb">${foto(me.username, me.big || me.pic, '', 'picOpen')}<button class="cam" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${ic('cam')}</button></div>`, me.username, '<button class="link" data-a="sub" data-v="account">Profil bearbeiten</button>') +
+      (me.pic && !me.big ? '<button class="btn full" style="margin-top:20px" data-a="picOpen">' + ic('cam') + 'Bild neu auswählen</button><p class="sm" style="margin-top:8px">Dein Bild liegt hier nur klein vor. Neu ausgewählt ist es scharf.</p>' : '') +
       (me.bio ? `<p style="margin-top:20px;overflow-wrap:anywhere">${esc(me.bio)}</p>` : '') + [info, body].filter(Boolean).map((t, i) => `<p class="sm b" style="margin-top:${me.bio || i ? 4 : 20}px">${t}</p>`).join('');
   }
   return o;
