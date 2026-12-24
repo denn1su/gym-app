@@ -1,5 +1,5 @@
 // Wischgesten und Zurück-Geste von Android. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 (async () => {

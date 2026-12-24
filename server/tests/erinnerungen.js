@@ -1,6 +1,6 @@
 // Erinnerungen: Mail-Skript, App und Service Worker. Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
 // Den Push-Dienst des Browsers ersetzt der Test, die Nachricht an sw.js ist echt.
-const {chromium,devices}=require('playwright'),crypto=require('crypto');
+const {chromium,devices}=require('./pw'),crypto=require('crypto');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/',own={authorization:'Bearer owner'},PW='langes-passwort';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const js=async(u,b,h={})=>(await fetch(u,b===undefined?{headers:h}:{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)})).json();

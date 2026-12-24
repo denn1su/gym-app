@@ -1,5 +1,5 @@
 // Bedienung: „Satz fertig“ immer sichtbar, Nachfragen vor Datenverlust, Zurück-Wege, Übungssuche, „Heute geschafft“, Trainings nachtragen und ändern. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 (async () => {

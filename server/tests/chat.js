@@ -1,6 +1,6 @@
 // Chat zwischen Freunden: App, Mail-Skript und Service Worker. Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
 // Den Push-Dienst ersetzt der Test, entschlüsselt wird hier noch einmal unabhängig von der App.
-const {chromium}=require('playwright'),X=require('crypto');
+const {chromium}=require('./pw'),X=require('crypto');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/',N='http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents',own={authorization:'Bearer owner'},PW='langes-passwort';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const js=async(u,b,h={})=>(await fetch(u,b===undefined?{headers:h}:{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)})).json();

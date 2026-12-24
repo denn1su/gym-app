@@ -1,6 +1,6 @@
 // Glocke und Seite „Neues“: Anfragen, Einladungen, Antworten, Nachrichten, Anmeldungen, Rechte, Updates und der Tipp zu den Mitteilungen.
 // Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/',own={authorization:'Bearer owner'},PW='langes-passwort';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const js=async(u,b,h={})=>(await fetch(u,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)})).json();
@@ -66,9 +66,9 @@ await rechte(b,{admin:true});await b.evaluate(()=>{const s=JSON.parse(localStora
 const alt=()=>b.evaluate(()=>{const o=JSON.parse(localStorage.getItem('eisen.glocke'));for(const k in o)o[k].v='alt';localStorage.setItem('eisen.glocke',JSON.stringify(o))}),steht=async()=>(JSON.stringify(await ls(b,'eisen.glocke')).match(/Neu in EISEN/g)||[]).length;
 const vor=await steht();await b.context().route('**/neu.json*',r=>r.fulfill({contentType:'application/json',body:'{"id":"andere","text":"x"}'}));await alt();await b.reload();await b.waitForTimeout(900);ok('Text einer anderen Version zählt nicht',await steht()===vor);
 await b.context().unroute('**/neu.json*');await b.reload();ok('Update steht da',await bis(async()=>await steht()===1));await b.reload();await b.waitForTimeout(900);ok('nur einmal',await steht()===1);
-const VER=await b.evaluate(()=>EISEN.VERSION);await b.context().route('**/neu.json*',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({id:VER,text:'Mit Seite in der Tour',tour:'glocke'})}));await b.evaluate(()=>{const o=JSON.parse(localStorage.getItem('eisen.glocke'));for(const k in o){o[k].v='alt';o[k].l=[]}localStorage.setItem('eisen.glocke',JSON.stringify(o))});
+const VER=await b.evaluate(()=>EISEN.VERSION);await b.context().route('**/neu.json*',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({id:VER,text:'Mit Seite in der Tour',tour:'probe'})}));await b.evaluate(()=>{const o=JSON.parse(localStorage.getItem('eisen.glocke'));for(const k in o){o[k].v='alt';o[k].l=[]}localStorage.setItem('eisen.glocke',JSON.stringify(o))});
 await b.goto(B+'?z=glocke');ok('Tipp auf die Update-Mitteilung öffnet „Neues“',await bis(async()=>/Mit Seite in der Tour/.test(await text(b))));ok('ohne Tour nur Text',!await b.locator('button.neu:has-text("Mit Seite")').count());
-await b.evaluate(()=>{EISEN.tourHat=i=>i==='glocke';EISEN.tourAuf=i=>window.auf=i;EISEN.render()});await b.click('button.neu:has-text("Mit Seite")');ok('mit Tour öffnet sich die Seite',await b.evaluate(()=>window.auf)==='glocke');await b.context().unroute('**/neu.json*');
+await b.evaluate(()=>{EISEN.tourHat=i=>i==='probe';EISEN.tourAuf=i=>window.auf=i;EISEN.render()});await b.click('button.neu:has-text("Mit Seite")');ok('mit Tour öffnet sich die Seite',await b.evaluate(()=>window.auf)==='probe');await b.context().unroute('**/neu.json*');
 /* ---- Passwort, vom Service Worker gemerkt ---- */
 await b.evaluate(async u=>{const c=await caches.open('push-eisen');await c.put('glocke',new Response(JSON.stringify([{k:'p',u,t:Date.now()},{k:'p',u:'fremd',t:Date.now()}])))},b.uid);await b.reload();ok('Passwort-Warnung nur für das eigene Konto',await bis(async()=>/Neues Passwort angefordert/.test(JSON.stringify(await ls(b,'eisen.glocke'))))&&await b.evaluate(async()=>{const l=await(await(await caches.open('push-eisen')).match('glocke')).json();return l.length===1&&l[0].u==='fremd'}));
 /* ---- Unsinn im Speicher, Abmelden ---- */

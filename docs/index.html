@@ -408,6 +408,24 @@ main>button .kb{background:var(--s2)}main>button .kb i{background:var(--c)}
 .scan i{position:absolute;inset:28% 8%;box-shadow:0 0 0 999px #0C0D0F80,inset 0 0 0 3px var(--acc)}
 main a{color:var(--acc)}
 
+/* ---- Tour ---- */
+#app:has(>main.to){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#app:has(>main.to)>.top{width:100%}
+main.to{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:calc(20px + var(--sb))}
+.to .tb{flex:1;display:flex;flex-direction:column;justify-content:center;margin:18px 0;pointer-events:none;user-select:none;-webkit-user-select:none}
+.to .tb>*{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
+.to .kachel{min-height:104px;padding:12px 14px;gap:10px}.to .kachel svg.i{width:42px;height:42px}
+.to .sets{margin:12px auto 0}.to .sets .set{width:100%}
+.to .tb .btn{margin-top:12px}
+.to .chl{padding:0}.to .scan{height:150px;aspect-ratio:auto;background:var(--s1);color:var(--tx);display:flex;align-items:center;justify-content:center}.to .scan svg{width:84px;height:84px}
+.to ul{list-style:none;font-size:18px;line-height:1.35}
+.to li{position:relative;padding:7px 0 7px 26px}.to li::before{content:"";position:absolute;left:0;top:13px;width:12px;height:14px;background:var(--acc);clip-path:var(--kopf)}
+.to .kn{display:grid;gap:8px;margin-top:16px}
+.to svg.gro{width:56px;height:56px}
+.wi{display:grid;gap:8px}.wi>div{display:flex;align-items:center;gap:14px;background:var(--s2);border-radius:4px;padding:14px 16px;font-weight:700}.wi svg{color:var(--acc)}
+.toz{display:flex;align-items:center;background:var(--a);margin-top:18px;border-radius:4px;padding-right:6px}.toz .tool{border:0;padding-left:16px}
+@media (max-height:700px){.to .tb{margin:10px 0}.to .tb>*{zoom:.74}.to ul{font-size:16px}.to li{padding:4px 0 4px 24px}.to li::before{top:8px}.to .kn{grid-template-columns:1fr 1fr;margin-top:10px}.to .kn .btn{width:auto;margin:0 18px 0 0;font-size:20px;min-height:54px;padding:4px 8px 6px}.to .kn .btn.pri{margin:0 18px;order:1}.to .kn .btn:only-child{grid-column:1/3}}
+
 /* ---- Profil und Werkzeug ---- */
 .tool{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:60px;padding:10px 0;border-bottom:1px solid var(--line)}
 .tool .ic{flex:none;color:var(--acc)}
@@ -518,6 +536,7 @@ const P={
  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
  food:'<path d="M5 3v6l2.500 2L10 9V3M7.500 3v18M17 21V3l-3 4v7h3"/>',
  scan:'<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7.500 8v8M12 8v8M16.500 8v8"/>',
+ hilfe:'<path d="M8 9V5h8v6l-4 2v3"/><path stroke-width="3.500" d="M12 20h.01"/>',
  scale:'<path d="M4 4h16v16H4zM8 9l2-2h4l2 2-4 3z"/>',
 };
 // Zeichen für Pläne. Die Namen stehen in den Daten der Nutzer und müssen bleiben.
@@ -982,6 +1001,8 @@ function render(){
   if(r==='workout'){app.innerHTML=vWorkout();tick();gerPasst();return}
   if(r==='summary'){app.innerHTML=`<main>${vSummary()}</main>`;return}
   if(r==='setup'){app.innerHTML=V.setup();return}
+  if(r==='tour'){app.innerHTML=V.tour();return}
+  if(r==='home')setTimeout(tourStart);
   let tab=r==='stats'?'history':r;while(SUB[tab])tab=SUB[tab];
   const body=(V[r]||V.home)();
   let top='';
@@ -1178,6 +1199,7 @@ V.home=()=>{
     h=bild('','Eisen',['Dein Trainingsbuch'])+`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
   const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
+  h+=c?'':tourZeile();
   h+=`<h2 class="lbl">Diese Woche<span class="r">${plural(n,'Training','Trainings')}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+essHome()+erste;
   const r=records(1)[0];
   if(r)h+=`<div class="li" style="border:0;border-top:1px solid var(--line);margin-top:22px"><span class="grow"><small>Letzter Rekord, ${dDE(r.t,{day:'2-digit',month:'2-digit'})}</small><b>${esc(exById(r.exId).name)}</b></span><b>${esc(r.txt.split('→')[0].trim())}</b></div>`;
@@ -1663,7 +1685,7 @@ V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
   const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<button class="ib cam" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>`,zeilen:[meInfo()]});
   return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}${profAktuell()}
-<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
+<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -2799,11 +2821,78 @@ function pushGo(z){
   else if(was==='training'&&S.workouts.some(w=>w.id===id))A.hOpen({v:id});
 }
 
-window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
+/* ================= Tour =================
+   Zeigt, was EISEN kann, eine Funktion je Seite. Öffnet sich auf jedem Gerät einmal von selbst, danach nur über das Profil.
+   Neue Funktion: hier eine Seite ergänzen und ihre Kennung in docs/neu.json unter "tour" eintragen. Geänderte Funktion: Text und Bild hier anpassen.
+   id: feste Kennung (a-z, 0-9, Bindestrich), t: Überschrift, x: bis zu drei kurze Sätze, b: Bild aus den Bausteinen der App, nur Beispiele,
+   k und geh: Knopf zum Ausprobieren und wohin er führt (beides darf fehlen),
+   lesen: das Bild enthält eine Erklärung und wird auch vorgelesen. Geprüft von server/tests/tour.js. */
+const tourTag=(n,k,i,u)=>`<div class="cell ${k?u?'tp':'on':''}" style="--k:${k||''}"><small>${n}</small>${i?ic('p_'+i):''}${u||''}</div>`;
+const tourSatz=(n,a,j,c)=>`<div class="set ${c}"><span class="nr">${n}</span><span class="alt">${a}</span><span class="jetzt">${j}</span><span>${c==='done'?mk:''}</span></div>`;
+const TOUR=[
+  {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
+    b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
+    k:'Training aussuchen',geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
+  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp auf einen Plan, um Übungen, Sätze und Reihenfolge zu ändern.','Dort kannst du ihn auch an Freunde schicken.'],
+    b:()=>`<div class="kach">${[['Push','brust',3],['Pull','ruecken',0],['Beine','beine',2],['Ganzkörper','koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
+    k:'Pläne ansehen',geh:()=>go('plans')},
+  {id:'kalender',t:'Kalender',x:['Tipp auf einen Tag, um ein Training zu planen.','Etwas vergessen? Tipp auf einen vergangenen Tag und trag es nach.','Geplantes kannst du in den Kalender deines Handys übernehmen.'],
+    b:()=>`<div>${WD}<div class="cal">${['','brust','','ruecken','','','beine','','','','','','',''].map((i,n)=>n===8?tourTag('09',TOENE[3][1],'brust','18:00'):n===10?tourTag('11',TOENE[0][1],'ruecken','18:00'):tourTag(String(n+1).padStart(2,'0'),i&&TOENE[artTon(i)][1],i)).join('')}</div></div>`,
+    k:'Kalender öffnen',geh:()=>{UI.mon=0;go('history')}},
+  {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
+    b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
+    k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
+  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen.','Sie sehen nur, was du in den Einstellungen freigibst.','Dafür brauchst du ein Konto.'],
+    b:()=>['Max','Lena'].map(n=>`<div class="freund"><span class="ava">${n[0]}</span><span class="grow"><span class="d">${n}</span><small>Trainiert heute um 18:00 Uhr</small></span></div>`).join(''),
+    k:'Zu den Freunden',geh:()=>go('friends')},
+  {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
+    b:()=>`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
+    k:'Zu den Freunden',geh:()=>go('friends')},
+  {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Du findest es im Profil unter „Essen und Kalorien“.'],
+    b:()=>`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
+    k:'Essen öffnen',geh:()=>{SUB.food='tools';go('food')}},
+  {id:'glocke',t:'Die Glocke',x:['Oben links siehst du alles, was dich betrifft.','Auch neue Funktionen: Tipp darauf, und du siehst, wie es geht.'],
+    b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[['Max lädt dich ein','Push, Freitag um 18:00 Uhr'],['Neu in EISEN','Sieh dir an, wie es geht']].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
+    k:'Glocke öffnen',geh:()=>{go('home');if(A.glocke)A.glocke()}},
+  {id:'wischen',t:'Schneller mit Wischen',lesen:1,x:['Diese Tour findest du jederzeit im Profil unter „So geht EISEN“.'],
+    b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen und im Training'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
+];
+// Stand auf diesem Gerät: ok = erledigt, sonst i = Seite. p = Pause, weil gerade etwas ausprobiert wird, dann geht es über die Startseite weiter.
+const TOKEY='eisen.tour';let TO=null;
+const tourLies=()=>{try{const o=JSON.parse(localStorage.getItem(TOKEY))||{};return{ok:!!o.ok,p:!!o.p,i:Number.isInteger(o.i)&&o.i>0&&o.i<TOUR.length?o.i:0}}catch(e){return{ok:false,p:false,i:0}}};
+const tourMerk=o=>{try{localStorage.setItem(TOKEY,JSON.stringify(o))}catch(e){}};
+const tourHat=id=>TOUR.some(x=>x.id===id);
+// Steht die Tour noch aus oder ist sie offen? Andere Fragen beim Öffnen der App warten so lange.
+const tourDran=()=>{const t=tourLies();return UI.r==='tour'||(!t.ok&&!t.p)};
+// Von selbst nur auf der ruhigen Startseite: nicht im Training, nicht über einem Fenster, nicht vor der Einrichtung.
+let tourWeg=false;
+function tourStart(){
+  const t=tourLies(),E=window.EISEN;
+  if(t.ok||t.p||tourWeg||UI.r!=='home'||$('#bd')||S.current||localStorage.getItem('eisen.einrichtung')||(E.kontoLaedt&&E.kontoLaedt()))return;
+  TO={l:TOUR,i:t.i,zu:'home'};go('tour');
+}
+function tourAuf(id){const x=TOUR.find(y=>y.id===id);if(!x)return false;closeSheet(true);TO={l:[x],i:0,solo:1,zu:UI.r==='tour'?'home':UI.r};go('tour');return true}
+function tourZu(){const zu=TO?TO.zu:'home',solo=TO&&TO.solo;TO=null;if(!solo){tourWeg=true;tourMerk({ok:1})}go(zu);if(!solo&&window.EISEN.nachTour)window.EISEN.nachTour()}
+const tourZeile=()=>{const t=tourLies();return t.p&&!t.ok?`<div class="toz"><button class="tool" data-a="toWeiter"><div class="grow"><b>Tour fortsetzen</b><small>Als Nächstes: ${TOUR[t.i].t}</small></div></button><button class="ib" data-a="toWeg" aria-label="Tour beenden">${ic('x')}</button></div>`:''};
+V.tour=()=>{
+  if(!TO)TO={l:TOUR,i:0,zu:'home'};
+  const{l,i,solo}=TO,x=l[i],last=i===l.length-1;
+  return `<header class="top"><div class="act">${i?`<button class="ib" data-a="toBack" aria-label="Zurück">${ic('left')}</button>`:''}<button class="ib" data-a="toEnd" aria-label="Tour beenden">${ic('x')}</button></div>${head('h1',x.t,60,150)}</header><main class="to">${solo?'':`<div class="fort" role="img" aria-label="Seite ${i+1} von ${l.length}">${l.map((_,n)=>`<i class="${n<i?'on':n===i?'cur':''}"></i>`).join('')}</div>`}<div class="tb" ${x.lesen?'':'aria-hidden="true"'}>${x.b()}</div><ul>${x.x.map(t=>`<li>${t}</li>`).join('')}</ul><div class="kn"><button class="btn pri full" data-a="${last?'toEnd':'toNext'}">${last?solo?'Verstanden':'Los geht’s':'Weiter'}</button>${x.geh?`<button class="btn full" data-a="toGeh">${solo?'Ausprobieren':x.k}</button>`:''}</div></main>`;
+};
+const tourSeite=i=>{TO.i=i;if(!TO.solo)tourMerk({i});go('tour')};
+A.tour=()=>{TO={l:TOUR,i:0,zu:UI.r};go('tour')};
+A.toNext=()=>{if(TO&&TO.i<TO.l.length-1)tourSeite(TO.i+1)};
+A.toBack=()=>{if(TO&&TO.i)tourSeite(TO.i-1)};
+A.toEnd=()=>tourZu();
+A.toGeh=()=>{if(!TO)return;const{l,i,solo}=TO;TO=null;if(!solo)tourMerk(i<l.length-1?{i:i+1,p:1}:{ok:1});l[i].geh()};
+A.toWeiter=()=>{const t=tourLies();TO={l:TOUR,i:t.i,zu:'home'};tourMerk({i:t.i});go('tour')};
+A.toWeg=()=>{tourMerk({ok:1});render()};
+
+window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
-  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,
+  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
@@ -3076,10 +3165,12 @@ function signedOut() { store.set(SETUP, null); setSes(null); setMe(null); clear(
 const here = () => ['account', 'friends', 'friend', 'ftrain', 'chat', 'shares', 'tools', 'admin'].includes(UI.r);
 // Im Hintergrund wird nur neu gezeichnet, wenn die Seite gerade darauf wartet. Sonst gingen Eingaben verloren.
 const waiting = () => !!$('main .lade');
-let running = null;
+let running = null, geladen = false;
+// Die Tour wartet, bis klar ist, ob die Einrichtung oder eine Frage zu den Trainings vorgeht.
+E.kontoLaedt = () => !!ses && !geladen;
 function load(quiet) {
   // Wer während des Ladens auf „Freunde“ tippt, verwirft die Liste. Wartet die Seite danach noch, lädt das Zeichnen sie neu.
-  if (!running && ses) running = loadNow(quiet).finally(() => { running = null; if (waiting()) render(); });
+  if (!running && ses) running = loadNow(quiet).finally(() => { running = null; geladen = true; if (waiting()) render(); E.tourStart(); });
   return running;
 }
 async function loadNow(quiet) {
@@ -4619,7 +4710,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-8';
+const NEU = '2026-12-24-9';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5016,6 +5107,7 @@ const blatt = d => ({
   food: () => $(`#app [data-a=fTag][data-v="${d > 0 ? -1 : 1}"]`),
   plan: () => nachbar($('#app [data-a=dayTab].on'), d),
   workout: () => nachbar($('#app [data-a=toEx][aria-current]'), d),
+  tour: () => $(d > 0 ? '#app [data-a=toBack]' : '#app [data-a=toNext]'),
 }[UI.r] || (() => null))();
 const zurueck = () => $('#app [data-a=back],#app [data-a=suBack]');
 const ziel = (d, rand) => d > 0 ? (rand && zurueck()) || blatt(1) || zurueck() : blatt(-1);
@@ -5093,6 +5185,7 @@ let z = (history.state && history.state.z) || 0, still = false, warte = 0;
 const tiefe = () => {
   let n = ($('#bd') ? 1 : 0) + (UI.voll ? 1 : 0), r = UI.r;
   if (r === 'setup') return n + ($('#app [data-a=suBack]') ? 1 : 0);
+  if (r === 'tour') return n + window.EISEN.tourTiefe();
   for (let i = 0; SUB[r] && i < 8; i++) { n++; r = SUB[r]; }
   return n + (r === 'home' ? 0 : 1);
 };

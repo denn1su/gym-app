@@ -1,6 +1,6 @@
 // Prüft, dass eine fremde Sicherung keinen Code ausführen und die App nicht lahmlegen kann.
 // Braucht einen Server für docs/: python3 -m http.server 8098 -d docs
-const {chromium}=require('playwright'),B='http://localhost:8098/';
+const {chromium}=require('./pw'),B='http://localhost:8098/';
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const X='"\'><img src=x onerror="window.PWN=1"><b class=pwn>',now=Date.now(),D=new Date(),heute=`${D.getFullYear()}-${String(D.getMonth()+1).padStart(2,'0')}-${String(D.getDate()).padStart(2,'0')}`;
 const set=()=>({w:X,r:X,type:X,rpe:X,done:true}),ent=()=>({exId:'bank',repMin:X,repMax:X,rest:X,note:X,sets:[set(),{w:50,r:5,type:'N',rpe:null,done:true}]});
