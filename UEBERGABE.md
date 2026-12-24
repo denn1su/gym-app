@@ -117,6 +117,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ### Worauf man achten muss
 
+- Abstand oben: iOS zeichnet bei installierten Apps ab Version 26 den oberen Rand weich, tiefer als die Statusleiste (gemessen auf einem Handy mit 390 Punkten Breite: bis 82 bei 47). `--ob` sagt, ab wo oben etwas stehen darf, gesetzt über `html.weich`. Neue Köpfe und Fenster ganz oben beginnen mit `max(var(--st) + …px, var(--ob))`. Auf Android und im Browser ist `--ob` null. Prüft `server/tests/abstand.js`.
 - Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg. `eisen.v1` hält die Daten ohne Konto, `eisen.v1:<Kennung>` die eines Kontos, `eisen.daten` nennt das gerade geöffnete. Gewechselt wird nur über `oeffne()`, verschoben nur über `verschiebe()`: Es führt zusammen und löscht erst nach geprüfter Kopie. Ein Konto bekommt seine Daten erst nach der Zulassung (`zuordnen()`). Solange eine Zuordnung offen ist, geht nichts Neues an Freunde. Läuft nur die Anmeldung ab, bleiben die Trainings sichtbar.
 - Im Satz stehen `w` und `r` für das erste Gewicht, weitere in `drops`. Auswertungen gehen deshalb über `parts()` oder `doneParts()`. `itemId` am Eintrag nennt die Stelle im Plan, `next` hält die Sätze samt offen gebliebenen. Alle drei fehlen in älteren Trainings.
 - Essen liegt in `foods`, `dishes`, `eaten` und `diet`. `essenOk()` prüft alles beim Laden und fasst Tage nach einem Jahr zu Tagessummen zusammen. `eaten` hält die Nährwerte selbst, je 100 g oder bei `por: 1` je Portion. Getränke tragen `tr: 1` und stehen dabei unter `m: 3`, damit ältere Fassungen der App auf einem zweiten Gerät sie behalten.
@@ -197,6 +198,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Mehr Abstand oben auf dem iPhone, damit nichts unter der Weichzeichnung von iOS liegt. Neuer Test `server/tests/abstand.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Eingeladene Freunde wieder ausladen. Online-Status im Chat. Keine Änderung bei Google nötig
 - 24.12.2026: Eigene und gemeinsame Trainings getrennt: „Planen mit“ im Kalender und „Training planen“ im Chat. Nur gemeinsame verschwinden bei einem Nein oder einer Absage bei beiden. Absagen geht von beiden Seiten
 - 24.12.2026: Profil und Freundesprofil ruhiger: großes Foto, Name, eine Liste. Keine Änderung bei Google nötig
