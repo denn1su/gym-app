@@ -297,10 +297,17 @@ body:has(.uhr.voll){overflow:hidden}
 .menu button:last-child{border-bottom:0}
 .menu button.bad{color:var(--bad)}
 .menu .ini{width:24px;text-align:center}
+body:has(.pill) .toast{bottom:calc(var(--sb) + 130px)}
+body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px,var(--ob))}
+.we{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}
+.we.k{font-size:15px;font-weight:600;color:var(--mu)}
+.we input{text-align:center;font-weight:700}
+.we small{display:block;font-size:13px;color:var(--mu)}
 .exlist{margin-top:10px;max-height:46vh;overflow:auto}
 .exlist button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);min-height:54px;font-weight:700}
 .code{font:14px/1.35 ui-monospace,Menlo,monospace;min-height:120px;word-break:break-all}
-.toast{position:fixed;left:50%;top:max(var(--st) + 20px,var(--ob));transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
+/* Unten über der Leiste, damit die Überschrift frei bleibt. Im Training und über Fenstern oben, dort liegen unten die Knöpfe. */
+.toast{position:fixed;left:50%;bottom:calc(max(var(--sb),var(--kb,0px)) + 80px);pointer-events:none;transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
 
 /* ---- Wischen ---- */
 /* Nur die Inhalte wandern mit. Die Leisten sind fest verankert und würden sonst springen. */
@@ -605,6 +612,11 @@ function tpDauer(s){
     x.min=m;x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length);
   });
 }
+// Übungen, die mit einer Einladung kamen (items am Termin). Gewichte sind nie dabei.
+const okItems=l=>objs(l).slice(0,40).filter(i=>i.name).map(i=>{
+  const z=(v,a,b,d)=>{v=Math.round(+v);return v>=a&&v<=b?v:d},lo=z(i.repMin,1,100,8);
+  return{ex:String(i.ex||''),name:String(i.name).slice(0,50),muscle:MUSCLES.includes(i.muscle)?i.muscle:'Brust',sets:z(i.sets,1,12,3),repMin:lo,repMax:Math.max(lo,z(i.repMax,1,100,lo)),rest:z(i.rest,0,900,90)};
+});
 function migrate(s){
   const f=fresh();s=clean(s);
   for(const k in f){if(s[k]===undefined)s[k]=f[k];if(Array.isArray(f[k]))s[k]=objs(s[k])}
@@ -616,14 +628,14 @@ function migrate(s){
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
-    for(const k of['mit','ja','nein','alt'])if(!Array.isArray(x[k]))x[k]=k==='mit'?[]:undefined;x.name=x.name||'Training';x.min=x.min||60;x.c=x.c|0;
+    for(const k of['mit','ja','nein','alt'])if(!Array.isArray(x[k]))x[k]=k==='mit'?[]:undefined;x.name=x.name||'Training';x.min=x.min||60;if(x.items)x.items=okItems(x.items);x.c=x.c|0;
     // Früher hieß ein geplantes Training wie der Tag, also auch „Tag 1“.
     const p=s.plans.find(y=>y.id===x.planId);if(p&&p.name&&NR.test(x.name))x.name=p.name;
     // Vor „Minuten pro Satz“ zählten Pause und 45 Sekunden je Satz. Solche Dauern gelten als berechnet.
     const d=alt&&p&&p.days.find(y=>y.id===x.dayId);
     if(d&&x.min===Math.min(180,viertel(Math.max(5,Math.round(d.items.reduce((a,i)=>a+i.sets*((i.rest||s.settings.rest)+45),0)/300)*5))))x.minAuto=1;
   });
-  s.angebote=s.angebote.filter(x=>x.id&&x.von&&x.ref&&x.name&&x.min&&x.t>Date.now()-DAY);
+  s.angebote.forEach(x=>{if(x.items)x.items=okItems(x.items)});s.angebote=s.angebote.filter(x=>x.id&&x.von&&x.ref&&x.name&&x.min&&x.t>Date.now()-DAY);
   if(alt)tpDauer(s);
   s.me=Object.assign(f.me,objs([s.me])[0]);
   delete s.konto;
@@ -673,9 +685,9 @@ function oeffne(o,still){
   if(!still)save();
   BESITZER=o;if(!still)try{o?localStorage.setItem(BKEY,JSON.stringify(o)):localStorage.removeItem(BKEY)}catch(e){}
   S=load();neueNamen();timer=null;alarmUntil=0;plateTarget=null;
-  Object.assign(UI,{planId:null,histId:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined});
+  Object.assign(UI,{planId:null,histId:null,we:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined});
   if(['fadd','dish','diet'].includes(UI.r))UI.r='food';
-  if(['plan','hdetail','workout','summary'].includes(UI.r))UI.r='home';
+  if(['plan','hdetail','wedit','workout','summary'].includes(UI.r))UI.r='home';
   if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
 }
 // Verschiebt alle Daten von "von" (nicht offen) nach "nach". Gelöscht wird erst, wenn die Kopie nachweislich gespeichert ist.
@@ -867,9 +879,16 @@ function streak(l=S.workouts){
   let n=0;while(weeks.has(t)){n++;t=wkStart(t-3*DAY)}
   return n;
 }
+// Übung aus einer Einladung: dieselbe hier, sonst neu anlegen
+function exVon(i){
+  const e=S.exercises.find(x=>x.id===i.ex&&!x.custom)||S.exercises.find(x=>x.name.toLowerCase()===i.name.toLowerCase());if(e)return e.id;
+  const id='c_'+uid();S.exercises.push({id,name:i.name,muscle:i.muscle,custom:true});return id;
+}
 function startWorkout(planId,dayId,geplant){
-  const p=planById(planId);const d=p&&p.days.find(x=>x.id===dayId);
-  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:(S.planned.find(x=>x.id===geplant)||plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id)||{name:d?tpName(p,d):'Freies Training'}).name,planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):[]};
+  const p=planById(planId);const d=p&&p.days.find(x=>x.id===dayId),g=S.planned.find(x=>x.id===geplant)||plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id);
+  // Aus einer Einladung: die Übungen des Freundes, Gewichte kommen aus dem eigenen Verlauf.
+  const it=!d&&g&&g.items||[];
+  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:g?g.name:d?tpName(p,d):'Freies Training',planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):it.map(({sets,repMin,repMax,rest,...i})=>mkEntry(exVon(i),{sets,repMin,repMax,rest}))};
   save();go('workout');
 }
 function finishWorkout(){
@@ -879,13 +898,7 @@ function finishWorkout(){
   c.entries=c.entries.filter(e=>e.sets.length);
   c.end=Date.now();
   const idx=S.workouts.length;
-  c.prs=[];
-  c.entries.forEach(e=>{
-    const prev=bestOf(e.exId,idx);if(!prev.bw)return;
-    let be=0,bw=0,bs=null;doneParts(e).forEach(s=>{if(!s.w)return;const x=e1(s.w,s.r);if(x>be){be=x;bs=s}bw=Math.max(bw,s.w)});
-    if(bw>prev.bw)c.prs.push({exId:e.exId,kind:'Gewicht',v:bw,txt:`${fw(bw)} kg`});
-    else if(be>prev.be+0.01)c.prs.push({exId:e.exId,kind:'1RM',v:be,txt:`${fw(bs.w)} kg × ${bs.r} → ${fw(Math.round(be*10)/10)} kg`});
-  });
+  c.prs=prsVon(c,idx);
   S.workouts.push(c);S.current=null;timer=null;save();freigabeNeu();
   if(window.EISEN.pushErfolg)window.EISEN.pushErfolg(pushErfolg(c));
   UI.sum=c.id;go('summary');
@@ -946,8 +959,8 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
-const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
-const SUB={plan:'plans',hdetail:'history',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 function go(r,keep){UI.r=r;render();if(!keep)window.scrollTo(0,0)}
 function render(){
   const app=$('#app');const r=UI.r;
@@ -1079,7 +1092,7 @@ const WD=`<div class="wd" aria-hidden="true">${['Mo','Di','Mi','Do','Fr','Sa','S
 const dayCell=(t,m)=>{
   const w=m[t],n=String(new Date(t).getDate()).padStart(2,'0'),day=dDE(t,{day:'numeric',month:'long'}),today=sod(Date.now());
   if(w){const q=fertig(w);return `<button class="cell on" style="--k:${q.k}" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(w.name)}"><small>${n}</small>${q.i}</button>`}
-  if(t<today)return `<div class="cell"><small>${n}</small></div>`;
+  if(t<today)return `<button class="cell" data-a="ntNeu" data-v="${t}" aria-label="${day}, Training nachtragen"><small>${n}</small></button>`;
   const x=plannedOn(t);
   return `<button class="cell ${x.length?'tp':''} ${t===today?'now':''}" ${x.length?`style="--k:${farbe(x[0])}"`:''} data-a="tpDay" data-v="${t}" aria-label="${day}, ${x.length?'geplant: '+esc(x.map(y=>y.name).join(', ')):'Training planen'}"><small>${n}</small>${x.length?tpIc(x[0])+hm(x[0].t):''}</button>`;
 };
@@ -1133,14 +1146,18 @@ const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)}
 const nextPlanned=()=>{const t=sod(Date.now()),fertig=byDay()[t];return S.planned.filter(x=>x.t>=t&&!(fertig&&sod(x.t)===t)).sort((a,b)=>a.t-b.t)[0]};
 
 V.home=()=>{
-  const now=Date.now(),t0=sod(now),c=S.current,x=nextPlanned(),o=x&&tpDayOf(x),heute=x&&sod(x.t)===t0;
+  const now=Date.now(),t0=sod(now),c=S.current,x=nextPlanned(),o=x&&tpDayOf(x),heute=x&&sod(x.t)===t0,w0=byDay()[t0];
   let h,erste='';
   if(c){
     const dn=c.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),al=c.entries.reduce((a,e)=>a+e.sets.length,0);
     h=bild('Training läuft',c.name,[`${dn} von ${al} Sätzen`,'geschafft'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
+  }else if(w0){
+    const v=vol(w0);
+    h=bild(esc(w0.name),'Heute geschafft',[plural(nSets(w0),'Satz','Sätze'),...(v?[fk(v)+' bewegt']:[])])+(x?`<button class="btn pri full" data-a="hOpen" data-v="${w0.id}">Training ansehen</button><h2 class="lbl">Als Nächstes</h2>${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'}),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)}`
+      :`<button class="btn pri full" data-a="tpNew" data-t="${sod(t0+36*36e5)}">Nächstes planen</button><button class="btn full" style="margin-top:10px" data-a="hOpen" data-v="${w0.id}">Training ansehen</button>`)+`<button class="link" style="margin-top:10px" data-a="chooseDay">Noch einmal trainieren</button>`;
   }else if(x){
-    const n=o?o.d.items.length:0,it=heute&&n?o.d.items[0]:null,morgen=sod(x.t)===sod(t0+36*36e5);
-    h=bild(heute||morgen?`${heute?'Heute':'Morgen'} um ${hm(x.t)} Uhr`:'Nächstes Training',x.name,[...(heute||morgen?[]:[hm(x.t)+' Uhr']),...(n?[plural(n,'Übung','Übungen'),`etwa ${x.minAuto?dayMin(o.d):x.min} Minuten`]:[`${x.min} Minuten`])],x.t)
+    const n=o?o.d.items.length:(x.items||[]).length,it=heute&&o&&n?o.d.items[0]:null,morgen=sod(x.t)===sod(t0+36*36e5);
+    h=bild(heute||morgen?`${heute?'Heute':'Morgen'} um ${hm(x.t)} Uhr`:'Nächstes Training',x.name,[...(heute||morgen?[]:[hm(x.t)+' Uhr']),...(n?[plural(n,'Übung','Übungen'),`etwa ${x.minAuto&&o?dayMin(o.d):x.min} Minuten`]:[`${x.min} Minuten`])],x.t)
       +(heute?slide('Training starten',`data-p="${o?o.p.id:''}" data-d="${o?o.d.id:''}" data-x="${x.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderes Training</button>`
       :`<button class="btn pri full" data-a="tpOpen" data-v="${x.id}">Termin ansehen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`);
     if(it){
@@ -1374,6 +1391,7 @@ V.history=()=>{
   let h=subNav()+WD+`<div class="cal">${'<span></span>'.repeat(pad)}${Array.from({length:days},(_,i)=>dayCell(new Date(y,mo,i+1).getTime(),m)).join('')}</div>`;
   const tp=S.planned.filter(x=>{const q=new Date(x.t);return q.getFullYear()===y&&q.getMonth()===mo&&x.t>=sod(Date.now())&&!m[sod(x.t)]}).sort((a,b)=>a.t-b.t);
   if(UI.mon>=0)h+=`<button class="btn full" style="margin-top:16px" data-a="tpNew">${ic('plus')}Training planen</button>`;
+  if(UI.mon<=0)h+=`<button class="btn full" style="margin-top:${UI.mon<0?16:10}px" data-a="ntNeu">${ic('edit')}Training nachtragen</button>`;
   if(tp.length)h+=`<h2 class="lbl">Geplant</h2>${tp.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+mitTxt(x),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)).join('')}`;
   if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':'Trainings'}<br>${UI.mon<0?'in diesem Monat':'bis heute'}</span></div>`;
   h+=`<div style="margin-top:22px">${ws.map(w=>`<button class="li" data-a="hOpen" data-v="${w.id}"><span class="sm b" style="width:74px;flex:none">${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow">${esc(w.name)}</b><span class="sm num">${mins(w)}</span><b class="num" style="white-space:nowrap">${fk(vol(w))}</b></button>`).join('')}</div>`;
@@ -1382,8 +1400,39 @@ V.history=()=>{
 };
 V.hdetail=()=>{
   const w=S.workouts.find(x=>x.id===UI.histId);if(!w){UI.r='history';return V.history()}
-  return `<p class="b" style="margin-bottom:10px">${dDE(w.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${new Date(w.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr</p>${facts(w)}${vsLast(w)}<div style="height:28px"></div>${detailTable(w)}<button class="btn bad full" data-a="hDel" data-v="${w.id}">${ic('trash')}Training löschen</button>`;
+  return `<p class="b" style="margin-bottom:10px">${dDE(w.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${new Date(w.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr</p>${facts(w)}${vsLast(w)}<div style="height:28px"></div>${detailTable(w)}<button class="btn full" style="margin-bottom:10px" data-a="weNeu" data-v="${w.id}">${ic('edit')}Training ändern</button><button class="btn bad full" data-a="hDel" data-v="${w.id}">${ic('trash')}Training löschen</button>`;
 };
+
+/* ---- Vergangenes Training ändern oder nachtragen. UI.we hält den Entwurf, gespeichert wird erst mit „Speichern“. ---- */
+V.wedit=()=>{
+  const W=UI.we;if(!W){UI.r='history';return V.history()}
+  const z=(e,s,p,k,x,l)=>`<input data-we="${e}.${s}.${p}.${k}" class="num" inputmode="${k==='w'?'decimal':'numeric'}" value="${x[k]==null||(k==='w'&&!x.w)?'':fw(x[k])}" placeholder="–" aria-label="${l}">`;
+  return `<label class="field" style="margin-top:0"><span>Name</span><input id="weN" maxlength="60" value="${esc(W.name)}"></label><div class="two"><label class="field"><span>Tag</span><input id="weD" type="date" max="${tag(Date.now())}" value="${esc(W.d)}"></label><label class="field"><span>Beginn</span><input id="weT" type="time" value="${esc(W.t)}"></label></div><label class="field"><span>Dauer in Minuten</span><input id="weM" class="num" inputmode="numeric" value="${esc(W.min)}"></label>
+${W.entries.map((en,e)=>`<section style="margin-top:28px"><div class="row"><h3 class="grow d" style="font-size:28px;overflow-wrap:anywhere">${esc(exById(en.exId).name)}</h3><button class="ib" data-a="weExDel" data-e="${e}" aria-label="${esc(exById(en.exId).name)} entfernen">${ic('trash')}</button></div><div class="we k" aria-hidden="true"><span>Satz</span><span style="text-align:center">kg</span><span style="text-align:center">Wdh.</span><span></span></div>${en.sets.map((x,q)=>parts(x).map((y,p)=>`<div class="we"><span class="b">${p?'+':q+1}${!p&&x.type!=='N'?`<small>${{W:'Aufw.',D:'Drop',F:'Vers.'}[x.type]||''}</small>`:''}</span>${z(e,q,p,'w',y,`Satz ${q+1}, Gewicht in kg`)}${z(e,q,p,'r',y,`Satz ${q+1}, Wiederholungen`)}<button class="ib" data-a="weSetDel" data-e="${e}" data-s="${q}" data-p="${p}" aria-label="Satz ${q+1} entfernen">${ic('x')}</button></div>`).join('')).join('')}<button class="btn sm full" style="margin-top:10px" data-a="weSet" data-e="${e}">+ Satz</button></section>`).join('')||'<div class="empty" style="margin-top:24px">Noch keine Übung.</div>'}
+<button class="btn full" style="margin-top:28px" data-a="weEx">${ic('plus')}Übung hinzufügen</button><button class="btn pri full" style="margin-top:10px" data-a="weOk">Speichern</button>`;
+};
+const weStand=W=>JSON.stringify([W.name,W.d,W.t,W.min,W.entries]);
+const weOffen=()=>UI.r==='wedit'&&!!UI.we&&weStand(UI.we)!==UI.we.alt;
+const weWeg=()=>ask('Deine Änderungen an diesem Training sind noch nicht gespeichert.','Verwerfen');
+function weAuf(w,neu){
+  const W={id:w.id,neu,name:w.name,d:tag(w.start),t:hm(w.start),min:String(Math.max(1,Math.round((w.end-w.start)/6e4))),planId:w.planId||null,dayId:w.dayId||null,planName:w.planName||'',entries:JSON.parse(JSON.stringify(w.entries))};
+  W.alt=weStand(W);UI.we=W;TITLES.wedit=neu?'Nachtragen':'Ändern';SUB.wedit=neu?'history':'hdetail';go('wedit');
+}
+// Rekorde eines Trainings gegenüber allem davor. nur: diese Übungen
+function prsVon(c,idx,nur){
+  const l=[];
+  c.entries.forEach(e=>{
+    if(nur&&!nur.has(e.exId))return;const prev=bestOf(e.exId,idx);if(!prev.bw)return;
+    let be=0,bw=0,bs=null;doneParts(e).forEach(s=>{if(!s.w)return;const x=e1(s.w,s.r);if(x>be){be=x;bs=s}bw=Math.max(bw,s.w)});
+    if(bw>prev.bw)l.push({exId:e.exId,kind:'Gewicht',v:bw,txt:`${fw(bw)} kg`});
+    else if(be>prev.be+0.01)l.push({exId:e.exId,kind:'1RM',v:be,txt:`${fw(bs.w)} kg × ${bs.r} → ${fw(Math.round(be*10)/10)} kg`});
+  });
+  return l;
+}
+// Nach einer Änderung in der Vergangenheit stimmen die Rekorde danach nicht mehr: für die betroffenen Übungen neu rechnen.
+function rekordeNeu(ab,nur){
+  S.workouts.forEach((w,i)=>{if(i>=ab&&w.entries.some(e=>nur.has(e.exId)))w.prs=(w.prs||[]).filter(r=>!nur.has(r.exId)).concat(prsVon(w,i,nur))});
+}
 
 V.stats=()=>subNav()+(UI.statTab==='mus'?statMus():UI.statTab==='body'?statBody():statEx());
 function chart(pts){
@@ -1460,9 +1509,10 @@ const meInfo=()=>koerperTxt(shareInfo());
 const ageTxt=v=>{const a=ageOf(v);return a!=null?`Du bist ${a} Jahre alt.`:v?'Bitte prüfe das Datum.':'Dein Alter rechnet die App selbst aus.'};
 const pick=(k,o,v)=>`<div class="chips" role="group">${o.map(([x,l])=>`<button class="chip ${v===x?'on':''}" aria-pressed="${v===x}" data-a="mePick" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
 // Die Felder stehen in „Meine Daten“ und in der Einrichtung nach dem Login
-function meForm(){
+// ohneZiel: „Abnehmen“ steht schon als Ziel fest, die Frage nach dem Gewicht entfällt.
+function meForm(ohneZiel){
   const m=S.me,w=lastW(),n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
-  return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="sm mu" aria-live="polite" style="margin-top:8px">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div><div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div>`;
+  return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="sm mu" aria-live="polite" style="margin-top:8px">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div>${ohneZiel?'':`<div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div>`}`;
 }
 V.me=()=>meForm()+`<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}<div id="meFett">${fettZeile()}</div></div>`:'<p>Körperfett, Bauch, Hals, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst oder im Chat verschickst. Messwerte sehen sie nur, wenn du sie im Chat verschickst.</p>`;
 
@@ -1632,17 +1682,62 @@ V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notiz
 /* ================= Aktionen ================= */
 const A={};
 A.motiv=nextMotiv;
-A.tab=d=>{if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
+A.tab=d=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;A.tab(d)}});return}if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>UI.r==='me'&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
-A.back=()=>{if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
+A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
 A.sub=d=>{if(d.v==='food')SUB.food=UI.r==='tools'?'tools':'home';go(d.v)};
 A.close=()=>closeSheet();
 A.home=()=>go('home');
 A.resume=()=>go('workout');
 A.startDay=d=>{closeSheet(true);if(S.current){toast('Es läuft schon ein Training');go('workout');return}startWorkout(d.p,d.d,d.x)};
 A.startFree=()=>{closeSheet(true);if(S.current){go('workout');return}startWorkout(null,null)};
-A.chooseDay=()=>{const l=aktivePlaene();sheet('Was trainierst du?',`<div class="menu">${l.map(p=>(l.length>1&&!einTag(p)?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(p.name)}</h4>`:'')+p.days.map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${einTag(p)?ic('p_'+planIcon(p)):dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
+const tagWahl=(a,frei)=>{const l=aktivePlaene();return `<div class="menu">${l.map(p=>(l.length>1&&!einTag(p)?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(p.name)}</h4>`:'')+p.days.map(d=>`<button data-a="${a}" data-p="${p.id}" data-d="${d.id}">${einTag(p)?ic('p_'+planIcon(p)):dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')).join('')}${frei}</div>`};
+A.chooseDay=()=>sheet('Was trainierst du?',tagWahl('startDay',`<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button>`));
+/* --- Nachtragen und ändern --- */
+A.ntNeu=d=>{UI.nt=+d.v||sod(Date.now());sheet('Was hast du trainiert?',tagWahl('ntTag',`<button data-a="ntTag">${ic('plus')}Ohne Plan</button>`))};
+A.ntTag=d=>{
+  closeSheet(true);const p=planById(d.p),g=p&&p.days.find(x=>x.id===d.d),min=g&&g.items.length?dayMin(g):60;
+  // Vorschlag: die Sätze vom letzten Mal, sonst das Ziel aus dem Plan
+  const entries=g?g.items.map(it=>{const en=mkEntry(it.exId,it),{T}=vorlage(it.exId,it),v=T?T.en.sets.filter(s=>s.done):[];en.sets=v.length?v.map(s=>({w:s.w,r:s.r,type:s.type||'N',rpe:null,done:true,...(s.drops&&s.drops.length?{drops:s.drops.map(x=>({w:x.w,r:x.r}))}:{})})):en.sets.map(s=>({w:s.w,r:it.repMin||null,type:s.type,rpe:null,done:true}));en.note='';return en}):[];
+  let t=new Date(UI.nt||Date.now()).setHours(18,0,0,0);if(t+min*6e4>Date.now())t=Date.now()-min*6e4;
+  weAuf({id:uid(),name:g?tpName(p,g):'Freies Training',planId:p?p.id:null,dayId:g?g.id:null,planName:p?p.name:'',start:t,end:t+min*6e4,entries},true);
+};
+A.weNeu=d=>{const w=S.workouts.find(x=>x.id===d.v);if(w)weAuf(w,false)};
+A.weSet=d=>{const l=UI.we.entries[+d.e].sets,x=l[l.length-1];l.push({w:x?x.w:null,r:x?x.r:null,type:'N',rpe:null,done:true});render()};
+A.weSetDel=d=>{const en=UI.we.entries[+d.e],x=en.sets[+d.s],p=+d.p;if(x.drops&&x.drops.length){if(p)x.drops.splice(p-1,1);else{const y=x.drops.shift();x.w=y.w;x.r=y.r}if(!x.drops.length)delete x.drops}else en.sets.splice(+d.s,1);if(!en.sets.length)UI.we.entries.splice(+d.e,1);render()};
+A.weExDel=d=>{UI.we.entries.splice(+d.e,1);render()};
+A.weEx=()=>pickExercise(id=>{const W=UI.we;if(!W)return;const L=lastEntry(id),v=L?L.en.sets.filter(s=>s.done&&isWork(s))[0]:null;W.entries.push({id:uid(),itemId:null,exId:id,repMin:null,repMax:null,rest:S.settings.rest,note:'',sets:[{w:v?v.w:null,r:v?v.r:null,type:'N',rpe:null,done:true}]});render()});
+A.weOk=()=>{
+  const W=UI.we;if(!W)return;const [y,m,g]=W.d.split('-').map(Number),[h,i]=W.t.split(':').map(Number),start=new Date(y,m-1,g,h,i).getTime(),min=pn(W.min);
+  if(!isFinite(start)||y<2000){toast('Bitte prüfe Tag und Beginn');return}
+  if(start>Date.now()){toast('Der Beginn liegt in der Zukunft');return}
+  if(!(min>=1&&min<=600)){toast('Bitte prüfe die Dauer');return}
+  const alt=S.workouts.find(x=>x.id===W.id),entries=[];
+  for(const en of W.entries){
+    const sets=[];
+    for(let q=0;q<en.sets.length;q++){
+      const x=en.sets[q],l=parts(x).filter(k=>k.w||k.r);if(!l.length)continue;
+      if(l.some(k=>!(k.r>=1))){toast(`${exById(en.exId).name}, Satz ${q+1}: Wiederholungen fehlen`);return}
+      const{drops,...n}=x,[a,...b]=l.map(k=>({w:k.w||0,r:k.r}));sets.push({...n,...a,done:true,...(b.length?{drops:b}:{})});
+    }
+    if(!sets.length)continue;
+    const n={...en,sets},v=alt&&alt.entries.find(k=>k.id===en.id);
+    // next (offen gebliebene Sätze) gilt nur, solange an der Übung nichts geändert ist
+    if(!v||JSON.stringify(v.sets)!==JSON.stringify(sets))delete n.next;entries.push(n);
+  }
+  if(!entries.length){toast('Trag mindestens einen Satz ein');return}
+  const w={...(alt||{id:W.id,planId:W.planId,dayId:W.dayId,planName:W.planName,prs:[]}),name:W.name.trim()||'Training',start,end:start+Math.round(min)*6e4,entries};
+  if(alt&&W.d===tag(alt.start)&&W.t===hm(alt.start)){w.start=alt.start;w.end=Math.round(min)===Math.max(1,Math.round((alt.end-alt.start)/6e4))?alt.end:alt.start+Math.round(min)*6e4}
+  const nur=new Set([...entries,...(alt?alt.entries:[])].map(k=>k.exId)),vor=alt?S.workouts.indexOf(alt):Infinity;
+  S.workouts=S.workouts.filter(k=>k!==alt).concat(w).sort((a,b)=>a.start-b.start);rekordeNeu(Math.min(vor,S.workouts.indexOf(w)),nur);
+  save();freigabeNeu();UI.we=null;UI.histId=w.id;toast(alt?'Gespeichert':'Training nachgetragen');go('hdetail');
+};
+document.addEventListener('input',e=>{
+  const W=UI.we,t=e.target;if(!W||UI.r!=='wedit')return;const k={weN:'name',weD:'d',weT:'t',weM:'min'}[t.id];if(k){W[k]=t.value;return}
+  if(!t.dataset.we)return;const[a,b,c,f]=t.dataset.we.split('.'),x=parts(W.entries[+a].sets[+b])[+c],v=pn(t.value);
+  x[f]=v==null||!isFinite(v)?null:f==='w'?Math.max(0,Math.min(2000,Math.round(v*100)/100)):Math.max(0,Math.min(999,Math.round(v)));
+});
 function tplPlan(v){
   const t=TPL[+v];const p={id:uid(),name:t.name,ton:freiTon(),days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
   S.plans.push(p);setAktiv(p.id,1);save();freigabeNeu();return p;
@@ -1847,7 +1942,7 @@ A.tpNew=d=>{
   const freunde=()=>{
     const l=!old&&$('#tpB')?window.EISEN.freunde():[];if(!l.length)return;
     $('#tpB').hidden=false;$('#tpB .chips').innerHTML=`<button class="chip ${mit.size?'':'on'}" data-i="">Nur ich</button>`+l.map(f=>`<button class="chip ${mit.has(f.id)?'on':''}" aria-pressed="${mit.has(f.id)}" data-i="${esc(f.id)}">${esc(f.name)}</button>`).join('');
-    $('#tpB p').textContent=mit.size?'Gemeinsames Training: Es geht gleich als Einladung raus. Sagt einer ab, verschwindet es bei euch beiden.':'Dein eigenes Training. Du kannst es später weitergeben.';
+    $('#tpB p').textContent=mit.size?'Gemeinsames Training: Es geht gleich als Einladung raus, mit den Übungen, aber ohne deine Gewichte. Sagt einer ab, verschwindet es bei euch beiden.':'Dein eigenes Training. Du kannst es später weitergeben.';
     $('#tpOk').textContent=mit.size?'Planen und einladen':'Speichern';
   };
   $('#tpB').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;if(!i)mit.clear();else if(!mit.delete(i))mit.add(i);freunde()};
@@ -1888,7 +1983,7 @@ A.tpNew=d=>{
 A.tpOpen=d=>{
   const x=tpById(d.v);if(!x)return;if(window.EISEN.gesehen)window.EISEN.gesehen('vor-'+x.id);const own=tpDayOf(x),v=esc(x.id),E=window.EISEN,alt=x.alt||[];
   const apple=`<button data-a="tpFile" data-v="${v}">${ic('cal')}${IOS?'In Apple Kalender eintragen':'Als Kalenderdatei öffnen'}</button>`,google=`<button data-a="tpGoogle" data-v="${v}">${ic('cal')}In Google Kalender eintragen</button>`;
-  sheet(x.zus?'Gemeinsam geplant':'Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}<p class="mu sm" style="margin-top:8px">${x.zus?'Gemeinsames Training. Sagt einer ab, verschwindet es bei euch beiden.':x.von?`Training von ${esc(x.von)}. Du bist nur eingeladen.`:'Dein eigenes Training. Du kannst es weitergeben, es bleibt dir immer erhalten.'}</p>${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button>${dabei(x).filter(n=>n!==x.von).map(n=>`<button data-a="tpAus" data-v="${v}" data-n="${esc(n)}">${ic('minus')}<span class="grow" style="overflow-wrap:anywhere">${esc(n)} ausladen</span></button>`).join('')}<button class="bad" data-a="tpDel" data-v="${v}">${dabei(x).length?ic('x')+'Absagen':ic('trash')+'Löschen'}</button></div>`);
+  sheet(x.zus?'Gemeinsam geplant':'Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}<p class="mu sm" style="margin-top:8px">${x.zus?'Gemeinsames Training. Sagt einer ab, verschwindet es bei euch beiden.':x.von?`Training von ${esc(x.von)}. Du bist nur eingeladen.`:'Dein eigenes Training. Du kannst es weitergeben, es bleibt dir immer erhalten.'}</p>${!own&&x.items&&x.items.length?`<h4 class="lbl" style="font-size:24px;margin:18px 0 4px">${plural(x.items.length,'Übung','Übungen')}</h4>${x.items.map(i=>`<div class="li" style="min-height:44px"><span class="grow" style="overflow-wrap:anywhere">${esc(i.name)}</span><b style="white-space:nowrap">${i.sets} × ${rng(i)}</b></div>`).join('')}`:''}${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${(own||x.items&&x.items.length)&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${own?esc(x.planId):''}" data-d="${own?esc(x.dayId):''}" data-x="${v}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button>${dabei(x).filter(n=>n!==x.von).map(n=>`<button data-a="tpAus" data-v="${v}" data-n="${esc(n)}">${ic('minus')}<span class="grow" style="overflow-wrap:anywhere">${esc(n)} ausladen</span></button>`).join('')}<button class="bad" data-a="tpDel" data-v="${v}">${dabei(x).length?ic('x')+'Absagen':ic('trash')+'Löschen'}</button></div>`);
 };
 // Wer von einem geplanten Training noch weiß und eine Absage bekommt
 const dabei=x=>x.t>Date.now()&&window.EISEN.uid()?(x.mit||[]).filter(n=>n===x.von||!(x.nein||[]).includes(n)):[];
@@ -1910,7 +2005,7 @@ A.tpAus=async d=>{
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
 const tpTitle=x=>'🏋️ Gym: '+x.name.replace(/^gym:\s*/i,'');
-const tpInfo=x=>{const o=tpDayOf(x);return o?[o.d.name,...o.d.items.map(i=>`${exById(i.exId).name}, ${i.sets} × ${rng(i)}`)].join('\n'):''};
+const tpInfo=x=>{const o=tpDayOf(x);return o?[o.d.name,...o.d.items.map(i=>`${exById(i.exId).name}, ${i.sets} × ${rng(i)}`)].join('\n'):(x.items||[]).map(i=>`${i.name}, ${i.sets} × ${rng(i)}`).join('\n')};
 const gLink=(x,voll)=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:tpTitle(x),dates:utc(x.t)+'/'+utc(x.t+x.min*6e4),...(voll&&tpInfo(x)?{details:tpInfo(x)}:{})});
 function icsOf(x){
   const t=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n').replace(/\s+/g,' '),info=tpInfo(x);
@@ -1928,20 +2023,28 @@ A.tpFile=d=>{
 };
 A.tpShare=d=>{const x=tpById(d.v);if(x)navigator.share({text:`${tpTitle(x)}, ${tpWhen(x.t)}. Bist du dabei? In den Kalender: ${gLink(x)}`}).catch(()=>{})};
 // Termine von Freunden: nur Text und Zahlen in festen Grenzen übernehmen.
-const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:terminC(x),y:terminIcon(x),...(x.zus?{g:1}:{})}};
+const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:terminC(x),y:terminIcon(x),...uebungen(id),...(x.zus?{g:1}:{})}};
+// Übungen des eigenen Trainingstags für den Eingeladenen: Name, Sätze, Wiederholungen, Pause. Gewichte gehen nicht mit.
+function uebungen(id){
+  const x=tpById(id),o=x&&!x.von&&tpDayOf(x);if(!o||!o.d.items.length)return{};
+  return{p:o.d.items.slice(0,40).map(i=>{const e=exById(i.exId);return[e.custom?'':e.id,e.name,e.muscle,i.sets,i.repMin,i.repMax,i.rest||S.settings.rest]})};
+}
+const readUebungen=l=>(Array.isArray(l)?l:[]).slice(0,40).filter(i=>Array.isArray(i)&&txt(i[1],50,'')).map(([id,n,mu,s,a,b,r])=>{
+  const lo=int(a,1,100,8);return{ex:PRE.some(e=>e[0]===id)?id:'',name:txt(n,50,''),muscle:MUSCLES.includes(mu)?mu:'Brust',sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,90)};
+});
 function readTermin(o){
   if(!o||o.k!=='termin'||typeof o.n!=='string'||!o.n.trim()||!Number.isFinite(o.s)||!Number.isFinite(o.m)||Math.abs(o.s-Date.now())>800*DAY)return null;
-  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0,icon:icOk(o.y),zus:o.g===1?1:0};
+  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0,icon:icOk(o.y),items:readUebungen(o.p),zus:o.g===1?1:0};
 }
 const refOf=o=>typeof o.i==='string'?clean(o.i.slice(0,20)):'';
 const setzZeit=(x,t)=>{if(x.t===t)return;x.t=t;x.rev=(x.rev||0)+1;if(x.kal)x.neu=true};
 // still: Der Freund hat dem eigenen Vorschlag zugestimmt und weiß schon Bescheid.
-function addTermin(o,from,still){
-  const ref=refOf(o);angebotWeg(from,ref);
+function addTermin(o,from,still,items){
+  const ref=refOf(o),r=readTermin(o);if(items)r.items=items;angebotWeg(from,ref);
   // Derselbe Termin noch einmal geschickt, zum Beispiel mit neuer Uhrzeit: den vorhandenen ändern.
   let x=ref&&S.planned.find(y=>y.von===from&&y.ref===ref);
-  if(x&&still)setzZeit(x,readTermin(o).t);
-  else{if(!x){x={id:uid(),mit:[from],von:from,ref,planId:null,dayId:null};S.planned.push(x)}else if(x.kal)x.neu=true;Object.assign(x,readTermin(o))}
+  if(x&&still)setzZeit(x,r.t);
+  else{if(!x){x={id:uid(),mit:[from],von:from,ref,planId:null,dayId:null};S.planned.push(x)}else if(x.kal)x.neu=true;if(!r.items.length&&x.items)r.items=x.items;Object.assign(x,r)}
   x.konto=window.EISEN.uid();save();if(!still)antwort(x,1);freigabeNeu();return x.id;
 }
 /* Andere Uhrzeit: Wer eingeladen ist, schickt einen Vorschlag (v:1) mit der Kennung des Termins. Hier merkt sich EISEN, was vorgeschlagen ist.
@@ -1981,7 +2084,7 @@ function alteZusagen(namen){
 function zusage(o,name){
   const neu=()=>{if(['home','history','friend'].includes(UI.r)&&!$('#bd'))render()},a=S.angebote.find(y=>y.von===name&&y.ref===o.i&&y.t===o.s);
   if(a&&!o.w){
-    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,y:a.icon,g:a.zus},name,true);else{angebotWeg(name,a.ref);save()}
+    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,y:a.icon,g:a.zus},name,true,a.items);else{angebotWeg(name,a.ref);save()}
     toast(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`);neu();return true;
   }
   // w: Wer eingeladen hat, sagt das ganze Training ab (1) oder lädt einen wieder aus (2).
@@ -2143,7 +2246,7 @@ function freundTage(w0,pl,mon){
 const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
 /* --- Verlauf / Stats --- */
 A.hOpen=d=>{UI.histId=d.v;go('hdetail')};
-A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;S.workouts=S.workouts.filter(w=>w.id!==d.v);save();freigabeNeu();go('history')};
+A.hDel=async d=>{if(!await ask('Dieses Training endgültig löschen?','Löschen',true))return;const i=S.workouts.findIndex(w=>w.id===d.v);if(i<0)return;const[w]=S.workouts.splice(i,1);rekordeNeu(i,new Set(w.entries.map(e=>e.exId)));save();freigabeNeu();go('history')};
 A.exStat=d=>{UI.statEx=d.v;UI.statTab='ex';go('stats')};
 A.stTab=d=>{if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
@@ -2687,9 +2790,9 @@ function pushGo(z){
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,
-  meForm,meStore,tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
+  meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 function neueNamen(){S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}})}
@@ -3200,7 +3303,7 @@ async function loadFriends() {
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   X.chat = !!(cin && cout);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
-  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
+  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine && !(f.status === 'declined' && zurueckgezogen().includes(f.id))) };
   if (D.offen() === me) { X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); }); E.alteZusagen(X.fr.friends.map(f => f.username)); }
   sendReplies(X.fr.friends, sent.map(p => p.id));
   X.inbox = (await Promise.all(plans.map(async p => {
@@ -3295,7 +3398,7 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
-  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
@@ -3325,7 +3428,7 @@ V.friends = () => {
   if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? (p.payload.v === 1 ? 'Andere Uhrzeit: ' : '') + E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
   h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>';
-  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, '<span class="tag">Wartet auf Antwort</span>')).join('')}`;
+  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, `<span class="tag">Wartet auf Antwort</span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button>`)).join('')}`;
   return h;
 };
 
@@ -3540,8 +3643,8 @@ const SCHRITT = {
   bild: { t: 'Bild und Bio', h: () => '<div style="height:6px"></div>' + picFields() + `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(X.prof.bio)}</textarea></label>`,
     save: () => saveProfile(X.pub.username, { bio: val('pfBio').trim().slice(0, 200) }, crop ? zuschnitt() : undefined) },
   ziel: { t: 'Dein Ziel', h: () => chips('pfGoal', 'Was willst du erreichen?', X.prof.goal, GOALS) + chips('pfExp', 'Wie viel Erfahrung hast du?', X.prof.experience, LEVELS),
-    save: () => saveProfile(X.pub.username, { goal: val('pfGoal'), experience: val('pfExp') }) },
-  koerper: { t: 'Dein Körper', h: () => E.meForm() + '<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst.</p>', save: () => E.meStore() },
+    save: () => { if (val('pfGoal') === 'abnehmen') E.abnehmen(); return saveProfile(X.pub.username, { goal: val('pfGoal'), experience: val('pfExp') }); } },
+  koerper: { t: 'Dein Körper', h: () => E.meForm(X.prof.goal === 'abnehmen') + '<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst.</p>', save: () => { if (X.prof.goal === 'abnehmen') E.abnehmen(); return E.meStore(); } },
   training: { t: 'Dein Training', h: () => E.trainWahl(), save: () => {} },
   plan: { t: 'Dein Plan', h: () => `<p>Such dir einen aus. Du kannst danach alles ändern.</p>${E.tplList('suTpl')}` },
   push: { t: 'Mitteilungen', h: () => '<p>Soll EISEN dir Bescheid geben? Schalte ein, was du möchtest.</p>' + V.push(), save: () => {} },
@@ -3727,7 +3830,7 @@ const F = {
     else if (f.status === 'accepted') fail('already_friends');
     else if (f.from !== ses.uid && f.status === 'pending') { await commit(put(id, { status: 'accepted' }, only(['status']))); t = 'Ihr seid jetzt befreundet'; }
     else if (f.from !== ses.uid) await commit(put(id, { status: 'pending', from: ses.uid }, only(['status', 'from'])));
-    freundMelden(n.uid); toast(t); X.fr = null; render();
+    merkWeg(n.uid); freundMelden(n.uid); toast(t); X.fr = null; render();
   },
   // Wiederherstellungscode: öffnet die Sicherung und verschlüsselt sie gleich für das neue Passwort.
   async sicher() {
@@ -4286,6 +4389,19 @@ A.admAsk = d => {
 // Dem anderen Bescheid geben. Das ältere Mail-Skript kennt das noch nicht, dann passiert nichts.
 const freundMelden = async to => { try { await script('pushFreund', { token: await token(), to }); } catch (e) {} };
 const again = t => { if (t) toast(t); X.fr = null; render(); };
+// Zurückgezogene Anfragen. Eine schon abgelehnte darf der Absender auf dem Server nicht löschen, sie verschwindet dann nur hier.
+// Beides sieht gleich aus, sonst verriete die App die Ablehnung.
+const WEG = 'eisen.zurueckgezogen', zurueckgezogen = () => { const o = store.get(WEG); return o && Array.isArray(o[ses.uid]) ? o[ses.uid] : []; };
+const merkWeg = (id, an) => store.set(WEG, { ...store.get(WEG), [ses.uid]: [...zurueckgezogen().filter(x => x !== id), ...(an ? [id] : [])].slice(-200) });
+A.frWeg = async d => {
+  const f = X.fr && X.fr.outgoing.find(x => x.id === d.v); if (!f || !await ask(`Anfrage an „${esc(f.username)}“ zurückziehen?`, 'Zurückziehen')) return;
+  run(null, async () => {
+    const id = 'friendships/' + pairId(f.id), n = await get(id);
+    if (n && n.status === 'accepted') { again('Ihr seid inzwischen befreundet'); return; }
+    if (n && n.from === ses.uid) await commit(del(id)).catch(e => { if (e.status !== 403) throw e; merkWeg(f.id, true); });
+    again('Anfrage zurückgezogen');
+  });
+};
 A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); if (d.y) freundMelden(d.v); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
 A.ibDel = (d, b) => run(b, async () => { 
   const p = X.inbox.find(x => x.id === d.v), f = p && frBy(p.von);
@@ -4346,8 +4462,8 @@ F.zeit = async () => {
   if (!E.readTermin(o) || s <= Date.now()) fail('zeit'); if (s === p.termin.t) fail('zeit_gleich');
   eigene();
   // Wer selbst eingeladen hat, schickt seine Einladung mit neuer Zeit. Der Eingeladene schickt einen Vorschlag.
-  const ich = p.payload.v === 1, q = await schick(f, ich ? o : { ...o, v: 1 }, p.q, p.id);
-  if (ich) E.neueZeit(o, p.from); else E.angebot(o, p.from, q);
+  const ich = p.payload.v === 1, q = await schick(f, ich ? { ...o, ...E.uebungen(o.i) } : { ...o, v: 1 }, p.q, p.id);
+  if (ich) E.neueZeit(o, p.from); else E.angebot({ ...o, p: p.payload.p }, p.from, q);
   X.inbox = X.inbox.filter(x => x !== p); closeSheet(true); toast('Vorschlag gesendet'); render();
 };
 // Neue Zeit für ein schon angenommenes Training. false: Der Freund ist nicht erreichbar, etwa weil ihr nicht mehr befreundet seid.
@@ -4464,7 +4580,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-5';
+const NEU = '2026-12-24-6';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
