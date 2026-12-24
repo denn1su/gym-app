@@ -157,6 +157,9 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Neue Arten von Erinnerungen brauchen deshalb nur die App, nicht das Skript. Erinnert wird höchstens 60 Tage voraus, mit 30 Zeitpunkten je Gerät und 5 Geräten je Konto.
 - Den Schlüssel gegenüber den Push-Diensten (VAPID) würfelt das Skript beim ersten Mal selbst. Er liegt unter `vapid` in den Skripteigenschaften und gehört nirgendwo anders hin. Läuft das Skript unter einem neuen Google-Projekt, entsteht ein neuer, und alle schalten die Erinnerungen neu ein.
 - Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus und trägt das Gerät aus. Meldet sich dasselbe Konto wieder an, geht es von selbst weiter (`ruht`), bei einem anderen bleibt es aus.
+- Andere Meldungen löst das Mail-Skript aus (`melde_()`): neue Anmeldung wartet (nur Admins), Freundschaftsanfrage und Zusage, Admin-Rechte geändert, neues Passwort angefordert, Update. Für jede eingeschaltete Art verschlüsselt das Gerät vorher eine Nachricht für sich selbst und hinterlegt sie (`fernListe()`). Das Skript reicht sie nur weiter, die Texte stehen in `sw.js` unter `ART`. Zu- oder Absage der eigenen Anmeldung kommt weiter als Mail.
+- **Bei jeder Veröffentlichung von `docs/`** eine neue Kennung in `docs/neu.json` und in `NEU` in `index.html` eintragen (Datum und laufende Nummer) und in `neu.json` in einem Satz schreiben, was neu ist, höchstens 160 Zeichen. `remind()` sieht alle 5 Minuten nach und meldet jede neue Kennung sofort allen Geräten, die sie noch nicht haben. `node server/tests/neu.js` prüft das vor dem Veröffentlichen.
+- Kennt das eingefügte Mail-Skript die anderen Meldungen noch nicht, fehlen nur deren Schalter.
 - Kennt das eingefügte Mail-Skript die Erinnerungen noch nicht, zeigt die Seite „werden gerade eingerichtet“ und schaltet sich danach von selbst frei.
 
 ## Änderungen am Server
@@ -196,6 +199,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Neues Mail-Skript bei Google einfügen (Meldungen über Freundschaften, Konto, Anmeldungen und Updates). Die Regeln bleiben gleich
 - Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Chat und Mitteilungen auf zwei echten Handys ausprobieren
@@ -208,6 +212,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 24.12.2026: Eigene Daten als Karte im Chat senden, Datenschutztext ergänzt. Neuer Test `server/tests/datenkarte.js`. Keine Änderung bei Google nötig
+- 24.12.2026: Mitteilungen auch für Freundschaften, Konto, neue Anmeldungen (Admins) und jedes Update, einzeln abschaltbar. Neue Tests `server/tests/meldungen.js` und `neu.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist. Regeln unverändert
 - 24.12.2026: „schreibt gerade …“ im Chat. Keine Änderung bei Google nötig
 - 24.12.2026: Im Chat antworten, mit Emojis reagieren, Nachrichten bearbeiten und kopieren. Neuer Test `server/tests/nachrichten.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Erinnerungen vor dem Training gehen nicht mehr verloren, wenn die App gleich nach dem Planen geschlossen wird, das Training kurzfristig geplant ist oder das Konto gewechselt wird. Die Seite „Mitteilungen“ nennt die nächste Erinnerung. Neuer Test `server/tests/erinnerungwege.js`. Keine Änderung bei Google nötig

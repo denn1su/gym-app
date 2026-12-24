@@ -39,7 +39,7 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents);
     const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
       adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_,
-      pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_ };
+      pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_, pushFreund: pushFreund_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
     r = { error: err && err.app || 'error' };
@@ -73,8 +73,8 @@ function request_(q) {
   if (!/^[a-z0-9_]{3,20}$/.test(name)) fail_('username_invalid');
   if (msg.length < 3) fail_('msg_missing');
   const P = PropertiesService.getScriptProperties();
-  locked_(() => {
-    if (P.getProperty('u_' + u.localId)) return;
+  const neu = locked_(() => {
+    if (P.getProperty('u_' + u.localId)) return false;
     if (P.getKeys().filter(k => k.startsWith('r_')).length >= MAX_OPEN) fail_('requests_full');
     // Rest für die Antworten auf Anfragen aufheben
     if (MailApp.getRemainingDailyQuota() < 5) fail_('mail_limit');
@@ -87,7 +87,9 @@ function request_(q) {
       '\n\n----------\nAb hier schreibt der Bewerber selbst. Links wurden unbrauchbar gemacht.\n' + noLinks_(msg));
     P.setProperty('r_' + h, JSON.stringify({ uid: u.localId, email: u.email, name: name, msg: msg }));
     P.setProperty('u_' + u.localId, h);
+    return true;
   });
+  if (neu) melde_('a');
   return { ok: true };
 }
 function state_(q) {
@@ -118,6 +120,7 @@ function checkReset_(q) {
   // War die Adresse noch nicht bestätigt, kann jemand anderes das Konto angelegt haben: dessen Passwort und Anmeldungen beenden.
   if (!u.emailVerified) admin_('accounts:update', { localId: u.localId, emailVerified: true, password: random_(), validSince: String(Math.floor(Date.now() / 1000)) });
   const r = admin_('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: u.email, returnOobLink: true });
+  melde_('p', u.localId);
   return { ok: true, oob: r.oobCode || decodeURIComponent(/[?&]oobCode=([^&]+)/.exec(r.oobLink)[1]) };
 }
 function resetKey_(email, id) { return 'p_' + hash_(email + '|' + id); }
@@ -186,12 +189,14 @@ function adminDelete_(q) {
 function adminSet_(q) {
   const b = boss_(q); fresh_(q);
   if (!owner_(b)) fail_('not_allowed');
-  return locked_(() => {
+  const id = locked_(() => {
     const u = target_(q, b);
     if (!approved_(u) || !u.emailVerified) fail_('not_allowed');
     rights_(u.localId, q.yes === true ? { approved: true, admin: true } : { approved: true });
-    return { ok: true };
+    return (attr_(u).admin === true) === (q.yes === true) ? '' : u.localId;
   });
+  if (id) melde_('r', id);
+  return { ok: true };
 }
 // Das betroffene Konto, frisch von Google. Das eigene und das des Betreibers sind tabu.
 function target_(q, b) {
@@ -298,8 +303,8 @@ function cleanup(e) {
 
 // Hier liegen je Gerät nur Konto, Push-Adresse und die nächsten Zeitpunkte (Minuten seit 1970). Worum es geht, weiß
 // nur das Gerät: Die Nachricht ist leer, der Service Worker dort sucht den Text selbst heraus.
-// Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht, außer das Gerät möchte Chat-Nachrichten (c).
-const PUSH_MAX = 400, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
+// Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht, außer das Gerät möchte Chat-Nachrichten (c) oder andere Meldungen (m).
+const PUSH_MAX = 300, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
 // Nur an die Push-Dienste der Browser, sonst ließe sich das Skript zum Abrufen fremder Adressen benutzen.
 const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\/[\x21-\x7e]+$/;
 
@@ -315,16 +320,18 @@ function pushNext_(P, l) {
   if (t.length) P.setProperty('pushNext', String(Math.min.apply(null, t))); else P.deleteProperty('pushNext');
 }
 
-function pushKey_(q) { pushUser_(q); return { ok: true, key: vapid_().pub }; }
-// Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte und ohne Chat wird das Gerät gelöscht.
+function pushKey_(q) { pushUser_(q); return { ok: true, key: vapid_().pub, arten: true }; }
+// Ersetzt die Zeitpunkte eines Geräts. Ohne Zeitpunkte, Chat und andere Meldungen wird das Gerät gelöscht.
 function push_(q) {
   const u = pushUser_(q), url = pushUrl_(q), k = 'push_' + hash_(url), now = Math.floor(Date.now() / 6e4);
   const t = (Array.isArray(q.t) ? q.t.slice(0, 100) : []).filter((x, i, a) => Number.isInteger(x) && x > now && x < now + PUSH_TAGE * 1440 && a.indexOf(x) === i).sort((a, b) => a - b).slice(0, PUSH_ZEITEN);
+  const m = pushArten_(q.m, u), mit = Object.keys(m).length > 0;
   locked_(() => {
     const P = PropertiesService.getScriptProperties(), l = pushAll_(P).filter(x => x.k !== k);
-    if (t.length || q.chat === true) {
+    if (t.length || q.chat === true || mit) {
       if (l.length >= PUSH_MAX || l.filter(x => x.v.u === u.localId).length >= PUSH_JE_KONTO) fail_('push_full');
       const v = { u: u.localId, e: url, t: t }; if (q.chat === true) v.c = 1;
+      if (mit) { v.m = m; if (NEU_ID.test(q.n)) v.n = q.n; }
       P.setProperty(k, JSON.stringify(v)); l.push({ k: k, v: v });
       zeitplan_();
     } else P.deleteProperty(k);
@@ -352,9 +359,10 @@ function zeitplan_() {
 // Alle 5 Minuten. Rundet zum nächsten Lauf, damit nichts mehr als etwa 3 Minuten danebenliegt.
 function remind(e) {
   const P = PropertiesService.getScriptProperties(), now = Math.floor(Date.now() / 6e4) + 2, next = +P.getProperty('pushNext');
-  if (!next || next > now) return;
   // Wie bei cleanup: Nur der Zeitplan darf das starten.
   if (!e || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
+  try { neues_(P); } catch (err) { console.error(err && err.stack || err); }
+  if (!next || next > now) return;
   const due = [];
   // Erst austragen, dann senden: Bricht etwas ab, kommt lieber eine Erinnerung zu wenig als dieselbe immer wieder.
   locked_(() => {
@@ -362,7 +370,7 @@ function remind(e) {
       const alt = x.v.t; if (!alt.length || alt[0] > now) return true;
       x.v.t = alt.filter(t => t > now);
       if (alt.some(t => t <= now && t > now - 120)) due.push(x.v.e);
-      if (x.v.t.length || x.v.c) { P.setProperty(x.k, JSON.stringify(x.v)); return true; }
+      if (x.v.t.length || x.v.c || x.v.m) { P.setProperty(x.k, JSON.stringify(x.v)); return true; }
       P.deleteProperty(x.k); return false;
     });
     pushNext_(P, l);
@@ -397,14 +405,72 @@ function pushChat_(q) {
     const s = P.getProperty('push_' + x.k), v = s && JSON.parse(s);
     if (v && v.u === to && v.c && urls.indexOf(v.e) < 0) { urls.push(v.e); bodies.push(x.b); }
   });
-  if (urls.length) {
-    const codes = pushSend_(urls, bodies);
-    // Nimmt ein Dienst den Inhalt nicht an, wenigstens ohne Text Bescheid geben.
-    const leer = urls.filter((x, i) => codes[i] === 400 || codes[i] === 413 || codes[i] === 415);
-    if (leer.length) pushSend_(leer);
-    pushDead_(P, urls, codes);
-  }
+  pushMit_(P, urls, bodies);
   return { ok: true };
+}
+function pushMit_(P, urls, bodies) {
+  if (!urls.length) return;
+  const codes = pushSend_(urls, bodies);
+  // Nimmt ein Dienst den Inhalt nicht an, wenigstens ohne Text Bescheid geben.
+  const leer = urls.filter((x, i) => codes[i] === 400 || codes[i] === 413 || codes[i] === 415);
+  if (leer.length) pushSend_(leer);
+  pushDead_(P, urls, codes);
+}
+
+// ---------- Andere Meldungen ----------
+
+// a: neue Anmeldung wartet (nur Admins), f: Freundschaftsanfrage, g: Anfrage angenommen, r: Admin-Rechte geändert, p: neues Passwort angefordert, u: Update.
+// Für jede eingeschaltete Art hinterlegt das Gerät eine Nachricht, die es selbst für sich verschlüsselt hat. Das Skript reicht sie nur weiter.
+const ARTEN = ['a', 'f', 'g', 'r', 'p', 'u'], NEU_ID = /^[0-9a-z-]{1,24}$/, NEU_URL = 'https://denn1su.github.io/gym-app/neu.json', FREUND_JE_STUNDE = 20;
+function pushArten_(m, u) {
+  const r = {};
+  if (m && typeof m === 'object') ARTEN.forEach(a => {
+    if (Object.prototype.hasOwnProperty.call(m, a) && typeof m[a] === 'string' && /^[A-Za-z0-9+/]{100,300}={0,2}$/.test(m[a]) && (a !== 'a' || isAdmin_(u))) r[a] = m[a];
+  });
+  return r;
+}
+// Schickt eine Art an alle Geräte eines Kontos, "a" an alle Admins und "u" an alle. Nie innerhalb von locked_ aufrufen.
+// Ein Fehler hier darf den eigentlichen Vorgang nicht stören.
+function melde_(art, uid, ohne) {
+  try {
+    const P = PropertiesService.getScriptProperties();
+    let l = pushAll_(P).filter(x => x.v.m && x.v.m[art] && (art === 'a' || art === 'u' || x.v.u === uid) && !(ohne && x.v.n === ohne));
+    if (art === 'a' && l.length) {
+      // Rechte frisch prüfen: Wer kein Admin mehr ist, bekommt nichts.
+      const r = admin_('accounts:lookup', { localId: l.map(x => x.v.u).filter((x, i, a) => a.indexOf(x) === i) }), ja = (r.users || []).filter(isAdmin_).map(x => x.localId);
+      l = l.filter(x => ja.indexOf(x.v.u) >= 0);
+    }
+    pushMit_(P, l.map(x => x.v.e), l.map(x => x.v.m[art]));
+  } catch (err) { console.error(err && err.stack || err); }
+}
+// Die App ruft das nach einer Anfrage oder Zusage auf. Ob es stimmt, steht in der Datenbank: Sie muss gerade erst geändert worden sein.
+// Die Antwort verrät nie, ob es Geräte gibt.
+function pushFreund_(q) {
+  const u = pushUser_(q), to = String(q.to || ''), C = CacheService.getScriptCache(), n = +(C.get('f' + u.localId) || 0);
+  if (!/^[A-Za-z0-9-]{1,128}$/.test(to) || to === u.localId) fail_('not_allowed');
+  if (n >= FREUND_JE_STUNDE) fail_('TOO_MANY_ATTEMPTS_TRY_LATER');
+  C.put('f' + u.localId, String(n + 1), 3600);
+  const f = db_('GET', '/projects/' + PROJECT + '/databases/(default)/documents/friendships/' + [u.localId, to].sort().join('_'));
+  if (!f || !(Date.parse(f.updateTime) > Date.now() - 6e5)) fail_('not_allowed');
+  const s = f.fields.status.stringValue, von = f.fields.from.stringValue, art = s === 'pending' && von === u.localId ? 'f' : s === 'accepted' && von === to ? 'g' : '';
+  if (!art) fail_('not_allowed');
+  // Je Freund und Art höchstens einmal in 6 Stunden, sonst ließe sich jemand mit Anfragen wecken.
+  const k = hash_(art + u.localId + '_' + to);
+  if (C.get(k)) return { ok: true };
+  C.put(k, '1', 21600);
+  melde_(art, to);
+  return { ok: true };
+}
+// Neue Version der App? Die Kennung steht in docs/neu.json. Geräte, die sie schon haben, bekommen nichts.
+function neues_(P) {
+  const r = UrlFetchApp.fetch(NEU_URL + '?t=' + Date.now(), { muteHttpExceptions: true, followRedirects: false });
+  if (r.getResponseCode() !== 200) return;
+  let id = ''; try { id = JSON.parse(r.getContentText()).id; } catch (err) {}
+  const alt = P.getProperty('neu');
+  if (typeof id !== 'string' || !NEU_ID.test(id) || id === alt) return;
+  P.setProperty('neu', id);
+  // Beim ersten Mal nur merken.
+  if (alt) melde_('u', '', id);
 }
 
 // Leere Nachricht an jede Adresse, beim Chat mit verschlüsseltem Inhalt. Gibt die Antwort-Codes zurück, 0 bei einem Verbindungsfehler.
