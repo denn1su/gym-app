@@ -71,6 +71,9 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Im Training steht bei jedem erledigten Satz der Unterschied zum letzten Mal, zum Beispiel „+2,5 kg“ oder „−1 Wdh.“ (`satzDiff()`).
 - Einzelnen Trainingstag teilen: im Plan beim Tag auf das Teilen-Symbol, dann „An Freund senden“ oder „Als Code teilen“. Der Rest des Plans geht nicht mit. Beim Empfänger wird daraus ein eigener Plan mit nur diesem Tag (`planPayload(id, dayId)`), das Format der Codes bleibt gleich. Den ganzen Plan teilt man über das Menü am Plan.
 - Pausentimer (abschaltbar), Scheibenrechner, Maximalkraft
+- „Satz fertig“ liegt im Training nie unter der Leiste: `gerPasst()` verkleinert dafür das Bild vom Gerät, zum Beispiel bei langen Namen oder auf kleinen Handys. Wer am Gerät einen Satz ohne Gewicht abhakt, wird einmal gefragt. „− Satz“ fragt nach, wenn nur noch erledigte Sätze da sind.
+- Übungssuche (`exSuche()`): versteht Mehrzahl, „ue“ statt „ü“, Abkürzungen wie „KH“, einige englische Namen (`EXA`) und Muskeln.
+- Ungespeichertes: „Meine Daten“ speichert beim Verlassen von selbst, „Profil bearbeiten“ fragt vorher (`meNeu()`, `profNeu()`).
 - Stoppuhr im Training: immer unten sichtbar, unabhängig von Übung und Pausentimer. Ein Tipp auf die Zeit zeigt sie im Vollbild, der nächste macht sie wieder klein. Zählt hoch oder als Timer herunter, zum Beispiel für Planks. Ihr Stand liegt nur auf dem Gerät unter `eisen.uhr`, nicht in Sicherungen.
 - Startseite zeigt das nächste geplante Training, sonst „Training planen“. Ohne Planung startet man über „Jetzt trainieren“. Das Bild oben wechselt bei jedem Öffnen, nach einer Pause von mehr als einer Minute und beim Antippen (`MOTIVE`, `nextMotiv()`). Welches dran war, steht nur auf dem Gerät unter `eisen.motiv`.
 - Trainings planen, in Apple oder Google Kalender eintragen, mit Freunden teilen. Jeder Termin wird einzeln angetippt, spätere Änderungen wandern nicht mit. Plan, Trainingstag und Name sind wählbar, die Farbe nur ohne Plan. Der Eintrag heißt wie der Trainingstag. Bei Tagen wie „Tag 1“ nennt er die am meisten trainierten Muskeln, bei leeren Tagen den Plan. In Apple und Google Kalender steht zum Beispiel „🏋️ Gym: Rücken“ ohne Farbe, weil Apple Farben nur je Kalender kennt.
@@ -214,6 +217,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Bedienung der ganzen App in simulierten Durchläufen geprüft und Stolperstellen behoben. Neuer Test `server/tests/bedienung.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Trainings im Kalender mit Farbe und Icon ihres Plans, auch bei Freunden. Keine Änderung bei Google nötig
 - 24.12.2026: Pläne als Kacheln nebeneinander, mit wählbarer Farbe und wählbarem Icon, „Tag 1“ entfällt bei Plänen mit nur einem Tag. Keine Änderung bei Google nötig
 - 24.12.2026: Chat: Bei einer Antwort auf eine längere Nachricht lag der Knopf zum Verwerfen außerhalb des Bildschirms. Keine Änderung bei Google nötig
