@@ -15,9 +15,9 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const breit = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf ' + n); if (process.env.SHOTS) { await p.waitForTimeout(2300); await p.screenshot({ path: `${process.env.SHOTS}/${n}-${width}.png` }); } };
     // Nach dem Update: derselbe Plan aktiv, an den Daten ändert sich nichts
     await lade({ plans: drei, activePlanId: 'p' });
-    A.deepEqual((await S()).plans, drei); await tab('plans'); A.match(await text('main'), /Aktiver PlanWinterplan.*Weitere PläneBauch/);
-    await p.click('main [data-a=activate][data-v=q]'); A.deepEqual(await aktiv(), ['p', 'pq']);
-    A.match(await text('main'), /2 aktive PläneWinterplan.*Bauch und <b>Rumpf<\/b>.*Weitere PläneOberkörper/); await breit('plaene');
+    A.deepEqual((await S()).plans, drei); await tab('plans'); A.match(await text('main'), /Winterplan.*Nicht aktivBauch und <b>Rumpf<\/b>Oberkörper/); A.equal(await p.locator('.kachel b').count(), 0);
+    const um = async v => { await tab('plans'); await p.click(`main [data-a=editPlan][data-v=${v}]`); await p.click('main .toggle'); }; await um('q'); A.deepEqual(await aktiv(), ['p', 'pq']); await p.click('[data-a=back]');
+    A.match(await text('main'), /^WinterplanBauch und <b>Rumpf<\/b>Nicht aktivOberkörper/); await breit('plaene');
     // Jetzt trainieren: Tage aus beiden Plänen, der richtige startet
     await tab('home'); await p.click('[data-a=chooseDay]'); A.equal(await p.locator('.sheet [data-a=startDay]').count(), 4); A.match(await text('.sheet'), /WinterplanPush.*Bauch und <b>Rumpf<\/b>C?Core/); A.equal(await p.locator('.sheet h4 b').count(), 0); await breit('auswahl');
     await p.click('.sheet [data-a=startDay][data-p=q]'); A.deepEqual(await S().then(s => [s.current.planId, s.current.dayId]), ['q', 'q0']);
@@ -33,14 +33,29 @@ const URL = process.env.APP || 'http://localhost:8098/';
     A.equal(await p.evaluate(b => { const E = window.EISEN, r = E.readTraining({ v: 1, x: ['A'], p: ['P', [['T', [[0, 3, 8, 10]]]], [[b, [[b, [[b, b, b, b], [{}, 1, 1, 1], 5]], 7]], 'x', null, ...Array(50).fill([b, b])]] }), d = document.createElement('div'); d.innerHTML = E.freundTraining(r, 0); return [r.p.length, d.querySelectorAll('img').length, window.__pwn || 0].join(); }, boese), '8,0,0');
     A.equal(await p.evaluate(() => window.EISEN.readTraining({ v: 1, x: ['A'], p: ['P', [['T', [[0, 3, 8, 10]]]]] }).p[0].days[0].items[0].name), 'A');
     // Abschalten geht bis auf den letzten, auch im Plan selbst
-    await tab('plans'); await p.click('main [data-a=planMenu][data-v=p]'); await p.click('.sheet [data-a=deactivate]'); A.deepEqual(await aktiv(), ['q', '']); A.equal(await p.locator('.sheet').count(), 0);
-    await p.click('main [data-a=editPlan][data-v=q]'); await p.click('[data-a=deactivate]'); A.deepEqual(await aktiv(), ['q', '']); A.match(await text('.toast'), /bleibt immer aktiv/); await breit('plan');
-    await p.click('[data-a=back]'); await p.click('main [data-a=activate][data-v=r]'); A.deepEqual(await aktiv(), ['q', 'rq']);
+    await tab('plans'); await p.click('main [data-a=editPlan][data-v=p]'); await p.click('[data-a=planMenu]'); await p.click('.sheet [data-a=deactivate]'); A.deepEqual(await aktiv(), ['q', '']); A.equal(await p.locator('.sheet').count(), 0);
+    await p.click('[data-a=back]'); await p.click('main [data-a=editPlan][data-v=q]'); await p.click('[data-a=deactivate]'); A.deepEqual(await aktiv(), ['q', '']); A.match(await text('.toast'), /bleibt immer aktiv/); await breit('plan');
+    await um('r'); A.deepEqual(await aktiv(), ['q', 'rq']);
     // Kopie ist nicht aktiv, Löschen lässt den anderen aktiv
-    await p.click('main [data-a=planMenu][data-v=q]'); await p.click('.sheet [data-a=dupPlan]'); A.deepEqual(await aktiv(), ['q', 'rq']);
-    await p.click('main [data-a=planMenu][data-v=q]'); await p.click('.sheet [data-a=delPlan]'); await p.click('#askOk', { delay: 1200 }); A.equal((await aktiv())[0], 'r');
+    const menu = async v => { await tab('plans'); await p.click(`main [data-a=editPlan][data-v=${v}]`); await p.click('[data-a=planMenu]'); };
+    await menu('q'); await p.click('.sheet [data-a=dupPlan]'); A.deepEqual(await aktiv(), ['q', 'rq']);
+    await menu('q'); await p.click('.sheet [data-a=delPlan]'); await p.click('#askOk', { delay: 1200 }); A.equal((await aktiv())[0], 'r'); A.equal(await p.textContent('h1'), 'Pläne');
     // Eine Vorlage kommt dazu, statt den bisherigen abzulösen
-    await tab('plans'); await p.click('main [data-a=useTpl][data-v="0"]'); await tab('plans'); A.match(await text('main'), /2 aktive Pläne/);
+    await tab('plans'); await p.click('main [data-a=useTpl][data-v="0"]'); await tab('plans'); A.equal(await p.locator('.kachel:not(.aus)').count(), 2);
+    // Neuer Plan: Icon folgt dem Namen, Farbe und Icon wählbar, „Tag 1“ steht nirgends
+    await p.click('[data-a=addMenu]'); await p.click('.sheet [data-a=newPlan]'); await p.click('#pfOk'); A.equal(await p.locator('#pfOk').count(), 1);
+    const an = async s => p.locator(s + ' [aria-pressed=true]').getAttribute('data-i');
+    await p.fill('#pfN', 'Rücken'); A.equal(await an('#pfI'), 'ruecken'); await p.click('#pfF [data-i="2"]'); A.equal(await an('#pfF'), '2'); await breit('neu'); await p.click('#pfOk');
+    let n = (await S()).plans.pop(); A.deepEqual([n.name, n.ton, n.icon], ['Rücken', 2, undefined]); A.doesNotMatch(await text('main'), /Tag 1/); A.equal(await p.locator('[data-a=dayTab]').count(), 0); await breit('eintag');
+    await p.click('main [data-a=renamePlan]'); await p.click('#pfI [data-i=blitz]'); await p.fill('#pfN', 'Arme'); A.equal(await an('#pfI'), 'blitz'); await p.click('#pfOk'); n = (await S()).plans.pop(); A.deepEqual([n.name, n.ton, n.icon, n.days[0].name], ['Arme', 2, 'blitz', 'Tag 1']);
+    await p.click('[data-a=back]'); A.doesNotMatch(await text('main'), /Tag 1/); A.match(await p.locator('.kachel', { hasText: 'Arme' }).getAttribute('style'), /#1C7544/);
+    // Als Code geteilt: Format wie bisher
+    A.deepEqual(await p.evaluate(id => Object.keys(window.EISEN.planPayload(id)), n.id), ['n', 'd', 'x']);
+    // Zweiter Tag: dann gibt es wieder eine Auswahl
+    await p.click(`main [data-a=editPlan][data-v="${n.id}"]`); await p.click('main [data-a=addDay]'); await p.fill('#inp', 'Arme schwer'); await p.click('#inpOk'); A.equal(await p.locator('[data-a=dayTab]').count(), 2);
+    // Farbe und Icon aus einer manipulierten Sicherung
+    const x = '"><img src=x onerror=window.__pwn=1>'; await lade({ activePlanId: 'p', plans: [{ ...drei[0], ton: x, icon: x }, { ...drei[1], ton: 99, icon: 'constructor' }, { ...drei[2], ton: -1, icon: { a: 1 } }] });
+    await tab('plans'); A.equal(await p.locator('.kachel').count(), 3); A.equal(await p.locator('.kachel path').count() >= 3, true); A.equal(await p.locator('.kachel img').count(), 0); A.equal(await p.evaluate(() => window.__pwn), undefined);
     A.deepEqual(errs, []); await c.close();
   }
   console.log('ok   mehrere aktive Pläne'); await b.close();

@@ -190,9 +190,16 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .sub button.on{color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
 
 /* ---- Pläne ---- */
-.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px}
-.dayc{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);padding:16px 4px 14px;text-align:center;min-height:176px}
-.dayc .d{hyphens:auto}
+.kach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kachel{display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:min(44vw,190px);padding:16px 14px;background:var(--k);color:#fff;border-radius:4px;text-align:left;min-width:0}
+.kachel:active{opacity:.8}
+.kachel svg.i{width:52px;height:52px;stroke-width:2}
+.kachel .d{max-width:100%;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-top:.22em;margin-top:-.22em}
+.kachel.aus{background:var(--s2);color:var(--mu);box-shadow:inset 0 4px 0 var(--k)}
+.pic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pic button{height:52px;display:flex;align-items:center;justify-content:center;background:var(--s2);border-radius:4px}
+.pic svg.i{width:30px;height:30px}.pic .on{background:var(--k);color:#fff}
+.pic.ton button{background:var(--k);color:#fff}.pic.ton svg.i{opacity:0}.pic.ton .on svg.i{opacity:1}
 .dot{width:66px;height:76px;clip-path:var(--kopf);background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none}
 .dot svg{width:38px;height:38px}.dot .ini{font-size:40px}
 
@@ -505,6 +512,12 @@ const P={
  scan:'<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7.500 8v8M12 8v8M16.500 8v8"/>',
  scale:'<path d="M4 4h16v16H4zM8 9l2-2h4l2 2-4 3z"/>',
 };
+// Zeichen für Pläne. Die Namen stehen in den Daten der Nutzer und müssen bleiben.
+const PLANIC={hantel:['Hantel',P.push],scheibe:['Scheibe',P.plate],kugel:['Kugelhantel','<path d="M8.500 10 7 3h10l-1.500 7M7 10h10l3 5-2.500 6h-11L4 15z"/>'],koerper:['Ganzer Körper','<path d="m12 2 2.200 1.300v2.500L12 7 9.800 5.800V3.300zM4 6l4.500 4h7L20 6M8.500 10v5.500L6.500 22M15.500 10v5.500l2 6.500M8.500 15.500h7"/>'],
+ ruecken:['Rücken','<path d="M9 2.500v3L3 8.500 5 15h2.500L9 21.500h6l1.500-6.500H19l2-6.500-6-3v-3M12 9v8"/>'],brust:['Brust','<path d="m12 6.500-5-2-4 3v6l4.500 4L12 16l4.500 1.500 4.500-4v-6l-4-3zM12 6.500V16"/>'],schultern:['Schultern','<path d="m12 2 3 1.800v3.400L12 9 9 7.200V3.800zM2 21v-6l5-3.500h10l5 3.500v6M7 21v-4.500M17 21v-4.500"/>'],arm:['Arm','<path d="M5 3h5.500v4.500H8.500L8 13l4-3h5l4 4v4l-4 3H3V9z"/>'],
+ bauch:['Bauch','<path d="M6 3h12v13l-6 5-6-5zM12 3v18M6 8h12M6 13h12"/>'],beine:['Beine','<path d="M6 3h12l1 8-1.500 10h-4L12 10l-1.500 11h-4L5 11z"/>'],herz:['Herz','<path d="M12 21 3 12V7l4-3 5 4 5-4 4 3v5z"/>'],puls:['Ausdauer','<path d="M2 12h5l3-7 4 14 3-7h5"/>'],
+ blitz:['Blitz','<path d="M13 2 5 13.500h6L10 22l9-12h-6z"/>'],flamme:['Flamme','<path d="m12 2 7 8v7l-4 4H9l-4-4v-5l3-3 2 3z"/>'],stern:['Stern',P.star],flagge:['Flagge',P.flag]};
+for(const k in PLANIC)P['p_'+k]=PLANIC[k][1];
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||''}</svg>`;
 
 const mk='<svg class="mk" viewBox="16.86 4 166.28 192" aria-hidden="true"><use href="#mn"/></svg>';
@@ -958,7 +971,7 @@ function render(){
   let top='';
   // Seiten mit blauer Fläche oben bringen Name und Zurück selbst mit
   if(body.startsWith('<section class="hero'))top='';
-  else if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button></div>${head('h1',titleOf(r),64,90)}`;
+  else if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button>${r==='plan'&&UI.r===r?`<button class="ib" data-a="planMenu" data-v="${UI.planId}" aria-label="Plan-Optionen">${ic('more')}</button>`:''}</div>${head('h1',titleOf(r),64,r==='plan'?134:90)}`;
   else if(r==='plans')top=`<div class="act"><button class="ib" data-a="addMenu" aria-label="Plan hinzufügen">${ic('plus')}</button></div>${head('h1','Pläne',72,90)}`;
   else if(r==='history')top=`<div class="act"><button class="ib" data-a="mon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button>${UI.mon<12?`<button class="ib" data-a="mon" data-v="1" aria-label="Nächster Monat">${ic('right')}</button>`:''}</div>${head('h1',dDE(monStart(),monStart().getFullYear()===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'}),72,130)}`;
   else if(r==='friends')top=head('h1','Freunde',72);
@@ -1082,8 +1095,23 @@ const tpMuskeln=d=>{
   if(['Brust','Rücken','Beine'].every(g=>n[g]>=l[0][1]*.4))return 'Ganzkörper';
   return l[0][0]+(l[1]&&l[1][1]>=l[0][1]*.6?' und '+l[1][0]:'');
 };
-// Ein geplantes Training heißt wie sein Tag. Sagt der nichts aus („Tag 1“), zählen die Muskeln, bei leeren Tagen der Plan.
-const tpName=(p,d)=>(NR.test(d.name)?tpMuskeln(d)||p.name:d.name).slice(0,60);
+// Ein geplantes Training heißt wie sein Tag. Sagt der nichts aus („Tag 1“), zählen die Muskeln, bei leeren Tagen und Plänen mit nur einem Tag der Plan.
+const tpName=(p,d)=>(NR.test(d.name)?!(einTag(p)&&!NR.test(p.name))&&tpMuskeln(d)||p.name:d.name).slice(0,60);
+// Farbe und Zeichen eines Plans, frei wählbar. Fehlt die Wahl (ton, icon), ergibt sie sich aus Name und Übungen. Weiße Schrift muss auf jeder Farbe lesbar sein.
+const TOENE=[['Blau','#3A50D9'],['Rot','#B0242C'],['Grün','#1C7544'],['Lila','#7439BD'],['Petrol','#0B6E7C'],['Beere','#A62468'],['Braun','#7D4F2C'],['Grau','#505866']];
+const planArt=(n,days)=>{
+  const l=[['ruecken',/rücken|pull|zieh|lat\b/i],['brust',/brust|push|drück/i],['schultern',/schulter/i],['arm',/\barm|bizeps|trizeps/i],['bauch',/bauch|core|rumpf/i],['beine',/bein|\bleg|unterk|\bpo\b|gesäß/i],['koerper',/ganzk|full ?body/i],['puls',/cardio|ausdauer|lauf|hiit/i]].filter(x=>x[1].test(n));
+  if(l.length)return l.length===1?l[0][0]:'hantel';
+  const m=tpMuskeln({items:days.flatMap(d=>d.items)});
+  return{'Rücken':'ruecken',Brust:'brust',Schultern:'schultern',Arme:'arm',Bauch:'bauch',Beine:'beine','Ganzkörper':'koerper'}[m]||'hantel';
+};
+const planIcon=p=>typeof p.icon==='string'&&Object.keys(PLANIC).includes(p.icon)?p.icon:planArt(p.name,p.days);
+const planTon=p=>Number.isInteger(p.ton)&&TOENE[p.ton]?p.ton:{arm:1,beine:2,brust:3,schultern:4,bauch:5}[planArt(p.name,p.days)]||0;
+// Neue Pläne bekommen eine Farbe, die noch frei ist.
+const freiTon=()=>{const da=new Set(S.plans.map(planTon));return Math.max(0,TOENE.findIndex((x,i)=>!da.has(i)))};
+const kachel=(p,an=true,tag='button',at='')=>`<${tag} class="kachel ${an?'':'aus'}" style="--k:${TOENE[planTon(p)][1]}" ${at}>${ic('p_'+planIcon(p))}<span class="d" style="font-size:min(36px,calc((min(100vw,640px) - 106px)/${(2*wide(p.name)).toFixed(2)}))">${esc(p.name)}</span></${tag}>`;
+// Ein Plan mit nur einem Tag ohne eigenen Namen („Tag 1“) zeigt den Tag nirgends an.
+const einTag=p=>p.days.length===1&&NR.test(p.days[0].name);
 const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 // Bei einem Termin steht in "mit", wer eingeladen ist. "von" hat ihn geschickt, "ja" hat zugesagt, "nein" abgesagt.
 const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?(x.zus?'mit ':'eingeladen von ')+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':zeitVon(x,n)||esc(n)+' hat noch nicht geantwortet')).join('');
@@ -1128,12 +1156,9 @@ V.plans=()=>{
   const akt=aktivePlaene();
   if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div><h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
   const rest=S.plans.filter(x=>!akt.includes(x));
-  let h=akt.length>1?`<div class="sm b">${akt.length} aktive Pläne</div>`:'';
-  akt.forEach((p,n)=>{
-  h+=`<div class="row" ${n?'style="margin-top:30px"':''}><div class="grow">${akt.length>1?'':'<div class="sm b">Aktiver Plan</div>'}<h2 class="d" style="font-size:40px;margin-top:2px">${esc(p.name)}</h2></div><button class="ib" data-a="planMenu" data-v="${p.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`;
-  h+=`<div class="days">${p.days.map((d,i)=>`<button class="dayc" data-a="editPlan" data-v="${p.id}" data-i="${i}"><span class="d" style="font-size:min(28px,calc((min(100vw,640px) - 90px)/${(3*Math.max(1.6,wide(d.name))).toFixed(1)}))">${esc(d.name)}</span><span class="dot">${dayIc(d.name)}</span><span class="sm b">${plural(d.items.length,'Übung','Übungen')}</span></button>`).join('')}</div><button class="btn full" style="margin-top:14px" data-a="editPlan" data-v="${p.id}"><em>Plan bearbeiten</em></button>`;
-  });
-  if(rest.length)h+=`<h2 class="lbl">Weitere Pläne</h2><div class="list">${rest.map(x=>`<div class="li"><button class="grow" style="text-align:left;min-height:44px" data-a="editPlan" data-v="${x.id}"><b>${esc(x.name)}</b><small>${plural(x.days.length,'Tag','Tage')}, ${plural(x.days.reduce((a,d)=>a+d.items.length,0),'Übung','Übungen')}</small></button><button class="chip" data-a="activate" data-v="${x.id}" aria-label="${esc(x.name)} aktivieren">Aktivieren</button><button class="ib" style="margin:0 -10px 0 -8px" data-a="planMenu" data-v="${x.id}" aria-label="Plan-Optionen">${ic('more')}</button></div>`).join('')}</div>`;
+  const l=(x,an)=>`<div class="kach">${x.map(p=>kachel(p,an,'button',`data-a="editPlan" data-v="${p.id}"`)).join('')}</div>`;
+  let h=l(akt,true);
+  if(rest.length)h+=`<h2 class="lbl">Nicht aktiv</h2>${l(rest,false)}`;
   h+=`<h2 class="lbl">Vorlagen</h2>${tplList()}`;
   return h;
 };
@@ -1142,11 +1167,12 @@ V.plan=()=>{
   const di=UI.dayIx=Math.max(0,Math.min(UI.dayIx||0,p.days.length-1)),d=p.days[di];
   const an=aktivePlaene().includes(p);
   let h=`<button class="toggle" style="margin-bottom:16px" role="switch" aria-checked="${an}" data-a="${an?'deactivate':'activate'}" data-v="${p.id}"><span class="grow">Aktiv<small>Steht bei „Jetzt trainieren“ zur Wahl</small></span><span class="sw ${an?'on':''}"></span></button>`;
-  h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
+  const ein=einTag(p);
+  if(!ein)h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
   if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>`;
-  h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button></div>`;
-  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">Dieser Tag ist noch leer.</div>`;
-  h+=`<div class="two" style="margin-top:22px"><button class="btn pri" data-a="addItem" data-v="${di}">${ic('plus')}Übung</button><button class="btn" data-a="startDay" data-p="${p.id}" data-d="${d.id}">Trainieren</button></div><button class="link" style="margin-top:10px" data-a="renamePlan">Plan umbenennen</button>`;
+  h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${ein?'':`${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button>`}</div>`;
+  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">${ein?'Noch keine Übungen.':'Dieser Tag ist noch leer.'}</div>`;
+  h+=`<div class="two" style="margin-top:22px"><button class="btn pri" data-a="addItem" data-v="${di}">${ic('plus')}Übung</button><button class="btn" data-a="startDay" data-p="${p.id}" data-d="${d.id}">Trainieren</button></div><button class="link" style="margin-top:10px" data-a="renamePlan">Name, Farbe und Icon</button>${ein?'<br><button class="link" data-a="addDay">Weiterer Trainingstag</button>':''}`;
   return h;
 };
 
@@ -1595,13 +1621,27 @@ A.home=()=>go('home');
 A.resume=()=>go('workout');
 A.startDay=d=>{closeSheet(true);if(S.current){toast('Es läuft schon ein Training');go('workout');return}startWorkout(d.p,d.d,d.x)};
 A.startFree=()=>{closeSheet(true);if(S.current){go('workout');return}startWorkout(null,null)};
-A.chooseDay=()=>{const l=aktivePlaene();sheet('Was trainierst du?',`<div class="menu">${l.map(p=>(l.length>1?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(p.name)}</h4>`:'')+p.days.map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
+A.chooseDay=()=>{const l=aktivePlaene();sheet('Was trainierst du?',`<div class="menu">${l.map(p=>(l.length>1&&!einTag(p)?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(p.name)}</h4>`:'')+p.days.map(d=>`<button data-a="startDay" data-p="${p.id}" data-d="${d.id}">${einTag(p)?ic('p_'+planIcon(p)):dayIc(tpName(p,d))}<span class="grow">${esc(tpName(p,d))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>exById(i.exId).name).join(', '))+(d.items.length>2?` und ${d.items.length-2} weitere`:''):'Noch keine Übungen'}</small></span></button>`).join('')).join('')}<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button></div>`)};
 function tplPlan(v){
-  const t=TPL[+v];const p={id:uid(),name:t.name,days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
+  const t=TPL[+v];const p={id:uid(),name:t.name,ton:freiTon(),days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
   S.plans.push(p);setAktiv(p.id,1);save();freigabeNeu();return p;
 }
 A.useTpl=d=>{const p=tplPlan(d.v);closeSheet(true);toast('Plan angelegt');UI.planId=p.id;UI.dayIx=0;go('plan')};
-A.newPlan=async()=>{const n=await input('Neuer Plan','','z. B. Mein Push/Pull');if(!n)return;const p={id:uid(),name:n,days:[{id:uid(),name:'Tag 1',items:[]}]};S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();UI.planId=p.id;UI.dayIx=0;go('plan')};
+// Name, Farbe und Zeichen eines Plans, mit Vorschau. Ohne p für einen neuen. Das Zeichen folgt dem Namen, bis jemand eines antippt.
+function planForm(title,p){return new Promise(res=>{
+  const q={name:p?p.name:'',days:p?p.days:[],ton:p?planTon(p):freiTon(),icon:p&&p.icon===planIcon(p)?p.icon:undefined},$q=x=>$('#bd '+x);
+  sheet(title,`<div class="kach" id="pfV"></div><label class="field"><span>Name</span><input id="pfN" maxlength="60" value="${esc(q.name)}" placeholder="z. B. Rücken"></label><div class="field"><span>Farbe</span><div class="pic ton" id="pfF">${TOENE.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="field"><span>Icon</span><div class="pic" id="pfI">${Object.entries(PLANIC).map(([k,[n]])=>`<button data-i="${k}" aria-label="${n}">${ic('p_'+k)}</button>`).join('')}</div></div><button class="btn pri full" style="margin-top:20px" id="pfOk">Speichern</button>`,()=>res(null));
+  const show=()=>{
+    $q('#pfV').innerHTML=kachel({...q,name:q.name.trim()||'Name'},true,'div','aria-hidden="true"');$q('#pfI').style.setProperty('--k',TOENE[q.ton][1]);
+    [['#pfF',String(q.ton)],['#pfI',planIcon(q)]].forEach(([s,v])=>$q(s).querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.i===v);b.setAttribute('aria-pressed',b.dataset.i===v)}));
+  };
+  $q('#pfN').oninput=e=>{q.name=e.target.value;show()};
+  $q('#pfF').onclick=e=>{const b=e.target.closest('[data-i]');if(b){q.ton=+b.dataset.i;show()}};
+  $q('#pfI').onclick=e=>{const b=e.target.closest('[data-i]');if(b){q.icon=b.dataset.i;show()}};
+  $q('#pfOk').onclick=()=>{const name=q.name.trim();if(!name){$q('#pfN').focus();toast('Gib dem Plan einen Namen');return}sheetCb=null;closeSheet(true);res({name,ton:q.ton,...(q.icon?{icon:q.icon}:{})})};
+  show();
+})}
+A.newPlan=async()=>{const n=await planForm('Neuer Plan');if(!n)return;const p={id:uid(),...n,days:[{id:uid(),name:'Tag 1',items:[]}]};S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();UI.planId=p.id;UI.dayIx=0;go('plan')};
 A.editPlan=d=>{UI.planId=d.v;UI.dayIx=+d.i||0;go('plan')};
 A.dayTab=d=>{UI.dayIx=+d.v;render()};
 A.addMenu=()=>sheet('Neuer Plan',`<div class="menu"><button data-a="newPlan">${ic('edit')}Eigenen Plan erstellen</button><button data-a="tplMenu">${ic('plans')}Vorlage aussuchen</button><button data-a="importPlan">${ic('copy')}Code einfügen</button></div>`);
@@ -1609,9 +1649,9 @@ A.tplMenu=()=>sheet('Vorlagen',tplList());
 A.myName=async()=>{const n=await input('Dein Name',S.settings.name);if(n===null)return;S.settings.name=n.slice(0,24);save();render()};
 A.activate=d=>{const p=planById(d.v);if(!p)return;setAktiv(p.id,1);save();freigabeNeu();toast(`„${p.name}“ ist jetzt aktiv`);render()};
 A.deactivate=d=>{const p=planById(d.v);if(!p)return;if(!setAktiv(p.id,0)){toast('Ein Plan bleibt immer aktiv. Aktiviere zuerst einen anderen.');return}save();freigabeNeu();toast(`„${p.name}“ ist nicht mehr aktiv`);render()};
-A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu">${!aktivePlaene().includes(p)?`<button data-a="activate" data-v="${p.id}">${ic('check')}Aktivieren</button>`:aktivePlaene().length>1?`<button data-a="deactivate" data-v="${p.id}">${ic('minus')}Nicht mehr aktiv</button>`:''}<button data-a="editPlan" data-v="${p.id}">${ic('edit')}Bearbeiten</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Als Code teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="deactivate"],[data-a="editPlan"]'))closeSheet(true)})};
-A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();delete p.aktiv;p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);render();toast('Dupliziert')};
-A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=(aktivePlaene()[0]||{id:null}).id;save();freigabeNeu();render()};
+A.planMenu=d=>{const p=planById(d.v);sheet(esc(p.name),`<div class="menu">${!aktivePlaene().includes(p)?`<button data-a="activate" data-v="${p.id}">${ic('check')}Aktivieren</button>`:aktivePlaene().length>1?`<button data-a="deactivate" data-v="${p.id}">${ic('minus')}Nicht mehr aktiv</button>`:''}<button data-a="renamePlan">${ic('edit')}Name, Farbe und Icon</button><button data-a="sharePlan" data-v="${p.id}">${ic('share')}Als Code teilen</button>${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id):''}<button data-a="dupPlan" data-v="${p.id}">${ic('copy')}Duplizieren</button><button class="bad" data-a="delPlan" data-v="${p.id}">${ic('trash')}Löschen</button></div>`);const m=$('#bd');m.addEventListener('click',e=>{if(e.target.closest('[data-a="activate"],[data-a="deactivate"]'))closeSheet(true)})};
+A.dupPlan=d=>{const p=JSON.parse(JSON.stringify(planById(d.v)));p.id=uid();delete p.aktiv;p.name+=' (Kopie)';p.days.forEach(x=>{x.id=uid();x.items.forEach(i=>i.id=uid())});S.plans.push(p);save();closeSheet(true);go('plans');toast('Dupliziert')};
+A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${esc(p.name)}“ wird gelöscht. Deine Trainings im Verlauf bleiben erhalten.`,'Löschen',true))return;S.plans=S.plans.filter(x=>x.id!==p.id);if(S.activePlanId===p.id)S.activePlanId=(aktivePlaene()[0]||{id:null}).id;save();freigabeNeu();go('plans')};
 // Ein einzelner Tag geht als eigener Plan mit nur diesem Tag raus. So lesen ihn auch ältere Fassungen der App.
 A.shareDay=d=>{const p=planById(d.v),x=p.days.find(y=>y.id===d.d);sheet(`„${esc(tpName(p,x))}“ teilen`,`<p class="mu" style="margin-bottom:10px">Nur dieser Tag, der Rest von „${esc(p.name)}“ bleibt bei dir.</p><div class="menu">${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id,x.id):''}<button data-a="sharePlan" data-v="${p.id}" data-d="${x.id}">${ic('share')}Als Code teilen</button></div>`)};
 A.sharePlan=d=>{
@@ -1637,7 +1677,7 @@ function importPlan(o){
     if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};add.push(e)}
     map.set(id,e.id);
   });
-  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w])=>{
+  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),ton:freiTon(),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w])=>{
     const lo=int(a,1,100,8);return{id:uid(),exId:map.get(x),sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,S.settings.rest),weight:w==null?null:num(w,0,2000,null)}})}))};
   S.exercises.push(...add);S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();return p;
 }
@@ -1666,7 +1706,7 @@ A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
   $('#imok').onclick=()=>useCode($('#imc').value,true);
 };
-A.renamePlan=async()=>{const p=planById(UI.planId);const n=await input('Plan umbenennen',p.name);if(!n)return;p.name=n;save();render()};
+A.renamePlan=async()=>{const p=planById(UI.planId);if(!p)return;const n=await planForm('Plan ändern',p);if(!n)return;const neu=n.name!==p.name;Object.assign(p,n);save();if(neu)freigabeNeu();render()};
 A.addDay=async()=>{const p=planById(UI.planId);const n=await input('Neuer Trainingstag','','z. B. Push, Beine, Tag A');if(!n)return;p.days.push({id:uid(),name:n,items:[]});UI.dayIx=p.days.length-1;save();render()};
 A.dayMenu=d=>{const p=planById(UI.planId);const di=+d.v;const day=p.days[di];sheet(esc(day.name),`<div class="menu"><button data-a="dayRen" data-v="${di}">${ic('edit')}Umbenennen</button>${di>0?`<button data-a="dayMove" data-v="${di}" data-d="-1">${ic('left')}Nach vorn</button>`:''}${di<p.days.length-1?`<button data-a="dayMove" data-v="${di}" data-d="1">${ic('right')}Nach hinten</button>`:''}<button data-a="dayDup" data-v="${di}">${ic('copy')}Duplizieren</button><button class="bad" data-a="dayDel" data-v="${di}">${ic('trash')}Tag löschen</button></div>`)};
 A.dayRen=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);const n=await input('Tag umbenennen',day.name);if(!n)return;day.name=n;save();render()};
@@ -4394,7 +4434,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-1';
+const NEU = '2026-12-24-2';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

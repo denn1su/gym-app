@@ -30,7 +30,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const tag = () => p.evaluate(() => window.EISEN.UI.dayIx);
     await links(); A.equal(await tag(), 1); await rechts(); A.equal(await tag(), 0); await ist('plan', 'geblättert');
     await rechts(); await ist('plans', 'zurück am ersten Tag'); await glatt();
-    await p.click('[data-a=editPlan][data-i="1"]'); await ist('plan', 'Plan'); await rechts(8); await ist('plans', 'vom Rand zurück');
+    await p.click('[data-a=editPlan]'); await p.click('[data-a=dayTab][data-v="1"]'); await ist('plan', 'Plan'); await rechts(8); await ist('plans', 'vom Rand zurück');
 
     // Unterseiten, auch zwei Ebenen tief
     await geh('settings'); await rechts(150, { mitten: () => shot('zurueck') }); await ist('tools', 'zurück'); await glatt();
