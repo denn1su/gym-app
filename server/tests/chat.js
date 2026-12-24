@@ -70,7 +70,7 @@ await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text'
 await b.goto(B+'?z='+encodeURIComponent('chat:'+a.uid));await b.waitForSelector('text=Bin im Gym');ok('Tipp öffnet den Chat und räumt die Mitteilung weg',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 await push(klar);ok('Chat schon offen: späte Mitteilung verschwindet von selbst',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 // Andere Mitteilungen verschwinden, sobald das Zugehörige offen ist, und keine vorher
-await b.click('.chk [data-a=back]');await b.evaluate(async()=>{const r=await navigator.serviceWorker.ready;for(const tag of['vor-x','woche','erfolg-x','test'])await r.showNotification(tag,{tag,data:{}})});
+await b.click('.chk [data-a=back]');await b.waitForTimeout(500);await b.evaluate(async()=>{const r=await navigator.serviceWorker.ready;for(const tag of['vor-x','woche','erfolg-x','test'])await r.showNotification(tag,{tag,data:{}})});
 const tags=()=>b.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(n=>n.tag).sort().join());
 await push(klar);await bis(async()=>(await tags()).includes('chat-'+a.uid));await tab(b,'plans');await b.waitForTimeout(900);ok('ungelesen: alle bleiben stehen',await tags()===['chat-'+a.uid,'erfolg-x','test','vor-x','woche'].sort().join());
 await tab(b,'history');ok('Kalender räumt Woche und Erfolg weg',await bis(async()=>await tags()===['chat-'+a.uid,'test','vor-x'].sort().join()));await tab(b,'home');ok('Start räumt die Erinnerung weg, die Nachricht bleibt',await bis(async()=>await tags()==='chat-'+a.uid));
