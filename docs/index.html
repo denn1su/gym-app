@@ -341,7 +341,7 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}main:has(.zit:not([hidden]
 .bl{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bl.mr{margin-bottom:18px}
 .bl>.rk{position:absolute;right:8px;bottom:-17px;background:var(--s1);border:1px solid var(--s2);border-radius:4px;padding:1px 7px;font:600 16px/1.4 var(--fb);color:#ECEEF1;white-space:nowrap}
 .zi{display:block;border-left:3px solid var(--acc);background:rgba(0,0,0,.22);padding:5px 9px;margin:0 0 6px;font-size:15px;line-height:1.3;max-height:4.8em;overflow:hidden;overflow-wrap:anywhere}.zi b{display:block;font-size:14px;color:var(--acc)}.bl.ich .zi{border-color:#DDE2FF}.bl.ich .zi b{color:#DDE2FF}
-.zit{flex:1 0 100%;display:flex;align-items:center;gap:6px}.zit[hidden]{display:none}.zit .zi{flex:1;min-width:0;margin:0;white-space:nowrap;text-overflow:ellipsis}
+.zit{flex:1 0 100%;min-width:0;display:flex;align-items:center;gap:6px}.zit[hidden]{display:none}.zit .zi{flex:1;min-width:0;margin:0;white-space:nowrap;text-overflow:ellipsis}
 .emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emo button{height:50px;font-size:27px;background:var(--s2);border-radius:4px}.emo button[hidden]{display:none}.emo .on{background:var(--c)}
 .blitz{outline:2px solid var(--acc);outline-offset:2px}
 .bl.ich{align-self:flex-end;background:var(--c);color:var(--on)}
@@ -4394,7 +4394,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-1';
+const NEU = '2026-12-24-2';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

@@ -211,6 +211,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Chat: Bei einer Antwort auf eine längere Nachricht lag der Knopf zum Verwerfen außerhalb des Bildschirms. Keine Änderung bei Google nötig
 - 24.12.2026: Eigene Daten als Karte im Chat senden, Datenschutztext ergänzt. Neuer Test `server/tests/datenkarte.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Mitteilungen auch für Freundschaften, Konto, neue Anmeldungen (Admins) und jedes Update, einzeln abschaltbar. Neue Tests `server/tests/meldungen.js` und `neu.js`. Gilt erst, wenn das Mail-Skript neu bei Google eingefügt ist. Regeln unverändert
 - 24.12.2026: „schreibt gerade …“ im Chat. Keine Änderung bei Google nötig
