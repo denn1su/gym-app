@@ -48,6 +48,13 @@ ok('bearbeitet, bei beiden, und der Entwurf ist noch da',await bis(async()=>/Um 
 await bl(a,'Um 18').click();await a.click('[data-a=chBearb]');await a.click('[data-a=chZw]');ok('Bearbeiten verwerfen',await a.inputValue('#chTx')==='Entwurf'&&!await a.locator('#chZ').isVisible());await a.fill('#chTx','');
 await bl(b,'Um 18').click();await b.click('[data-a=chKopie]');ok('kopiert',await b.evaluate(()=>navigator.clipboard.readText())==='Um 18 Uhr');
 
+/* ---- Schreibt gerade ---- */
+const an=p=>p.textContent('#chOn');await bis(async()=>await an(a)==='jetzt online'&&await an(b)==='jetzt online');
+await b.locator('#chTx').pressSequentially('Ich',{delay:30});ok('schreibt gerade',await bis(async()=>await an(a)==='schreibt gerade …'));await shot(a,'schreibt');
+const stand=async()=>(await docs('chats')).find(d=>d.name.includes('/'+b.uid+'_')).updateTime,s1=await stand();await b.locator('#chTx').pressSequentially(' komme',{delay:60});await b.waitForTimeout(400);ok('nicht bei jedem Zeichen ein Schreibzugriff',await stand()===s1);
+await b.click('.cbar .los');ok('nach dem Senden vorbei',await bis(async()=>/Ich komme/.test(await text(a))&&await an(a)==='jetzt online'));
+await b.locator('#chTx').pressSequentially('Mh',{delay:30});await bis(async()=>await an(a)==='schreibt gerade …');ok('hört man auf, endet es von selbst',await (async()=>{for(let i=0;i<60;i++){if(await an(a)==='jetzt online')return true;await a.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await a.waitForTimeout(250)}})()===true);await b.fill('#chTx','');
+
 /* ---- Löschen und Grenzen ---- */
 await a.locator('#chL .bl').first().click();await a.click('[data-a=chDel]');await a.waitForSelector('#bd',{state:'detached'});ok('gelöschtes Original: Zitat ohne Inhalt',await bis(async()=>/nicht mehr da/.test(await text(b)))&&!/Rücken/.test(await text(b)));
 await b.context().setOffline(true);await bl(b,'Um 18').click();await b.click('.emo [data-e="👍"]');ok('offline: Reaktion wird zurückgenommen',await bis(async()=>!/👍/.test(await text(b))));await b.context().setOffline(false);
