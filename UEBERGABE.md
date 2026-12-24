@@ -118,6 +118,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
   - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
   - Vorschlag fürs Tagesziel aus Körperdaten, Alltag und Trainings der letzten vier Wochen (`zielVorschlag()`). Unter 18 kein Ziel, bei Untergewicht kein Abzug, nie unter dem Grundumsatz und nie unter 1.200 kcal (`KMIN`).
 - Wischen (letzter größerer Script-Block in `index.html`): nach rechts zurück auf jeder Seite mit Zurück-Pfeil, auch im Chat. Im Kalender, beim Essen, bei den Tagen im Plan und bei den Übungen im Training blättert Wischen stattdessen, zurück geht es dort vom linken Rand aus. Das Training verlässt man nie durch Wischen. Fenster schließen sich nach unten, das zählt wie das X. Auf Android führt auch die Zurück-Geste des Handys eine Ebene zurück, statt die App zu schließen.
+- Tab-Wechsel: Die Markierung unten rollt als Langhantel zum gewählten Tab, der Inhalt kommt aus dieser Richtung herein. Glocke und Leiste stehen dabei still. Mit „Bewegung reduzieren“ am Handy entfällt die Bewegung.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -134,6 +135,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 ### Worauf man achten muss
 
 - Abstand oben: iOS zeichnet bei installierten Apps ab Version 26 den oberen Rand weich, tiefer als die Statusleiste (gemessen auf einem Handy mit 390 Punkten Breite: bis 82 bei 47). `--ob` sagt, ab wo oben etwas stehen darf, gesetzt über `html.weich`. Neue Köpfe und Fenster ganz oben beginnen mit `max(var(--st) + …px, var(--ob))`. Auf Android und im Browser ist `--ob` null. Prüft `server/tests/abstand.js`.
+- Knöpfe oben beginnen auf jeder Seite bei `--kn`, damit nichts springt. `render()` lässt die Leiste unten stehen und baut nur den Rest neu, `leiste()` setzt Markierung und Zahl. Die Bewegung beim Wechsel (`tabWechsel()`, Klasse `tw`) gilt einzelnen Teilen der Seite, nie `main` oder `.hero` als Ganzem, sonst wandert die Glocke mit. Prüft `server/tests/tabs.js`.
 - Der Speicherschlüssel `eisen.v1` und sein Format müssen lesbar bleiben, sonst sind die Trainings der Nutzer weg. `eisen.v1` hält die Daten ohne Konto, `eisen.v1:<Kennung>` die eines Kontos, `eisen.daten` nennt das gerade geöffnete. Gewechselt wird nur über `oeffne()`, verschoben nur über `verschiebe()`: Es führt zusammen und löscht erst nach geprüfter Kopie. Ein Konto bekommt seine Daten erst nach der Zulassung (`zuordnen()`). Solange eine Zuordnung offen ist, geht nichts Neues an Freunde. Läuft nur die Anmeldung ab, bleiben die Trainings sichtbar.
 - Aktive Pläne tragen `aktiv: 1`, wenn es mehrere sind. `activePlanId` nennt immer einen davon, denn ältere Fassungen kennen nur dieses Feld. Fragen nur über `aktivePlaene()`. Für Freunde stehen weitere aktive Pläne in `p[2]`, Übungen dort mit Namen statt Nummer. So löscht auch eine ältere Fassung auf einem zweiten Gerät sie beim Zurücknehmen mit.
 - `ton` (Nummer in `TOENE`) und `icon` (Name in `PLANIC`) am Plan sind gespeichert: Reihenfolge und Namen nicht ändern, nur hinten ergänzen. Plan-Codes und freigegebene Pläne enthalten beides nicht. Termine speichern die Farbe als Nummer in `FARBEN`, auch dort nur hinten ergänzen.
@@ -239,6 +241,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 24.12.2026: Bedienung nach Glocke und Tour noch einmal geprüft. Die Frage nach Mitteilungen wartet, solange jemand etwas aus der Tour ausprobiert. Keine Änderung bei Google nötig
+- 24.12.2026: Tab-Wechsel ohne springende Knöpfe: Glocke, Zurück-Pfeil und Leiste stehen überall gleich, die Markierung unten ist eine rollende Langhantel. Neuer Test `server/tests/tabs.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Benachrichtigungen in der Glocke einzeln oder alle löschen. Keine Änderung bei Google nötig
 - 24.12.2026: Glocke mit der Seite „Neues“. Mitteilungen sind nach einmaligem Erlauben alle an und einzeln ausschaltbar, Datenschutztext angepasst. Neuer Test `server/tests/glocke.js`. Keine Änderung bei Google nötig
