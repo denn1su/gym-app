@@ -140,10 +140,12 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ## Änderungen am Server
 
+Eingefügt ist bei Google der Stand vom 24.12.2026 (Mail-Skript Version 4 und Zugriffsregeln). Die Datenbank liegt in `eur3`, also in der EU.
+
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
 - **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
-- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Admin.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Eisen.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
@@ -151,7 +153,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - Betreiber ist das EISEN-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
 - Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
-- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus und holt die Rechte dafür beim Öffnen des Profils neu (`rights()`). Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung. Bei Google läuft Version 3 des Mail-Skripts, und das kann so bleiben: Mit ihr fragt die App auch beim Löschen nach dem Passwort. `server/Code.gs` ist nur an dieser Stelle neuer und wirkt, sobald das Skript das nächste Mal eingefügt wird.
+- Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus und holt die Rechte dafür beim Öffnen des Profils neu (`rights()`). Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung.
 - Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
@@ -174,16 +176,17 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Noch offen
 
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
-- Zugriffsregeln und Mail-Skript mit dem Chat bei Google einfügen, danach Chat und Mitteilungen auf zwei echten Handys ausprobieren
-- Mail-Skript mit den Erinnerungen bei Google einfügen, einmal `setup` ausführen und „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
+- Chat und Mitteilungen auf zwei echten Handys ausprobieren
+- Erinnerungen: „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
-- Standort der Datenbank bei Firebase nachsehen (gewünscht: Frankfurt, `europe-west3`)
+- Sicherung im Konto mit echtem Konto ausprobieren, auch das Zurückholen auf einem zweiten Gerät
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
 - 24.12.2026: Profilbilder schärfer, auch in Listen und beim Zuschneiden. Das Profil sagt, wenn ein Bild nur klein vorliegt. Ein neues Bild wird sofort auf dem Gerät gemerkt. Keine Änderung bei Google nötig
+- 24.12.2026: Bei Google eingefügt und veröffentlicht: Mail-Skript (Version 4, `setup` ausgeführt) und Zugriffsregeln, beide wie in `server/`. Damit gelten Erinnerungen, Chat, Sicherung im Konto und das Löschen durch Admins ohne Passwort. Standort der Datenbank: `eur3` (EU, mehrere Regionen)
 - 23.12.2026: Trainings, Pläne, Körperdaten und Essen verschlüsselt im Konto sichern, mit Wiederherstellungscode. Neuer Test `server/tests/sicherung.js`. Gilt erst, wenn Zugriffsregeln und Mail-Skript neu bei Google eingefügt sind
 - 23.12.2026: Profilbilder in guter Qualität, auch bei Freunden. Vorher eingetragene Bilder dafür einmal neu auswählen. Benutzername im Profil immer in einer Zeile. Keine Änderung bei Google nötig
 - 23.12.2026: Sicherheitscheck der neuen Profil-Seiten. `server/tests/profil.js` prüft jetzt auch manipulierte Angaben von Freunden, überlange Texte sprengen das Layout nicht mehr
