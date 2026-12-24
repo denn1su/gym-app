@@ -304,7 +304,8 @@ function cleanup(e) {
 // Hier liegen je Gerät nur Konto, Push-Adresse und die nächsten Zeitpunkte (Minuten seit 1970). Worum es geht, weiß
 // nur das Gerät: Die Nachricht ist leer, der Service Worker dort sucht den Text selbst heraus.
 // Verschickte Zeitpunkte und Geräte ohne weitere werden gelöscht, außer das Gerät möchte Chat-Nachrichten (c) oder andere Meldungen (m).
-const PUSH_MAX = 300, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
+// Alle Skripteigenschaften zusammen fassen 500 KB, ein Gerät braucht höchstens etwa 2,8 KB.
+const PUSH_MAX = 150, PUSH_JE_KONTO = 5, PUSH_ZEITEN = 30, PUSH_TAGE = 62;
 // Nur an die Push-Dienste der Browser, sonst ließe sich das Skript zum Abrufen fremder Adressen benutzen.
 const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\/[\x21-\x7e]+$/;
 
@@ -466,11 +467,12 @@ function neues_(P) {
   const r = UrlFetchApp.fetch(NEU_URL + '?t=' + Date.now(), { muteHttpExceptions: true, followRedirects: false });
   if (r.getResponseCode() !== 200) return;
   let id = ''; try { id = JSON.parse(r.getContentText()).id; } catch (err) {}
-  const alt = P.getProperty('neu');
-  if (typeof id !== 'string' || !NEU_ID.test(id) || id === alt) return;
-  P.setProperty('neu', id);
+  // Die letzten Kennungen merken: GitHub Pages kann nach einer Veröffentlichung kurz noch die vorige Datei liefern.
+  const alt = JSON.parse(P.getProperty('neu') || '[]');
+  if (typeof id !== 'string' || !NEU_ID.test(id) || alt.indexOf(id) >= 0) return;
+  P.setProperty('neu', JSON.stringify(alt.concat(id).slice(-20)));
   // Beim ersten Mal nur merken.
-  if (alt) melde_('u', '', id);
+  if (alt.length) melde_('u', '', id);
 }
 
 // Leere Nachricht an jede Adresse, beim Chat mit verschlüsseltem Inhalt. Gibt die Antwort-Codes zurück, 0 bei einem Verbindungsfehler.
