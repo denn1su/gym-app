@@ -32,6 +32,8 @@
 }
 /* Ab iOS 26 zeichnet iOS bei installierten Apps den oberen Rand weich, gemessen bis zum 1,75-Fachen der Statusleiste (82 bei 47 Punkten) */
 html.weich{--ob:calc(var(--st)*1.75 + 12px)}
+/* Oberkante der Knöpfe oben. Glocke und Zurück-Pfeil liegen damit auf jeder Seite an derselben Stelle. */
+:root{--kn:max(var(--st) + 26px,var(--ob))}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overflow-x:clip;background:var(--bg);-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:500 17px/1.4 var(--fb);min-height:100vh;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
@@ -52,14 +54,35 @@ svg.mk{width:22px;height:25px;fill:currentColor;flex:none;display:block}
 
 /* ---- Layout ---- */
 main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
-.top{max-width:640px;margin:0 auto;padding:max(var(--st) + 26px,var(--ob)) 20px 12px;display:flex;align-items:flex-start;gap:8px}
+.top{max-width:640px;margin:0 auto;padding:var(--kn) 20px 12px;display:flex;align-items:flex-start;gap:8px}
 .top .act{display:flex;margin-left:-10px;min-height:44px}
+.top.haupt{min-height:calc(var(--kn) + 78px)}
 .top h1{flex:1;min-width:0;text-align:right}
 .top .ib svg{width:28px;height:28px;stroke-width:3}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s1);padding:0 max(8px,calc(50vw - 312px)) var(--sb)}
+.tabs{--rand:max(8px,calc(50vw - 312px));position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s1);padding:0 var(--rand) var(--sb)}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:700;color:var(--mu);min-height:64px}
 .tabs svg.i{width:26px;height:26px}
-.tabs button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.tabs button{transition:color .2s}
+.tabs button.on{color:var(--acc)}
+/* Die Markierung ist eine Langhantel und rollt zum gewählten Tab */
+.tabs .stg{position:absolute;top:0;left:var(--rand);width:calc((100% - 2*var(--rand))/var(--n));height:3px;background:var(--acc);transform:translateX(calc(var(--i)*100%));transition:transform .34s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+.tabs .stg::before,.tabs .stg::after{content:"";position:absolute;top:-5px;width:8px;height:13px;background:linear-gradient(var(--acc),var(--acc)) 0 50%/3px 7px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 0/3px 13px no-repeat}
+.tabs .stg::before{left:4px}.tabs .stg::after{right:4px;transform:scaleX(-1)}
+/* Tab-Wechsel: Inhalt kommt aus der Richtung des Tabs herein. Glocke und Leiste bewegen sich nie, deshalb wird nie main oder .hero als Ganzes bewegt. */
+#app.tw{overflow-x:clip}
+@media (prefers-reduced-motion:no-preference){
+#app.tw>.top>h1,#app.tw>.top>.act>:not(.glo),#app.tw>main>:not(.hero),#app.tw>main>.hero>:not(img,.row,.ft),#app.tw>main>.hero>.row>:not(.glo),#app.tw .ft>:not(.glo,.gr,.hg){animation:tabrein .24s cubic-bezier(.2,.8,.3,1) var(--tv,0s) backwards}
+#app.tw>main>.hero>img{animation:tabhantel .24s cubic-bezier(.2,.8,.3,1) var(--tv,0s) backwards}
+#app.tw .ft>:is(.gr,.hg){animation:fd .24s var(--tv,0s) backwards}
+#app.tw.pu>.pill{animation:tabpill .24s ease-out var(--tv,0s) backwards}
+#app.tw .tabs .on svg.i{animation:tabheben .34s ease-out}
+body.blau:has(#app.tw)::before,body.blau #app.tw>main>.hero{animation:tabblau .24s var(--tv,0s) backwards}
+}
+@keyframes tabrein{from{translate:calc(var(--rd)*32px) 0;opacity:.2}}
+@keyframes tabhantel{from{translate:calc(var(--rd)*90px) 0;rotate:calc(var(--rd)*7deg);opacity:0}}
+@keyframes tabpill{from{translate:0 52px}}
+@keyframes tabheben{40%{translate:0 -4px}}
+@keyframes tabblau{from{background-color:var(--bg)}}
 
 /* ---- Bausteine ---- */
 .lbl{font-size:30px;margin:34px 0 12px;display:flex;align-items:baseline;gap:8px}
@@ -150,7 +173,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 
 /* ---- Fläche oben ---- */
 .hero{position:relative;overflow:hidden;background:var(--a);margin:-18px calc(50% - 50vw) 0;padding:max(var(--st) + 30px,var(--ob)) max(20px,calc(50vw - 300px)) 30px}
-.hero.bild{--o:max(var(--st) + 18px,var(--ob));height:calc(var(--o) - 18px + clamp(360px,52vh,440px));padding-top:var(--o);margin-bottom:18px}
+.hero.bild{--o:var(--kn);height:calc(var(--o) - 18px + clamp(360px,52vh,440px));padding-top:var(--o);margin-bottom:18px}
 .hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 275px);top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
@@ -331,7 +354,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 /* ---- Chat ---- */
 .nz{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#0C0D0F;font:700 14px/1 var(--fb);letter-spacing:0}
 .glo{position:relative}.glo .nz{position:absolute;top:0;left:23px}
-.hero.bild>.row .glo{margin:-10px 0 -10px -10px}.hero.bild>.row .glo svg{width:28px;height:28px;stroke-width:3}
+.hero.bild>.row .glo{margin-left:-10px}.hero.bild>.row .glo svg,.ft .glo svg{width:28px;height:28px;stroke-width:3}
 .neu .ic{position:relative}.neu.frisch .ic::after{content:"";position:absolute;top:-3px;right:-4px;width:10px;height:10px;border-radius:5px;background:var(--acc)}
 .neu b,.neu small{overflow-wrap:anywhere}
 .nl{display:flex;align-items:center;border-bottom:1px solid var(--line)}.nl .tool{flex:1;min-width:0;border:0}.nl .ib{margin-right:-10px;color:var(--mu)}
@@ -441,8 +464,8 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft>.gr{position:absolute;inset:0;width:100%}
 .ft .ava{width:100%;height:100%;clip-path:none;background:none}
 .ft h1{position:absolute;z-index:1;left:var(--rand);right:var(--rand);bottom:10px;line-height:1.1;pointer-events:none}
-.ft .ib{position:absolute;z-index:2;top:max(var(--st) + 8px,var(--ob) - 8px);color:#fff;filter:drop-shadow(0 0 5px #000A)}
-.ft .back,.ft .glo{left:calc(var(--rand) - 12px)}
+.ft .ib{position:absolute;z-index:2;top:var(--kn);color:#fff;filter:drop-shadow(0 0 5px #000A)}
+.ft .back,.ft .glo{left:calc(var(--rand) - 10px)}
 .ft .cam{right:calc(var(--rand) - 12px)}.ft .cam+.ib{right:calc(var(--rand) + 40px)}
 .ft.leer{height:calc(var(--st) + min(72vw,38vh,340px))}
 .ft.leer .mot{position:absolute;left:50%;bottom:0;height:88%;width:auto;max-width:none;transform:translateX(-50%)}
@@ -988,6 +1011,21 @@ const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'to
 function go(r,keep){UI.r=r;render();if(!keep)window.scrollTo(0,0)}
 // Glocke oben auf den Hauptseiten. Was dahinter steht, liefert der Block "Glocke" weiter unten.
 const glocke=()=>window.EISEN&&window.EISEN.glocke?window.EISEN.glocke():'';
+// Baut sich eine Seite während des Wechsels neu auf, läuft die Bewegung an derselben Stelle weiter
+let tabZeit=-1e4,tabEnde=0;
+function tabWechsel(app){
+  const t=performance.now()-tabZeit,an=t<340&&!SUB[UI.r];
+  clearTimeout(tabEnde);app.classList.toggle('tw',an);
+  if(an){document.body.style.setProperty('--tv',-Math.round(t)+'ms');tabEnde=setTimeout(()=>app.classList.remove('tw','pu'),340-t)}
+}
+function leiste(nav,ix){
+  nav.dataset.i=ix;nav.style.setProperty('--i',ix);
+  nav.querySelectorAll('button').forEach((b,i)=>{
+    b.classList.toggle('on',i===ix);if(i===ix)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    const z=b.querySelector('.nz');if(z)z.remove();
+    if(b.dataset.v==='friends'&&window.EISEN.ungelesen)b.insertAdjacentHTML('beforeend',window.EISEN.neuZahl(window.EISEN.ungelesen()));
+  });
+}
 function render(){
   const app=$('#app');const r=UI.r;
   if(r==='workout'&&!S.current)UI.r='home';
@@ -1016,7 +1054,16 @@ function render(){
   else if(r==='stats')top=`<div class="act">${glo}</div>${head('h1',{mus:'Muskeln',body:'Körper'}[UI.statTab]||'Übungen',72,90)}`;
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
-  app.innerHTML=`${top?`<header class="top">${top}</header>`:''}<main>${body}</main>${pill}<nav class="tabs" aria-label="Hauptmenü">${TABS.map(([k,l,i])=>`<button class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''} data-a="tab" data-v="${k}">${ic(i)}${l}${k==='friends'&&window.EISEN.ungelesen?window.EISEN.neuZahl(window.EISEN.ungelesen()):''}</button>`).join('')}</nav>`;
+  const html=`${top?`<header class="top${SUB[r]?'':' haupt'}">${top}</header>`:''}<main>${body}</main>${pill}`,ix=TABS.findIndex(t=>t[0]===tab);
+  // Die Leiste unten bleibt beim Neuaufbau stehen, sonst flackert sie und die Markierung springt
+  const nav=app.querySelector(':scope>.tabs');
+  if(!nav||nav.querySelectorAll('button').length!==TABS.length)app.innerHTML=html+`<nav class="tabs" aria-label="Hauptmenü" style="--n:${TABS.length}">${TABS.map(([k,l,i])=>`<button data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}<i class="stg"></i></nav>`;
+  else{
+    const alt=+nav.dataset.i;
+    if(ix!==alt&&!SUB[r]&&!app.classList.contains('wz')){tabZeit=performance.now();document.body.style.setProperty('--rd',Math.sign(ix-alt));app.classList.toggle('pu',!app.querySelector(':scope>.pill'))}
+    [...app.childNodes].forEach(n=>{if(n!==nav)n.remove()});nav.insertAdjacentHTML('beforebegin',html);
+  }
+  leiste($('.tabs',app),ix);tabWechsel(app);
   tick();
 }
 
@@ -4710,7 +4757,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-9';
+const NEU = '2026-12-24-10';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
