@@ -2236,25 +2236,51 @@ function eigenSheet(v={},hinweis=''){
    Die Bilder der Kamera bleiben auf dem Gerät. zxing-wasm liegt der App bei, weil Safari keinen eigenen Leser hat. */
 let zx=null;
 const zxLaden=()=>zx||(zx=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/zxing/reader.js';s.onload=()=>{try{window.ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>new URL('lib/zxing/'+p,location.href).href}});ok(window.ZXingWASM)}catch(e){no(e)}};s.onerror=no;document.head.appendChild(s)}).catch(e=>{zx=null;throw e}));
+/* iOS vergisst die Erlaubnis für die Kamera in Apps vom Home-Bildschirm, wenn der Zugriff endet, und fragt dann neu.
+   Deshalb behält die App ihn dort zwischen zwei Scans und schaltet die Kamera selbst über die Media Session ab.
+   Bleibt sie trotzdem an, endet der Zugriff ganz. Überall sonst merkt sich der Browser die Erlaubnis. */
+let ruht=null;
+const kamAktiv=an=>{try{return Promise.resolve(navigator.mediaSession.setCameraActive(an)).then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}};
+const kamEnde=s=>{if(s)s.getTracks().forEach(t=>t.stop())};
+function kamWeg(s){
+  const t=s&&s.getVideoTracks()[0];
+  if(!IOS||!t||t.readyState!=='live'||!navigator.mediaSession||!navigator.mediaSession.setCameraActive)return kamEnde(s);
+  if(ruht&&ruht!==s)kamEnde(ruht);
+  ruht=s;kamAktiv(false);setTimeout(()=>{if(ruht===s&&!t.muted){ruht=null;kamEnde(s)}},1000);
+}
+const kamNeu=()=>navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+// Strom ans Bild hängen, falsch heißt: nach 2,5 Sekunden kam kein Bild
+async function kamBild(v,s){
+  v.srcObject=s;v.play().catch(()=>{});
+  for(let i=0;i<25;i++){if(!v.isConnected||v.videoWidth&&v.readyState>1&&!s.getVideoTracks()[0].muted)return true;await new Promise(ok=>setTimeout(ok,100))}
+  return false;
+}
 A.fScan=async()=>{
   if(!S.diet.on)return go('diet');
   if(UI.r==='food')UI.fm=UI.fz=null;
   const tipp='<div class="suche" style="margin-top:14px"><label class="field"><span>Oder die Nummer eintippen</span><input id="scN" inputmode="numeric" maxlength="14" autocomplete="off" class="num"></label><button class="btn" id="scOk">Suchen</button></div>';
   sheet('Barcode',`<div class="scan"><video id="scV" playsinline muted autoplay></video><i></i></div><p id="scT" class="b" role="status" style="margin-top:12px">Kamera startet …</p><button class="btn sm full" style="margin-top:12px" id="scL" hidden>Licht</button>${tipp}`);
   const v=$('#scV'),sag=t=>{if(v.isConnected)$('#scT').textContent=t};let strom=null,alt='',laeuft=true;
-  const aus=()=>{laeuft=false;if(strom)strom.getTracks().forEach(t=>t.stop());strom=null};
+  let licht=false;
+  const aus=()=>{laeuft=false;const s=strom;strom=null;if(!s)return;if(licht)s.getVideoTracks()[0].applyConstraints({advanced:[{torch:false}]}).catch(()=>{});kamWeg(s)};
   const da=c=>{aus();closeSheet(true);vib(40);essCode(c)};
   $('#scOk').onclick=()=>{const c=eanOk($('#scN').value.replace(/\D/g,''));if(!c){toast('Die Nummer stimmt nicht, bitte prüfen');return}da(c)};
   $('#scN').onkeydown=e=>{if(e.key==='Enter')$('#scOk').click()};
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('ohne');
     const lib=zxLaden();lib.catch(()=>{});
-    strom=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    // Einschalten geht nur direkt nach dem Tippen, also vor jedem anderen Warten
+    if(ruht){
+      const s=ruht;ruht=null;strom=s;
+      const gut=await kamAktiv(true)&&s.getVideoTracks()[0].readyState==='live'&&await kamBild(v,s);
+      if(!v.isConnected)return aus();
+      if(!gut){strom=null;kamEnde(s)}
+    }
+    if(!strom){strom=await kamNeu();if(!v.isConnected)return aus();v.srcObject=strom;await v.play().catch(()=>{})}
     if(!v.isConnected)return aus();
-    v.srcObject=strom;await v.play().catch(()=>{});
     const t=strom.getVideoTracks()[0],k=t.getCapabilities?t.getCapabilities():{};
     if(k.focusMode&&k.focusMode.includes('continuous'))t.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    if(k.torch){let an=false;const b=$('#scL');b.hidden=false;b.onclick=()=>{an=!an;t.applyConstraints({advanced:[{torch:an}]}).catch(()=>{});b.textContent=an?'Licht aus':'Licht'}}
+    if(k.torch){const b=$('#scL');b.hidden=false;b.onclick=()=>{licht=!licht;t.applyConstraints({advanced:[{torch:licht}]}).catch(()=>{});b.textContent=licht?'Licht aus':'Licht'}}
     const z=await lib;sag('Halte den Strichcode in den Rahmen.');
     const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
     while(laeuft){
@@ -2315,7 +2341,7 @@ A.fZiel=()=>{
   }
   S.diet=neu;UI.fa=undefined;save();toast('Gespeichert');go('food');
 };
-A.fAus=()=>{S.diet.on=false;save();toast('Ausgeschaltet, dein Tagebuch bleibt erhalten');go('tools')};
+A.fAus=()=>{kamEnde(ruht);ruht=null;S.diet.on=false;save();toast('Ausgeschaltet, dein Tagebuch bleibt erhalten');go('tools')};
 A.fDishes=()=>go('dishes');
 A.fDish=d=>{UI.fi=d.v;go('dish')};
 A.fDishNeu=async()=>{const n=await input('Neues Gericht','','z. B. Hähnchen mit Reis');if(!n)return;const g={id:uid(),name:n,port:1,items:[],t:Date.now()};S.dishes.push(g);save();UI.fi=g.id;go('dish')};
