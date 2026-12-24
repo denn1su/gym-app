@@ -332,12 +332,18 @@ body:has(.uhr.voll){overflow:hidden}
 .chk small{display:block;font-size:15px;font-weight:600;color:#DDE2FF;margin-top:3px}.chk small:empty{display:none}.chk small.an{color:#6BE39A}
 .chk h1{text-transform:none;overflow-wrap:anywhere;line-height:1}
 main:has(.cbar)~.tabs,main:has(.cbar)~.pill{display:none}
-main:has(.cbar){padding-bottom:calc(96px + var(--sb))}
+main:has(.cbar){padding-bottom:calc(96px + var(--sb))}main:has(.zit:not([hidden])){padding-bottom:calc(160px + var(--sb))}
 .chl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-top:14px}
 .chl .empty{align-self:stretch}
 .tagz{align-self:center;font-size:15px;font-weight:600;color:var(--mu);margin:12px 0 4px}
 .bl{max-width:84%;padding:9px 13px 8px;background:var(--s2);border-radius:4px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .bl>small{display:block;font-size:13px;font-weight:600;color:var(--mu);margin-top:2px}
+.bl{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bl.mr{margin-bottom:18px}
+.bl>.rk{position:absolute;right:8px;bottom:-17px;background:var(--s1);border:1px solid var(--s2);border-radius:4px;padding:1px 7px;font:600 16px/1.4 var(--fb);color:#ECEEF1;white-space:nowrap}
+.zi{display:block;border-left:3px solid var(--acc);background:rgba(0,0,0,.22);padding:5px 9px;margin:0 0 6px;font-size:15px;line-height:1.3;max-height:4.8em;overflow:hidden;overflow-wrap:anywhere}.zi b{display:block;font-size:14px;color:var(--acc)}.bl.ich .zi{border-color:#DDE2FF}.bl.ich .zi b{color:#DDE2FF}
+.zit{flex:1 0 100%;display:flex;align-items:center;gap:6px}.zit[hidden]{display:none}.zit .zi{flex:1;min-width:0;margin:0;white-space:nowrap;text-overflow:ellipsis}
+.emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emo button{height:50px;font-size:27px;background:var(--s2);border-radius:4px}.emo button[hidden]{display:none}.emo .on{background:var(--c)}
+.blitz{outline:2px solid var(--acc);outline-offset:2px}
 .bl.ich{align-self:flex-end;background:var(--c);color:var(--on)}
 .bl.ich>small{color:#DDE2FF;text-align:right}
 .hs{height:13px;width:13px;margin-left:6px;vertical-align:-2px;fill:currentColor}.hs.zwei{width:23px;color:#6BE39A}
@@ -348,7 +354,7 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}
 .bl.kt .st.ja{color:var(--acc)}.bl.kt .st svg,.ev svg{width:18px;height:18px;flex:none}
 .ev{display:flex;align-items:center;gap:8px;align-self:center;max-width:92%;margin:6px 0;font-size:16px;font-weight:500;overflow-wrap:anywhere}
 .ev svg{color:var(--mu)}.ev.ja svg{color:var(--acc)}
-.cbar{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:30;display:flex;align-items:flex-end;gap:6px;background:var(--s1);padding:8px max(10px,calc(50vw - 310px)) calc(8px + max(0px,var(--sb) - var(--kb,0px)))}
+.cbar{flex-wrap:wrap;position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:30;display:flex;align-items:flex-end;gap:6px;background:var(--s1);padding:8px max(10px,calc(50vw - 310px)) calc(8px + max(0px,var(--sb) - var(--kb,0px)))}
 .cbar .ib{width:50px;height:52px}
 .cbar .los{background:var(--c);color:var(--on);border-radius:4px}
 .cbar textarea{flex:1;min-width:0;height:52px;min-height:52px;max-height:140px;resize:none;border-bottom-color:transparent}
@@ -2830,8 +2836,8 @@ const MSG = {
 const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
 
 /* ================= Zustand ================= */
-const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', fid: '', fmon: 0, ftr: 0, synced: null, add: false, chat: false, draft: {}, pend: [] };
-const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', add: false, chat: false, draft: {}, pend: [] });
+const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', fid: '', fmon: 0, ftr: 0, synced: null, add: false, chat: false, draft: {}, pend: [], bezug: {} };
+const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', add: false, chat: false, draft: {}, pend: [], bezug: {} });
 // Was oben im Profil steht. Liegt auf dem Gerät, damit es sofort und offline da ist.
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
@@ -3635,6 +3641,7 @@ document.addEventListener('submit', e => {
 // Je Richtung liegt ein Dokument unter chats/ (absender_empfänger): die letzten Nachrichten (l) und die Geräte, die Mitteilungen möchten (d),
 // dazu bis wohin man selbst gelesen hat (r) und ob die App offen ist (o). Gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes.
 // Nachrichten (k): text (x), plan und termin (n, s) mit den Daten auf einem Platz unter plans/, dazu ja, nein, ab als Antwort auf die Nachricht m.
+// Ein Text mit z antwortet auf die Nachricht z, b heißt bearbeitet. Reaktionen (e) stehen beim, der reagiert: je Nachricht höchstens eine.
 // Ein Termin mit m ersetzt den aus dieser Nachricht, v heißt: Vorschlag des Eingeladenen für eine andere Zeit.
 const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab'];
 const mid = () => b64(crypto.getRandomValues(new Uint8Array(9))).replace(/\+/g, '-').replace(/\//g, '_');
@@ -3645,7 +3652,7 @@ const neuer = (a, b) => !!a && !!b && Date.parse(a) > Date.parse(b);
 function readMsg(m, max) {
   if (!m || !KINDS.includes(m.k) || !/^[\w-]{6,24}$/.test(m.i) || !Number.isFinite(m.t)) return null;
   const o = { i: m.i, t: Math.max(0, Math.min(max, Math.round(m.t))), k: m.k };
-  if (m.k === 'text') return istText(m.x, CHAT_LANG) ? { ...o, x: m.x } : null;
+  if (m.k === 'text') return istText(m.x, CHAT_LANG) ? { ...o, x: m.x, ...(istId(m.z) ? { z: m.z } : {}), ...(m.b === 1 ? { b: 1 } : {}) } : null;
   o.n = istText(m.n, 200) ? m.n.slice(0, 60) : 'Training';
   if (Number.isFinite(m.s) && Math.abs(m.s - max) < 1e11) o.s = Math.round(m.s);
   if (/^[\w-]{6,24}$/.test(m.m)) o.m = m.m;
@@ -3655,14 +3662,18 @@ function readMsg(m, max) {
   if (m.k === 'ab' && m.a === 1) o.a = 1;
   return o;
 }
+const istId = v => typeof v === 'string' && /^[\w-]{6,24}$/.test(v);
+// Nur diese Emojis gibt es als Reaktion. Alles andere wird beim Lesen verworfen.
+const EMOJI = ['💪', '👍', '❤️', '😂', '🔥', '😮', '🏋️', '🎉', '👏', '🙏', '🤝', '💯', '😍', '😅', '😢', '😡', '🥵', '😴', '👀', '🤔', '✅', '❌', '🥇', '🍗'];
+const readReakt = l => new Map((Array.isArray(l) ? l.slice(-100) : []).filter(x => Array.isArray(x) && istId(x[0]) && EMOJI.includes(x[1])).map(x => [x[0], x[1]]));
 const readStand = r => r && typeof r.i === 'string' && /^[\w-]{6,24}$/.test(r.i) && Number.isFinite(r.t) ? { i: r.i, t: r.t } : undefined;
 const readDev = d => d && /^[0-9a-f]{64}$/.test(d.k) && istText(d.p, 100) && istText(d.a, 40) && istText(d.s, 40) ? { k: d.k, p: d.p, a: d.a, s: d.s } : null;
 async function readChat(f, d) {
-  const o = { u: d ? d._u : '', l: [], d: [] }; if (!d || !f.key) return o;
+  const o = { u: d ? d._u : '', l: [], d: [], e: new Map() }; if (!d || !f.key) return o;
   try {
     const r = JSON.parse(await unpack(await unsealRaw(f.key, d.enc, d.id + '|chat'))), max = Date.parse(d._u) + 6e4, da = new Set();
     o.l = (Array.isArray(r.l) ? r.l.slice(-CHAT_ZAHL) : []).map(m => readMsg(m, max)).filter(m => m && !da.has(m.i) && da.add(m.i));
-    o.r = readStand(r.r); o.o = r.o === 1 || r.o === 2 ? r.o : 0;
+    o.r = readStand(r.r); o.e = readReakt(r.e); o.o = r.o === 1 || r.o === 2 ? r.o : 0;
     o.d = (Array.isArray(r.d) ? r.d.slice(-5) : []).map(readDev).filter(Boolean);
   } catch (e) {} // Nach einem neuen Schlüssel ist der alte Verlauf nicht mehr lesbar.
   return o;
@@ -3678,7 +3689,7 @@ async function schreib(uid, f, fn) {
   for (let n = 0; ; n++) {
     const d = await get('chats/' + id), c = await readChat(f, d); fn(c); c.o = zeigtOnline() ? (document.visibilityState === 'visible' ? 1 : 2) : 0; c.l = c.l.slice(-CHAT_ZAHL);
     // Passt nicht alles hinein, fallen die ältesten Nachrichten weg.
-    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r, o: c.o || undefined })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
+    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r, o: c.o || undefined, e: c.e.size ? [...c.e].slice(-100) : undefined })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
     if (!ses || ses.uid !== uid) fail('not_signed_in');
     try { c.u = (await commit(put('chats/' + id, { from: uid, to: f.id, enc }, d ? { currentDocument: { updateTime: d._u } } : NEW))).writeResults[0].updateTime; uhrAb = Date.parse(c.u) - Date.now(); }
     catch (e) { if (n < 4 && (e.status === 409 || e.status === 400)) continue; if (e.status === 403) fail('not_friends'); throw e; }
@@ -3696,7 +3707,7 @@ const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Dat
 
 /* ---- Mitteilungen ---- */
 const wann = m => m.s ? ', ' + E.tpWhen(m.s) : '';
-const kurzTxt = m => ({ text: () => m.x, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `${m.a ? 'Hat dich ausgeladen' : 'Hat abgesagt'}: ${m.n}${wann(m)}` })[m.k]();
+const kurzTxt = m => ({ text: () => m.x, reakt: () => `${m.x} auf „${m.n}“`, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `${m.a ? 'Hat dich ausgeladen' : 'Hat abgesagt'}: ${m.n}${wann(m)}` })[m.k]();
 const cat = (...l) => { const a = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; l.forEach(x => { a.set(x, i); i += x.length; }); return a; };
 const un64 = t => ub64(t.replace(/-/g, '+').replace(/_/g, '/'));
 // Web-Push-Verschlüsselung (RFC 8291). Lesen kann den Text nur der Browser des Empfängers, nicht das Mail-Skript und nicht Apple oder Google.
@@ -3799,10 +3810,13 @@ function zeigNeu() {
 }
 
 /* ---- Ansicht ---- */
-P.chat = '<path d="M3 4h18v13H11l-5 4v-4H3z"/>'; P.send = '<path d="M4 12h15M13 5l7 7-7 7"/>';
+P.chat = '<path d="M3 4h18v13H11l-5 4v-4H3z"/>'; P.antw = '<path d="M10 5 4 11l6 6M4 11h10a6 6 0 0 1 6 6v2"/>'; P.send = '<path d="M4 12h15M13 5l7 7-7 7"/>';
 TITLES.chat = 'Chat'; SUB.chat = 'friends';
 const tag = t => { const d = new Date(t).setHours(0, 0, 0, 0), h = heute(); return d === h ? 'Heute' : d === new Date(h - 432e5).setHours(0, 0, 0, 0) ? 'Gestern' : new Date(t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
 const uhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+// Worauf man antworten und reagieren kann, und wie es im Zitat heißt
+const ZITAT = ['text', 'plan', 'termin'], zitat = m => m.k === 'text' ? (m.x.length > 140 ? m.x.slice(0, 140) + '…' : m.x) : (m.k === 'plan' ? 'Plan: ' : 'Training: ') + m.n;
+const finde = (f, i) => { const m = f.cout.l.find(x => x.i === i), n = !m && f.cin.l.find(x => x.i === i), x = m || n; return x && ZITAT.includes(x.k) ? { ...x, ich: !!m } : null; };
 function chatHtml(f) {
   const all = [...f.cout.l.map(m => ({ ...m, ich: 1 })), ...X.pend.filter(m => m.fid === f.id && !f.cout.l.some(x => x.i === m.i)).map(m => ({ ...m, ich: 1, p: 1 })), ...f.cin.l].sort((a, b) => a.t - b.t);
   if (!all.length) return `<div class="empty">Noch keine Nachrichten. Schreib ${esc(f.username)} oder schick über das Plus einen Plan.</div>`;
@@ -3813,8 +3827,13 @@ function chatHtml(f) {
     if (m.k === 'ja') return h + `<p class="ev ja">${ic('check')}<span>${m.w ? (m.ich ? 'Du bist' : name + ' ist') + ' dabei: ' + esc(m.n) + w : (m.ich ? 'Du hast ' : name + ' hat ') + n + ' angenommen'}</span></p>`;
     if (m.k === 'ab' && m.a) return h + `<p class="ev">${ic('x')}<span>${m.ich ? 'Du hast ' + name : name + ' hat dich'} von ${n} ausgeladen</span></p>`;
     if (m.k === 'nein' || m.k === 'ab') return h + `<p class="ev">${ic('x')}<span>${m.ich ? 'Du hast ' : name + ' hat '}${n}${m.k === 'ab' ? ' abgesagt' : ' abgelehnt'}</span></p>`;
-    const zeit = `<small>${m.p ? 'Wird gesendet' : uhr(m.t) + (m.ich ? scheiben(hatGelesen(f, m) ? 2 : 1) : '')}</small>`;
-    if (m.k === 'text') return h + (m.ich ? `<button class="bl ich" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}><span>${esc(m.x)}</span>${zeit}</button>` : `<div class="bl"><span>${esc(m.x)}</span>${zeit}</div>`);
+    const mein = f.cout.e.get(m.i), sein = f.cin.e.get(m.i);
+    const rk = mein || sein ? `<i class="rk">${mein === sein ? mein + ' 2' : [sein, mein].filter(Boolean).join(' ')}</i>` : '', kl = (m.ich ? ' ich' : '') + (rk ? ' mr' : '');
+    const zeit = `<small>${m.b ? 'Bearbeitet, ' : ''}${m.p ? 'Wird gesendet' : uhr(m.t) + (m.ich ? scheiben(hatGelesen(f, m) ? 2 : 1) : '')}</small>`;
+    if (m.k === 'text') {
+      const q = m.z && all.find(x => x.i === m.z && ZITAT.includes(x.k)), zi = m.z ? `<span class="zi" ${q ? `data-a="chZu" data-v="${esc(q.i)}"` : ''}>${q ? `<b>${q.ich ? 'Du' : esc(f.username)}</b>${esc(zitat(q))}` : 'Nachricht nicht mehr da'}</span>` : '';
+      return h + `<button class="bl${kl}" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}>${zi}<span>${esc(m.x)}</span>${zeit}${rk}</button>`;
+    }
     // Plan oder Termin als Karte, mit dem, was daraus geworden ist
     const re = all.filter(x => x.m === m.i && (!x.ich !== !m.ich || x.k === 'termin')).pop(), box = !m.ich && !re && X.inbox.find(p => p.von === f.id && p.q === m.i), t = m.k === 'termin';
     // Später abgesagt, von wem auch immer
@@ -3822,7 +3841,7 @@ function chatHtml(f) {
     const st = ab ? (ab.a ? 'Ausgeladen' : 'Abgesagt') : re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
     const inh = `<span class="sm b">${t ? (m.v || m.m ? 'Andere Uhrzeit' : m.g ? 'Gemeinsames Training' : 'Einladung zum Training') : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' && !ab ? 'ja' : ''}">${re && re.k === 'ja' && !ab ? ic('check') : ''}${st}</span>` : ''}`;
     const knopf = box ? `<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(box.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(box.id)}">${box.termin ? jaTxt(box) : 'Annehmen'}</button></div>${andereZeit(box)}` : '';
-    return h + (m.ich ? `<button class="bl kt ich" data-a="chMsg" data-v="${esc(m.i)}">${inh}${zeit}</button>` : `<div class="bl kt">${inh}${knopf}${zeit}</div>`);
+    return h + (m.ich ? `<button class="bl kt${kl}" data-a="chMsg" data-v="${esc(m.i)}">${inh}${zeit}${rk}</button>` : `<div class="bl kt${kl}" data-a="chMsg" data-v="${esc(m.i)}">${inh}${knopf}${zeit}${rk}</div>`);
   }).join('');
 }
 const unten = () => window.scrollTo(0, document.documentElement.scrollHeight);
@@ -3839,12 +3858,25 @@ const raeumen = id => { if (E.gesehen) E.gesehen('chat-' + id); };
 V.chat = () => {
   const f = frBy(X.fid);
   if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.state !== 'intro' && X.state !== 'wait' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
-  takt(4000); setTimeout(() => { malen(true); hoch(); }, 0);
+  takt(4000); setTimeout(() => { malen(true); malBezug(); hoch(); }, 0);
   return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<span class="grow"><h1 class="d h-m">${esc(f.username)}</h1><small id="chOn" role="status"></small></span></button></section>` +
     (E.pushAn && E.pushAn() === false ? `<button class="tool" data-a="sub" data-v="push"><span class="ic">${ic('bell')}</span><span class="grow"><b>Mitteilungen einschalten</b><small>Damit du neue Nachrichten sofort siehst</small></span>${ic('right')}</button>` : '') +
     `<div id="chL" class="chl" role="log" aria-live="polite"></div>` +
-    `<form data-form="chat" class="cbar" novalidate><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
+    `<form data-form="chat" class="cbar" novalidate><div id="chZ" class="zit" hidden></div><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
 };
+// Über dem Eingabefeld steht, worauf man antwortet (i) oder was man gerade bearbeitet (b). vor: was vorher im Feld stand
+function malBezug() {
+  const f = frBy(X.fid), e = $('#chZ'); if (!f || !e) return;
+  const b = X.bezug[f.id], m = b && finde(f, b.i); if (b && !m) delete X.bezug[f.id];
+  e.hidden = !m; e.innerHTML = m ? `<span class="zi"><b>${b.b ? 'Bearbeiten' : 'Antwort an ' + (m.ich ? 'dich' : esc(f.username))}</b>${esc(zitat(m))}</span><button class="ib" type="button" data-a="chZw" aria-label="Verwerfen">${ic('x')}</button>` : '';
+}
+function setzText(f, x) { X.draft[f.id] = x; const t = $('#chTx'); if (t) { t.value = x; hoch(); } }
+function beziehe(i, b) {
+  const f = frBy(X.fid), m = f && finde(f, i); if (!m || (b && (!m.ich || m.k !== 'text'))) return;
+  const alt = X.bezug[f.id], vor = alt && alt.b ? alt.vor : X.draft[f.id] || '';
+  X.bezug[f.id] = { i, ...(b ? { b: 1, vor } : {}) }; if (b || (alt && alt.b)) setzText(f, b ? m.x : vor);
+  malBezug(); const t = $('#chTx'); if (t) t.focus();
+}
 function hoch() { const t = $('#chTx'); if (t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 4) + 'px'; } }
 document.addEventListener('input', e => { if (e.target.id === 'chTx') { X.draft[X.fid] = e.target.value; hoch(); } });
 // Am Computer sendet die Eingabetaste, am Handy macht sie eine neue Zeile.
@@ -3885,27 +3917,75 @@ A.chOpen = d => { X.fid = d.v; X.err = ''; go('chat', true); unten(); };
 E.chatAuf = id => { closeSheet(true); if (!ses || UI.r === 'setup') return; if (id) A.chOpen({ v: id }); else A.tab({ v: 'friends' }); };
 F.chat = async () => {
   const f = frBy(X.fid), x = val('chTx').trim().slice(0, CHAT_LANG); if (!f || !x) return;
-  const m = { i: mid(), t: Date.now(), k: 'text', x };
+  const z = X.bezug[f.id]; delete X.bezug[f.id];
+  if (z && z.b) {
+    // Bearbeiten ändert die Nachricht an ihrer Stelle, ohne neue Mitteilung.
+    const o = finde(f, z.i); setzText(f, z.vor || ''); malBezug(); if (!o || o.x === x) return;
+    post(f, c => { const n = c.l.find(n => n.i === z.i && n.k === 'text'); if (n) { n.x = x; n.b = 1; } }).catch(e => { toast(msg(e.code)); X.bezug[f.id] = z; if (UI.r === 'chat' && X.fid === f.id) { setzText(f, x); malBezug(); } });
+    return;
+  }
+  malBezug();
+  const m = { i: mid(), t: Date.now(), k: 'text', x, ...(z ? { z: z.i } : {}) };
   X.draft[f.id] = ''; $('#chTx').value = ''; hoch(); X.pend.push({ ...m, fid: f.id }); malen(true); takt(4000);
   const fertig = () => { X.pend = X.pend.filter(p => p.i !== m.i); };
   sag(f, m).then(() => { fertig(); zeigNeu(); }, e => {
     fertig(); toast(msg(e.code));
     // Der Text geht nicht verloren, sondern steht wieder im Eingabefeld.
     X.draft[f.id] = [x, X.draft[f.id]].filter(Boolean).join('\n').slice(0, CHAT_LANG);
-    if (UI.r === 'chat' && X.fid === f.id && $('#chTx')) { $('#chTx').value = X.draft[f.id]; hoch(); malen(); }
+    if (z && !X.bezug[f.id]) X.bezug[f.id] = z;
+    if (UI.r === 'chat' && X.fid === f.id && $('#chTx')) { $('#chTx').value = X.draft[f.id]; malBezug(); hoch(); malen(); }
   });
 };
+// Tippen oder Halten auf eine Nachricht
 A.chMsg = d => {
-  const f = frBy(X.fid), m = f && f.cout.l.find(x => x.i === d.v); if (!m) return;
-  sheet('Nachricht', `<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:10px">${esc(m.x || m.n)}</p><button class="btn bad full" data-a="chDel" data-v="${esc(m.i)}">${ic('trash')}Für beide löschen</button>`);
+  const f = frBy(X.fid), m = f && finde(f, d.v); if (!m) return;
+  const v = `data-v="${esc(m.i)}"`, da = f.cout.e.get(m.i), e = (x, i) => `<button class="${x === da ? 'on' : ''}" ${i > 5 && EMOJI.indexOf(da) < 6 ? 'hidden' : ''} data-a="chRe" ${v} data-e="${x}" aria-pressed="${x === da}">${x}</button>`;
+  sheet('Nachricht', `<div class="emo">${EMOJI.map(e).join('')}</div>${EMOJI.indexOf(da) < 6 ? '<button class="link" data-a="chMehr">Mehr Emojis</button>' : ''}<p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 4px;max-height:30vh;overflow:auto">${esc(m.x || m.n)}</p><div class="menu"><button data-a="chAntw" ${v}>${ic('antw')}Antworten</button>` +
+    (m.k === 'text' ? `<button data-a="chKopie" ${v}>${ic('copy')}Text kopieren</button>` : '') + (m.ich && m.k === 'text' ? `<button data-a="chBearb" ${v}>${ic('edit')}Bearbeiten</button>` : '') +
+    (m.ich ? `<button class="bad" data-a="chDel" ${v}>${ic('trash')}Für beide löschen</button>` : '') + '</div>');
 };
+A.chMehr = (d, b) => { b.remove(); document.querySelectorAll('.emo [hidden]').forEach(x => { x.hidden = false; }); };
+A.chAntw = d => { closeSheet(true); beziehe(d.v); };
+A.chBearb = d => { closeSheet(true); beziehe(d.v, true); };
+A.chKopie = d => { const f = frBy(X.fid), m = f && finde(f, d.v); closeSheet(true); if (m) E.copy(m.x); };
+A.chZw = () => { const f = frBy(X.fid), z = f && X.bezug[f.id]; if (!z) return; delete X.bezug[f.id]; if (z.b) setzText(f, z.vor || ''); malBezug(); };
+A.chZu = d => { const e = [...document.querySelectorAll('#chL .bl')].find(x => x.dataset.v === d.v); if (!e) return; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('blitz'); setTimeout(() => e.classList.remove('blitz'), 1200); };
+// Noch einmal auf dasselbe Emoji nimmt die Reaktion zurück. Gemeldet wird nur eine neue auf eine Nachricht des Freundes.
+A.chRe = d => {
+  const f = frBy(X.fid), m = f && finde(f, d.v), vor = m && f.cout.e.get(m.i); closeSheet(true); if (!m || !EMOJI.includes(d.e)) return;
+  const neu = vor === d.e ? '' : d.e, setz = (c, x) => { c.e.delete(m.i); if (x) c.e.set(m.i, x); };
+  setz(f.cout, neu); malen();
+  post(f, c => setz(c, neu)).then(() => { if (neu && !vor && !m.ich) klingel(f.id, { k: 'reakt', x: neu, n: zitat(m).slice(0, 80) }); }, e => { const g = frBy(f.id); if (g) setz(g.cout, vor); malen(); toast(msg(e.code)); });
+};
+/* Gesten: Halten öffnet das Menü. Nach links wischen antwortet, denn nach rechts geht es auf jeder Seite zurück. */
+let gest = null, gehalten = 0;
+const gestEnde = () => { if (!gest) return; clearTimeout(gest.uhr); if (gest.fest) { gest.el.style.transition = 'transform .15s'; gest.el.style.transform = ''; } gest = null; };
+document.addEventListener('touchstart', e => {
+  gestEnde(); const el = e.target.closest && e.target.closest('#chL .bl[data-v]'); if (!el || e.touches.length !== 1 || $('#bd') || e.target.closest('.btn')) return;
+  const t = e.touches[0]; gest = { el, x: t.clientX, y: t.clientY, dx: 0 };
+  gest.uhr = setTimeout(() => { if (!gest || gest.fest) return; gest = null; gehalten = Date.now(); if (navigator.vibrate) navigator.vibrate(15); A.chMsg({ v: el.dataset.v }); }, 430);
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!gest) return; const t = e.touches[0], dx = t.clientX - gest.x, dy = t.clientY - gest.y;
+  if (!gest.fest) {
+    if (Math.hypot(dx, dy) < 8) return;
+    if (e.touches.length !== 1 || !e.cancelable || dx > 0 || -dx < Math.abs(dy) * 1.5) { gestEnde(); return; }
+    gest.fest = true; clearTimeout(gest.uhr); gest.el.style.transition = 'none';
+  }
+  e.preventDefault(); gest.dx = dx; gest.el.style.transform = `translateX(${Math.max(-80, Math.min(0, dx))}px)`;
+}, { passive: false });
+document.addEventListener('touchend', () => { if (gehalten) gehalten = Date.now(); const g = gest; gestEnde(); if (g && g.fest && g.dx < -50) beziehe(g.el.dataset.v); });
+document.addEventListener('touchcancel', gestEnde);
+// Das Loslassen nach dem Halten ist kein Tipp.
+document.addEventListener('click', e => { if (gehalten && Date.now() - gehalten < 400) { e.preventDefault(); e.stopPropagation(); } gehalten = 0; }, true);
+document.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('#chL .bl[data-v]'); if (!el) return; e.preventDefault(); if (!$('#bd') && !gest) A.chMsg({ v: el.dataset.v }); });
 A.chDel = (d, b) => run(b, async () => {
   const f = frBy(X.fid), m = f && f.cout.l.find(x => x.i === d.v); if (!m) { closeSheet(true); return; }
   // Ein noch nicht angenommener Plan oder Termin wird dabei zurückgezogen.
   if (m.k !== 'text') for (const p of (await find('plans', 'from', 'EQUAL', ses.uid)).filter(p => p.to === f.id && !isShare(p) && !isBig(p))) {
     const o = await unseal(f.key, p.enc, p.id).catch(() => null); if (o && o.q === m.i) { await commit(del('plans/' + p.id)); if (o.v && D.offen() === ses.uid) E.angebotWeg(m.i); }
   }
-  await post(f, c => { c.l = c.l.filter(x => x.i !== m.i); }); closeSheet(true);
+  await post(f, c => { c.l = c.l.filter(x => x.i !== m.i); c.e.delete(m.i); }); closeSheet(true); malBezug();
 });
 A.chAdd = () => run(null, async () => {
   eigene();
