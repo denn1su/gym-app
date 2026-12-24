@@ -109,6 +109,7 @@ main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
 .tag{display:inline-block;font-size:15px;font-weight:600;color:var(--mu)}
 .tag.fill,.tag.acc{background:var(--tx);color:var(--bg);font-weight:700;padding:1px 8px 2px}
 .empty{background:var(--s1);padding:24px 18px;color:var(--mu)}
+.field[hidden]{display:none!important}
 .field{display:block;margin-top:18px}
 .two>.field{min-width:0}
 input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8px;-webkit-appearance:none;appearance:none}
@@ -1056,7 +1057,7 @@ const tpMuskeln=d=>{
 const tpName=(p,d)=>(NR.test(d.name)?tpMuskeln(d)||p.name:d.name).slice(0,60);
 const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 // Bei einem Termin steht in "mit", wer eingeladen ist. "von" hat ihn geschickt, "ja" hat zugesagt, "nein" abgesagt.
-const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?'mit '+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':zeitVon(x,n)||esc(n)+' hat noch nicht geantwortet')).join('');
+const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?(x.zus?'mit ':'eingeladen von ')+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':zeitVon(x,n)||esc(n)+' hat noch nicht geantwortet')).join('');
 // Hat der Freund eine andere Uhrzeit vorgeschlagen, steht sie im Eingang des Konto-Blocks.
 const zeitVon=(x,n)=>{const t=window.EISEN&&window.EISEN.zeitVon&&window.EISEN.zeitVon(x.id,n);return t?`${esc(n)} schlägt ${sod(t)===sod(x.t)?'':dDE(t,{weekday:'short',day:'numeric',month:'long'})+', '}${hm(t)} Uhr vor`:''};
 const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)} Uhr`;
@@ -1716,8 +1717,18 @@ A.tpNew=d=>{
   const ton=()=>{const l=day&&S.planned.filter(x=>x.dayId===day.id&&x.c!=null).pop();return l?l.c:day?p.days.indexOf(day)%FARBEN.length:0};
   let c=old?old.c||0:ton(),min=old?old.min:dauer(),nameOwn=!!old,farbOwn=!!old,minOwn=!!old&&!old.minAuto;
   const when=()=>{const [y,mo,da]=$('#tpD').value.split('-').map(Number),[h,mi]=$('#tpT').value.split(':').map(Number);return new Date(y,mo-1,da,h,mi).getTime()};
-  sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field"><span>Farbe</span><div class="farb" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
+  sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field"><span>Farbe</span><div class="farb" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><div class="field" id="tpB" hidden><span>Planen mit</span><div class="chips"></div><p class="mu sm" style="margin-top:8px"></p></div><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
   const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c,min,t:when(),auto:nameOwn?0:1,minAuto:day&&!minOwn?1:0});
+  // Planen mit: Ausgewählte Freunde werden eingeladen, das Training gehört dann allen gemeinsam. Ohne Auswahl ist es nur das eigene.
+  const mit=new Set(d.an?[d.an]:[]);
+  const freunde=()=>{
+    const l=!old&&$('#tpB')?window.EISEN.freunde():[];if(!l.length)return;
+    $('#tpB').hidden=false;$('#tpB .chips').innerHTML=`<button class="chip ${mit.size?'':'on'}" data-i="">Nur ich</button>`+l.map(f=>`<button class="chip ${mit.has(f.id)?'on':''}" aria-pressed="${mit.has(f.id)}" data-i="${esc(f.id)}">${esc(f.name)}</button>`).join('');
+    $('#tpB p').textContent=mit.size?'Gemeinsames Training: Es geht gleich als Einladung raus. Sagt einer ab, verschwindet es bei euch beiden.':'Dein eigenes Training. Du kannst es später weitergeben.';
+    $('#tpOk').textContent=mit.size?'Planen und einladen':'Speichern';
+  };
+  $('#tpB').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;if(!i)mit.clear();else if(!mit.delete(i))mit.add(i);freunde()};
+  if(!old){freunde();if($('#tpB').hidden)window.EISEN.freundeLaden().then(freunde)}
   const show=()=>{const x=cur();$('#tpV').innerHTML=isFinite(x.t)?tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+', '+x.min+' Min.'):'';$('#tpF').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===c);b.setAttribute('aria-pressed',i===c)})};
   const draw=()=>{
     $('#tpWf').hidden=!day;$('#tpW').innerHTML=day?p.days.map((x,i)=>`<button class="chip ${x===day?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join(''):'';
@@ -1736,6 +1747,7 @@ A.tpNew=d=>{
     const n=cur();
     if(!isFinite(n.t)){toast('Bitte Tag und Uhrzeit wählen');return}
     if(n.t<sod(Date.now())){toast('Der Tag liegt in der Vergangenheit');return}
+    if(mit.size&&n.t<=Date.now()){toast('Die Uhrzeit ist schon vorbei');return}
     const x=old||{id:uid(),mit:[]},moved=old&&['t','min','name','c','dayId'].some(k=>(old[k]||0)!==(n[k]||0));
     if(old&&old.t!==n.t){
       // Bei einer angenommenen Einladung muss der Freund der neuen Zeit erst zustimmen. Bis dahin gilt die alte.
@@ -1744,18 +1756,26 @@ A.tpNew=d=>{
       else{if(x.von){antwort(x,0);x.von='';x.mit=[]}x.ja=[];x.nein=[]}
     }
     Object.assign(x,n);if(moved){x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length);x.alt=x.mit.filter(m=>m!==x.von&&!(x.nein||[]).includes(m))}
-    if(!old)S.planned.push(x);save();freigabeNeu();render();A.tpOpen({v:x.id});
+    if(!old)S.planned.push(x);save();freigabeNeu();
+    if(mit.size)window.EISEN.einladen(x.id,[...mit]);
+    if(d.an){closeSheet(true);render();return}
+    render();A.tpOpen({v:x.id});
   };
 };
 A.tpOpen=d=>{
   const x=tpById(d.v);if(!x)return;if(window.EISEN.gesehen)window.EISEN.gesehen('vor-'+x.id);const own=tpDayOf(x),v=esc(x.id),E=window.EISEN,alt=x.alt||[];
   const apple=`<button data-a="tpFile" data-v="${v}">${ic('cal')}${IOS?'In Apple Kalender eintragen':'Als Kalenderdatei öffnen'}</button>`,google=`<button data-a="tpGoogle" data-v="${v}">${ic('cal')}In Google Kalender eintragen</button>`;
-  sheet('Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${ic('trash')}Löschen</button></div>`);
+  sheet(x.zus?'Gemeinsam geplant':'Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}<p class="mu sm" style="margin-top:8px">${x.zus?'Gemeinsames Training. Sagt einer ab, verschwindet es bei euch beiden.':x.von?`Training von ${esc(x.von)}. Du bist nur eingeladen.`:'Dein eigenes Training. Du kannst es weitergeben, es bleibt dir immer erhalten.'}</p>${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${dabei(x).length?ic('x')+'Absagen':ic('trash')+'Löschen'}</button></div>`);
 };
+// Wer von einem geplanten Training noch weiß und eine Absage bekommt
+const dabei=x=>x.t>Date.now()&&window.EISEN.uid()?(x.mit||[]).filter(n=>n===x.von||!(x.nein||[]).includes(n)):[];
 A.tpDel=async d=>{
-  const x=tpById(d.v);if(!x)return;closeSheet(true);
-  if(!await ask(`„${esc(x.name)}“ am ${dDE(x.t,{day:'numeric',month:'long'})} wird hier gelöscht. In deinem privaten Kalender${x.mit&&x.mit.length?' und bei '+esc(x.mit.join(', ')):''} bleibt der Eintrag stehen.${x.von&&x.t>Date.now()?` ${esc(x.von)} erfährt, dass du nicht dabei bist.`:''}`,'Löschen',true))return;
-  S.planned=S.planned.filter(y=>y!==x);save();if(x.von)antwort(x,0);freigabeNeu();render();
+  const x=tpById(d.v);if(!x)return;const l=dabei(x);closeSheet(true);
+  const wer=esc(l.join(' und ')),kriegt=l.length>1?'bekommen':'bekommt';
+  if(!await ask(`„${esc(x.name)}“ am ${dDE(x.t,{day:'numeric',month:'long'})} ${!l.length?'wird hier gelöscht.':`absagen? ${wer} ${kriegt} Bescheid. `+(x.zus?'Das gemeinsame Training verschwindet bei euch beiden. Sind noch andere dabei, bleibt es für sie stehen.':x.von?'Es verschwindet nur bei dir.':'Es verschwindet nur bei dir, wer zugesagt hat, behält es.')} In deinem privaten Kalender bleibt der Eintrag stehen.`,l.length?'Absagen':'Löschen',true))return;
+  S.planned=S.planned.filter(y=>y!==x);if(x.von)angebotWeg(x.von,x.ref);save();if(x.von)antwort(x,0);
+  const rest=l.filter(n=>n!==x.von);if(rest.length)window.EISEN.absagen({i:x.id,s:x.t,n:x.name},rest);
+  freigabeNeu();render();
 };
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
@@ -1778,10 +1798,10 @@ A.tpFile=d=>{
 };
 A.tpShare=d=>{const x=tpById(d.v);if(x)navigator.share({text:`${tpTitle(x)}, ${tpWhen(x.t)}. Bist du dabei? In den Kalender: ${gLink(x)}`}).catch(()=>{})};
 // Termine von Freunden: nur Text und Zahlen in festen Grenzen übernehmen.
-const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:x.c||0}};
+const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:x.c||0,...(x.zus?{g:1}:{})}};
 function readTermin(o){
   if(!o||o.k!=='termin'||typeof o.n!=='string'||!o.n.trim()||!Number.isFinite(o.s)||!Number.isFinite(o.m)||Math.abs(o.s-Date.now())>800*DAY)return null;
-  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0};
+  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0,zus:o.g===1?1:0};
 }
 const refOf=o=>typeof o.i==='string'?clean(o.i.slice(0,20)):'';
 const setzZeit=(x,t)=>{if(x.t===t)return;x.t=t;x.rev=(x.rev||0)+1;if(x.kal)x.neu=true};
@@ -1815,9 +1835,9 @@ function ablehnen(o,name){
   if(o.v===1){const x=meiner(ref,name);return x&&!(x.ja||[]).includes(name)?abgelehnt(x,name):false}
   const n=S.planned.length;angebotWeg(name,ref);if(ref)S.planned=S.planned.filter(y=>!(y.von===name&&y.ref===ref));save();freigabeNeu();return S.planned.length<n;
 }
-// Ein eigenes Training bleibt immer stehen. Nur ein gemeinsam geplantes (gem) verschwindet, sobald niemand mehr dabei sein kann. true: ist weg.
+// Ein eigenes Training bleibt immer stehen. Nur ein zusammen geplantes (zus) verschwindet, sobald niemand mehr dabei sein kann. true: ist weg.
 function abgelehnt(x,name){
-  x.nein=[...(x.nein||[]).filter(n=>n!==name),name];const weg=!!x.gem&&x.mit.every(n=>x.nein.includes(n));
+  x.nein=[...(x.nein||[]).filter(n=>n!==name),name];const weg=!!x.zus&&x.mit.every(n=>x.nein.includes(n));
   if(weg)S.planned=S.planned.filter(y=>y!==x);save();freigabeNeu();return weg;
 }
 // Zu- oder Absage an den, der eingeladen hat. Verschickt wird sie vom Konto-Block.
@@ -1830,16 +1850,20 @@ function alteZusagen(namen){
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
   const neu=()=>{if(['home','history','friend'].includes(UI.r)&&!$('#bd'))render()},a=S.angebote.find(y=>y.von===name&&y.ref===o.i&&y.t===o.s);
-  if(a){
-    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c},name,true);else{angebotWeg(name,a.ref);save()}
+  if(a&&o.w!==1){
+    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,g:a.zus},name,true);else{angebotWeg(name,a.ref);save()}
     toast(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`);neu();return true;
+  }
+  // w: Wer eingeladen hat, sagt das ganze Training ab.
+  if(o.w===1&&!o.j){
+    const da=y=>y.von===name&&y.ref===o.i&&!!o.i,x=S.planned.find(da)||S.angebote.find(da);if(!x)return false;
+    // Ein weitergegebenes Training bleibt beim Freund stehen und gehört dann ihm allein.
+    S.planned=S.planned.filter(y=>!da(y)||!y.zus);S.planned.filter(da).forEach(y=>{y.von='';y.ja=[];y.nein=[name]});angebotWeg(name,o.i);save();freigabeNeu();toast(`${name} hat abgesagt: ${x.name}`);neu();return true;
   }
   const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
   if(x.t===o.s){
-    // Wer schon zugesagt hatte und wieder absagt, nimmt einem das Training nicht weg. Ein Nein auf die Einladung schon.
-    const ohne=l=>(l||[]).filter(n=>n!==name),fest=(x.ja||[]).includes(name);let weg=false;
-    x.ja=ohne(x.ja);x.nein=ohne(x.nein);
-    if(o.j||fest){(o.j?x.ja:x.nein).push(name);save()}else weg=abgelehnt(x,name);
+    const ohne=l=>(l||[]).filter(n=>n!==name);let weg=false;x.ja=ohne(x.ja);x.nein=ohne(x.nein);
+    if(o.j){x.ja.push(name);save()}else weg=abgelehnt(x,name);
     toast(o.j?`${name} ist dabei: ${x.name}`:weg?`${name} kann nicht. ${x.name} ist aus deinem Kalender gelöscht.`:`${name} hat abgesagt: ${x.name}`);neu();
   }
   return true;
@@ -1854,7 +1878,7 @@ const teilbar=()=>({plaene:S.plans.map(p=>({id:p.id,name:p.name,days:p.days.map(
 const antwortOffen=()=>S.angebote.length>0||kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
 // Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
 const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
-function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);x.alt=(x.alt||[]).filter(n=>n!==name);save();render()}
+function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);x.alt=(x.alt||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
@@ -2880,8 +2904,17 @@ const setReplies = l => store.set(REPLY, l.length ? l : null);
 E.uid = () => ses ? ses.uid : '';
 E.antwort = ({ n, ...o }) => {
   // Absagen stehen auch im Chat. Zusagen trägt dort das Annehmen selbst ein.
-  if (!o.j && n && ses && (o.uid || ses.uid) === ses.uid && X.fr) sagLeise(X.fr.friends.find(f => f.username === o.an), { k: 'ab', w: 'termin', n, s: o.s });
-  reply(o);
+  reply(o, true); if (o.j) return;
+  const uid = E.uid();
+  danach(() => { if (n && ses && ses.uid === uid && (o.uid || uid) === uid && X.fr) sagLeise(X.fr.friends.find(f => f.username === o.an), { k: 'ab', w: 'termin', n, s: o.s }); });
+};
+// Der Einladende sagt ab. Ein noch offenes Angebot wird beim Versand zurückgezogen, wer es schon angenommen hat, bekommt die Absage.
+E.absagen = ({ i, s, n }, namen) => {
+  const uid = E.uid(); if (!uid || D.offen() !== uid) return;
+  const weg = X.inbox.filter(p => namen.includes(p.from) && p.termin && p.payload.v === 1 && p.payload.i === i);
+  X.inbox = X.inbox.filter(p => !weg.includes(p)); if (weg.length) commit(...weg.map(p => del('plans/' + p.id))).catch(() => {});
+  namen.forEach(an => reply({ an, i, s, j: 0, w: 1 }, true));
+  danach(() => { if (ses && ses.uid === uid && X.fr) namen.forEach(an => sagLeise(X.fr.friends.find(f => f.username === an), { k: 'ab', w: 'termin', n, s })); });
 };
 E.zeitVon = (id, name) => { const p = X.inbox && X.inbox.find(p => p.from === name && p.termin && p.payload.v === 1 && p.payload.i === id); return p ? p.termin.t : 0; };
 const reply = (o, still) => { o.uid = o.uid || E.uid(); if (!o.uid) return; setReplies([...replies().filter(x => !(x.uid === o.uid && x.an === o.an && x.i === o.i && x.s === o.s)), o].slice(-50)); if (!o.j && !still) syncQuiet(); };
@@ -2901,12 +2934,19 @@ async function antwortenJetzt(friends, used) {
     const f = friends.find(q => q.username === x.an);
     if (x.s >= heute()) {
       if (!f || !f.key) continue;
+      if (x.w && await zurueck(f, x.i)) { setReplies(replies().filter(y => JSON.stringify(y) !== JSON.stringify(x))); continue; }
       const pre = `${ses.uid}_${f.id}_`, n = [...Array(7).keys()].find(i => !used.includes(pre + i)); if (n === undefined) continue;
-      await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j }, pre + n) }, NEW));
+      await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc: await seal(f.key, { k: 'zusage', i: x.i, s: x.s, j: x.j, ...(x.w ? { w: 1 } : {}) }, pre + n) }, NEW));
       used.push(pre + n);
     }
     setReplies(replies().filter(y => JSON.stringify(y) !== JSON.stringify(x)));
   }
+}
+// Eigene, noch unbeantwortete Angebote zu einem Termin
+const angebote = async (f, i, all) => (await Promise.all(all.filter(p => p.to === f.id && !isShare(p) && !isBig(p)).map(async p => { const u = await unseal(f.key, p.enc, p.id).catch(() => null); return u && u.k === 'termin' && u.i === i ? { id: p.id, q: u.q } : null; }))).filter(Boolean);
+async function zurueck(f, i) {
+  const l = await angebote(f, i, await find('plans', 'from', 'EQUAL', ses.uid)); if (l.length) await commit(...l.map(p => del('plans/' + p.id)));
+  return l.length > 0;
 }
 const isReply = o => !!o && o.k === 'zusage' && typeof o.i === 'string' && Number.isFinite(o.s);
 window.addEventListener('online', retry); document.addEventListener('visibilitychange', retry);
@@ -3535,6 +3575,7 @@ function readMsg(m, max) {
   if (/^[\w-]{6,24}$/.test(m.m)) o.m = m.m;
   if (m.w === 'termin') o.w = m.w;
   if (m.k === 'termin' && m.v === 1) o.v = 1;
+  if (m.k === 'termin' && m.g === 1) o.g = 1;
   return o;
 }
 const readStand = r => r && typeof r.i === 'string' && /^[\w-]{6,24}$/.test(r.i) && Number.isFinite(r.t) ? { i: r.i, t: r.t } : undefined;
@@ -3677,8 +3718,10 @@ function chatHtml(f) {
     if (m.k === 'text') return h + (m.ich ? `<button class="bl ich" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}><span>${esc(m.x)}</span>${zeit}</button>` : `<div class="bl"><span>${esc(m.x)}</span>${zeit}</div>`);
     // Plan oder Termin als Karte, mit dem, was daraus geworden ist
     const re = all.filter(x => x.m === m.i && (!x.ich !== !m.ich || x.k === 'termin')).pop(), box = !m.ich && !re && X.inbox.find(p => p.von === f.id && p.q === m.i), t = m.k === 'termin';
-    const st = re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
-    const inh = `<span class="sm b">${t ? (m.v || m.m ? 'Andere Uhrzeit' : 'Training') : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' ? 'ja' : ''}">${re && re.k === 'ja' ? ic('check') : ''}${st}</span>` : ''}`;
+    // Später abgesagt, von wem auch immer
+    const ab = t && all.some(x => x.k === 'ab' && x.s === m.s && x.n === m.n && x.t >= m.t);
+    const st = ab ? 'Abgesagt' : re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
+    const inh = `<span class="sm b">${t ? (m.v || m.m ? 'Andere Uhrzeit' : m.g ? 'Gemeinsames Training' : 'Einladung zum Training') : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' && !ab ? 'ja' : ''}">${re && re.k === 'ja' && !ab ? ic('check') : ''}${st}</span>` : ''}`;
     const knopf = box ? `<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(box.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(box.id)}">${box.termin ? jaTxt(box) : 'Annehmen'}</button></div>${andereZeit(box)}` : '';
     return h + (m.ich ? `<button class="bl kt ich" data-a="chMsg" data-v="${esc(m.i)}">${inh}${zeit}</button>` : `<div class="bl kt">${inh}${knopf}${zeit}</div>`);
   }).join('');
@@ -3767,8 +3810,8 @@ A.chAdd = () => run(null, async () => {
   eigene();
   const f = frBy(X.fid), t = E.teilbar(); if (!f) return;
   const b = (v, d, k, l, i) => `<button data-a="shareGo" data-f="${esc(f.id)}" data-v="${esc(v)}" data-d="${esc(d)}" data-k="${k}">${ic(i)}<span class="grow" style="overflow-wrap:anywhere">${l}</span></button>`;
-  sheet('Senden', (t.termine.length ? `<h2 class="lbl" style="margin-top:0">Zum Training einladen</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(x.name)}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
-    (t.plaene.length ? t.plaene.map(p => `<h2 class="lbl">${esc(p.name)}</h2><div class="menu">${b(p.id, '', '', 'Ganzer Plan', 'plans')}${p.days.length > 1 ? p.days.map(x => b(p.id, x.id, '', esc(x.name), 'push')).join('') : ''}</div>`).join('') : t.termine.length ? '' : '<p>Du hast noch keinen Plan und kein geplantes Training.</p>'));
+  sheet('Senden', `<button class="btn pri full" data-a="tpNew" data-an="${esc(f.id)}">${ic('cal')}Training planen</button>` + (t.termine.length ? `<h2 class="lbl">Eigenes Training weitergeben</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(x.name)}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
+    (t.plaene.length ? t.plaene.map(p => `<h2 class="lbl">${esc(p.name)}</h2><div class="menu">${b(p.id, '', '', 'Ganzer Plan', 'plans')}${p.days.length > 1 ? p.days.map(x => b(p.id, x.id, '', esc(x.name), 'push')).join('') : ''}</div>`).join('') : ''));
 });
 E.neuZahl = zahl;
 
@@ -3945,7 +3988,7 @@ A.ibZeit = d => {
 F.zeit = async () => {
   const p = X.inbox.find(x => x.id === X.zeit), f = p && frBy(p.von); if (!f || !f.key) { closeSheet(true); return; }
   const [y, m, d] = val('ibD').split('-').map(Number), [h, i] = val('ibT').split(':').map(Number), s = new Date(y, m - 1, d, h, i).getTime();
-  const o = { k: 'termin', i: kennung(p), n: p.termin.name, s, m: p.termin.min, c: p.termin.c };
+  const o = { k: 'termin', i: kennung(p), n: p.termin.name, s, m: p.termin.min, c: p.termin.c, ...(p.termin.zus ? { g: 1 } : {}) };
   if (!E.readTermin(o) || s <= Date.now()) fail('zeit'); if (s === p.termin.t) fail('zeit_gleich');
   eigene();
   // Wer selbst eingeladen hat, schickt seine Einladung mit neuer Zeit. Der Eingeladene schickt einen Vorschlag.
@@ -3959,15 +4002,14 @@ E.vorschlagen = (x, s) => {
   if (!X.fr) { toast('Dafür brauchst du Internet. Versuch es gleich noch einmal.'); load(true); return true; }
   const f = X.fr.friends.find(f => f.username === x.von); if (!f || !f.key) return false;
   if (s > Date.now()) run(null, async () => {
-    const o = { k: 'termin', i: x.ref, n: x.name, s, m: x.min, c: x.c || 0 }, q = await schick(f, { ...o, v: 1 });
+    const o = { k: 'termin', i: x.ref, n: x.name, s, m: x.min, c: x.c || 0, ...(x.zus ? { g: 1 } : {}) }, q = await schick(f, { ...o, v: 1 });
     eigene(); E.angebot(o, x.von, q); toast(`Vorschlag an ${x.von} gesendet`); if ($('.sheet [data-a=tpDel]')) A.tpOpen({ v: x.id });
   });
   return true;
 };
 // Legt ein Angebot auf einen freien Platz. Ein älteres zum selben Termin wird dabei ersetzt, "weg" ist das Angebot, auf das es antwortet. m: Nachricht dazu im Chat
 async function schick(f, o, m, weg) {
-  const uid = ses.uid, all = await find('plans', 'from', 'EQUAL', uid), pre = `${uid}_${f.id}_`, alt = [];
-  if (o.k === 'termin') for (const p of all.filter(p => p.to === f.id && !isShare(p) && !isBig(p))) { const u = await unseal(f.key, p.enc, p.id).catch(() => null); if (u && u.k === 'termin' && u.i === o.i) alt.push({ id: p.id, q: u.q }); }
+  const uid = ses.uid, all = await find('plans', 'from', 'EQUAL', uid), pre = `${uid}_${f.id}_`, alt = o.k === 'termin' ? await angebote(f, o.i, all) : [];
   const frei = () => [...Array(7).keys()].find(i => !all.some(p => p.id === pre + i) || alt.some(p => p.id === pre + i && p.weg));
   if (frei() === undefined && alt.length) { await commit(...alt.map(p => del('plans/' + p.id))); alt.forEach(p => { p.weg = true; }); }
   const n = frei(); if (n === undefined) fail('too_many');
@@ -3975,9 +4017,18 @@ async function schick(f, o, m, weg) {
   if (!ses || ses.uid !== uid) fail('not_signed_in');
   try { await commit(put('plans/' + pre + n, { from: uid, to: f.id, enc }, NEW), ...alt.filter(p => !p.weg).map(p => del('plans/' + p.id)), ...(weg ? [del('plans/' + weg)] : [])); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
   m = m || (alt[0] && alt[0].q);
-  sagLeise(f, { i: o.q, k: o.k === 'termin' ? 'termin' : 'plan', n: String(o.n).slice(0, 60), ...(o.k === 'termin' ? { s: o.s } : {}), ...(o.v ? { v: 1 } : {}), ...(m ? { m } : {}) });
+  sagLeise(f, { i: o.q, k: o.k === 'termin' ? 'termin' : 'plan', n: String(o.n).slice(0, 60), ...(o.k === 'termin' ? { s: o.s } : {}), ...(o.v ? { v: 1 } : {}), ...(o.g ? { g: 1 } : {}), ...(m ? { m } : {}) });
   return o.q;
 }
+// Für „Planen mit“: alle Freunde, für die verschlüsselt werden kann
+E.freunde = () => ses && X.fr && D.offen() === ses.uid ? X.fr.friends.filter(f => f.key).map(f => ({ id: f.id, name: f.username })) : [];
+E.freundeLaden = async () => { if (ses && !X.fr) await load(true); };
+// Lädt zu einem gemeinsamen Training ein. Gemeinsam ist es erst, wenn eine Einladung wirklich draußen ist.
+E.einladen = (id, ids) => run(null, async () => {
+  eigene();
+  for (const i of ids) { const f = frBy(i); if (f && f.neu) fail('key_changed'); if (!f || !f.key) fail('not_friends'); await schick(f, { ...E.terminPayload(id), g: 1 }); E.terminSent(id, f.username, true); }
+  toast(ids.length > 1 ? 'Einladungen gesendet' : 'Einladung gesendet'); if ($('.sheet [data-a=tpDel]')) A.tpOpen({ v: id });
+});
 // Geändertes Training noch einmal an alle, die es kennen
 A.terminNeu = (d, b) => run(b, async () => {
   eigene(); if (!X.fr) await load(); if (!X.fr) fail();

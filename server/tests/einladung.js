@@ -26,11 +26,20 @@ const zeiten=async p=>(await pl(p)).map(uhr).sort().join(),zu=p=>p.click('.sh-h 
 const chat=async(p,n)=>{await tab(p,'friends');await p.click('[data-a=chOpen]');await p.waitForSelector('#chL')};
 const raus1=p=>p.click('.chk [data-a=back]');
 const tag=(()=>{const d=new Date(Date.now()+2*864e5);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')})();
-// Anna plant im Kalender und lädt Bob im Chat ein
-const plane=async(n,t)=>{if(await a.locator('.chk [data-a=back]').count())await raus1(a);await tab(a,'history');await a.click('[data-a=tpNew]');await a.fill('#tpD',tag);await a.fill('#tpN',n);await a.fill('#tpT',t);await a.click('#tpOk');await zu(a);await chat(a);await a.click('[data-a=chAdd]');await a.click(`.sheet [data-a=shareGo][data-k=termin]:has-text("${n}")`);await a.waitForSelector('#bd',{state:'detached'})};
+// Anna plant im Kalender: gemeinsam mit Bob, oder allein und gibt es danach im Chat weiter
+const plane=async(n,t,allein)=>{if(await a.locator('.chk [data-a=back]').count())await raus1(a);await tab(a,'history');await a.click('[data-a=tpNew]');await a.fill('#tpD',tag);await a.fill('#tpN',n);await a.fill('#tpT',t);
+ if(!allein){await a.click('#tpB .chip:has-text("bob")');await a.click('#tpOk');await a.waitForSelector('.sheet:has-text("Gemeinsam geplant")')}else await a.click('#tpOk');
+ await zu(a);await chat(a);if(allein){await a.click('[data-a=chAdd]');await a.click(`.sheet [data-a=shareGo][data-k=termin]:has-text("${n}")`);await a.waitForSelector('#bd',{state:'detached'})}};
 const karte=(p,n)=>p.locator('.bl.kt:not(.ich)',{hasText:n}).last(),taste=async(p,n,k)=>{await bis(async()=>await karte(p,n).locator(`[data-a=${k}]`).count()===1);await karte(p,n).locator(`[data-a=${k}]`).click()};
 const andere=async(p,n,t)=>{await taste(p,n,'ibZeit');await p.fill('#ibT',t);await p.click('.sheet [type=submit]');await p.waitForSelector('#bd',{state:'detached'})};
 await chat(b);
+const sagAb=async(p,n,solo)=>{if(await p.locator('.chk [data-a=back]').count())await raus1(p);await tab(p,'history');for(let i=0;i<2&&!await p.locator(`.tpc:has-text("${n}")`).count();i++)await p.click('[data-a=mon][data-v="1"]');await p.click(`.tpc:has-text("${n}")`);ok(n+(solo?': Knopf heißt Löschen':': Knopf heißt Absagen'),(solo?/Löschen/:/Absagen/).test(await p.textContent('.sheet [data-a=tpDel]')));await p.click('.sheet [data-a=tpDel]');await p.waitForTimeout(400);if(n==='Brust')await shot(p,'absagen');const o=await p.locator('#askOk').boundingBox();await p.mouse.move(o.x+20,o.y+20);await p.mouse.down();await p.waitForTimeout(1300);await p.mouse.up();await chat(p)};
+
+/* ---- Eigenes Training weitergeben: Es bleibt immer bei Anna ---- */
+await plane('Eigenes','15:00',true);await taste(b,'Eigenes','ibDel');ok('eigenes Training: ein Nein lässt es stehen',await bis(async()=>(await pl(a))[0].nein?.join()==='bob')&&await zeiten(a)==='15:00'&&await zeiten(b)==='');
+await a.click('[data-a=chAdd]');await a.click('.sheet [data-a=shareGo][data-k=termin]');await a.waitForSelector('#bd',{state:'detached'});await taste(b,'Eigenes','ibAdd');await b.waitForSelector('.sheet:has-text("nur eingeladen")');await shot(b,'eingeladen');await zu(b);await bis(async()=>(await pl(a))[0].ja?.join()==='bob');await sagAb(b,'Eigenes');ok('auch eine Absage lässt es stehen',await bis(async()=>(await pl(a))[0].nein.join()==='bob')&&await zeiten(a)==='15:00'&&await zeiten(b)==='');
+await a.click('[data-a=chAdd]');await a.click('.sheet [data-a=shareGo][data-k=termin]');await a.waitForSelector('#bd',{state:'detached'});await taste(b,'Eigenes','ibAdd');await b.waitForSelector('.sheet [data-a=tpDel]');await zu(b);await bis(async()=>(await pl(a))[0].ja?.join()==='bob');await sagAb(a,'Eigenes');ok('Anna sagt ihr eigenes ab: Bob behält seins und weiß es',await bis(async()=>(await pl(b))[0].nein?.join()==='anna')&&await zeiten(a)===''&&await zeiten(b)==='15:00');
+await sagAb(b,'Eigenes',true);ok('danach gehört es Bob allein',await zeiten(b)==='');
 
 /* ---- Nein: bei keinem ---- */
 await plane('Rücken','18:00');ok('nach dem Einladen nur bei Anna',await zeiten(a)==='18:00'&&await zeiten(b)==='');
@@ -67,6 +76,20 @@ ok('Vorschlag abgelehnt: bei keinem',await bis(async()=>!(await D(b)).angebote.l
 /* ---- Anna verschiebt und schickt neu, Bob lehnt ab ---- */
 await oeffne(a,'Schulter');await a.fill('#tpT','11:00');await a.click('#tpOk');await a.waitForSelector('[data-a=terminNeu]');await shot(a,'zeit-neu');await a.click('[data-a=terminNeu]');await a.waitForSelector('[data-a=terminNeu]',{state:'detached'});await zu(a);await chat(a);
 await bis(async()=>/11:00/.test(await karte(b,'Schulter').textContent()));await taste(b,'Schulter','ibDel');ok('verschoben und abgelehnt: bei keinem',await bis(async()=>await zeiten(a)==='18:00,20:45'&&await zeiten(b)==='18:00,20:45'));
+
+/* ---- Absagen im Kalender ---- */
+await sagAb(b,'Beine');ok('Eingeladener sagt ab: bei beiden weg',await bis(async()=>await zeiten(a)==='18:00'&&await zeiten(b)==='18:00')&&await bis(async()=>/bob hat „Beine“ abgesagt/.test(await a.textContent('#chL'))));
+await sagAb(a,'Brust');ok('Einladender sagt ab: bei beiden weg',await bis(async()=>await zeiten(a)===''&&await zeiten(b)==='')&&await bis(async()=>/anna hat „Brust“ abgesagt/.test(await b.textContent('#chL'))));ok('Karte steht auf Abgesagt',/Abgesagt/.test(await karte(b,'Brust').textContent()));await shot(b,'abgesagt');
+await plane('Waden','06:00');await bis(async()=>await karte(b,'Waden').locator('[data-a=ibAdd]').count()===1);await sagAb(a,'Waden');ok('vor der Antwort abgesagt: Einladung ist zurückgezogen',await leer()&&await bis(async()=>!await karte(b,'Waden').locator('[data-a=ibAdd]').count()));
+await plane('Nacken','06:00');await andere(b,'Nacken','06:30');await bis(async()=>/06:30/.test(await karte(a,'Nacken').textContent().catch(()=>'')));await sagAb(a,'Nacken');ok('trotz offenem Vorschlag abgesagt: nichts bleibt',await bis(async()=>!(await D(b)).angebote.length)&&await zeiten(a)===''&&await zeiten(b)===''&&await leer());
+
+/* ---- Im Chat planen ---- */
+await a.click('[data-a=chAdd]');await a.waitForSelector('.sheet [data-a=tpNew]');await shot(a,'senden');await a.click('.sheet [data-a=tpNew]');await a.fill('#tpD',tag);await a.fill('#tpN','Kreuzheben');await a.fill('#tpT','16:00');ok('Bob ist schon ausgewählt',/bob/.test(await a.textContent('#tpB .chip.on')));await shot(a,'chat-planen');await a.click('#tpOk');await a.waitForSelector('#bd',{state:'detached'});
+await taste(b,'Kreuzheben','ibAdd');await b.waitForSelector('.sheet [data-a=tpDel]');await zu(b);ok('im Chat geplant und angenommen: bei beiden',await bis(async()=>(await pl(a))[0].ja?.join()==='bob')&&await zeiten(a)==='16:00'&&await zeiten(b)==='16:00'&&/bob ist dabei/.test(await a.locator('.bl.kt.ich').last().textContent()));await sagAb(b,'Kreuzheben');await bis(async()=>await zeiten(a)==='');
+
+/* ---- Zu dritt: Es bleibt für die übrigen stehen ---- */
+await plane('Dips','05:00');await bis(async()=>(await pl(a)).some(x=>x.name==='Dips'&&x.mit.length));const dips=(await pl(a)).find(x=>x.name==='Dips'),nein=n=>a.evaluate(([x,n])=>window.EISEN.zusage({k:'zusage',i:x.id,s:x.t,j:0},n),[dips,n]);
+await a.evaluate(id=>window.EISEN.terminSent(id,'carl',true),dips.id);await taste(b,'Dips','ibDel');ok('zu dritt: einer sagt nein, es bleibt',await bis(async()=>(await pl(a)).find(x=>x.name==='Dips').nein.join()==='bob'));await nein('carl');ok('der letzte sagt nein: weg',!(await pl(a)).some(x=>x.name==='Dips'));
 
 /* ---- Zurückgezogen und erfunden ---- */
 await plane('Bauch','07:00');await andere(b,'Bauch','07:30');await b.locator('.bl.kt.ich').last().click();await b.click('[data-a=chDel]');await b.waitForSelector('#bd',{state:'detached'});ok('gelöschter Vorschlag ist zurückgezogen',!(await D(b)).angebote.length&&await leer());
