@@ -35,7 +35,7 @@ const tk=(await js(A+'accounts:signInWithPassword?key=k',{email:'s@test.de',pass
 const br=await chromium.launch({channel:'chromium'}),errs=[];
 const stub=()=>{let s=JSON.parse(localStorage.getItem('test.sub')||'null');const mk=e=>({endpoint:e,unsubscribe:async()=>{localStorage.removeItem('test.sub');s=null;return true}});
  PushManager.prototype.getSubscription=async()=>s&&mk(s);PushManager.prototype.subscribe=async o=>{if(!o.userVisibleOnly||o.applicationServerKey.length!==65)throw Error('Schlüssel');s='https://fcm.googleapis.com/fcm/send/geraet';localStorage.setItem('test.sub',JSON.stringify(s));return mk(s)}};
-const mk=async o=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications'],...o});await c.addInitScript(stub);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const mk=async o=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications'],...o});await c.addInitScript(stub);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();await p.addLocatorHandler(p.locator('#puJa'),()=>p.click('.sheet .ghost[data-a=close]'));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`),ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const seite=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=push]')};
@@ -55,7 +55,7 @@ await seite(p1);await p1.waitForSelector('[data-a=puTog]');ok('am Anfang alles a
 await p1.click('[data-v=vor]');await p1.waitForSelector('[data-v=vor][aria-checked=true]');await p1.waitForFunction(()=>JSON.parse(localStorage.getItem('eisen.push')).sent);
 l=await liste();ok('Server kennt nur die Uhrzeit',l.length===1&&String(l[0].t)===String([t/6e4-60])&&!JSON.stringify((await P()).props).includes('cken'));
 const bis=async n=>{for(let i=0;i<40;i++){if((await liste())[0]?.t.length===n)return true;await p1.waitForTimeout(150)}return false};
-await p1.click('[data-v=woche]');ok('Woche planen: nur leere Wochen',await bis(4)||await bis(5));
+await p1.waitForTimeout(500);await p1.click('[data-v=woche]');ok('Woche planen: nur leere Wochen',await bis(4)||await bis(5));
 await p1.click('[data-v=erfolge]');await p1.waitForSelector('[data-v=erfolge][aria-checked=true]');await p1.click('[data-k=min][data-v="120"]');await p1.waitForTimeout(2500);
 ok('Vorlauf zu kurz: der nächstkürzere',(await liste())[0].t.includes(t/6e4-60));await p1.click('[data-k=min][data-v="60"]');await p1.waitForTimeout(2500);ok('wieder da',(await liste())[0].t.includes(t/6e4-60));await shot(p1,'erinnerungen');
 // Echte Nachricht an den Service Worker
