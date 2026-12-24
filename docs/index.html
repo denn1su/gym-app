@@ -328,9 +328,10 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}
 .bl>small{display:block;font-size:13px;font-weight:600;color:var(--mu);margin-top:2px}
 .bl.ich{align-self:flex-end;background:var(--c);color:var(--on)}
 .bl.ich>small{color:#DDE2FF;text-align:right}
+.hs{height:13px;width:13px;margin-left:6px;vertical-align:-2px;fill:currentColor}.hs.zwei{width:23px;color:#6BE39A}
 .bl.kt{width:84%;max-width:380px;background:var(--a);padding:14px 16px 10px;white-space:normal}
 .bl.kt>span{display:block}.bl.kt .d{margin:4px 0 6px}
-.bl.kt .two{margin:14px 0 8px}
+.bl.kt .two{margin:14px 0 8px}.bl.kt .two+.btn{margin:0 0 8px!important}
 .bl.kt .st{display:flex;align-items:center;gap:6px;margin-top:10px;font-weight:700;font-size:16px}
 .bl.kt .st.ja{color:var(--acc)}.bl.kt .st svg,.ev svg{width:18px;height:18px;flex:none}
 .ev{display:flex;align-items:center;gap:8px;align-self:center;max-width:92%;margin:6px 0;font-size:16px;font-weight:500;overflow-wrap:anywhere}
@@ -542,7 +543,7 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,hintSeen:false},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
 // Kleinstes Tagesziel in kcal, das die App annimmt oder vorschlägt
 const KMIN=1200;
 // Getränke stehen im Tagebuch als m: 3 mit tr: 1. Fassungen der App vor dem 24.12.2026 zeigen sie so bei den Snacks, statt sie zu verwerfen.
@@ -586,13 +587,14 @@ function migrate(s){
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
-    if(!Array.isArray(x.mit))x.mit=[];x.name=x.name||'Training';x.min=x.min||60;x.c=x.c|0;
+    for(const k of['mit','ja','nein','alt'])if(!Array.isArray(x[k]))x[k]=k==='mit'?[]:undefined;x.name=x.name||'Training';x.min=x.min||60;x.c=x.c|0;
     // Früher hieß ein geplantes Training wie der Tag, also auch „Tag 1“.
     const p=s.plans.find(y=>y.id===x.planId);if(p&&p.name&&NR.test(x.name))x.name=p.name;
     // Vor „Minuten pro Satz“ zählten Pause und 45 Sekunden je Satz. Solche Dauern gelten als berechnet.
     const d=alt&&p&&p.days.find(y=>y.id===x.dayId);
     if(d&&x.min===Math.min(180,viertel(Math.max(5,Math.round(d.items.reduce((a,i)=>a+i.sets*((i.rest||s.settings.rest)+45),0)/300)*5))))x.minAuto=1;
   });
+  s.angebote=s.angebote.filter(x=>x.id&&x.von&&x.ref&&x.name&&x.min&&x.t>Date.now()-DAY);
   if(alt)tpDauer(s);
   s.me=Object.assign(f.me,objs([s.me])[0]);
   delete s.konto;
@@ -633,7 +635,7 @@ function vereint(a,b){
     const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(e=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
     if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
   }
-  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),diet:a.diet.on?a.diet:b.diet,
+  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),diet:a.diet.on?a.diet:b.diet,
     activePlanId:a.activePlanId||b.activePlanId,current:a.current||b.current,me:Object.fromEntries(Object.keys({...b.me,...a.me}).map(k=>[k,a.me[k]||b.me[k]]))};
 }
 // Öffnet die Daten eines Kontos ('' = ohne Konto). "still": ein anderer Tab hat schon gewechselt und gespeichert.
@@ -911,6 +913,7 @@ function render(){
   if(r==='workout'&&!S.current)UI.r='home';
   if(r==='summary'&&!S.workouts.some(w=>w.id===UI.sum))UI.r='home';
   if(UI.r!==r)return render();
+  if(window.EISEN&&window.EISEN.gesehen)window.EISEN.gesehen();
   keepAwake(r==='workout');if(r!=='workout')UI.voll=false;
   const tone={home:'blau',tools:'blau',friend:'blau',chat:'blau',summary:'blau',food:S.diet.on?'blau':'',timer:'dunkel'}[r]||'';
   document.body.className=tone;
@@ -1049,7 +1052,9 @@ const tpMuskeln=d=>{
 const tpName=(p,d)=>(NR.test(d.name)?tpMuskeln(d)||p.name:d.name).slice(0,60);
 const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 // Bei einem Termin steht in "mit", wer eingeladen ist. "von" hat ihn geschickt, "ja" hat zugesagt, "nein" abgesagt.
-const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?'mit '+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':esc(n)+' hat noch nicht geantwortet')).join('');
+const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?'mit '+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':zeitVon(x,n)||esc(n)+' hat noch nicht geantwortet')).join('');
+// Hat der Freund eine andere Uhrzeit vorgeschlagen, steht sie im Eingang des Konto-Blocks.
+const zeitVon=(x,n)=>{const t=window.EISEN&&window.EISEN.zeitVon&&window.EISEN.zeitVon(x.id,n);return t?`${esc(n)} schlägt ${sod(t)===sod(x.t)?'':dDE(t,{weekday:'short',day:'numeric',month:'long'})+', '}${hm(t)} Uhr vor`:''};
 const tpWhen=t=>`${dDE(t,{weekday:'long',day:'numeric',month:'long'})}, ${hm(t)} Uhr`;
 // Das nächste geplante Training. Heute zählt nur, solange noch nicht trainiert wurde.
 const nextPlanned=()=>{const t=sod(Date.now()),fertig=byDay()[t];return S.planned.filter(x=>x.t>=t&&!(fertig&&sod(x.t)===t)).sort((a,b)=>a.t-b.t)[0]};
@@ -1512,7 +1517,7 @@ const pauseWahl=(s=S.settings)=>`<div class="field">${tg('timer','Pausentimer')}
 const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div>`;
 V.settings=()=>{
   const s=S.settings;
-  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}</div>`;
+  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>'):''}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -1727,16 +1732,20 @@ A.tpNew=d=>{
     if(!isFinite(n.t)){toast('Bitte Tag und Uhrzeit wählen');return}
     if(n.t<sod(Date.now())){toast('Der Tag liegt in der Vergangenheit');return}
     const x=old||{id:uid(),mit:[]},moved=old&&['t','min','name','c','dayId'].some(k=>(old[k]||0)!==(n[k]||0));
-    // Eine Zusage gilt nur für die Zeit, für die sie kam.
-    if(old&&old.t!==n.t){if(x.von){antwort(x,0);x.von='';x.mit=[]}x.ja=[];x.nein=[]}
-    Object.assign(x,n);if(moved){x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length)}
+    if(old&&old.t!==n.t){
+      // Bei einer angenommenen Einladung muss der Freund der neuen Zeit erst zustimmen. Bis dahin gilt die alte.
+      if(x.von&&window.EISEN.vorschlagen(x,n.t)){if(n.t<=Date.now()){toast('Die Uhrzeit ist schon vorbei');return}n.t=old.t}
+      // Eine Zusage gilt nur für die Zeit, für die sie kam.
+      else{if(x.von){antwort(x,0);x.von='';x.mit=[]}x.ja=[];x.nein=[]}
+    }
+    Object.assign(x,n);if(moved){x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length);x.alt=x.mit.filter(m=>m!==x.von&&!(x.nein||[]).includes(m))}
     if(!old)S.planned.push(x);save();freigabeNeu();render();A.tpOpen({v:x.id});
   };
 };
 A.tpOpen=d=>{
-  const x=tpById(d.v);if(!x)return;const own=tpDayOf(x),v=esc(x.id),E=window.EISEN;
+  const x=tpById(d.v);if(!x)return;if(window.EISEN.gesehen)window.EISEN.gesehen('vor-'+x.id);const own=tpDayOf(x),v=esc(x.id),E=window.EISEN,alt=x.alt||[];
   const apple=`<button data-a="tpFile" data-v="${v}">${ic('cal')}${IOS?'In Apple Kalender eintragen':'Als Kalenderdatei öffnen'}</button>`,google=`<button data-a="tpGoogle" data-v="${v}">${ic('cal')}In Google Kalender eintragen</button>`;
-  sheet('Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}${x.neu?'<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht. Dein Gym Bro erfährt davon nur, wenn du es neu schickst.</p>':''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${ic('trash')}Löschen</button></div>`);
+  sheet('Geplant',`${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'})+', '+x.min+' Minuten'+mitTxt(x))}${angebotZu(x)?`<p class="b" style="margin-top:10px">Vorgeschlagen: ${esc(tpWhen(angebotZu(x).t))}. Gilt erst, wenn ${esc(x.von)} zustimmt.</p>`:''}${x.neu?`<p class="mu sm" style="margin-top:8px">Geändert. Trag das Training neu in deinen Kalender ein und lösch den alten Eintrag, falls er dort noch steht.${alt.length?` ${esc(alt.join(', '))} ${alt.length>1?'erfahren':'erfährt'} davon nur, wenn du es neu schickst.`:''}</p>`:''}${alt.length&&x.t>Date.now()?`<button class="btn pri full" style="margin-top:12px" data-a="terminNeu" data-v="${v}">Neu an ${esc(alt.join(', '))} senden</button>`:''}<div class="menu" style="margin-top:12px">${own&&sod(x.t)===sod(Date.now())?`<button data-a="startDay" data-p="${esc(x.planId)}" data-d="${esc(x.dayId)}">${ic('play')}Jetzt trainieren</button>`:''}${IOS?apple+google:google+apple}${E.terminMenu?E.terminMenu(x.id):''}${navigator.share?`<button data-a="tpShare" data-v="${v}">${ic('share')}Per Nachricht teilen</button>`:''}<button data-a="tpNew" data-v="${v}">${ic('edit')}Ändern</button><button class="bad" data-a="tpDel" data-v="${v}">${ic('trash')}Löschen</button></div>`);
 };
 A.tpDel=async d=>{
   const x=tpById(d.v);if(!x)return;closeSheet(true);
@@ -1769,12 +1778,42 @@ function readTermin(o){
   if(!o||o.k!=='termin'||typeof o.n!=='string'||!o.n.trim()||!Number.isFinite(o.s)||!Number.isFinite(o.m)||Math.abs(o.s-Date.now())>800*DAY)return null;
   return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0};
 }
-function addTermin(o,from){
-  const ref=typeof o.i==='string'?clean(o.i.slice(0,20)):'';
+const refOf=o=>typeof o.i==='string'?clean(o.i.slice(0,20)):'';
+const setzZeit=(x,t)=>{if(x.t===t)return;x.t=t;x.rev=(x.rev||0)+1;if(x.kal)x.neu=true};
+// still: Der Freund hat dem eigenen Vorschlag zugestimmt und weiß schon Bescheid.
+function addTermin(o,from,still){
+  const ref=refOf(o);angebotWeg(from,ref);
   // Derselbe Termin noch einmal geschickt, zum Beispiel mit neuer Uhrzeit: den vorhandenen ändern.
   let x=ref&&S.planned.find(y=>y.von===from&&y.ref===ref);
-  if(!x){x={id:uid(),mit:[from],von:from,ref,planId:null,dayId:null};S.planned.push(x)}else if(x.kal)x.neu=true;
-  Object.assign(x,readTermin(o));x.konto=window.EISEN.uid();save();antwort(x,1);freigabeNeu();return x.id;
+  if(x&&still)setzZeit(x,readTermin(o).t);
+  else{if(!x){x={id:uid(),mit:[from],von:from,ref,planId:null,dayId:null};S.planned.push(x)}else if(x.kal)x.neu=true;Object.assign(x,readTermin(o))}
+  x.konto=window.EISEN.uid();save();if(!still)antwort(x,1);freigabeNeu();return x.id;
+}
+/* Andere Uhrzeit: Wer eingeladen ist, schickt einen Vorschlag (v:1) mit der Kennung des Termins. Hier merkt sich EISEN, was vorgeschlagen ist.
+   Eingetragen wird erst, wenn genau dafür eine Zusage kommt. Schlägt der Einladende etwas vor, ist das einfach die Einladung mit neuer Zeit. */
+const angebotZu=x=>x.von&&x.ref?S.angebote.find(y=>y.von===x.von&&y.ref===x.ref):undefined;
+const angebotWeg=(von,ref)=>{S.angebote=S.angebote.filter(y=>!(y.von===von&&y.ref===ref))};
+function angebot(o,von,id){const r=readTermin(o),ref=refOf(o);angebotWeg(von,ref);S.angebote.push({id,von,ref,...r});save()}
+// Der eigene Termin, zu dem ein Freund eingeladen ist
+const meiner=(ref,name)=>ref?S.planned.find(y=>y.id===ref&&y.von!==name&&(y.mit||[]).includes(name)):undefined;
+// Setzt den eigenen Termin auf eine neue Zeit. ja: Der Freund hat sie selbst vorgeschlagen, sonst fehlt seine Antwort noch.
+function neueZeit(o,name,ja){
+  const r=readTermin(o),ref=refOf(o),ohne=l=>(l||[]).filter(n=>n!==name);let x=meiner(ref,name);
+  if(!x){x={...r,id:ref&&!S.planned.some(y=>y.id===ref)?ref:uid(),mit:[name],von:'',planId:null,dayId:null,auto:0};S.planned.push(x)}
+  // Andere Eingeladene kennen nur die alte Zeit.
+  if(x.t!==r.t){x.ja=[];x.alt=x.mit.filter(n=>n!==name&&n!==x.von&&!(x.nein||[]).includes(n));setzZeit(x,r.t);if(x.alt.length)x.neu=true}
+  x.nein=ohne(x.nein);x.alt=ohne(x.alt);x.ja=[...ohne(x.ja),...(ja?[name]:[])];save();freigabeNeu();return x.id;
+}
+// Nein zu einer Einladung oder einem Vorschlag. Was beide schon fest hatten, bleibt nur bei einem abgelehnten Vorschlag stehen.
+function ablehnen(o,name){
+  const ref=refOf(o);
+  if(o.v===1){const x=meiner(ref,name);return x&&!(x.ja||[]).includes(name)?abgelehnt(x,name):false}
+  const n=S.planned.length;angebotWeg(name,ref);if(ref)S.planned=S.planned.filter(y=>!(y.von===name&&y.ref===ref));save();freigabeNeu();return S.planned.length<n;
+}
+// Der Termin verschwindet, sobald niemand mehr dabei sein kann. true: ist weg.
+function abgelehnt(x,name){
+  x.nein=[...(x.nein||[]).filter(n=>n!==name),name];const weg=x.mit.every(n=>x.nein.includes(n));
+  if(weg)S.planned=S.planned.filter(y=>y!==x);save();freigabeNeu();return weg;
 }
 // Zu- oder Absage an den, der eingeladen hat. Verschickt wird sie vom Konto-Block.
 // Eine Zusage zählt noch den ganzen Tag, auch wenn das Training schon begonnen hat.
@@ -1785,8 +1824,19 @@ function alteZusagen(namen){
 }
 // Antwort eines Freundes eintragen. false: Dieses Gerät kennt den Termin nicht, vielleicht aber ein anderes.
 function zusage(o,name){
+  const neu=()=>{if(['home','history','friend'].includes(UI.r)&&!$('#bd'))render()},a=S.angebote.find(y=>y.von===name&&y.ref===o.i&&y.t===o.s);
+  if(a){
+    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c},name,true);else{angebotWeg(name,a.ref);save()}
+    toast(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`);neu();return true;
+  }
   const l=S.planned.filter(y=>(y.mit||[]).includes(name)&&y.von!==name),x=l.find(y=>y.id===o.i)||l.find(y=>y.t===o.s);if(!x)return false;
-  if(x.t===o.s){const weg=l=>(l||[]).filter(n=>n!==name);x.ja=weg(x.ja);x.nein=weg(x.nein);(o.j?x.ja:x.nein).push(name);save();toast(o.j?`${name} ist dabei: ${x.name}`:`${name} hat abgesagt: ${x.name}`);if(['history','friend'].includes(UI.r)&&!$('#bd'))render()}
+  if(x.t===o.s){
+    // Wer schon zugesagt hatte und wieder absagt, nimmt einem das Training nicht weg. Ein Nein auf die Einladung schon.
+    const ohne=l=>(l||[]).filter(n=>n!==name),fest=(x.ja||[]).includes(name);let weg=false;
+    x.ja=ohne(x.ja);x.nein=ohne(x.nein);
+    if(o.j||fest){(o.j?x.ja:x.nein).push(name);save()}else weg=abgelehnt(x,name);
+    toast(o.j?`${name} ist dabei: ${x.name}`:weg?`${name} kann nicht. ${x.name} ist aus deinem Kalender gelöscht.`:`${name} hat abgesagt: ${x.name}`);neu();
+  }
   return true;
 }
 // Gibt der Freund seine Termine frei und steht der verschickte dabei, hat er ihn angenommen, auch wenn seine Antwort verloren ging.
@@ -1796,10 +1846,10 @@ function zusageAus(l,name){
 const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t);
 // Was sich im Chat verschicken lässt.
 const teilbar=()=>({plaene:S.plans.map(p=>({id:p.id,name:p.name,days:p.days.map(x=>({id:x.id,name:tpName(p,x)}))})),termine:kommend().filter(x=>x.t>Date.now()).slice(0,8)});
-const antwortOffen=()=>kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
+const antwortOffen=()=>S.angebote.length>0||kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
 // Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
 const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
-function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);save();render()}
+function terminSent(id,name){const x=tpById(id);if(!x)return;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);x.alt=(x.alt||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
@@ -1926,7 +1976,7 @@ document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textCon
 /* --- Tools --- */
 A.plStep=d=>{plateTarget=Math.max(S.settings.bar,(plateTarget||0)+(+d.v)*S.settings.step*2);render()};
 A.plSet=d=>{plateTarget=+d.v;render()};
-A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render()};
+A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render();if(d.v==='gelesen')window.EISEN.lesenNeu()};
 A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
@@ -2382,7 +2432,7 @@ function pushGo(z){
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,teilbar,gemeinsam,
+window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,teilbar,gemeinsam,
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,
   meForm,meStore,tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -2631,6 +2681,8 @@ const MSG = {
   already_friends: 'Ihr seid schon befreundet.',
   key_changed: 'Bestätige zuerst unter „Freunde“ den neuen Schlüssel.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
+  zeit: 'Wähl eine Uhrzeit, die noch kommt.',
+  zeit_gleich: 'Das ist die Uhrzeit von jetzt. Wähl eine andere.',
   too_many: 'Dein Freund hat noch 7 offene Pläne oder Termine von dir.',
   pic: 'Dieses Bild lässt sich nicht öffnen. Bitte nimm ein anderes.',
   too_big: 'Das ist zu groß zum Teilen.',
@@ -2674,7 +2726,7 @@ async function loadNow(quiet) {
   } catch (e) { if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast('Konto nicht zugelassen'); }
   // Erst eine Sicherung zurückholen, sonst fragt die Einrichtung nach Dingen, die schon da sind.
   if (X.state === 'ok') { nachziehen(); await siStart(); }
-  geraete().catch(() => {});
+  geraete().catch(() => {}); leseWeg();
   if (setupStart()) return;
   zeigNeu();
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
@@ -2795,7 +2847,8 @@ E.antwort = ({ n, ...o }) => {
   if (!o.j && n && ses && (o.uid || ses.uid) === ses.uid && X.fr) sagLeise(X.fr.friends.find(f => f.username === o.an), { k: 'ab', w: 'termin', n, s: o.s });
   reply(o);
 };
-const reply = o => { o.uid = o.uid || E.uid(); if (!o.uid) return; setReplies([...replies().filter(x => !(x.uid === o.uid && x.an === o.an && x.i === o.i && x.s === o.s)), o].slice(-50)); if (!o.j) syncQuiet(); };
+E.zeitVon = (id, name) => { const p = X.inbox && X.inbox.find(p => p.from === name && p.termin && p.payload.v === 1 && p.payload.i === id); return p ? p.termin.t : 0; };
+const reply = (o, still) => { o.uid = o.uid || E.uid(); if (!o.uid) return; setReplies([...replies().filter(x => !(x.uid === o.uid && x.an === o.an && x.i === o.i && x.s === o.s)), o].slice(-50)); if (!o.j && !still) syncQuiet(); };
 let asked = 0;
 // Wartet etwas auf den Versand oder auf eine Antwort? Nach Antworten wird höchstens alle fünf Minuten gefragt.
 const retry = () => {
@@ -2804,7 +2857,10 @@ const retry = () => {
   if (ask) asked = Date.now();
   if (ask || store.get(PENDING) || replies().some(x => x.uid === ses.uid)) syncQuiet();
 };
-async function sendReplies(friends, used) {
+// Nacheinander, damit keine Antwort doppelt hinausgeht.
+let antwortet = Promise.resolve();
+const sendReplies = (friends, used) => antwortet = antwortet.then(() => antwortenJetzt(friends, used)).catch(() => {});
+async function antwortenJetzt(friends, used) {
   for (const x of replies().filter(x => x.uid === ses.uid)) {
     const f = friends.find(q => q.username === x.an);
     if (x.s >= heute()) {
@@ -2871,7 +2927,7 @@ async function loadFriends() {
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
   X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine) };
   if (D.offen() === me) { X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); }); E.alteZusagen(X.fr.friends.map(f => f.username)); }
-  sendReplies(X.fr.friends, sent.map(p => p.id)).catch(() => {});
+  sendReplies(X.fr.friends, sent.map(p => p.id));
   X.inbox = (await Promise.all(plans.map(async p => {
     const f = X.fr.friends.find(x => x.id === p.from); if (!f || !f.key) return null;
     const o = await unseal(f.key, p.enc, p.id).catch(() => null);
@@ -2964,9 +3020,9 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
-  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an oder sagst sie wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deinen aktuellen Plan. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht, Körpermaße und Notizen sehen Freunde nie. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
-  ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
+  ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Schaltest du Mitteilungen für Nachrichten ein, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Erinnerungen', 'Schaltest du Erinnerungen ein, speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du die Erinnerungen ausschaltest, dich abmeldest oder dein Konto löschst. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
@@ -2991,7 +3047,7 @@ V.friends = () => {
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
   let h = form('add', `<div class="suche">${fld('Freund suchen', 'frName', 'type="search" enterkeyhint="send" placeholder="Benutzername" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"')}<button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
-  if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? 'Bin dabei' : 'Übernehmen'}</button></div></div>`).join('')}`;
+  if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? (p.payload.v === 1 ? 'Andere Uhrzeit: ' : '') + E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
   h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>';
   if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, '<span class="tag">Wartet auf Antwort</span>')).join('')}`;
@@ -3426,8 +3482,9 @@ document.addEventListener('submit', e => {
 });
 /* ================= Chat ================= */
 // Je Richtung liegt ein Dokument unter chats/ (absender_empfänger): die letzten Nachrichten (l) und die Geräte, die Mitteilungen möchten (d),
-// gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes.
+// dazu bis wohin man selbst gelesen hat (r). Gepackt und mit dem gemeinsamen Schlüssel beider Freunde verschlüsselt. Jeder schreibt nur in sein eigenes.
 // Nachrichten (k): text (x), plan und termin (n, s) mit den Daten auf einem Platz unter plans/, dazu ja, nein, ab als Antwort auf die Nachricht m.
+// Ein Termin mit m ersetzt den aus dieser Nachricht, v heißt: Vorschlag des Eingeladenen für eine andere Zeit.
 const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab'];
 const mid = () => b64(crypto.getRandomValues(new Uint8Array(9))).replace(/\+/g, '-').replace(/\//g, '_');
 const istText = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -3442,14 +3499,17 @@ function readMsg(m, max) {
   if (Number.isFinite(m.s) && Math.abs(m.s - max) < 1e11) o.s = Math.round(m.s);
   if (/^[\w-]{6,24}$/.test(m.m)) o.m = m.m;
   if (m.w === 'termin') o.w = m.w;
+  if (m.k === 'termin' && m.v === 1) o.v = 1;
   return o;
 }
+const readStand = r => r && typeof r.i === 'string' && /^[\w-]{6,24}$/.test(r.i) && Number.isFinite(r.t) ? { i: r.i, t: r.t } : undefined;
 const readDev = d => d && /^[0-9a-f]{64}$/.test(d.k) && istText(d.p, 100) && istText(d.a, 40) && istText(d.s, 40) ? { k: d.k, p: d.p, a: d.a, s: d.s } : null;
 async function readChat(f, d) {
   const o = { u: d ? d._u : '', l: [], d: [] }; if (!d || !f.key) return o;
   try {
     const r = JSON.parse(await unpack(await unsealRaw(f.key, d.enc, d.id + '|chat'))), max = Date.parse(d._u) + 6e4, da = new Set();
     o.l = (Array.isArray(r.l) ? r.l.slice(-CHAT_ZAHL) : []).map(m => readMsg(m, max)).filter(m => m && !da.has(m.i) && da.add(m.i));
+    o.r = readStand(r.r);
     o.d = (Array.isArray(r.d) ? r.d.slice(-5) : []).map(readDev).filter(Boolean);
   } catch (e) {} // Nach einem neuen Schlüssel ist der alte Verlauf nicht mehr lesbar.
   return o;
@@ -3465,7 +3525,7 @@ async function schreib(uid, f, fn) {
   for (let n = 0; ; n++) {
     const d = await get('chats/' + id), c = await readChat(f, d); fn(c); c.l = c.l.slice(-CHAT_ZAHL);
     // Passt nicht alles hinein, fallen die ältesten Nachrichten weg.
-    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
+    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
     if (!ses || ses.uid !== uid) fail('not_signed_in');
     try { c.u = (await commit(put('chats/' + id, { from: uid, to: f.id, enc }, d ? { currentDocument: { updateTime: d._u } } : NEW))).writeResults[0].updateTime; }
     catch (e) { if (n < 4 && (e.status === 409 || e.status === 400)) continue; if (e.status === 403) fail('not_friends'); throw e; }
@@ -3483,7 +3543,7 @@ const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Dat
 
 /* ---- Mitteilungen ---- */
 const wann = m => m.s ? ', ' + E.tpWhen(m.s) : '';
-const kurzTxt = m => ({ text: () => m.x, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `Bist du dabei? ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `Hat abgesagt: ${m.n}${wann(m)}` })[m.k]();
+const kurzTxt = m => ({ text: () => m.x, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `Hat abgesagt: ${m.n}${wann(m)}` })[m.k]();
 const cat = (...l) => { const a = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; l.forEach(x => { a.set(x, i); i += x.length; }); return a; };
 const un64 = t => ub64(t.replace(/-/g, '+').replace(/_/g, '/'));
 // Web-Push-Verschlüsselung (RFC 8291). Lesen kann den Text nur der Browser des Empfängers, nicht das Mail-Skript und nicht Apple oder Google.
@@ -3524,7 +3584,7 @@ async function geraete() {
 E.chatGeraete = () => geraete().catch(() => {});
 
 /* ---- Ungelesen ---- */
-// Bis wohin gelesen wurde, weiß nur dieses Gerät.
+// Bis wohin auf diesem Gerät gelesen wurde. Für die Zahl der neuen Nachrichten.
 const SEEN = 'eisen.gelesen';
 const seen = id => ((store.get(SEEN) || {})[ses.uid] || {})[id];
 function ungelesen(f) {
@@ -3532,9 +3592,29 @@ function ungelesen(f) {
   const i = l.findIndex(m => m.i === s[0]); return i >= 0 ? l.length - 1 - i : l.filter(m => m.t > s[1]).length;
 }
 function gelesen(f) {
-  const m = f.cin.l[f.cin.l.length - 1], s = seen(f.id); if (!m || (s && s[0] === m.i)) return;
+  const m = f.cin.l[f.cin.l.length - 1], s = seen(f.id); if (!m) return;
+  bestaetige(f, m); if (s && s[0] === m.i) return;
   const all = store.get(SEEN) || {}; all[ses.uid] = { ...all[ses.uid], [f.id]: [m.i, m.t] }; store.set(SEEN, all);
 }
+/* Lesebestätigung: Der eigene Lesestand (r) steht verschlüsselt im eigenen Dokument, ohne Mitteilung. Wer sie ausschaltet, löscht ihn dort und sieht auch keinen. */
+const lesen = () => !!ses && D.offen() === ses.uid && E.lesen();
+const steht = {};
+function bestaetige(f, m) {
+  const id = ses.uid + '_' + f.id; if (!X.chat || !f.key || !lesen() || steht[id] === m.i || (f.cout.r && f.cout.r.i === m.i)) return;
+  steht[id] = m.i; post(f, c => { if (lesen()) c.r = { i: m.i, t: m.t }; }).catch(() => {}).then(() => { delete steht[id]; });
+}
+function leseWeg() {
+  if (!X.chat || !X.fr || !ses || D.offen() !== ses.uid || E.lesen()) return;
+  X.fr.friends.forEach(f => { if (f.key && f.cout.r) post(f, c => { if (!lesen()) delete c.r; }).catch(() => {}); });
+}
+E.lesenNeu = () => { if (X.fr) leseWeg(); else syncQuiet(); };
+function hatGelesen(f, m) {
+  const r = lesen() && f.cin.r; if (!r) return false;
+  const l = f.cout.l, i = l.findIndex(x => x.i === r.i); return i >= 0 ? l.findIndex(x => x.i === m.i) <= i : m.t <= r.t;
+}
+// Eine Hantelscheibe: gesendet. Zwei in Farbe: gelesen.
+const scheibe = x => `<path fill-rule="evenodd" d="M${x} 8a7 7 0 1 0 14 0a7 7 0 1 0-14 0zm5 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"/>`;
+const scheiben = n => `<svg class="hs${n > 1 ? ' zwei' : ''}" viewBox="0 0 ${n > 1 ? 28 : 16} 16" role="img" aria-label="${n > 1 ? 'Gelesen' : 'Gesendet'}">${n > 1 ? scheibe(13) + '<path fill-rule="evenodd" d="M12.670 2.780A7 7 0 1 0 12.670 13.220A9 9 0 0 1 12.670 2.780zM6 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"/>' : scheibe(1)}</svg>`;
 E.ungelesen = () => ses && X.fr ? X.fr.friends.reduce((n, f) => n + ungelesen(f), 0) : 0;
 const zahl = n => n ? `<i class="nz" aria-label="${n} neu">${n > 99 ? '99+' : n}</i>` : '';
 // Zeichnet nur, was sich durch neue Nachrichten ändert. Eingaben bleiben stehen.
@@ -3558,13 +3638,13 @@ function chatHtml(f) {
     const n = `„${esc(m.n || '')}“`, w = esc(wann(m));
     if (m.k === 'ja') return h + `<p class="ev ja">${ic('check')}<span>${m.w ? (m.ich ? 'Du bist' : name + ' ist') + ' dabei: ' + esc(m.n) + w : (m.ich ? 'Du hast ' : name + ' hat ') + n + ' angenommen'}</span></p>`;
     if (m.k === 'nein' || m.k === 'ab') return h + `<p class="ev">${ic('x')}<span>${m.ich ? 'Du hast ' : name + ' hat '}${n}${m.k === 'ab' ? ' abgesagt' : ' abgelehnt'}</span></p>`;
-    const zeit = `<small>${m.p ? 'Wird gesendet' : uhr(m.t)}</small>`;
+    const zeit = `<small>${m.p ? 'Wird gesendet' : uhr(m.t) + (m.ich ? scheiben(hatGelesen(f, m) ? 2 : 1) : '')}</small>`;
     if (m.k === 'text') return h + (m.ich ? `<button class="bl ich" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}><span>${esc(m.x)}</span>${zeit}</button>` : `<div class="bl"><span>${esc(m.x)}</span>${zeit}</div>`);
     // Plan oder Termin als Karte, mit dem, was daraus geworden ist
-    const re = (m.ich ? f.cin.l : f.cout.l).filter(x => x.m === m.i).pop(), box = !m.ich && !re && X.inbox.find(p => p.von === f.id && p.q === m.i), t = m.k === 'termin';
-    const st = re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
-    const inh = `<span class="sm b">${t ? 'Training' : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' ? 'ja' : ''}">${re && re.k === 'ja' ? ic('check') : ''}${st}</span>` : ''}`;
-    const knopf = box ? `<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(box.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(box.id)}">${t ? 'Bin dabei' : 'Annehmen'}</button></div>` : '';
+    const re = all.filter(x => x.m === m.i && (!x.ich !== !m.ich || x.k === 'termin')).pop(), box = !m.ich && !re && X.inbox.find(p => p.von === f.id && p.q === m.i), t = m.k === 'termin';
+    const st = re ? (re.k === 'ja' ? (m.ich ? esc(f.username) + (t ? ' ist dabei' : ' hat angenommen') : t ? 'Du bist dabei' : 'Angenommen') : re.k === 'ab' ? 'Abgesagt' : re.k === 'termin' ? (!re.ich !== !m.ich ? 'Andere Uhrzeit vorgeschlagen' : 'Neue Uhrzeit geschickt') : 'Abgelehnt') : m.ich ? 'Noch keine Antwort' : '';
+    const inh = `<span class="sm b">${t ? (m.v || m.m ? 'Andere Uhrzeit' : 'Training') : 'Plan'}</span><span class="d h-m">${esc(m.n)}</span>${m.s ? `<span class="b">${esc(E.tpWhen(m.s))}</span>` : ''}${st ? `<span class="st ${re && re.k === 'ja' ? 'ja' : ''}">${re && re.k === 'ja' ? ic('check') : ''}${st}</span>` : ''}`;
+    const knopf = box ? `<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(box.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(box.id)}">${box.termin ? jaTxt(box) : 'Annehmen'}</button></div>${andereZeit(box)}` : '';
     return h + (m.ich ? `<button class="bl kt ich" data-a="chMsg" data-v="${esc(m.i)}">${inh}${zeit}</button>` : `<div class="bl kt">${inh}${knopf}${zeit}</div>`);
   }).join('');
 }
@@ -3576,7 +3656,8 @@ function malen(immer) {
   if (document.visibilityState === 'visible') { gelesen(f); raeumen(f.id); }
 }
 // Mitteilungen zu diesem Chat verschwinden, sobald er offen ist.
-function raeumen(id) { if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: 'chat-' + id })).then(l => (l || []).forEach(n => n.close())).catch(() => {}); }
+E.chatMit = () => X.fid;
+const raeumen = id => { if (E.gesehen) E.gesehen('chat-' + id); };
 V.chat = () => {
   const f = frBy(X.fid);
   if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.state !== 'intro' && X.state !== 'wait' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
@@ -3602,6 +3683,8 @@ function takt(ms) { if (ms) warte = ms; clearTimeout(uhrz); uhrz = setTimeout(ho
 async function holen() {
   clearTimeout(uhrz); uhrz = 0;
   const f = frBy(X.fid); if (UI.r !== 'chat' || !ses || !f || !f.key || document.visibilityState !== 'visible') return;
+  // Die Mitteilung kann später ankommen als die Nachricht selbst.
+  raeumen(f.id);
   const uid = ses.uid, id = 'chats/' + f.id + '_' + uid; let neu = false;
   try {
     const m = await get(id + '?mask.fieldPaths=from');
@@ -3641,7 +3724,7 @@ A.chDel = (d, b) => run(b, async () => {
   const f = frBy(X.fid), m = f && f.cout.l.find(x => x.i === d.v); if (!m) { closeSheet(true); return; }
   // Ein noch nicht angenommener Plan oder Termin wird dabei zurückgezogen.
   if (m.k !== 'text') for (const p of (await find('plans', 'from', 'EQUAL', ses.uid)).filter(p => p.to === f.id && !isShare(p) && !isBig(p))) {
-    const o = await unseal(f.key, p.enc, p.id).catch(() => null); if (o && o.q === m.i) await commit(del('plans/' + p.id));
+    const o = await unseal(f.key, p.enc, p.id).catch(() => null); if (o && o.q === m.i) { await commit(del('plans/' + p.id)); if (o.v && D.offen() === ses.uid) E.angebotWeg(m.i); }
   }
   await post(f, c => { c.l = c.l.filter(x => x.i !== m.i); }); closeSheet(true);
 });
@@ -3774,14 +3857,20 @@ const again = t => { if (t) toast(t); X.fr = null; render(); };
 A.frAns = (d, b) => run(b, async () => { await commit(put('friendships/' + pairId(d.v), { status: d.y ? 'accepted' : 'declined' }, only(['status']))); again(d.y ? 'Ihr seid jetzt befreundet' : 'Abgelehnt'); });
 A.ibDel = (d, b) => run(b, async () => { 
   const p = X.inbox.find(x => x.id === d.v), f = p && frBy(p.von);
+  if (p && p.termin) eigene();
   await commit(del('plans/' + d.v));
   if (p && p.payload) {
-    // Wer zum Training eingeladen hat, sieht die Absage auch in seinem Kalender.
-    if (p.termin && p.payload.s > Date.now()) reply({ an: p.from, i: typeof p.payload.i === 'string' ? p.payload.i.slice(0, 20) : '', s: p.payload.s, j: 0 });
-    antwortImChat(f, p, 'nein');
+    // Wer zum Training eingeladen oder eine Uhrzeit vorgeschlagen hat, erfährt es auch in seinem Kalender.
+    if (p.termin) { E.ablehnen(p.payload, p.from); if (p.payload.s > Date.now()) reply({ an: p.from, i: kennung(p), s: p.payload.s, j: 0 }, true); }
+    danach(() => antwortImChat(f, p, 'nein'));
   }
-  X.inbox = X.inbox.filter(x => x !== p); toast('Abgelehnt'); render();
+  X.inbox = X.inbox.filter(x => x !== p); if (p) raeumen(p.von); toast('Abgelehnt'); render();
 });
+const kennung = p => typeof p.payload.i === 'string' ? p.payload.i.slice(0, 20) : '';
+// Erst die Antwort für den Kalender, dann die Zeile im Chat. Der Freund lädt neu, sobald er sie sieht.
+const danach = fn => syncQuiet().then(() => antwortet).then(fn, fn);
+const jaTxt = p => p.payload.v === 1 ? 'Passt mir' : 'Bin dabei';
+const andereZeit = p => p.termin && typeof p.payload.i === 'string' && p.payload.i && p.termin.t > Date.now() ? `<button class="btn sm full" style="margin-top:10px" data-a="ibZeit" data-v="${esc(p.id)}">Andere Uhrzeit</button>` : '';
 const antwortImChat = (f, p, k) => sagLeise(f, { k, n: p.termin ? p.termin.name : p.name, ...(p.q ? { m: p.q } : {}), ...(p.termin ? { w: 'termin', s: p.termin.t } : {}) });
 A.frPin = async d => {
   const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
@@ -3800,13 +3889,65 @@ A.frDel = async d => {
 A.ibAdd = (d, b) => run(b, async () => {
   const p = X.inbox.find(x => x.id === d.v); if (!p || !p.payload) return;
   eigene();
-  const t = p.termin ? E.addTermin(p.payload, p.from) : null;
+  if (p.termin && !await get('plans/' + p.id)) { X.inbox = X.inbox.filter(x => x !== p); toast('Das Angebot gibt es nicht mehr'); render(); return; }
+  eigene();
+  const v = p.termin && p.payload.v === 1, t = v ? E.neueZeit(p.payload, p.from, true) : p.termin ? E.addTermin(p.payload, p.from) : null;
+  if (v) reply({ an: p.from, i: kennung(p), s: p.termin.t, j: 1 });
   if (!t) E.importPlan(p.payload);
-  X.inbox = X.inbox.filter(x => x !== p); toast(t ? 'Training eingetragen' : 'Plan übernommen'); render();
-  if (t) A.tpOpen({ v: t });
-  antwortImChat(frBy(p.von), p, 'ja');
+  X.inbox = X.inbox.filter(x => x !== p); toast(v ? 'Neue Uhrzeit eingetragen' : t ? 'Training eingetragen' : 'Plan übernommen'); render();
+  raeumen(p.von); if (t) A.tpOpen({ v: t });
+  const chat = () => antwortImChat(frBy(p.von), p, 'ja'); if (!t) chat();
   await commit(del('plans/' + p.id));
-  if (t) syncQuiet();
+  if (t) danach(chat);
+});
+/* ---- Andere Uhrzeit ---- */
+A.ibZeit = d => {
+  const p = X.inbox.find(x => x.id === d.v); if (!p || !p.termin) return;
+  const t = new Date(p.termin.t), z = n => String(n).padStart(2, '0');
+  sheet('Andere Uhrzeit', form('zeit', `<p>${esc(p.termin.name)}, bisher ${esc(E.tpWhen(p.termin.t))}</p><div class="two"><label class="field"><span>Tag</span><input id="ibD" type="date" value="${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="ibT" type="time" value="${z(t.getHours())}:${z(t.getMinutes())}"></label></div><p class="sm mu" style="margin-top:12px">Das Training gilt erst, wenn ${esc(p.from)} zustimmt.</p>` + errBox + pri('Vorschlagen')));
+  X.zeit = p.id;
+};
+F.zeit = async () => {
+  const p = X.inbox.find(x => x.id === X.zeit), f = p && frBy(p.von); if (!f || !f.key) { closeSheet(true); return; }
+  const [y, m, d] = val('ibD').split('-').map(Number), [h, i] = val('ibT').split(':').map(Number), s = new Date(y, m - 1, d, h, i).getTime();
+  const o = { k: 'termin', i: kennung(p), n: p.termin.name, s, m: p.termin.min, c: p.termin.c };
+  if (!E.readTermin(o) || s <= Date.now()) fail('zeit'); if (s === p.termin.t) fail('zeit_gleich');
+  eigene();
+  // Wer selbst eingeladen hat, schickt seine Einladung mit neuer Zeit. Der Eingeladene schickt einen Vorschlag.
+  const ich = p.payload.v === 1, q = await schick(f, ich ? o : { ...o, v: 1 }, p.q, p.id);
+  if (ich) E.neueZeit(o, p.from); else E.angebot(o, p.from, q);
+  X.inbox = X.inbox.filter(x => x !== p); closeSheet(true); toast('Vorschlag gesendet'); render();
+};
+// Neue Zeit für ein schon angenommenes Training. false: Der Freund ist nicht erreichbar, etwa weil ihr nicht mehr befreundet seid.
+E.vorschlagen = (x, s) => {
+  if (!x.ref || !ses || D.offen() !== ses.uid) return false;
+  if (!X.fr) { toast('Dafür brauchst du Internet. Versuch es gleich noch einmal.'); load(true); return true; }
+  const f = X.fr.friends.find(f => f.username === x.von); if (!f || !f.key) return false;
+  if (s > Date.now()) run(null, async () => {
+    const o = { k: 'termin', i: x.ref, n: x.name, s, m: x.min, c: x.c || 0 }, q = await schick(f, { ...o, v: 1 });
+    eigene(); E.angebot(o, x.von, q); toast(`Vorschlag an ${x.von} gesendet`); if ($('.sheet [data-a=tpDel]')) A.tpOpen({ v: x.id });
+  });
+  return true;
+};
+// Legt ein Angebot auf einen freien Platz. Ein älteres zum selben Termin wird dabei ersetzt, "weg" ist das Angebot, auf das es antwortet. m: Nachricht dazu im Chat
+async function schick(f, o, m, weg) {
+  const uid = ses.uid, all = await find('plans', 'from', 'EQUAL', uid), pre = `${uid}_${f.id}_`, alt = [];
+  if (o.k === 'termin') for (const p of all.filter(p => p.to === f.id && !isShare(p) && !isBig(p))) { const u = await unseal(f.key, p.enc, p.id).catch(() => null); if (u && u.k === 'termin' && u.i === o.i) alt.push({ id: p.id, q: u.q }); }
+  const frei = () => [...Array(8).keys()].find(i => !all.some(p => p.id === pre + i) || alt.some(p => p.id === pre + i && p.weg));
+  if (frei() === undefined && alt.length) { await commit(...alt.map(p => del('plans/' + p.id))); alt.forEach(p => { p.weg = true; }); }
+  const n = frei(); if (n === undefined) fail('too_many');
+  o = { ...o, q: mid() }; const enc = await seal(f.key, o, pre + n); if (enc.length > 60000) fail('too_big');
+  if (!ses || ses.uid !== uid) fail('not_signed_in');
+  try { await commit(put('plans/' + pre + n, { from: uid, to: f.id, enc }, NEW), ...alt.filter(p => !p.weg).map(p => del('plans/' + p.id)), ...(weg ? [del('plans/' + weg)] : [])); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
+  m = m || (alt[0] && alt[0].q);
+  sagLeise(f, { i: o.q, k: o.k === 'termin' ? 'termin' : 'plan', n: String(o.n).slice(0, 60), ...(o.k === 'termin' ? { s: o.s } : {}), ...(o.v ? { v: 1 } : {}), ...(m ? { m } : {}) });
+  return o.q;
+}
+// Geändertes Training noch einmal an alle, die es kennen
+A.terminNeu = (d, b) => run(b, async () => {
+  eigene(); if (!X.fr) await load(); if (!X.fr) fail();
+  for (const n of E.alteFassung(d.v)) { const f = X.fr.friends.find(x => x.username === n); if (!f || !f.key) fail(f && f.neu ? 'key_changed' : 'not_friends'); await schick(f, E.terminPayload(d.v)); E.terminSent(d.v, n); }
+  toast('Training gesendet'); A.tpOpen({ v: d.v });
 });
 A.shareTo = d => {
   if (!ses) { closeSheet(true); go('account'); return; }
@@ -3822,11 +3963,7 @@ A.toFriends = () => { closeSheet(true); go('friends'); };
 A.shareGo = (d, b) => run(b, async () => {
   eigene();
   const f = X.fr.friends.find(x => x.id === d.f); if (f && f.neu) fail('key_changed'); if (!f || !f.key) fail('not_friends');
-  const used = (await find('plans', 'from', 'EQUAL', ses.uid)).map(p => p.id), pre = `${ses.uid}_${f.id}_`;
-  const n = [...Array(7).keys()].find(i => !used.includes(pre + i)); if (n === undefined) fail('too_many');
-  const o = { ...(d.k ? E.terminPayload(d.v) : E.planPayload(d.v, d.d)), q: mid() }, enc = await seal(f.key, o, pre + n); if (enc.length > 60000) fail('too_big');
-  try { await commit(put('plans/' + pre + n, { from: ses.uid, to: f.id, enc }, NEW)); } catch (e) { fail(e.status === 403 ? 'not_friends' : e.code); }
-  closeSheet(true); sagLeise(f, { i: o.q, k: d.k ? 'termin' : 'plan', n: String(o.n).slice(0, 60), ...(d.k ? { s: o.s } : {}) });
+  await schick(f, d.k ? E.terminPayload(d.v) : E.planPayload(d.v, d.d)); closeSheet(true);
   if (d.k) E.terminSent(d.v, f.username); toast(d.k ? 'Training gesendet' : d.d ? 'Tag gesendet' : 'Plan gesendet');
 });
 
@@ -4040,6 +4177,24 @@ A.acOut = async d => { if (an()) await beenden().catch(() => {}); abmelden(d); }
 
 /* ---- Tipp auf eine Mitteilung ---- */
 if (geht) {
+  // Was man in der App gesehen hat, verschwindet aus den Mitteilungen: Erinnerungen auf der Startseite, die Wochenplanung im Kalender, Erfolge im Verlauf, Nachrichten im Chat.
+  const offen = tag => {
+    const r = E.UI.r, id = tag.slice(tag.indexOf('-') + 1);
+    if (tag.startsWith('vor-')) return r === 'home' || r === 'workout';
+    if (tag.startsWith('erfolg-')) return r === 'history' || (r === 'hdetail' && E.UI.histId === id);
+    if (tag.startsWith('chat-')) return id ? r === 'chat' && E.chatMit() === id : r === 'friends' || r === 'chat';
+    return tag === 'woche' ? r === 'history' : r === 'home' && ['eisen', 'test'].includes(tag);
+  };
+  E.gesehen = async tag => {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const w = await navigator.serviceWorker.getRegistration(); if (!w || !w.getNotifications) return;
+      // Das iPhone stapelt Mitteilungen mit derselben Kennung und nennt unter Umständen nur eine davon. Deshalb wird noch einmal nachgesehen.
+      for (let i = 0; i < 5; i++) { const l = (await w.getNotifications()).filter(n => (!i && n.tag === tag) || offen(n.tag)); if (!l.length) return; l.forEach(n => n.close()); await new Promise(r => setTimeout(r, 150)); }
+    } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => { E.gesehen(); });
+  E.gesehen();
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) E.pushGo(e.data.go); });
   const z = new URLSearchParams(location.search).get('z');
   if (z) { history.replaceState(null, '', location.pathname); E.pushGo(z); }
