@@ -26,8 +26,12 @@
   --a:#16205E;--c:#3A50D9;--on:#FFFFFF;--acc:#93A5FF;
   --fd:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif;--fb:'Barlow',system-ui,sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--strip:var(--bg);
+  /* Hier darf oben frühestens etwas stehen. Auf dem iPhone reicht die Weichzeichnung von iOS tiefer als die Statusleiste, siehe html.weich */
+  --ob:0px;
   --kopf:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
 }
+/* Ab iOS 26 zeichnet iOS bei installierten Apps den oberen Rand weich, gemessen bis zum 1,75-Fachen der Statusleiste (82 bei 47 Punkten) */
+html.weich{--ob:calc(var(--st)*1.75 + 12px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overflow-x:clip;background:var(--bg);-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:500 17px/1.4 var(--fb);min-height:100vh;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
@@ -48,7 +52,7 @@ svg.mk{width:22px;height:25px;fill:currentColor;flex:none;display:block}
 
 /* ---- Layout ---- */
 main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
-.top{max-width:640px;margin:0 auto;padding:calc(var(--st) + 26px) 20px 12px;display:flex;align-items:flex-start;gap:8px}
+.top{max-width:640px;margin:0 auto;padding:max(var(--st) + 26px,var(--ob)) 20px 12px;display:flex;align-items:flex-start;gap:8px}
 .top .act{display:flex;margin-left:-10px;min-height:44px}
 .top h1{flex:1;min-width:0;text-align:right}
 .top .ib svg{width:28px;height:28px;stroke-width:3}
@@ -145,15 +149,15 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .strips span{background:var(--tx);color:var(--bg);padding:.18em .55em .24em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---- Fläche oben ---- */
-.hero{position:relative;overflow:hidden;background:var(--a);margin:-18px calc(50% - 50vw) 0;padding:calc(var(--st) + 30px) max(20px,calc(50vw - 300px)) 30px}
-.hero.bild{height:calc(var(--st) + clamp(360px,52vh,440px));padding-top:calc(var(--st) + 18px);margin-bottom:18px}
-.hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 275px);top:calc(var(--st) + 44px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
+.hero{position:relative;overflow:hidden;background:var(--a);margin:-18px calc(50% - 50vw) 0;padding:max(var(--st) + 30px,var(--ob)) max(20px,calc(50vw - 300px)) 30px}
+.hero.bild{--o:max(var(--st) + 18px,var(--ob));height:calc(var(--o) - 18px + clamp(360px,52vh,440px));padding-top:var(--o);margin-bottom:18px}
+.hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 275px);top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
 .hero.bild .strips{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
 .hero .card{background:#0C0D0F8C}
 .hero.ende{min-height:300px}
-.hero.ende>img{position:absolute;width:300px;right:-118px;top:calc(var(--st) + 34px);-webkit-mask:linear-gradient(#000 76%,transparent 94%);mask:linear-gradient(#000 76%,transparent 94%)}
+.hero.ende>img{position:absolute;width:300px;right:-118px;top:calc(max(var(--st) + 30px,var(--ob)) + 4px);-webkit-mask:linear-gradient(#000 76%,transparent 94%);mask:linear-gradient(#000 76%,transparent 94%)}
 .hero.ende>*{position:relative}
 
 /* ---- Kalenderkästchen ---- */
@@ -193,7 +197,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .dot svg{width:38px;height:38px}.dot .ini{font-size:40px}
 
 /* ---- Training ---- */
-.wtop{position:sticky;top:0;z-index:20;background:var(--bg);margin:-18px -20px 0;padding:calc(var(--st) + 8px) 10px 6px;display:flex;align-items:center;gap:2px;font-size:15px;font-weight:700;line-height:1.25}
+.wtop{position:sticky;top:0;z-index:20;background:var(--bg);margin:-18px -20px 0;padding:max(var(--st) + 8px,var(--ob) - 10px) 10px 6px;display:flex;align-items:center;gap:2px;font-size:15px;font-weight:700;line-height:1.25}
 .wtop .grow>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wtop .end{font-weight:700;font-size:16px;color:var(--acc);min-height:44px;padding:0 10px}
 .fort{display:flex;gap:3px;margin:2px 0 0}
@@ -264,7 +268,7 @@ main.tr{padding-bottom:calc(164px + var(--sb))}
 .uhr .grow svg{display:inline-block;width:18px;height:18px;margin-left:6px;vertical-align:-3px;color:var(--acc)}
 .uhr.alarm .grow svg{color:inherit}
 /* Vollbild: dieselbe Uhr über den ganzen Bildschirm, --z ist die Zahl der Zeichen */
-.uhr.voll{position:fixed;inset:0;flex-wrap:wrap;align-content:stretch;justify-content:center;gap:12px;padding:calc(var(--st) + 14px) 20px calc(var(--sb) + 24px);border:0}
+.uhr.voll{position:fixed;inset:0;flex-wrap:wrap;align-content:stretch;justify-content:center;gap:12px;padding:max(var(--st) + 14px,var(--ob)) 20px calc(var(--sb) + 24px);border:0}
 .uhr.voll .grow{position:relative;flex:1 0 100%;height:calc(100% - 92px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px}
 .uhr.voll .grow svg{position:absolute;right:0;top:0;width:40px;height:40px;padding:4px}
 .uhr.voll .t{font-size:min(calc(200vw / var(--z)),52vh);white-space:nowrap}
@@ -293,7 +297,7 @@ body:has(.uhr.voll){overflow:hidden}
 .exlist{margin-top:10px;max-height:46vh;overflow:auto}
 .exlist button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);min-height:54px;font-weight:700}
 .code{font:14px/1.35 ui-monospace,Menlo,monospace;min-height:120px;word-break:break-all}
-.toast{position:fixed;left:50%;top:calc(var(--st) + 20px);transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:max(var(--st) + 20px,var(--ob));transform:translateX(-50%);z-index:60;background:var(--tx);color:var(--bg);font-weight:700;padding:11px 18px 12px;animation:fd .2s;width:max-content;max-width:90vw;text-align:center}
 
 /* ---- Wischen ---- */
 /* Nur die Inhalte wandern mit. Die Leisten sind fest verankert und würden sonst springen. */
@@ -322,7 +326,7 @@ body:has(.uhr.voll){overflow:hidden}
 .freund.mit{padding-right:78px}
 .zuchat{position:absolute;right:12px;top:calc(50% - 30px);width:52px;height:52px;background:var(--c);color:var(--on);border-radius:4px}
 .zuchat .nz{position:absolute;top:-7px;right:-7px}
-.hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:calc(var(--st) + 8px);padding-bottom:8px;overflow:visible}
+.hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:max(var(--st) + 8px,var(--ob) - 6px);padding-bottom:8px;overflow:visible}
 .chk .ib{margin-left:-10px}
 .chk .row{text-align:left;min-height:56px}
 .chk small{display:block;font-size:15px;font-weight:600;color:#DDE2FF;margin-top:3px}.chk small:empty{display:none}.chk small.an{color:#6BE39A}
@@ -396,7 +400,7 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft>.gr{position:absolute;inset:0;width:100%}
 .ft .ava{width:100%;height:100%;clip-path:none;background:none}
 .ft h1{position:absolute;z-index:1;left:var(--rand);right:var(--rand);bottom:10px;line-height:1.1;pointer-events:none}
-.ft .ib{position:absolute;z-index:2;top:calc(var(--st) + 8px);color:#fff;filter:drop-shadow(0 0 5px #000A)}
+.ft .ib{position:absolute;z-index:2;top:max(var(--st) + 8px,var(--ob) - 8px);color:#fff;filter:drop-shadow(0 0 5px #000A)}
 .ft .back{left:calc(var(--rand) - 12px)}
 .ft .cam{right:calc(var(--rand) - 12px)}.ft .cam+.ib{right:calc(var(--rand) + 40px)}
 .ft.leer{height:calc(var(--st) + min(72vw,38vh,340px))}
@@ -410,7 +414,7 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .pz>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .pz small{display:block;font-size:15px;color:var(--mu)}
 .pz .d{max-width:52%;font-size:28px;line-height:1.05;text-align:right;overflow-wrap:anywhere}
-.foto .sheet{height:100%;max-height:none;display:flex;flex-direction:column;padding-top:calc(24px + var(--st));background:var(--bg)}
+.foto .sheet{height:100%;max-height:none;display:flex;flex-direction:column;padding-top:max(var(--st) + 24px,var(--ob));background:var(--bg)}
 .hero+.lbl{margin-top:30px}
 .ess .zahl{font-family:var(--fd);font-weight:900;line-height:.9;white-space:nowrap;text-transform:uppercase;color:var(--tx);margin-top:4px}
 /* Bilder und Anfangsbuchstaben sitzen im Hantelkopf */
@@ -451,6 +455,8 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 <script>
 (function(){
 'use strict';
+// Installiert auf dem iPhone ab iOS 26 (das kennt scroll()-Zeitachsen): oben mehr Abstand. navigator.standalone gibt es nur bei Apple.
+if(navigator.standalone===true&&CSS.supports('animation-timeline:scroll()'))document.documentElement.classList.add('weich');
 /* ================= Icons ================= */
 const P={
  home:'<path d="M5 6h4v12H5zM15 6h4v12h-4zM9 12h6M2 9.500v5M22 9.500v5"/>',
