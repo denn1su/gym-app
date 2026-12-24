@@ -229,7 +229,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .fort{display:flex;gap:3px;margin:2px 0 0}
 .fort i{flex:1;height:5px;background:var(--s2)}.fort i.on{background:var(--c)}.fort i.cur{background:var(--tx)}
 .exh{display:flex;align-items:flex-start;gap:4px;margin:14px 0 12px}
-.exh h1{flex:1;min-width:0;text-align:right;hyphens:auto}
+.exh h1{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}
 .exh .ib{margin:-2px -12px 0 0}
 /* Tabelle der Sätze: links die Nummer, dann letztes Mal, dann heute */
 .sets{margin:18px 0 12px}
@@ -1226,7 +1226,7 @@ V.home=()=>{
   let h,erste='';
   if(c){
     const dn=c.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),al=c.entries.reduce((a,e)=>a+e.sets.length,0);
-    h=bild('Training läuft',c.name,[`${dn} von ${al} Sätzen`,'geschafft'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
+    h=bild('Training läuft',c.name,al?[`${dn} von ${al} Sätzen`,'geschafft']:['Noch keine Übung'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
   }else if(w0){
     const v=vol(w0);
     h=bild(esc(w0.name),'Heute geschafft',[plural(nSets(w0),'Satz','Sätze'),...(v?[fk(v)+' bewegt']:[])])+(x?`<button class="btn pri full" data-a="hOpen" data-v="${w0.id}">Training ansehen</button><h2 class="lbl">Als Nächstes</h2>${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'}),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)}`
@@ -2909,8 +2909,10 @@ const TOKEY='eisen.tour';let TO=null;
 const tourLies=()=>{try{const o=JSON.parse(localStorage.getItem(TOKEY))||{};return{ok:!!o.ok,p:!!o.p,i:Number.isInteger(o.i)&&o.i>0&&o.i<TOUR.length?o.i:0}}catch(e){return{ok:false,p:false,i:0}}};
 const tourMerk=o=>{try{localStorage.setItem(TOKEY,JSON.stringify(o))}catch(e){}};
 const tourHat=id=>TOUR.some(x=>x.id===id);
-// Steht die Tour noch aus oder ist sie offen? Andere Fragen beim Öffnen der App warten so lange.
-const tourDran=()=>{const t=tourLies();return UI.r==='tour'||(!t.ok&&!t.p)};
+// Steht die Tour noch aus, ist sie offen oder wird gerade etwas daraus ausprobiert? Andere Fragen beim Öffnen der App warten so lange.
+// Wer beim Ausprobieren hängen bleibt, wird erst beim nächsten Öffnen gefragt (probe gilt nur bis dahin).
+let probe=false;
+const tourDran=()=>{const t=tourLies();return UI.r==='tour'||(!t.ok&&(!t.p||probe))};
 // Von selbst nur auf der ruhigen Startseite: nicht im Training, nicht über einem Fenster, nicht vor der Einrichtung.
 let tourWeg=false;
 function tourStart(){
@@ -2931,9 +2933,9 @@ A.tour=()=>{TO={l:TOUR,i:0,zu:UI.r};go('tour')};
 A.toNext=()=>{if(TO&&TO.i<TO.l.length-1)tourSeite(TO.i+1)};
 A.toBack=()=>{if(TO&&TO.i)tourSeite(TO.i-1)};
 A.toEnd=()=>tourZu();
-A.toGeh=()=>{if(!TO)return;const{l,i,solo}=TO;TO=null;if(!solo)tourMerk(i<l.length-1?{i:i+1,p:1}:{ok:1});l[i].geh()};
+A.toGeh=()=>{if(!TO)return;const{l,i,solo}=TO;TO=null;probe=!solo;if(!solo)tourMerk(i<l.length-1?{i:i+1,p:1}:{ok:1});l[i].geh()};
 A.toWeiter=()=>{const t=tourLies();TO={l:TOUR,i:t.i,zu:'home'};tourMerk({i:t.i});go('tour')};
-A.toWeg=()=>{tourMerk({ok:1});render()};
+A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nachTour()};
 
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
@@ -3797,7 +3799,7 @@ const SCHRITT = {
   koerper: { t: 'Dein Körper', h: () => E.meForm(X.prof.goal === 'abnehmen') + '<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst.</p>', save: () => { if (X.prof.goal === 'abnehmen') E.abnehmen(); return E.meStore(); } },
   training: { t: 'Dein Training', h: () => E.trainWahl(), save: () => {} },
   plan: { t: 'Dein Plan', h: () => `<p>Such dir einen aus. Du kannst danach alles ändern.</p>${E.tplList('suTpl')}` },
-  push: { t: 'Mitteilungen', h: () => { E.pushGefragt(); return '<p>Tippe auf „Alles einschalten“ und erlaube Mitteilungen. Was du nicht möchtest, schaltest du danach einzeln aus.</p>' + V.push(); }, save: () => {} },
+  push: { t: 'Mitteilungen', h: () => { E.pushGefragt(); return '<p>Tippe auf „Alles einschalten“ und erlaube Mitteilungen. Was du nicht möchtest, schaltest du danach einzeln aus.</p><div style="height:16px"></div>' + V.push(); }, save: () => {} },
   freigaben: { t: 'Was Freunde sehen', h: () => `<p>Am Anfang ist alles aus. Schalte ein, was deine Freunde sehen dürfen, auch die, die später dazukommen.</p><div class="two" style="margin-top:16px"><button class="btn sm" type="button" data-a="suShare" data-v="1">Alles an</button><button class="btn sm" type="button" data-a="suShare" data-v="">Alles aus</button></div>` + shareRows() + '<p class="sm mu" style="margin-top:18px">Verschlüsselt, nur deine Freunde können es lesen. Ändern kannst du es jederzeit in den Einstellungen.</p>',
     save: () => saved() },
 };
@@ -4757,7 +4759,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-11';
+const NEU = '2026-12-24-12';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -4926,7 +4928,7 @@ const TAGE = [[5, 'Freitag'], [6, 'Samstag'], [0, 'Sonntag']];
 const leer = (t, b = '') => `<div class="empty">${t}</div>${b}`;
 V.push = () => {
   if (!geht) return leer(E.IOS ? 'Leg EISEN zuerst auf deinen Home-Bildschirm: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Öffne die App von dort. Du brauchst iOS 16.4 oder neuer.' : 'Dieser Browser kann keine Mitteilungen anzeigen. Öffne EISEN auf Android in Chrome.');
-  if (!E.uid()) return leer('Für Erinnerungen brauchst du ein Konto.', '<button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>');
+  if (!E.uid()) return leer('Für Mitteilungen brauchst du ein Konto.', '<button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>');
   if (Notification.permission === 'denied') return leer(E.IOS ? 'Mitteilungen sind gesperrt. Erlaube sie in den iPhone-Einstellungen unter „Mitteilungen“ bei EISEN.' : 'Mitteilungen sind gesperrt. Halte das App-Symbol gedrückt, öffne die App-Info und erlaube dort Benachrichtigungen.');
   if (bald) return leer('Die Erinnerungen werden gerade eingerichtet. Schau bald wieder rein.');
   if (err) return leer(err, '<button class="btn full" style="margin-top:12px" data-a="puLaden">Noch einmal versuchen</button>');
@@ -5048,7 +5050,7 @@ let lage = null;
 function wartet() {
   const neu = E.lage && E.lage(); if (neu) lage = neu;
   const fort = lies().fort, l = lage && lage.uid === uid() ? lage.l.filter(e => !fort.includes(e.k)) : [];
-  if (E.pushTipp && E.pushTipp() && !lies().weg) l.push({ k: 'tipp', i: 'bell', x: 'Schalte deine Mitteilungen ein', b: 'Tippe einmal auf „Alles einschalten“. Dann erfährst du alles auch, wenn EISEN zu ist.', g: 'push' });
+  if (E.pushTipp && E.pushTipp() && !lies().weg) l.push({ k: 'tipp', i: 'bell', x: 'Schalte deine Mitteilungen ein', b: 'PushManager' in window ? 'Tippe einmal auf „Alles einschalten“. Dann erfährst du alles auch, wenn EISEN zu ist.' : 'Leg EISEN dafür auf deinen Home-Bildschirm. Wie das geht, steht hier.', g: 'push' });
   return l;
 }
 const zahl = () => { const z = lies(); return z.l.filter(e => e.n && !e.d).length + wartet().filter(e => !z.ges.includes(e.k)).length; };
