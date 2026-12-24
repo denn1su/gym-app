@@ -160,7 +160,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 3. In `docs/neu.json` neben `id` und `text` die Kennung der Seite als `"tour"` eintragen. Gibt es keine passende Seite, das Feld weglassen.
 4. `node server/tests/tour.js` prüft Kennungen, Textlängen und ob jede Seite auf alle Handygrößen passt.
 
-Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt Neues über die Glocke, ein Tipp auf den Eintrag zeigt mit `EISEN.tourAuf(id)` die einzelne Seite. Andere Fragen beim Öffnen der App warten auf `EISEN.tourDran()` und kommen über `EISEN.nachTour()` danach. Tests nehmen Playwright über `server/tests/pw.js`, dort gilt die Tour als erledigt.
+Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt Neues über die Glocke, ein Tipp auf den Eintrag zeigt mit `EISEN.tourAuf(id)` die einzelne Seite. Andere Fragen beim Öffnen der App warten auf `EISEN.tourDran()` (auch während des Ausprobierens, bis zum nächsten Öffnen) und kommen über `EISEN.nachTour()` danach. Tests nehmen Playwright über `server/tests/pw.js`, dort gilt die Tour als erledigt.
 
 ### Chat
 
@@ -240,6 +240,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 24.12.2026: Bedienung nach Glocke und Tour noch einmal geprüft. Die Frage nach Mitteilungen wartet, solange jemand etwas aus der Tour ausprobiert. Keine Änderung bei Google nötig
 - 24.12.2026: Tab-Wechsel ohne springende Knöpfe: Glocke, Zurück-Pfeil und Leiste stehen überall gleich, die Markierung unten ist eine rollende Langhantel. Neuer Test `server/tests/tabs.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Tour durch alle Funktionen, öffnet sich einmal bei allen und steht danach im Profil. Neuer Test `server/tests/tour.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Benachrichtigungen in der Glocke einzeln oder alle löschen. Keine Änderung bei Google nötig

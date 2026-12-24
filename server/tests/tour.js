@@ -32,6 +32,8 @@ const URL = process.env.APP || 'http://localhost:8098/';
 
   // Ausprobieren macht Pause, auf der Startseite geht es weiter
   const q = await neu({ viewport: { width: 390, height: 844 } }); await q.waitForSelector('main.to'); await q.click('[data-a=toNext]'); await q.click('[data-a=toGeh]'); A.equal(await r(q), 'plans');
+  // Beim Ausprobieren warten andere Fragen, beim nächsten Öffnen nicht mehr
+  A.equal(await q.evaluate(() => window.EISEN.tourDran()), true); await q.reload(); A.equal(await q.evaluate(() => window.EISEN.tourDran()), false); await q.evaluate(() => window.EISEN.go('plans'));
   await q.reload(); await ruhe(q); A.equal(await r(q), 'home'); A.match(await q.textContent('.toz'), new RegExp(T[2].t));
   await q.click('[data-a=toWeiter]'); A.equal(await h1(q), T[2].t); await q.click('[data-a=toGeh]'); await q.evaluate(() => window.EISEN.go('home')); await q.click('[data-a=toWeg]'); A.equal(await q.locator('.toz').count(), 0); A.deepEqual(await stand(q), { ok: 1 });
 
