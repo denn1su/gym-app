@@ -174,12 +174,12 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ## Änderungen am Server
 
-Eingefügt ist bei Google der Stand vom 24.12.2026 (Mail-Skript Version 4 und Zugriffsregeln). Die Datenbank liegt in `eur3`, also in der EU.
+Eingefügt ist bei Google der Stand vom 24.12.2026 (Mail-Skript Version 6 und Zugriffsregeln). Die Datenbank liegt in `eur3`, also in der EU.
 
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
 - **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
-- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Eisen.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Eisen5.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
