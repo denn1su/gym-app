@@ -166,22 +166,18 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .cell{position:relative;height:56px;background:var(--s2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;width:100%}
 .cell>small{position:absolute;left:6px;top:4px;font-size:13px;font-weight:700;line-height:1.1}
 .cell.now{box-shadow:inset 0 0 0 2px var(--tx)}
-.cell.on{background:var(--c);color:var(--on)}
-.cell.tp{background:var(--k);color:#0C0D0F;font-size:14px;font-weight:700;padding-bottom:5px}
-.cell.tp.off{background:none;color:var(--k);box-shadow:inset 0 0 0 2px var(--k)}
+.cell.on{background:var(--k,var(--c));color:#fff}.cell.on svg.i{width:28px;height:28px}
+.cell.tp{background:var(--k);color:#fff;font-size:14px;font-weight:700;padding-bottom:5px}
+.cell.tp.off{background:none;color:var(--tx);box-shadow:inset 0 0 0 2px var(--k)}
 .cell.tp.now{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 2px var(--tx)}
 .cell.tp.off.now{box-shadow:inset 0 0 0 2px var(--k),0 0 0 2px var(--tx)}
-.cell.tp>svg,.cell.tp>.ini{position:absolute;right:3px;top:4px;width:18px;height:18px;font-size:18px;text-align:center}
+.cell.tp>svg{position:absolute;right:3px;top:4px;width:20px;height:20px}
 /* Geplantes Training als Karte in seiner Farbe */
-.tpc{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;background:var(--k);color:#0C0D0F;text-align:left}
-.tpc .dot{width:50px;height:58px;background:#0C0D0F;color:var(--k)}
-.tpc .dot svg{width:28px;height:28px}.tpc .dot .ini{font-size:30px}
+.tpc{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;background:var(--k);color:#fff;text-align:left}
+.tpc>svg.i{width:44px;height:44px;stroke-width:2}
 .tpc .d{display:block;line-height:1;overflow-wrap:anywhere;hyphens:auto}
 .tpc small{display:block;font-size:15px;font-weight:600;margin-top:3px}
 .tpc .u{font:900 34px/1 var(--fd);flex:none}
-.farb{display:flex;gap:8px;flex-wrap:wrap}
-.farb button{width:46px;height:52px;clip-path:var(--kopf);background:var(--k);color:#0C0D0F;display:flex;align-items:center;justify-content:center}
-.farb svg{width:26px;height:26px;opacity:0}.farb .on svg{opacity:1}
 .ini{font:900 26px/1 var(--fd)}
 .count{display:flex;align-items:center;gap:14px;margin-top:22px;font-weight:700;font-size:19px;line-height:1.25}
 .count b{font:900 128px/.85 var(--fd);color:var(--acc)}
@@ -459,7 +455,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--mu);transition:.15s}
 .sw.on{background:var(--c)}.sw.on::after{left:30px;background:#fff}
 .dunkel .big{font-size:min(46vw,220px);text-align:center;margin:9vh 0 8px;color:var(--acc)}
-@media (max-width:379px){.st2>div{padding-left:4px;padding-right:4px}.st2 .stepper{grid-template-columns:38px minmax(0,1fr) 38px}.st2 .stepper input{font-size:29px}.sets .kopf,.set{grid-template-columns:52px minmax(0,1fr) minmax(0,1.15fr) 22px;gap:4px;padding-left:8px;padding-right:8px}.set .jetzt{font-size:23px}.set .alt{font-size:15px}.count b{font-size:104px}}
+@media (max-width:379px){.cell.tp>svg{width:15px;height:15px;top:5px;right:2px;stroke-width:2.8}.cell.tp>small{left:4px}.st2>div{padding-left:4px;padding-right:4px}.st2 .stepper{grid-template-columns:38px minmax(0,1fr) 38px}.st2 .stepper input{font-size:29px}.sets .kopf,.set{grid-template-columns:52px minmax(0,1fr) minmax(0,1.15fr) 22px;gap:4px;padding-left:8px;padding-right:8px}.set .jetzt{font-size:23px}.set .alt{font-size:15px}.count b{font-size:104px}}
 @media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.tabs button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.btn.halt i{transition:clip-path 1s linear!important}}
 </style>
@@ -1074,7 +1070,7 @@ const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m}
 const WD=`<div class="wd" aria-hidden="true">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span>${d}</span>`).join('')}</div>`;
 const dayCell=(t,m)=>{
   const w=m[t],n=String(new Date(t).getDate()).padStart(2,'0'),day=dDE(t,{day:'numeric',month:'long'}),today=sod(Date.now());
-  if(w)return `<button class="cell on" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(w.name)}"><small>${n}</small>${mk}</button>`;
+  if(w){const q=fertig(w);return `<button class="cell on" style="--k:${q.k}" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(w.name)}"><small>${n}</small>${q.i}</button>`}
   if(t<today)return `<div class="cell"><small>${n}</small></div>`;
   const x=plannedOn(t);
   return `<button class="cell ${x.length?'tp':''} ${t===today?'now':''}" ${x.length?`style="--k:${farbe(x[0])}"`:''} data-a="tpDay" data-v="${t}" aria-label="${day}, ${x.length?'geplant: '+esc(x.map(y=>y.name).join(', ')):'Training planen'}"><small>${n}</small>${x.length?tpIc(x[0])+hm(x[0].t):''}</button>`;
@@ -1083,10 +1079,13 @@ const dayCell=(t,m)=>{
 const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const plannedOn=t=>S.planned.filter(x=>sod(x.t)===t).sort((a,b)=>a.t-b.t);
 const tpDayOf=x=>{const p=planById(x.planId),d=p&&p.days.find(y=>y.id===x.dayId);return d?{p,d}:null};
-// Farben für geplante Trainings, nur in EISEN
-const FARBEN=[['Blau','#93A5FF'],['Grün','#5FD38D'],['Rot','#FF7F7F'],['Gelb','#F5D04C'],['Lila','#C9A0FF'],['Weiß','#ECEEF1']];
-const farbe=x=>(FARBEN[x.c]||FARBEN[0])[1];
-const tpIc=x=>{const o=tpDayOf(x);return dayIc(o&&!NR.test(o.d.name)?o.d.name:x.name)};
+// Trainings im Kalender haben Farbe und Zeichen ihres Plans. Ohne Plan gilt, was am Training steht (c, icon), sonst ergibt es sich aus dem Namen.
+const farbe=x=>FARBEN[terminC(x)][1];
+const tpIc=x=>ic('p_'+terminIcon(x));
+const terminC=x=>{const p=planById(x.planId);return p?tonC(p):FARBEN[x.c]?x.c:0};
+const terminIcon=x=>{const p=planById(x.planId);return p?planIcon(p):icOk(x.icon)||planArt(x.name,[])};
+// Erledigte Trainings, auch von Freunden und aus gelöschten Plänen
+const fertig=w=>{const p=planById(w.planId),a=planArt(w.planName||w.name,[]);return{k:TOENE[p?planTon(p):artTon(a)][1],i:ic('p_'+(p?planIcon(p):a))}};
 // Was an einem Tag trainiert wird, nach Anzahl der Sätze: „Brust“, „Rücken und Arme“ oder „Ganzkörper“
 const GRUPPE={Bizeps:'Arme',Trizeps:'Arme',Quads:'Beine',Beinbeuger:'Beine','Gesäß':'Beine',Waden:'Beine'};
 const tpMuskeln=d=>{
@@ -1105,14 +1104,18 @@ const planArt=(n,days)=>{
   const m=tpMuskeln({items:days.flatMap(d=>d.items)});
   return{'Rücken':'ruecken',Brust:'brust',Schultern:'schultern',Arme:'arm',Bauch:'bauch',Beine:'beine','Ganzkörper':'koerper'}[m]||'hantel';
 };
-const planIcon=p=>typeof p.icon==='string'&&Object.keys(PLANIC).includes(p.icon)?p.icon:planArt(p.name,p.days);
-const planTon=p=>Number.isInteger(p.ton)&&TOENE[p.ton]?p.ton:{arm:1,beine:2,brust:3,schultern:4,bauch:5}[planArt(p.name,p.days)]||0;
+const icOk=k=>typeof k==='string'&&Object.keys(PLANIC).includes(k)?k:'';
+const planIcon=p=>icOk(p.icon)||planArt(p.name,p.days);
+const artTon=a=>({arm:1,beine:2,brust:3,schultern:4,bauch:5})[a]||0;
+const planTon=p=>Number.isInteger(p.ton)&&TOENE[p.ton]?p.ton:artTon(planArt(p.name,p.days));
+// Dieselben Farben in der Reihenfolge, in der Termine sie speichern und an Freunde schicken (c). Ältere Fassungen kennen nur die ersten sechs.
+const FARBEN=[0,2,1,6,3,7,4,5].map(i=>TOENE[i]),tonC=p=>FARBEN.indexOf(TOENE[planTon(p)]);
 // Neue Pläne bekommen eine Farbe, die noch frei ist.
 const freiTon=()=>{const da=new Set(S.plans.map(planTon));return Math.max(0,TOENE.findIndex((x,i)=>!da.has(i)))};
 const kachel=(p,an=true,tag='button',at='')=>`<${tag} class="kachel ${an?'':'aus'}" style="--k:${TOENE[planTon(p)][1]}" ${at}>${ic('p_'+planIcon(p))}<span class="d" style="font-size:min(36px,calc((min(100vw,640px) - 106px)/${(2*wide(p.name)).toFixed(2)}))">${esc(p.name)}</span></${tag}>`;
 // Ein Plan mit nur einem Tag ohne eigenen Namen („Tag 1“) zeigt den Tag nirgends an.
 const einTag=p=>p.days.length===1&&NR.test(p.days[0].name);
-const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}><span class="dot">${tpIc(x)}</span><span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
+const tpCard=(x,l,tag='div',at='')=>`<${tag} class="tpc" style="--k:${farbe(x)}" ${at}>${tpIc(x)}<span class="grow"><span class="d" style="font-size:${x.name.length>16?22:28}px">${esc(x.name)}</span><small>${l}</small></span><span class="u num">${hm(x.t)}</span></${tag}>`;
 // Bei einem Termin steht in "mit", wer eingeladen ist. "von" hat ihn geschickt, "ja" hat zugesagt, "nein" abgesagt.
 const mitTxt=x=>(x.mit||[]).map(n=>', '+(n===x.von?(x.zus?'mit ':'eingeladen von ')+esc(n):(x.ja||[]).includes(n)?esc(n)+' ist dabei':(x.nein||[]).includes(n)?esc(n)+' hat abgesagt':zeitVon(x,n)||esc(n)+' hat noch nicht geantwortet')).join('');
 // Hat der Freund eine andere Uhrzeit vorgeschlagen, steht sie im Eingang des Konto-Blocks.
@@ -1706,7 +1709,7 @@ A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
   $('#imok').onclick=()=>useCode($('#imc').value,true);
 };
-A.renamePlan=async()=>{const p=planById(UI.planId);if(!p)return;const n=await planForm('Plan ändern',p);if(!n)return;const neu=n.name!==p.name;Object.assign(p,n);save();if(neu)freigabeNeu();render()};
+A.renamePlan=async()=>{const p=planById(UI.planId);if(!p)return;const n=await planForm('Plan ändern',p);if(!n)return;Object.assign(p,n);save();freigabeNeu();render()};
 A.addDay=async()=>{const p=planById(UI.planId);const n=await input('Neuer Trainingstag','','z. B. Push, Beine, Tag A');if(!n)return;p.days.push({id:uid(),name:n,items:[]});UI.dayIx=p.days.length-1;save();render()};
 A.dayMenu=d=>{const p=planById(UI.planId);const di=+d.v;const day=p.days[di];sheet(esc(day.name),`<div class="menu"><button data-a="dayRen" data-v="${di}">${ic('edit')}Umbenennen</button>${di>0?`<button data-a="dayMove" data-v="${di}" data-d="-1">${ic('left')}Nach vorn</button>`:''}${di<p.days.length-1?`<button data-a="dayMove" data-v="${di}" data-d="1">${ic('right')}Nach hinten</button>`:''}<button data-a="dayDup" data-v="${di}">${ic('copy')}Duplizieren</button><button class="bad" data-a="dayDel" data-v="${di}">${ic('trash')}Tag löschen</button></div>`)};
 A.dayRen=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);const n=await input('Tag umbenennen',day.name);if(!n)return;day.name=n;save();render()};
@@ -1801,7 +1804,7 @@ A.uDur=d=>{uhrSet({dur:+d.v,start:0,acc:0});tick();A.uMenu()};
 const tpById=id=>S.planned.find(x=>x.id===id);
 A.tpDay=d=>{
   const x=plannedOn(+d.v);if(!x.length)return A.tpNew({t:d.v});if(x.length===1)return A.tpOpen({v:x[0].id});
-  sheet(dDE(+d.v,{day:'numeric',month:'long'}),`<div class="menu">${x.map(y=>`<button data-a="tpOpen" data-v="${esc(y.id)}">${ic('cal')}<span class="grow">${esc(y.name)}</span><span>${hm(y.t)}</span></button>`).join('')}<button data-a="tpNew" data-t="${+d.v}">${ic('plus')}Weiteres Training planen</button></div>`);
+  sheet(dDE(+d.v,{day:'numeric',month:'long'}),`<div class="menu">${x.map(y=>`<button data-a="tpOpen" data-v="${esc(y.id)}">${tpIc(y)}<span class="grow">${esc(y.name)}</span><span>${hm(y.t)}</span></button>`).join('')}<button data-a="tpNew" data-t="${+d.v}">${ic('plus')}Weiteres Training planen</button></div>`);
 };
 A.tpNew=d=>{
   const old=d.v?tpById(d.v):null,own=old&&tpDayOf(old),z=n=>String(n).padStart(2,'0'),FREI={id:'',name:'Ohne Plan'};
@@ -1811,12 +1814,11 @@ A.tpNew=d=>{
   const last=S.planned[S.planned.length-1],t0=old?new Date(old.t):new Date(+d.t||sod(Date.now()));
   if(!old){const l=last?new Date(last.t):null;t0.setHours(l?l.getHours():18,l?l.getMinutes():0,0,0)}
   const auto=()=>day?tpName(p,day):'Freies Training',dauer=()=>day?viertel(dayMin(day)):60;
-  // Dieselbe Farbe wie beim letzten Mal, sonst für jeden Trainingstag eine andere.
-  const ton=()=>{const l=day&&S.planned.filter(x=>x.dayId===day.id&&x.c!=null).pop();return l?l.c:day?p.days.indexOf(day)%FARBEN.length:0};
-  let c=old?old.c||0:ton(),min=old?old.min:dauer(),nameOwn=!!old,farbOwn=!!old,minOwn=!!old&&!old.minAuto;
+  // Farbe und Zeichen kommen vom Plan. Nur ohne Plan ist die Farbe hier wählbar.
+  let c=old?terminC(old):0,min=old?old.min:dauer(),nameOwn=!!old,minOwn=!!old&&!old.minAuto;
   const when=()=>{const [y,mo,da]=$('#tpD').value.split('-').map(Number),[h,mi]=$('#tpT').value.split(':').map(Number);return new Date(y,mo-1,da,h,mi).getTime()};
-  sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field"><span>Farbe</span><div class="farb" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><div class="field" id="tpB" hidden><span>Planen mit</span><div class="chips"></div><p class="mu sm" style="margin-top:8px"></p></div><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
-  const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c,min,t:when(),auto:nameOwn?0:1,minAuto:day&&!minOwn?1:0});
+  sheet(old?'Training ändern':'Training planen',`<div id="tpV"></div>${ps.length>1?`<label class="field"><span>Plan</span><select id="tpP">${ps.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<div class="field" id="tpWf"><span>Trainingstag</span><div class="chips" id="tpW"></div></div><label class="field"><span>Name im Kalender</span><input id="tpN" maxlength="60" value="${esc(old?old.name:auto())}"></label><div class="field" id="tpFf"><span>Farbe</span><div class="pic ton" id="tpF">${FARBEN.map(([n,h],i)=>`<button data-i="${i}" style="--k:${h}" aria-label="${n}">${ic('check')}</button>`).join('')}</div></div><div class="two"><label class="field"><span>Tag</span><input id="tpD" type="date" value="${t0.getFullYear()}-${z(t0.getMonth()+1)}-${z(t0.getDate())}"></label><label class="field"><span>Uhrzeit</span><input id="tpT" type="time" value="${z(t0.getHours())}:${z(t0.getMinutes())}"></label></div><label class="field"><span>Dauer</span><select id="tpM"></select></label><div class="field" id="tpB" hidden><span>Planen mit</span><div class="chips"></div><p class="mu sm" style="margin-top:8px"></p></div><button class="btn pri full" style="margin-top:20px" id="tpOk">Speichern</button>`);
+  const cur=()=>({name:$('#tpN').value.trim()||auto(),planId:day?p.id:null,dayId:day?day.id:null,c:day?tonC(p):c,...(old&&old.icon?{icon:old.icon}:{}),min,t:when(),auto:nameOwn?0:1,minAuto:day&&!minOwn?1:0});
   // Planen mit: Ausgewählte Freunde werden eingeladen, das Training gehört dann allen gemeinsam. Ohne Auswahl ist es nur das eigene.
   const mit=new Set(d.an?[d.an]:[]);
   const freunde=()=>{
@@ -1829,15 +1831,15 @@ A.tpNew=d=>{
   if(!old){freunde();if($('#tpB').hidden)window.EISEN.freundeLaden().then(freunde)}
   const show=()=>{const x=cur();$('#tpV').innerHTML=isFinite(x.t)?tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+', '+x.min+' Min.'):'';$('#tpF').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===c);b.setAttribute('aria-pressed',i===c)})};
   const draw=()=>{
-    $('#tpWf').hidden=!day;$('#tpW').innerHTML=day?p.days.map((x,i)=>`<button class="chip ${x===day?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join(''):'';
+    $('#tpWf').hidden=!day||einTag(p);$('#tpFf').hidden=!!day;$('#tpW').innerHTML=day?p.days.map((x,i)=>`<button class="chip ${x===day?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join(''):'';
     $('#tpM').innerHTML=[...new Set([30,45,60,75,90,105,120,150,180,210,240,min])].sort((a,b)=>a-b).map(v=>`<option value="${v}" ${v===min?'selected':''}>${v} Minuten</option>`).join('');show();
   };
-  const pick=()=>{if(!nameOwn)$('#tpN').value=auto();if(!farbOwn)c=ton();min=dauer();minOwn=false;draw()};
+  const pick=()=>{if(!nameOwn)$('#tpN').value=auto();min=dauer();minOwn=false;draw()};
   // Ein selbst geschriebener Name bleibt stehen, ein automatischer folgt der Auswahl.
   if(old)nameOwn=old.name!==auto();
   if($('#tpP'))$('#tpP').onchange=e=>{p=ps.find(x=>x.id===e.target.value);day=p.id?nextDay(p):null;nameOwn=false;pick()};
   $('#tpW').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;day=p.days[+b.dataset.i];pick()};
-  $('#tpF').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;c=+b.dataset.i;farbOwn=true;show()};
+  $('#tpF').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;c=+b.dataset.i;show()};
   $('#tpN').oninput=()=>{nameOwn=!!$('#tpN').value.trim();show()};
   $('#tpM').onchange=e=>{min=+e.target.value;minOwn=true;show()};$('#tpD').onchange=$('#tpT').onchange=show;
   draw();
@@ -1846,7 +1848,7 @@ A.tpNew=d=>{
     if(!isFinite(n.t)){toast('Bitte Tag und Uhrzeit wählen');return}
     if(n.t<sod(Date.now())){toast('Der Tag liegt in der Vergangenheit');return}
     if(mit.size&&n.t<=Date.now()){toast('Die Uhrzeit ist schon vorbei');return}
-    const x=old||{id:uid(),mit:[]},moved=old&&['t','min','name','c','dayId'].some(k=>(old[k]||0)!==(n[k]||0));
+    const x=old||{id:uid(),mit:[]},moved=old&&['t','min','name','dayId',...(n.planId?[]:['c'])].some(k=>(old[k]||0)!==(n[k]||0));
     if(old&&old.t!==n.t){
       // Bei einer angenommenen Einladung muss der Freund der neuen Zeit erst zustimmen. Bis dahin gilt die alte.
       if(x.von&&window.EISEN.vorschlagen(x,n.t)){if(n.t<=Date.now()){toast('Die Uhrzeit ist schon vorbei');return}n.t=old.t}
@@ -1903,10 +1905,10 @@ A.tpFile=d=>{
 };
 A.tpShare=d=>{const x=tpById(d.v);if(x)navigator.share({text:`${tpTitle(x)}, ${tpWhen(x.t)}. Bist du dabei? In den Kalender: ${gLink(x)}`}).catch(()=>{})};
 // Termine von Freunden: nur Text und Zahlen in festen Grenzen übernehmen.
-const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:x.c||0,...(x.zus?{g:1}:{})}};
+const terminPayload=id=>{const x=tpById(id);return{k:'termin',i:x.id,n:x.name,s:x.t,m:x.min,c:terminC(x),y:terminIcon(x),...(x.zus?{g:1}:{})}};
 function readTermin(o){
   if(!o||o.k!=='termin'||typeof o.n!=='string'||!o.n.trim()||!Number.isFinite(o.s)||!Number.isFinite(o.m)||Math.abs(o.s-Date.now())>800*DAY)return null;
-  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0,zus:o.g===1?1:0};
+  return{name:o.n.trim().slice(0,60),t:Math.round(o.s),min:Math.max(5,Math.min(600,Math.round(o.m))),c:FARBEN[o.c]&&Number.isInteger(o.c)?o.c:0,icon:icOk(o.y),zus:o.g===1?1:0};
 }
 const refOf=o=>typeof o.i==='string'?clean(o.i.slice(0,20)):'';
 const setzZeit=(x,t)=>{if(x.t===t)return;x.t=t;x.rev=(x.rev||0)+1;if(x.kal)x.neu=true};
@@ -1956,7 +1958,7 @@ function alteZusagen(namen){
 function zusage(o,name){
   const neu=()=>{if(['home','history','friend'].includes(UI.r)&&!$('#bd'))render()},a=S.angebote.find(y=>y.von===name&&y.ref===o.i&&y.t===o.s);
   if(a&&!o.w){
-    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,g:a.zus},name,true);else{angebotWeg(name,a.ref);save()}
+    if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,y:a.icon,g:a.zus},name,true);else{angebotWeg(name,a.ref);save()}
     toast(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`);neu();return true;
   }
   // w: Wer eingeladen hat, sagt das ganze Training ab (1) oder lädt einen wieder aus (2).
@@ -1982,7 +1984,7 @@ const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t)
 const teilbar=()=>({plaene:S.plans.map(p=>({id:p.id,name:p.name,days:p.days.map(x=>({id:x.id,name:tpName(p,x)}))})),termine:kommend().filter(x=>x.t>Date.now()).slice(0,8)});
 const antwortOffen=()=>S.angebote.length>0||kommend().some(x=>(x.mit||[]).some(n=>n!==x.von&&!(x.ja||[]).includes(n)&&!(x.nein||[]).includes(n)));
 // Alles, was man mit diesem Freund geplant hat, auch ohne Antwort. gem: 2 heißt zugesagt, 1 noch offen. Absagen fehlen.
-const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:x.c||0,gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
+const gemeinsam=name=>kommend().filter(x=>x.von===name||(x.mit||[]).includes(name)&&!(x.nein||[]).includes(name)).map(x=>({t:x.t,min:x.min,name:x.name,c:terminC(x),icon:terminIcon(x),gem:x.von===name||(x.ja||[]).includes(name)?2:1,txt:mitTxt(x)}));
 function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;x.mit=[...new Set([...(x.mit||[]),name])];x.nein=(x.nein||[]).filter(n=>n!==name);x.alt=(x.alt||[]).filter(n=>n!==name);save();render()}
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
@@ -2002,7 +2004,7 @@ function trainingPayload(max,has){
   }
   o.i=Object.fromEntries(['age','h','kg'].filter(k=>has.has(k)&&f[k]!=null).map(k=>[k,f[k]]));
   if(has.has('erfolge'))o.e=[S.workouts.length,S.workouts.reduce((a,q)=>a+(q.prs||[]).length,0),streak(),records(12).map(q=>[exById(q.exId).name.slice(0,60),String(q.txt).split('→')[0].trim().slice(0,40),Math.round(q.t/6e4)])];
-  if(has.has('termine'))o.t=kommend().slice(0,60).map(x=>[Math.round(x.t/6e4),x.min,x.name.slice(0,60),x.c||0]);
+  if(has.has('termine'))o.t=kommend().slice(0,60).map(x=>[Math.round(x.t/6e4),x.min,x.name.slice(0,60),terminC(x),terminIcon(x)]);
   if(!has.has('train'))return o;
   let n=bytes(o);
   for(const o of [...S.workouts].sort((a,b)=>b.start-a.start)){
@@ -2036,7 +2038,7 @@ function readTraining(o){
   const p=Array.isArray(o.p)?[o.p,...l(o.p[2],9)].map(plan):null;
   const e=Array.isArray(o.e)?{n:int(o.e[0],0,1e5,0),r:int(o.e[1],0,1e5,0),s:int(o.e[2],0,5000,0),l:l(o.e[3],12).filter(q=>Number.isFinite(q[2])&&Math.abs(q[2]*6e4-jetzt)<9000*DAY).map(q=>({name:txt(q[0],60,'Übung'),txt:txt(q[1],40,''),t:q[2]*6e4}))}:null;
   const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
-  const t=Array.isArray(o.t)?l(o.t,60).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>({t:z[0]*6e4,min:int(z[1],5,600,60),name:txt(z[2],60,'Training'),c:FARBEN[z[3]]&&Number.isInteger(z[3])?z[3]:0})):null;
+  const t=Array.isArray(o.t)?l(o.t,60).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>({t:z[0]*6e4,min:int(z[1],5,600,60),name:txt(z[2],60,'Training'),c:FARBEN[z[3]]&&Number.isInteger(z[3])?z[3]:0,icon:icOk(z[4])})):null;
   return{w,p,e,i,t};
 }
 /* Daten für eine Karte im Chat. Ein Stand von jetzt, die Freigaben ändert er nicht. Geburtstag und Geschlecht kommen nie hinein.
@@ -2107,7 +2109,7 @@ function freundTage(w0,pl,mon){
     const t=new Date(y,mo,i+1).getTime(),k=m.get(t),z=`<small>${String(i+1).padStart(2,'0')}</small>`;
     const x=k==null&&bald.find(q=>sod(q.t)===t);
     if(x)return `<div class="cell tp ${x.gem===1?'off':''} ${t===heute?'now':''}" style="--k:${farbe(x)}" role="img" aria-label="${dDE(t,{day:'numeric',month:'long'})}, geplant: ${esc(x.name)}${x.gem===1?', noch keine Antwort':''}">${z}${tpIc(x)}${hm(x.t)}</div>`;
-    return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${mk}</button>`;
+    return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" style="--k:${fertig(w[k]).k}" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${fertig(w[k]).i}</button>`;
   }).join('')}</div>`;
   // Im laufenden Monat steht alles Kommende in der Liste, damit auch Termine im nächsten Monat auffallen.
   const liste=mon?bald:pl;
@@ -4434,7 +4436,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-3';
+const NEU = '2026-12-24-4';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
