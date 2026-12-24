@@ -88,7 +88,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, nur dort, jede Angabe einzeln, am Anfang alles aus. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Messwerte, Notizen und Anstrengung sehen Freunde nie.
 - Admin-Bereich unter Profil: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Chat zwischen bestätigten Freunden: über das Symbol auf der Freunde-Karte oder im Freundesprofil. Text, Pläne, einzelne Tage und Einladungen zum Training (Plus links). Annehmen, Ablehnen und Absagen stehen als Zeile im Verlauf („… hat angenommen“). Eigene Nachrichten lassen sich für beide löschen, ein noch offenes Angebot wird damit zurückgezogen. Wer einen Freund entfernt, löscht den Chat für beide. Auch über „An Freund senden“ Verschicktes steht dort.
-- Einladung zum Training: Bei „Bin dabei“ steht es bei beiden im Kalender. Bei „Ablehnen“ verschwindet es auch beim Einladenden, außer ein anderer Eingeladener ist noch dabei oder hat noch nicht geantwortet. Mit „Andere Uhrzeit“ schlägt man eine neue Zeit vor, sie gilt erst nach der Zustimmung des anderen. Auch ein schon zugesagtes Training lässt sich so verschieben, bis zur Zustimmung gilt die alte Zeit.
+- Einladung zum Training: Bei „Bin dabei“ steht es bei beiden im Kalender. Bei „Ablehnen“ bleibt es beim Einladenden stehen, mit dem Hinweis, dass der Freund nicht dabei ist. Mit „Andere Uhrzeit“ schlägt man eine neue Zeit vor, sie gilt erst nach der Zustimmung des anderen. Auch ein schon zugesagtes Training lässt sich so verschieben, bis zur Zustimmung gilt die alte Zeit.
 - Lesebestätigung im Chat: eine Hantelscheibe heißt gesendet, zwei grüne gelesen. In den Einstellungen abschaltbar, dann sieht man auch die der Freunde nicht.
 - Mitteilungen verschwinden, sobald man das Zugehörige in der App geöffnet hat (`E.gesehen()`).
 - Erinnerungen als Push-Mitteilung auf Android und iPhone: unter **Profil > Einstellungen > Mitteilungen**, einzeln einschaltbar, am Anfang alles aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
@@ -98,6 +98,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
   - Getränke: eigener Abschnitt mit Litern am Tag, Mengen in ml, übliche Größen je Getränk (`GROESSEN`: Glas, Dose, Flasche, Tasse), ein Glas Wasser mit einem Tipp. Getränke landen von selbst dort, jede andere Mahlzeit ist wählbar.
   - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
   - Vorschlag fürs Tagesziel aus Körperdaten, Alltag und Trainings der letzten vier Wochen (`zielVorschlag()`). Unter 18 kein Ziel, bei Untergewicht kein Abzug, nie unter dem Grundumsatz und nie unter 1.200 kcal (`KMIN`).
+- Wischen (letzter größerer Script-Block in `index.html`): nach rechts zurück auf jeder Seite mit Zurück-Pfeil, auch im Chat. Im Kalender, beim Essen, bei den Tagen im Plan und bei den Übungen im Training blättert Wischen stattdessen, zurück geht es dort vom linken Rand aus. Das Training verlässt man nie durch Wischen. Fenster schließen sich nach unten, das zählt wie das X. Auf Android führt auch die Zurück-Geste des Handys eine Ebene zurück, statt die App zu schließen.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -119,6 +120,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Open Food Facts erlaubt je Internetadresse etwa 15 Produktabfragen und 10 Suchen pro Minute. Deshalb nie beim Tippen suchen. Dort schreibt jeder mit, `readOff()` prüft daher jede Angabe. Beide Adressen stehen in der `Content-Security-Policy`.
 - `eq` an einer Übung ist das selbst gewählte Gerät. Fehlt es, gilt die Erkennung am Namen.
 - Sicherung: ein Dokument `sicher/<Konto>` mit `enc` (alle Daten, gepackt, höchstens 900.000 Zeichen), `k` (Schlüssel und Code, verschlüsselt mit dem Passwort) und `r` (Schlüssel, verschlüsselt mit dem Code). Der Stand je Gerät liegt unter `eisen.sicher`. Neue Felder in `S` gehören in `fresh()`, dann gleicht die Sicherung sie von selbst ab. Einträge in Listen brauchen eine feste `id`. Ist der Speicher leer, ohne dass jemand gelöscht hat, holt die App alles zurück, statt es im Konto zu löschen.
+- Wischen drückt nur Knöpfe, die auf der Seite stehen (`data-a="back"`, `mon`, `fTag`, `dayTab`, `toEx`). Neue Unterseiten brauchen den Zurück-Pfeil und einen Eintrag in `SUB`. Fest verankerte Leisten müssen direkte Kinder von `main` oder `#app` sein, sonst springen sie beim Wischen. Was man selbst zieht, gehört in `EIGEN`.
 - Plan-Codes (`EISEN1:`) und Sicherungscodes (`EISENBACKUP1:`) müssen lesbar bleiben.
 - Das Update-Fenster vergleicht Stil und Skript in `index.html` mit der veröffentlichten Fassung. Wandert Code in andere Dateien, muss es erweitert werden. `id="app"` und die `no-store`-Zeile in `sw.js` behalten.
 - Trainingsverlauf, Alter, Größe und Gewicht verlassen das Gerät nur nach eigener Freigabe für Freunde (standardmäßig aus) und verschlüsselt, oder wenn der Nutzer sie sichert, im Konto ebenfalls verschlüsselt und nur nach Zustimmung. Nichts davon stillschweigend erweitern: Was Freunde sehen, steht unter „Freigaben“ und in der Datenschutzerklärung.
@@ -180,6 +182,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Chat und Mitteilungen auf zwei echten Handys ausprobieren
 - Erinnerungen: „Test senden“ auf einem echten iPhone und Android-Handy ausprobieren
@@ -191,6 +194,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 24.12.2026: Profil und Freundesprofil ruhiger: großes Foto, Name, eine Liste. Keine Änderung bei Google nötig
+- 24.12.2026: Wischen zum Zurückgehen, Blättern und Schließen von Fenstern, Zurück-Geste auf Android. Neuer Test `server/tests/wischen.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Einladungen zum Training mit Vorschlag einer anderen Uhrzeit, ein Nein entfernt das Training bei beiden. Lesebestätigung mit Hantelscheiben. Gelesene Mitteilungen verschwinden. Neuer Test `server/tests/einladung.js`
 - 24.12.2026: Getränke im Kalorientracker: eigener Abschnitt, Milliliter, übliche Größen, Säfte, Milch und Pflanzendrinks als Getränke erkannt. Keine Änderung bei Google nötig
 - 24.12.2026: Profilbilder schärfer, auch in Listen und beim Zuschneiden. Das Profil sagt, wenn ein Bild nur klein vorliegt. Ein neues Bild wird sofort auf dem Gerät gemerkt. Keine Änderung bei Google nötig
