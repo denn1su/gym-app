@@ -104,6 +104,23 @@ function kamera(code) {
   await g.reload(); { const e = (await G()).eaten, f = i => e.find(x => x.id === i); ok('alte Einträge bleiben, kaputte nicht', f('alt').tr === 0 && f('komisch').tr !== '<b>' && !f('zuviel')) }
   await g.evaluate(() => window.EISEN.go('food')); await g.click('[data-a=fAdd][data-v="4"]'); await g.waitForSelector('#fres :text("Vollmilch frisch")'); ok('früher benutzte Milch jetzt in ml', (await G()).foods.find(x => x.id === 'bM111300').ml === 1);
   await g.setViewportSize({ width: 320, height: 640 }); ok('320 px Getränke', await g.evaluate(() => document.documentElement.scrollWidth <= 320)); await g.click('#fres [data-a=fPick] >> nth=0'); ok('320 px Größen', await g.evaluate(() => document.documentElement.scrollWidth <= 320)); await g.context().close();
+  // iPhone: ein Kamerazugriff für mehrere Scans, dazwischen ist die Kamera aus. setCameraActive wird nachgestellt.
+  const iph = async aus => {
+    const c = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', permissions: ['camera'], userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' }), q = await c.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(aus => {
+      window.K = { zahl: 0, rufe: [], spur: null, stumm: false, wach: true }; const md = navigator.mediaDevices, alt = md.getUserMedia.bind(md);
+      md.getUserMedia = async o => { K.zahl++; const s = await alt(o); K.spur = s.getVideoTracks()[0]; K.stumm = false; Object.defineProperty(K.spur, 'muted', { get: () => K.stumm }); return s };
+      navigator.mediaSession.setCameraActive = async an => { K.rufe.push(an); if (an && !K.wach) throw Error('nein'); if (aus) K.stumm = !an };
+    }, aus);
+    await q.route(/openfoodfacts/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ product: { product_name: 'Riegel', nutriments: nw(400, 30, 35, 12), serving_quantity: 45 } }) }));
+    await q.goto(B); await q.evaluate(() => window.EISEN.go('diet')); await q.click('[data-a=fZiel]'); return q;
+  }, scan = async q => { await q.click('main [data-a=fScan]'); await q.waitForSelector('#fmG', { timeout: 20000 }); await q.click('#fmOk'); await q.waitForTimeout(1200); return q.evaluate(() => ({ zahl: K.zahl, rufe: K.rufe.join(), stumm: K.stumm, da: K.spur.readyState })) };
+  { const [q, r] = await Promise.all([iph(true), iph(false)]); let k = await scan(q); ok('iPhone: Kamera nach dem Scan aus, Zugriff bleibt', k.zahl === 1 && k.stumm && k.da === 'live');
+    k = await scan(q); ok('iPhone: zweiter Scan ohne neue Frage', k.zahl === 1 && k.rufe === 'false,true,false' && k.stumm);
+    await q.evaluate(() => { K.wach = false }); k = await scan(q); ok('iPhone: lässt sie sich nicht einschalten, fragt die App neu', k.zahl === 2 && k.stumm);
+    await q.evaluate(() => { K.wach = true }); await q.click('main [data-a=fScan]'); await q.waitForTimeout(30); await q.evaluate(() => window.EISEN.closeSheet()); await q.waitForTimeout(1300); ok('iPhone: Fenster gleich wieder zu, Kamera aus', await q.evaluate(() => K.stumm && K.zahl === 2));
+    await q.evaluate(() => window.EISEN.go('diet')); await q.click('[data-a=fAus]'); ok('Tracker aus: Zugriff endet', await q.evaluate(() => K.spur.readyState) === 'ended');
+    k = await scan(r); ok('iPhone: bleibt die Kamera an, endet der Zugriff ganz', k.da === 'ended'); await q.context().close(); await r.context().close() }
   // Schmal und abschalten
   await p.setViewportSize({ width: 320, height: 640 }); for (const v of ['food', 'fadd', 'dishes', 'dish', 'diet', 'home']) { await p.evaluate(v => window.EISEN.go(v), v); ok('320 px ohne Überlauf: ' + v, await p.evaluate(() => document.documentElement.scrollWidth <= 320)) }
   await p.evaluate(() => window.EISEN.go('diet')); await p.click('[data-a=fAus]'); await p.click('[data-a=tab][data-v=home]'); ok('aus: nichts auf der Startseite, Tagebuch bleibt', !/kcal/.test(await p.textContent('main')) && (await S()).eaten.length > 5);
