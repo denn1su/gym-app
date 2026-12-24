@@ -383,6 +383,7 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .hero.prof{--rand:max(20px,calc(50vw - 300px));background:var(--bg);padding:0 0 4px}
 .ft{position:relative;overflow:hidden;height:calc(var(--st) + min(107vw,52vh,460px));background:radial-gradient(120% 90% at 20% 10%,#5A6068,#1B1D20 60%,var(--bg))}
 .ft::after{content:"";position:absolute;inset:auto 0 0;height:180px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.ft::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--st) + 96px);background:linear-gradient(#000A,transparent);pointer-events:none}
 .ft>.gr{position:absolute;inset:0;width:100%}
 .ft .ava{width:100%;height:100%;clip-path:none;background:none}
 .ft h1{position:absolute;z-index:1;left:var(--rand);right:var(--rand);bottom:10px;line-height:1.1;pointer-events:none}
