@@ -1,4 +1,4 @@
-// Als App installieren: Hinweis und Knopf nur auf Android im Browser, Anleitung je Browser, verschwindet nach dem Installieren. Aufruf wie kalender.js, Anleitung in der README.
+// Als App installieren: Hinweis auf Android und iPhone nur im Browser, Knopf auf Android, Anleitung je Browser, verschwindet nach dem Installieren. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium, devices } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
@@ -24,8 +24,13 @@ const URL = process.env.APP || 'http://localhost:8098/';
   for (const z of [' EdgA/131.0', ' OPR/86.0', ' Firefox/133.0']) { const f = await neu(ua(z)); await f.click('main [data-v=inst]'); A.match(await text(f), /Sichere hier deine Daten/, z); A.equal(await f.locator('[data-a=instLink]').count(), 1); if (z.includes('Edg')) await bild(f, 'andere'); await f.click('main [data-v=backup]'); A.equal(await f.evaluate(() => EISEN.UI.r), 'backup'); await f.context().close(); }
   // Installiert: kein Hinweis. Eine Verknüpfung ohne Adressleiste bekommt ihn, sobald Chrome das Installieren anbietet.
   const i = await neu(pixel, app); A.equal(await da(i), 0); await tab(i, 'tools'); A.equal(await da(i), 0); await i.evaluate(() => EISEN.go('inst')); A.match(await text(i), /schon als App/); await tab(i, 'home'); await angebot(i, 'accepted'); A.equal(await da(i), 1);
-  // iPhone: nur im Profil. Rechner: gar nicht, und das Angebot des Browsers bleibt unberührt.
-  const h = await neu(iphone); A.equal(await da(h), 0); await tab(h, 'tools'); await h.click('main [data-v=inst]'); A.match(await text(h), /Zum Home-Bildschirm/); await bild(h, 'iphone');
+  // iPhone: Hinweis wie auf Android, bebilderte Anleitung. An die Daten erinnert sie nur, wenn schon welche da sind. In der App vom Home-Bildschirm steht nichts.
+  const h = await neu(iphone); A.equal(await da(h), 1); await h.click('main [data-v=inst]'); A.match(await text(h), /Zum Home-Bildschirm/); A.equal(await h.locator('.schritte li').count(), 4); A.equal(await h.locator('.tipp').count(), 4); A.equal(await h.locator('[data-v=backup]').count(), 0); await bild(h, 'iphone');
+  await h.evaluate(() => { EISEN.tplPlan(0); EISEN.go('inst'); }); A.match(await text(h), /Zuerst deine Daten/); await bild(h, 'iphone-daten'); await h.click('main [data-v=backup]'); A.equal(await h.evaluate(() => EISEN.UI.r), 'backup');
+  const cr = await neu({ ...iphone, userAgent: iphone.userAgent.replace(/Version\/[\d.]+/, 'CriOS/131.0') }); await cr.click('main [data-v=inst]'); A.equal(await cr.locator('[data-a=instLink]').count(), 1); A.equal(await cr.locator('.schritte li').count(), 5); await bild(cr, 'iphone-chrome');
+  const hi = await neu(iphone, () => Object.defineProperty(navigator, 'standalone', { value: true })); A.equal(await da(hi), 0); await tab(hi, 'tools'); A.equal(await da(hi), 0);
+  const kl = await neu({ ...iphone, viewport: { width: 320, height: 568 } }); await kl.evaluate(() => EISEN.go('inst')); A(await kl.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await bild(kl, 'iphone-klein');
+  // Rechner: gar nicht, und das Angebot des Browsers bleibt unberührt.
   const r = await neu({ viewport: { width: 1200, height: 800 } }); A.equal(await angebot(r, 'accepted'), false); await tab(r, 'tools'); A.equal(await da(r), 0);
   // Kleines Handy ohne Überlauf
   const k = await neu({ ...pixel, viewport: { width: 320, height: 568 } }); for (const s of ['home', 'inst']) { await k.evaluate(s => EISEN.go(s), s); A(await k.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s); }

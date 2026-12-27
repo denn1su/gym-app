@@ -119,7 +119,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
   - Vorschlag fürs Tagesziel aus Körperdaten, Alltag und Trainings der letzten vier Wochen (`zielVorschlag()`). Unter 18 kein Ziel, bei Untergewicht kein Abzug, nie unter dem Grundumsatz und nie unter 1.200 kcal (`KMIN`).
 - Wischen (letzter größerer Script-Block in `index.html`): nach rechts zurück auf jeder Seite mit Zurück-Pfeil, auch im Chat. Im Kalender, beim Essen, bei den Tagen im Plan und bei den Übungen im Training blättert Wischen stattdessen, zurück geht es dort vom linken Rand aus. Das Training verlässt man nie durch Wischen. Fenster schließen sich nach unten, das zählt wie das X. Auf Android führt auch die Zurück-Geste des Handys eine Ebene zurück, statt die App zu schließen.
 - Tab-Wechsel: Die Markierung unten rollt als Langhantel zum gewählten Tab, der Inhalt kommt aus dieser Richtung herein. Glocke und Leiste stehen dabei still. Mit „Bewegung reduzieren“ am Handy entfällt die Bewegung.
-- Als App installieren (`V.inst`): auf Android ein Hinweis auf der Startseite (ausblendbar), im Profil und in der Einrichtung vor den Mitteilungen. Bietet der Browser es an (`beforeinstallprompt`), genügt ein Knopf, sonst steht dort eine Anleitung je Browser, im Profil auch fürs iPhone.
+- Als App installieren (`V.inst`): solange EISEN auf Android oder iPhone im Browser läuft, ein Hinweis auf der Startseite (ausblendbar), im Profil und in der Einrichtung. Bietet der Browser es auf Android an (`beforeinstallprompt`), genügt ein Knopf, sonst steht dort eine Anleitung je Browser. Safari kennt diesen Knopf nicht ([WebKit 193959](https://bugs.webkit.org/show_bug.cgi?id=193959)), auf dem iPhone zeigen deshalb Bilder die vier Schritte. Wer dort schon Daten hat, wird vorher ans Mitnehmen erinnert.
 - Funktioniert offline und zeigt ein Fenster, wenn ein Update bereitsteht
 
 ## Aufbau des Codes
@@ -229,6 +229,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
+- Bebilderte Installationsanleitung auf einem echten iPhone in Safari mit den Schritten dort vergleichen
 - „Als App installieren“ auf einem echten Android-Handy ausprobieren, auch ob Mitteilungen danach das Zeichen von EISEN tragen
 - Tour auf einem echten iPhone und Android-Handy ausprobieren
 - Meldungen über Freundschaften, Konto, Anmeldungen und Updates auf echten Handys ausprobieren
@@ -243,6 +244,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 27.12.2026: Hinweis zum Installieren auch auf dem iPhone, mit bebilderter Anleitung. Keine Änderung bei Google nötig
 - 27.12.2026: „Als App installieren“ für Android, damit EISEN ohne Adressleiste läuft und Mitteilungen das eigene Zeichen tragen, mit Seite in der Tour und Schritt in der Einrichtung. Neuer Test `server/tests/installieren.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Beim Löschen des Kontos verschwindet auch die Liste zurückgezogener Anfragen vom Gerät. Keine Änderung bei Google nötig
 - 24.12.2026: Bedienung nach Glocke und Tour noch einmal geprüft. Die Frage nach Mitteilungen wartet, solange jemand etwas aus der Tour ausprobiert. Keine Änderung bei Google nötig
