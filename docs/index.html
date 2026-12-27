@@ -443,6 +443,7 @@ main.to{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:calc
 .to .chl{padding:0}.to .scan{height:150px;aspect-ratio:auto;background:var(--s1);color:var(--tx);display:flex;align-items:center;justify-content:center}.to .scan svg{width:84px;height:84px}
 .to ul{list-style:none;font-size:18px;line-height:1.35}
 .to li{position:relative;padding:7px 0 7px 26px}.to li::before{content:"";position:absolute;left:0;top:13px;width:12px;height:14px;background:var(--acc);clip-path:var(--kopf)}
+.schritte{list-style:none;counter-reset:s;margin:14px 0}.schritte li{counter-increment:s;position:relative;padding:9px 0 9px 38px}.schritte li::before{content:counter(s);position:absolute;left:0;top:7px;width:26px;height:28px;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:700;font-size:14px;clip-path:var(--kopf)}
 .to .kn{display:grid;gap:8px;margin-top:16px}
 .to svg.gro{width:56px;height:56px}
 .wi{display:grid;gap:8px}.wi>div{display:flex;align-items:center;gap:14px;background:var(--s2);border-radius:4px;padding:14px 16px;font-weight:700}.wi svg{color:var(--acc)}
@@ -554,6 +555,7 @@ const P={
  plate:'<path d="M12 2.500 20.500 7.300v9.400L12 21.500 3.500 16.700V7.300zM12 9l2.600 1.500v3L12 15l-2.600-1.500v-3z"/>',
  calc:'<path d="M5 3h14v18H5z"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+ app:'<path d="M7 2.500h10v19H7z"/><path d="M12 7v7.500M9 11.500l3 3 3-3"/>',
  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
  copyplan:'<path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/>',
  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
@@ -1006,8 +1008,8 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
-const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',inst:'tools',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 function go(r,keep){UI.r=r;render();if(!keep)window.scrollTo(0,0)}
 // Glocke oben auf den Hauptseiten. Was dahinter steht, liefert der Block "Glocke" weiter unten.
 const glocke=()=>window.EISEN&&window.EISEN.glocke?window.EISEN.glocke():'';
@@ -1246,7 +1248,7 @@ V.home=()=>{
     h=bild('','Eisen',['Dein Trainingsbuch'])+`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
   const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
-  h+=c?'':tourZeile();
+  h+=c?'':tourZeile()||instZeile();
   h+=`<h2 class="lbl">Diese Woche<span class="r">${plural(n,'Training','Trainings')}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+essHome()+erste;
   const r=records(1)[0];
   if(r)h+=`<div class="li" style="border:0;border-top:1px solid var(--line);margin-top:22px"><span class="grow"><small>Letzter Rekord, ${dDE(r.t,{day:'2-digit',month:'2-digit'})}</small><b>${esc(exById(r.exId).name)}</b></span><b>${esc(r.txt.split('→')[0].trim())}</b></div>`;
@@ -1727,12 +1729,38 @@ function profAktuell(){
   return h&&`<div class="pzl">${h}</div>`;
 }
 const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
+/* ================= Als App installieren =================
+   Auf Android zeigt der Browser Adressleiste und Browser-Symbol an Mitteilungen, solange EISEN nicht richtig installiert ist.
+   Eine Verknüpfung reicht nicht. Bietet der Browser das Installieren an (beforeinstallprompt), fehlt die richtige App noch, auch wenn EISEN ohne Adressleiste läuft.
+   Chrome und die installierte App teilen sich den Speicher, die Trainings bleiben also da. In einem anderen Browser und auf dem iPhone fängt sie leer an. */
+const ANDROID=/Android/.test(navigator.userAgent)&&!window.AndroidBridge,INKEY='eisen.app';let instEv=null,instNeu=false;
+const alsApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const instOffen=()=>!instNeu&&(!!instEv||((ANDROID||IOS)&&!alsApp()));
+const instWeg=()=>{try{return localStorage.getItem(INKEY)==='weg'}catch(e){return false}},instMerk=()=>{try{localStorage.setItem(INKEY,'weg')}catch(e){}};
+const instZeile=()=>ANDROID&&instOffen()&&!instWeg()?`<div class="toz"><button class="tool" data-a="sub" data-v="inst"><div class="grow"><b>Als App installieren</b><small>Ohne Browser, mit eigenem Symbol</small></div></button><button class="ib" data-a="instWeg" aria-label="Hinweis ausblenden">${ic('x')}</button></div>`:'';
+// Nur neu zeichnen, wo es zu sehen ist, und nie unter einem offenen Fenster.
+const instMal=()=>{if(['home','tools','inst','setup'].includes(UI.r)&&!$('#bd')&&!document.activeElement.matches('input,textarea,select'))render()};
+if(ANDROID){
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instNeu=false;instMal()});
+  addEventListener('appinstalled',()=>{instEv=null;instNeu=true;instMerk();instMal()});
+}
+V.inst=()=>{
+  if(instNeu)return '<div class="empty">EISEN wird installiert. Schließ danach den Browser und öffne EISEN über das neue Symbol.</div>';
+  if(!instOffen())return `<div class="empty">${ANDROID||IOS||alsApp()?'EISEN läuft hier schon als App.':'Öffne EISEN auf deinem Handy, dort kannst du es als App installieren.'}</div>`;
+  const u=navigator.userAgent,liste=l=>`<ol class="schritte">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`,mit=`<button class="btn full" type="button" style="margin-top:10px" data-a="sub" data-v="backup">Daten sichern</button>`;
+  if(IOS)return '<p>EISEN öffnet sich dann ohne Browser und kann dir Mitteilungen schicken.</p>'+liste(['Öffne EISEN in Safari und tipp auf „Teilen“.','Wähl „Zum Home-Bildschirm“.','Öffne EISEN danach über das neue Symbol.'])+'<p class="mu sm">Die App fängt leer an. Hast du hier schon etwas eingetragen, sichere es vorher und hol es dort zurück.</p>'+mit;
+  const warum='<p>EISEN öffnet sich dann ohne Adressleiste, und Mitteilungen tragen das Zeichen von EISEN statt das des Browsers.</p>';
+  if(!instEv&&(/Firefox|EdgA|OPR|; wv\)/.test(u)||navigator.brave))return warum+liste(['Sichere hier deine Daten, wenn du schon etwas eingetragen hast.','Kopier den Link und öffne ihn in Chrome.','Hol dort deine Daten zurück und tipp im Profil auf „Als App installieren“.'])+`<button class="btn pri full" type="button" data-a="instLink">${ic('copy')}Link kopieren</button>`+mit+'<p class="mu sm" style="margin-top:18px">Dieser Browser legt nur eine Verknüpfung an. Chrome hat einen eigenen Speicher, deshalb kommen deine Daten nicht von selbst mit.</p>';
+  return warum+(instEv?`<button class="btn pri full" type="button" style="margin-top:18px;margin-bottom:18px" data-a="instJa">${ic('app')}Installieren</button>`
+    :liste(['Öffne das Menü des Browsers, in Chrome die drei Punkte oben rechts.','Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“, dann „Installieren“.','Öffne EISEN danach über das neue Symbol.'])+'<p class="sm" style="margin-bottom:14px">Liegt EISEN schon bei deinen Apps? Dann öffne es dort statt im Browser.</p>')
+    +'<p class="mu sm">Deine Daten bleiben erhalten. Lösch dafür nicht die Browserdaten, die App nutzt denselben Speicher. Fragt EISEN danach noch einmal nach Mitteilungen, erlaube sie. Ein altes Symbol mit kleinem Browser-Zeichen kannst du vom Startbildschirm entfernen.</p>';
+};
 // Kopf, Kontozeilen und Fußzeile kommen vom Konto-Block weiter unten, sobald jemand angemeldet ist.
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
   const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<button class="ib cam" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>`,zeilen:[meInfo()]});
   return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}${profAktuell()}
-<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
+<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${instOffen()?zeile(['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']):''}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -1758,6 +1786,9 @@ V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notiz
 
 /* ================= Aktionen ================= */
 const A={};
+A.instWeg=()=>{instMerk();render();toast('Du findest es weiter im Profil')};
+A.instJa=async()=>{const e=instEv;if(!e)return;instEv=null;try{await e.prompt();await e.userChoice}catch(x){}instMal()};
+A.instLink=()=>copy(location.origin+location.pathname);
 A.motiv=nextMotiv;
 A.tab=d=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;A.tab(d)}});return}if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
@@ -2901,6 +2932,9 @@ const TOUR=[
   {id:'glocke',t:'Die Glocke',x:['Oben links siehst du alles, was dich betrifft.','Auch neue Funktionen: Tipp darauf, und du siehst, wie es geht.'],
     b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[['Max lädt dich ein','Push, Freitag um 18:00 Uhr'],['Neu in EISEN','Sieh dir an, wie es geht']].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
     k:'Glocke öffnen',geh:()=>{go('home');if(A.glocke)A.glocke()}},
+  {id:'app',t:'Als App',x:['Installiert öffnet sich EISEN ohne Browser und mit eigenem Symbol.','Android: Tipp im Profil auf „Als App installieren“.','iPhone: Tipp in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.'],
+    b:()=>`<div class="card row" style="gap:14px"><img src="icons/icon-192.png" alt="" width="56" height="56" style="border-radius:14px"><div class="grow"><b>EISEN</b><br>Push um 18:00 Uhr</div></div>`,
+    k:'So geht’s',geh:()=>A.sub({v:'inst'})},
   {id:'wischen',t:'Schneller mit Wischen',lesen:1,x:['Diese Tour findest du jederzeit im Profil unter „So geht EISEN“.'],
     b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen und im Training'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
 ];
@@ -2941,7 +2975,7 @@ window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVol
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,UI,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
-  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
+  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:()=>ANDROID&&instOffen(),TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
@@ -3799,6 +3833,7 @@ const SCHRITT = {
   koerper: { t: 'Dein Körper', h: () => E.meForm(X.prof.goal === 'abnehmen') + '<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst.</p>', save: () => { if (X.prof.goal === 'abnehmen') E.abnehmen(); return E.meStore(); } },
   training: { t: 'Dein Training', h: () => E.trainWahl(), save: () => {} },
   plan: { t: 'Dein Plan', h: () => `<p>Such dir einen aus. Du kannst danach alles ändern.</p>${E.tplList('suTpl')}` },
+  app: { t: 'Als App', h: () => V.inst(), save: () => {} },
   push: { t: 'Mitteilungen', h: () => { E.pushGefragt(); return '<p>Tippe auf „Alles einschalten“ und erlaube Mitteilungen. Was du nicht möchtest, schaltest du danach einzeln aus.</p><div style="height:16px"></div>' + V.push(); }, save: () => {} },
   freigaben: { t: 'Was Freunde sehen', h: () => `<p>Am Anfang ist alles aus. Schalte ein, was deine Freunde sehen dürfen, auch die, die später dazukommen.</p><div class="two" style="margin-top:16px"><button class="btn sm" type="button" data-a="suShare" data-v="1">Alles an</button><button class="btn sm" type="button" data-a="suShare" data-v="">Alles aus</button></div>` + shareRows() + '<p class="sm mu" style="margin-top:18px">Verschlüsselt, nur deine Freunde können es lesen. Ändern kannst du es jederzeit in den Einstellungen.</p>',
     save: () => saved() },
@@ -3807,7 +3842,7 @@ const ohneName = () => nameless() || !!(X.prof && X.prof.lost);
 const nameFehlt = () => '<p>Dir fehlt noch ein Benutzername. Ohne ihn finden dich deine Freunde nicht.</p><button class="btn pri full" style="margin-top:16px" data-a="suGo">Einrichtung starten</button>';
 function offen() {
   const p = ohneName() ? null : X.prof, s = E.stand();
-  return [!p && 'name', !(p && p.pic && p.bio) && 'bild', !(p && p.goal && p.experience) && 'ziel', !s.koerper && 'koerper', !s.trainiert && 'training', !s.plan && 'plan', E.pushFrei && E.pushFrei() && 'push', !(p && granted().size) && 'freigaben'].filter(Boolean);
+  return [!p && 'name', !(p && p.pic && p.bio) && 'bild', !(p && p.goal && p.experience) && 'ziel', !s.koerper && 'koerper', !s.trainiert && 'training', !s.plan && 'plan', E.instApp() && 'app', E.pushFrei && E.pushFrei() && 'push', !(p && granted().size) && 'freigaben'].filter(Boolean);
 }
 // Startet nach dem Laden des Kontos, wenn etwas offen ist. Ein laufendes Training, ein Fenster oder eine Eingabe wird nicht unterbrochen.
 function setupStart() {
@@ -3826,7 +3861,7 @@ function setupStart() {
 }
 function zeig() { crop = null; store.set(SETUP, SU); go('setup'); }
 // Der Plan ist inzwischen ausgesucht, oder das Mail-Skript bei Google kennt noch keine Erinnerungen.
-const entfaellt = () => { const k = SU.list[SU.i]; return (k === 'plan' && E.stand().plan) || (k === 'push' && !(E.pushBereit && E.pushBereit())); };
+const entfaellt = () => { const k = SU.list[SU.i]; return (k === 'plan' && E.stand().plan) || (k === 'app' && !E.instApp()) || (k === 'push' && !(E.pushBereit && E.pushBereit())); };
 function weiter() {
   do SU.i++; while (entfaellt());
   if (SU.i < SU.list.length) zeig(); else { ende(); toast('Alles eingerichtet'); }
@@ -3849,7 +3884,7 @@ A.suAll = async () => {
   await load();
   if (X.err || !X.prof) { toast(X.err || 'Bitte versuch es noch einmal.'); X.err = ''; return; }
   if (UI.r !== 'settings' || $('#bd')) return;
-  SU = { uid: ses.uid, list: ['name', 'bild', 'ziel', 'koerper', 'training', ...(E.stand().plan ? [] : ['plan']), ...(E.pushFrei && E.pushFrei() ? ['push'] : []), 'freigaben'], i: 0, alle: 1 }; if (E.pushLaden) E.pushLaden(); zeig();
+  SU = { uid: ses.uid, list: ['name', 'bild', 'ziel', 'koerper', 'training', ...(E.stand().plan ? [] : ['plan']), ...(E.instApp() ? ['app'] : []), ...(E.pushFrei && E.pushFrei() ? ['push'] : []), 'freigaben'], i: 0, alle: 1 }; if (E.pushLaden) E.pushLaden(); zeig();
 };
 
 /* ---- Admin-Bereich ---- */
@@ -4759,7 +4794,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-24-12';
+const NEU = '2026-12-27-1';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -4905,13 +4940,15 @@ let frage = 0;
 E.nachTour = () => E.pushFragen();
 E.pushFragen = () => {
   clearTimeout(frage); frage = 0;
-  if (!E.uid() || !geht || Notification.permission === 'denied' || je().g || !fehlt().length) return;
+  // Beim Installieren auf Android kann die Erlaubnis verloren gehen, sie gilt dann für die App statt für den Browser. Dann einmal neu fragen.
+  const verloren = c.weg && E.alsApp() && geht && Notification.permission === 'default';
+  if (!E.uid() || !geht || Notification.permission === 'denied' || (je().g && !verloren) || !fehlt().length) return;
   if (!key) { if (!bald && !err) schluessel().then(() => { if (key) E.pushFragen(); else err = ''; }); return; }
   // Nicht beim Training, in der Einrichtung, beim Tippen oder über einem offenen Fenster stören.
   if (document.visibilityState !== 'visible' || (E.tourDran && E.tourDran()) || !['home', 'plans', 'history', 'friends', 'tools'].includes(UI.r) || $('#bd') || document.activeElement.matches('input,textarea,select')) { frage = setTimeout(E.pushFragen, 2000); return; }
-  const uid = E.uid(), neu = Notification.permission !== 'granted', nein = () => { if (E.uid() === uid) setJe({ g: 1, ...(an() ? { aus: [...je().aus, ...fehlt()] } : {}) }); if (E.glockeNeu) E.glockeNeu(); };
+  const uid = E.uid(), neu = Notification.permission !== 'granted', nein = () => { merk({ weg: false }); if (E.uid() === uid) setJe({ g: 1, ...(an() ? { aus: [...je().aus, ...fehlt()] } : {}) }); if (E.glockeNeu) E.glockeNeu(); };
   E.sheet('Mitteilungen', `<p style="margin:4px 0 12px">EISEN sagt dir Bescheid: vor dem Training, bei Nachrichten, Anfragen, Erfolgen und Updates.</p><p class="mu sm" style="margin-bottom:18px">Damit ist alles an. Was du nicht möchtest, schaltest du in den Einstellungen einzeln aus. Der Server speichert dafür die Push-Adresse deines Geräts, welche Arten an sind und die Uhrzeiten der Erinnerungen, aber keine Inhalte.</p><button class="btn pri full" id="puJa">${ic('bell')}${neu ? 'Mitteilungen erlauben' : 'Alles einschalten'}</button><button class="btn ghost full" style="margin-top:8px" data-a="close">${an() ? 'So lassen' : 'Jetzt nicht'}</button>`, nein);
-  $('#puJa').onclick = () => { setJe({ g: 1 }); const p = A.puAlle(); E.closeSheet(true); p.then(() => { if (an()) toast('Mitteilungen sind an'); if (E.glockeNeu) E.glockeNeu(); }); };
+  $('#puJa').onclick = () => { merk({ weg: false }); setJe({ g: 1 }); const p = A.puAlle(); E.closeSheet(true); p.then(() => { if (an()) toast('Mitteilungen sind an'); if (E.glockeNeu) E.glockeNeu(); }); };
 };
 E.pushLaden = () => { if (geht && !key) schluessel(); };
 
