@@ -25,6 +25,10 @@ const sende=async(p,t)=>{await p.fill('#chTx',t);await p.click('.cbar .los');awa
 const plus=async p=>{await p.click('[data-a=chAdd]');await p.click('[data-a=stAuf]');await p.waitForSelector('.stkg')},st=p=>p.locator('#chL .stk'),schick=async(p,k)=>{await plus(p);await p.click(`[data-a=stSend][data-v=${k}]`);await p.waitForSelector('#bd',{state:'detached'})};
 const da=(p,n)=>bis(async()=>await st(p).count()===n&&!/Wird gesendet/.test(await p.textContent('#chL'))),geladen=(p,s)=>bis(()=>p.evaluate(s=>[...document.querySelectorAll(s)].every(i=>i.complete&&i.naturalWidth>0),s));
 
+/* ---- Kilo steht auf jeder Hauptseite ---- */
+await a.click('.chk [data-a=back]');for(const v of ['home','plans','history','friends','tools']){await tab(a,v);await a.waitForTimeout(300);ok('Kilo auf '+v,await a.locator('main .kilo').count()===1&&await geladen(a,'main .kilo')&&await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot(a,'ki-'+v)}
+await chat(a);
+
 /* ---- Aussuchen und senden ---- */
 await plus(a);const L=await a.locator('[data-a=stSend]').evaluateAll(l=>l.map(b=>[b.dataset.v,b.getAttribute('aria-label')]));ok('16 Sticker mit Wortlaut',L.length===16&&new Set(L.map(x=>x[0])).size===16&&L.every(x=>x[1]));
 ok('alle Bilder da',await geladen(a,'.stkg img'));for(const[k]of L){const r=await a.evaluate(async k=>(await fetch(`img/kilo/s-${k}-still.webp`)).ok,k);if(!r)ok('stilles Bild '+k,false)}
