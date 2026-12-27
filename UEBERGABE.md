@@ -106,6 +106,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Lesebestätigung im Chat: eine Hantelscheibe heißt gesendet, zwei grüne gelesen. In den Einstellungen abschaltbar, dann sieht man auch die der Freunde nicht.
 - Nachrichten im Chat: Tippen oder Halten öffnet das Menü mit Emoji-Reaktionen, Antworten, Kopieren, Bearbeiten und Löschen. Nach links wischen antwortet mit Zitat, nach rechts geht es wie überall zurück.
 - „Meine Daten senden“ (Plus im Chat): eine Karte mit dem Stand von jetzt aus Erfolgen, Trainings der Woche, Gewicht, Körperfett, Umfängen, Größe und Alter, auf Wunsch mit Veränderung zum letzten Wert aus einem früheren Monat. Vorausgewählt sind nur die Erfolge, die Vorschau zeigt genau das, was hinausgeht. Freigaben ändern sich dadurch nicht, in der Mitteilung stehen keine Werte. Code: `datenStand()`, `readDaten()`, `datenZeilen()`, Nachricht `k: 'daten'`. Ältere App-Fassungen zeigen die Karte nicht an.
+- Sticker (Plus im Chat): 16 bewegte Bilder von Kilo, ein Tipp verschickt sofort. Verschickt wird nur die Kennung (`k: 'sticker'`, `st`), Bild und Wortlaut liegen in der App (`STICKER`), alles andere verwirft `readMsg()`. Reagieren, mit Zitat antworten und löschen geht wie bei Texten. Ältere App-Fassungen zeigen Sticker erst nach dem Update. Neuer Sticker: `s-kennung.webp` und `s-kennung-still.webp` (360 × 360) nach `docs/img/kilo/` und eine Zeile in `STICKER`.
+- Kilo, das blaue Maskottchen: jubelt nach dem Training, steht auf leeren Seiten (Verlauf, Freunde, Chat, Neues) und begrüßt in der Tour. Nicht im laufenden Training. `kilo(name)` baut das Bild, bei „Bewegung reduzieren“ oder wenn das bewegte Bild offline fehlt, kommt die stille Fassung.
 - „Jetzt online“, „schreibt gerade …“ und „zuletzt online“ im Kopf des Chats, in den Einstellungen abschaltbar, dann sieht man es auch bei Freunden nicht.
 - Mitteilungen verschwinden, sobald man das Zugehörige in der App geöffnet hat (`E.gesehen()`).
 - Glocke oben auf den Hauptseiten mit der Seite „Neues“ (`V.glocke`): oben, was wartet (Anfragen, Einladungen, Nachrichten, für Admins neue Anmeldungen), darunter, was passiert ist (Zu- und Absagen, angenommene Anfragen, geänderte Rechte, angefordertes Passwort, Updates). Ein Tipp öffnet das Zugehörige. Die Zahl verschwindet, sobald man die Seite geöffnet hat. Einträge lassen sich einzeln oder alle löschen (`loesche()`), offene Anfragen und Einladungen bleiben dabei unter „Freunde“.
@@ -127,6 +129,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - `docs/index.html`: die ganze App in einer Datei und zugleich die Quelle. Es gibt keinen Build-Schritt.
 - `docs/sw.js`: Offline-Betrieb. Neue oder geänderte Dateien in `FILES` eintragen und den Namen in `CACHE` hochzählen.
 - `docs/img/`, `docs/icons/`, `docs/manifest.webmanifest`: Bilder, App-Symbole, PWA-Angaben. `docs/img/3d/` enthält die 3D-Einzelteile aus einem Blickwinkel, `stange()` und `geraet()` setzen sie nach den Maßen in `T3` zusammen. Neue Bilder brauchen neue Maße und einen neuen Cache-Namen in `sw.js`
+- `docs/img/kilo/`: Figuren (500 × 500) und Sticker (`s-…`), je bewegt und still. In `FILES` stehen nur die stillen Figuren, der Rest kommt beim ersten Anzeigen in den Cache
 - `docs/data/lebensmittel.json`: Auszug aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0, Namensnennung steht in der App). Neu bauen mit `server/lebensmittel.py`
 - `docs/lib/zxing/`: Barcode-Leser zxing-wasm 3.1.9, unverändert, Lizenz liegt daneben. Er liegt bei, weil Safari keinen eigenen Leser hat, und wird erst beim Scannen geladen
 - `server/Code.gs`, `server/appsscript.json`: Mail-Skript und seine Rechte
@@ -236,6 +239,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Wischen auf einem echten iPhone und Android-Handy ausprobieren
 - Barcode-Scanner auf einem echten iPhone und Android-Handy ausprobieren
 - Chat und Mitteilungen auf zwei echten Handys ausprobieren
+- Sticker und Kilo auf einem echten iPhone und Android-Handy ansehen
 - Erinnerungen: eine Erinnerung vor dem Training auf einem echten iPhone abwarten, „Test senden“ auf einem Android-Handy ausprobieren („Test senden“ klappt auf dem iPhone)
 - Kalendereintrag in der installierten iPhone-App ausprobieren
 - Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
@@ -244,6 +248,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 27.12.2026: Maskottchen Kilo und 16 bewegte Sticker im Chat, Tour mit Begrüßung und Seite „Sticker“. Neuer Test `server/tests/sticker.js`. Keine Änderung bei Google nötig
 - 27.12.2026: Hinweis zum Installieren auch auf dem iPhone, mit bebilderter Anleitung. Keine Änderung bei Google nötig
 - 27.12.2026: „Als App installieren“ für Android, damit EISEN ohne Adressleiste läuft und Mitteilungen das eigene Zeichen tragen, mit Seite in der Tour und Schritt in der Einrichtung. Neuer Test `server/tests/installieren.js`. Keine Änderung bei Google nötig
 - 24.12.2026: Beim Löschen des Kontos verschwindet auch die Liste zurückgezogener Anfragen vom Gerät. Keine Änderung bei Google nötig
