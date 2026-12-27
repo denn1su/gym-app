@@ -177,13 +177,12 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 275px);top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
-.hero.bild .kst{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right;pointer-events:none}.kst .kilo{width:min(42vw,172px);margin:0 -10px -6px auto}
+.hero.bild .kst{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right;pointer-events:none}.kst .kilo{width:min(30vw,122px);margin:0 -6px -5px auto}
 .hero .card{background:#0C0D0F8C}
 .hero.ende{min-height:300px}
 .ek{margin-top:52px}.ek h1{position:relative}.ek .kilo{position:absolute;width:min(48%,230px);right:-18px;bottom:-20px}
 .hero.ende>*{position:relative}
 .kilo{display:block;aspect-ratio:1;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
-.mitk{position:relative;padding-top:46px}.mitk>span{position:absolute;bottom:-12px;width:112px;pointer-events:none}.mitk .kilo{width:100%}.count .kilo{width:min(38vw,150px);margin:-10px 0 -10px auto}
 .empty+.kilo,.btn+.kilo{width:min(68%,270px);margin:10px auto 0}
 
 /* ---- Kalenderkästchen ---- */
@@ -1150,8 +1149,6 @@ const fit=(t,mx,res=40)=>`font-size:min(${mx}px,calc((min(100vw,640px) - ${res}p
 const RUHIG=matchMedia('(prefers-reduced-motion:reduce)');
 const kilo=(n,cls='kilo',alt='')=>`<img class="${cls}" src="img/kilo/${n}${RUHIG.matches?'-still':''}.webp" alt="${alt}" data-still="img/kilo/${n}-still.webp" draggable="false">`;
 document.addEventListener('error',e=>{const b=e.target,s=b&&b.dataset&&b.dataset.still;if(s){delete b.dataset.still;b.src=s}},true);
-// Kilo steht rechts auf der Kante unter einer Überschrift. re: Platz rechts daneben, zum Beispiel für einen Knopf
-const mitKilo=(h,n,re=0)=>`<div class="mitk">${h}<span style="right:${re}px">${kilo(n)}</span></div>`;
 const head=(n,t,mx,res)=>`<${n} class="d" style="${fit(t,mx,res)}">${esc(t).replace(/ \//g,"\u00a0/")}</${n}>`;
 const dayIc=n=>{
   const k=/push|brust|drück/i.test(n)?'push':/pull|rücken|zieh/i.test(n)?'pull':/bein|leg|unterk/i.test(n)?'legs':'';
@@ -1276,12 +1273,12 @@ function records(max){
 
 V.plans=()=>{
   const akt=aktivePlaene();
-  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div>${mitKilo('<h2 class="lbl">Vorlagen</h2>','heben')}${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
+  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div><h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
   const rest=S.plans.filter(x=>!akt.includes(x));
   const l=(x,an)=>`<div class="kach">${x.map(p=>kachel(p,an,'button',`data-a="editPlan" data-v="${p.id}"`)).join('')}</div>`;
   let h=l(akt,true);
   if(rest.length)h+=`<h2 class="lbl">Nicht aktiv</h2>${l(rest,false)}`;
-  h+=`${mitKilo('<h2 class="lbl">Vorlagen</h2>','heben')}${tplList()}`;
+  h+=`<h2 class="lbl">Vorlagen</h2>${tplList()}`;
   return h;
 };
 V.plan=()=>{
@@ -1487,7 +1484,7 @@ V.history=()=>{
   if(UI.mon>=0)h+=`<button class="btn full" style="margin-top:16px" data-a="tpNew">${ic('plus')}Training planen</button>`;
   if(UI.mon<=0)h+=`<button class="btn full" style="margin-top:${UI.mon<0?16:10}px" data-a="ntNeu">${ic('edit')}Training nachtragen</button>`;
   if(tp.length)h+=`<h2 class="lbl">Geplant</h2>${tp.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+mitTxt(x),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)).join('')}`;
-  if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':'Trainings'}<br>${UI.mon<0?'in diesem Monat':'bis heute'}</span>${ws.length?kilo('jubel'):''}</div>`;
+  if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':'Trainings'}<br>${UI.mon<0?'in diesem Monat':'bis heute'}</span></div>`;
   h+=`<div style="margin-top:22px">${ws.map(w=>`<button class="li" data-a="hOpen" data-v="${w.id}"><span class="sm b" style="width:74px;flex:none">${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow">${esc(w.name)}</b><span class="sm num">${mins(w)}</span><b class="num" style="white-space:nowrap">${fk(vol(w))}</b></button>`).join('')}</div>`;
   if(!S.workouts.length)h+=`<div class="empty">Dein erstes Training taucht hier auf.</div>${kilo('curl')}`;
   return h;
@@ -1785,7 +1782,7 @@ V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
   const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<button class="ib cam" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>`,zeilen:[meInfo()]});
   return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}${profAktuell()}
-${mitKilo('<h2 class="lbl">Ich</h2>','curl')}<div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${instOffen()?zeile(['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']):''}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
+<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${instOffen()?zeile(['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']):''}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -2577,8 +2574,7 @@ V.food=()=>{
 <div style="height:18px"></div><button class="btn pri full" data-a="fAdd">Eintragen</button><button class="btn full" style="margin-top:10px" data-a="fScan">${ic('scan')}Barcode scannen</button>`;
   o+=MAHL.map((m,i)=>{
     const x=l.filter(e=>abschnitt(e)===i),s=summe(x),g=!x.length&&amTag(tagPlus(d,-1)).some(e=>abschnitt(e)===i&&!e.sum),li=i===TR?literT(x):'';
-    const kopf=`<div class="row mz"><h2 class="lbl grow">${m}${x.length?`<span class="r num">${li?li+', ':''}${kcalT(s.kcal)} kcal</span>`:''}</h2><button class="ib" data-a="fAdd" data-v="${i}" aria-label="${m} eintragen">${ic('plus')}</button></div>`;
-    return `${i?kopf:mitKilo(kopf,'shake',46)}${x.map(e=>`<button class="li" data-a="fEdit" data-v="${esc(e.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(e.name)}</b>${e.sum?'':`<small class="num">${mengeT(e)}</small>`}</span><b class="num">${kcalT(e.kcal*e.g/100)}</b></button>`).join('')}${g?`<button class="link" data-a="fGestern" data-v="${i}">Wie am Tag davor</button>`:''}${i===TR?`<button class="btn sm full" style="margin-top:10px" data-a="fWasser">${ic('plus')}Glas Wasser, 200 ml</button>`:''}`;
+    return `<div class="row mz"><h2 class="lbl grow">${m}${x.length?`<span class="r num">${li?li+', ':''}${kcalT(s.kcal)} kcal</span>`:''}</h2><button class="ib" data-a="fAdd" data-v="${i}" aria-label="${m} eintragen">${ic('plus')}</button></div>${x.map(e=>`<button class="li" data-a="fEdit" data-v="${esc(e.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(e.name)}</b>${e.sum?'':`<small class="num">${mengeT(e)}</small>`}</span><b class="num">${kcalT(e.kcal*e.g/100)}</b></button>`).join('')}${g?`<button class="link" data-a="fGestern" data-v="${i}">Wie am Tag davor</button>`:''}${i===TR?`<button class="btn sm full" style="margin-top:10px" data-a="fWasser">${ic('plus')}Glas Wasser, 200 ml</button>`:''}`;
   }).join('');
   const tage=Array.from({length:7},(_,i)=>{const x=tagPlus(h,i-6);return{x,v:summe(amTag(x)).kcal}}),voll=tage.filter(x=>x.v&&x.x!==h),mx=Math.max(z||0,1,...tage.map(x=>x.v));
   if(voll.length)o+=`<h2 class="lbl">7 Tage<span class="r num">Schnitt ${kcalT(avg(voll.map(x=>x.v)))} kcal</span></h2><div class="k7"${z?` style="--z:${(z/mx).toFixed(3)}"`:''}>${tage.map(x=>`<button data-a="fZu" data-v="${x.x}" class="${x.x===d?'on':''}" aria-label="${tagName(x.x)}, ${kcalT(x.v)} kcal"><i style="--h:${(x.v/mx*100).toFixed(1)}%"></i><span>${dDE(tagT(x.x),{weekday:'short'}).replace('.','')}</span></button>`).join('')}</div>${z?`<p class="sm mu" style="margin-top:8px">Die Linie ist dein Ziel. Tage ohne Eintrag zählen nicht zum Schnitt.</p>`:''}`;
@@ -2934,7 +2930,7 @@ function pushGo(z){
 const tourTag=(n,k,i,u)=>`<div class="cell ${k?u?'tp':'on':''}" style="--k:${k||''}"><small>${n}</small>${i?ic('p_'+i):''}${u||''}</div>`;
 const tourSatz=(n,a,j,c)=>`<div class="set ${c}"><span class="nr">${n}</span><span class="alt">${a}</span><span class="jetzt">${j}</span><span>${c==='done'?mk:''}</span></div>`;
 const TOUR=[
-  {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich auf jeder Hauptseite.'],
+  {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich auf der Startseite und nach dem Training.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
@@ -3006,7 +3002,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,kilo,mitKilo,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,UI,kilo,TABS,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3645,7 +3641,7 @@ V.friends = () => {
   let h = form('add', `<div class="suche">${fld('Freund suchen', 'frName', 'type="search" enterkeyhint="send" placeholder="Benutzername" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"')}<button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
   if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? (p.payload.v === 1 ? 'Andere Uhrzeit: ' : '') + E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`).join('')}`;
   if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `${E.mitKilo(`<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>`, 'hi', 26)}${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>' + E.kilo('hi');
+  h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>' + E.kilo('hi');
   if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, `<span class="tag">Wartet auf Antwort</span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button>`)).join('')}`;
   return h;
 };
@@ -4843,7 +4839,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-28-1';
+const NEU = '2026-12-28-2';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
