@@ -1165,17 +1165,25 @@ const senk=n=>{
   return `<h1 class="d v" style="font-size:min(88px,calc((clamp(360px,52vh,440px) - 70px)/${Math.max(...z.map(em)).toFixed(2)}),calc(54vw/${(z.length*.84).toFixed(2)}))">${z.map(esc).join('\n')}</h1>`;
 };
 // Startbild: bei jedem Öffnen das nächste Motiv, ein Tipp auf das Bild wechselt auch. Alle haben denselben Ausschnitt.
-// Kilo ist in jedes Bild mit demselben Licht hineingerendert.
+// Kilo läuft darin herum (name-lauf.webp), mit demselben Licht gerendert. Erst steht das stille Bild da, es ist das erste der Bewegung.
+// Das bewegte kommt dazu, sobald es geladen ist: nicht bei „Bewegung reduzieren“ oder im Datensparmodus, offline nur aus dem Cache.
 const MOTIVE=['liegend','langhantel','kugel','scheiben','stapel'].map(n=>'kilo/start-'+n);
 let motiv=0;
+const LAUF=new Set;
+const motivBild=()=>`img/${MOTIVE[motiv]}${LAUF.has(motiv)&&!RUHIG.matches?'-lauf':''}.webp`;
+function laufen(){
+  const m=motiv;if(LAUF.has(m)||RUHIG.matches||navigator.connection?.saveData)return;
+  const b=new Image;b.onload=()=>{LAUF.add(m);const i=$('.hero.bild>img');if(i&&m===motiv)i.src=motivBild()};b.src=`img/${MOTIVE[m]}-lauf.webp`;
+}
 function nextMotiv(){
   try{motiv=((parseInt(localStorage.getItem('eisen.motiv'),10)||0)+1)%MOTIVE.length;localStorage.setItem('eisen.motiv',motiv)}catch(e){motiv=(motiv+1)%MOTIVE.length}
-  const i=$('.hero.bild>img');if(i)i.src=`img/${MOTIVE[motiv]}.webp`;
+  const i=$('.hero.bild>img');if(i)i.src=motivBild();
+  laufen();
 }
 nextMotiv();
 let wegSeit=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')wegSeit=Date.now();else if(wegSeit&&Date.now()-wegSeit>6e4)nextMotiv()});
-const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="img/${MOTIVE[motiv]}.webp" alt="" data-a="motiv"><div class="row b">${glocke()}${l?`<span class="grow">${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</div>${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
+const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="${motivBild()}" alt="" data-a="motiv"><div class="row b">${glocke()}${l?`<span class="grow">${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</div>${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
 const slide=(t,d)=>`<div class="sl" ${d}><span class="st">${t}</span><img src="img/knopf.webp" alt="" draggable="false"><input type="range" min="0" max="100" step="20" value="0" aria-label="${t}: nach rechts schieben oder Eingabetaste drücken"></div>`;
 const tplList=(a='useTpl')=>`<div class="list">${TPL.map((t,i)=>`<button class="tool" data-a="${a}" data-v="${i}"><div class="grow"><b>${t.name}</b><small>${t.desc}</small></div>${ic('right')}</button>`).join('')}</div>`;
 const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m};
@@ -4840,7 +4848,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-28-3';
+const NEU = '2026-12-28-4';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
