@@ -174,10 +174,10 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 /* ---- Fläche oben ---- */
 .hero{position:relative;overflow:hidden;background:var(--a);margin:-18px calc(50% - 50vw) 0;padding:max(var(--st) + 30px,var(--ob)) max(20px,calc(50vw - 300px)) 30px}
 .hero.bild{--o:var(--kn);height:calc(var(--o) - 18px + clamp(360px,52vh,440px));padding-top:var(--o);margin-bottom:18px}
-.hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 275px);top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
+.hero.bild>img{position:absolute;width:560px;max-width:none;left:calc(50% - 302px);top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
-.hero.bild .kst{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right;pointer-events:none}.kst .kilo{width:min(30vw,122px);margin:0 -6px -5px auto}
+.hero.bild .strips{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
 .hero .card{background:#0C0D0F8C}
 .hero.ende{min-height:300px}
 .ek{margin-top:52px}.ek h1{position:relative}.ek .kilo{position:absolute;width:min(48%,230px);right:-18px;bottom:-20px}
@@ -1165,7 +1165,8 @@ const senk=n=>{
   return `<h1 class="d v" style="font-size:min(88px,calc((clamp(360px,52vh,440px) - 70px)/${Math.max(...z.map(em)).toFixed(2)}),calc(54vw/${(z.length*.84).toFixed(2)}))">${z.map(esc).join('\n')}</h1>`;
 };
 // Startbild: bei jedem Öffnen das nächste Motiv, ein Tipp auf das Bild wechselt auch. Alle haben denselben Ausschnitt.
-const MOTIVE=['liegend','start-langhantel','start-kugel','start-scheiben','start-stapel'];
+// Kilo ist in jedes Bild mit demselben Licht hineingerendert.
+const MOTIVE=['liegend','langhantel','kugel','scheiben','stapel'].map(n=>'kilo/start-'+n);
 let motiv=0;
 function nextMotiv(){
   try{motiv=((parseInt(localStorage.getItem('eisen.motiv'),10)||0)+1)%MOTIVE.length;localStorage.setItem('eisen.motiv',motiv)}catch(e){motiv=(motiv+1)%MOTIVE.length}
@@ -1174,7 +1175,7 @@ function nextMotiv(){
 nextMotiv();
 let wegSeit=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')wegSeit=Date.now();else if(wegSeit&&Date.now()-wegSeit>6e4)nextMotiv()});
-const bild=(l,n,s,t=Date.now(),k='hi')=>`<section class="hero bild"><img src="img/${MOTIVE[motiv]}.webp" alt="" data-a="motiv"><div class="row b">${glocke()}${l?`<span class="grow">${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</div>${senk(n)}<div class="kst">${kilo(k)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></div></section>`;
+const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="img/${MOTIVE[motiv]}.webp" alt="" data-a="motiv"><div class="row b">${glocke()}${l?`<span class="grow">${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</div>${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
 const slide=(t,d)=>`<div class="sl" ${d}><span class="st">${t}</span><img src="img/knopf.webp" alt="" draggable="false"><input type="range" min="0" max="100" step="20" value="0" aria-label="${t}: nach rechts schieben oder Eingabetaste drücken"></div>`;
 const tplList=(a='useTpl')=>`<div class="list">${TPL.map((t,i)=>`<button class="tool" data-a="${a}" data-v="${i}"><div class="grow"><b>${t.name}</b><small>${t.desc}</small></div>${ic('right')}</button>`).join('')}</div>`;
 const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m};
@@ -1240,14 +1241,14 @@ V.home=()=>{
   let h,erste='';
   if(c){
     const dn=c.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),al=c.entries.reduce((a,e)=>a+e.sets.length,0);
-    h=bild('Training läuft',c.name,al?[`${dn} von ${al} Sätzen`,'geschafft']:['Noch keine Übung'],now,'heben')+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
+    h=bild('Training läuft',c.name,al?[`${dn} von ${al} Sätzen`,'geschafft']:['Noch keine Übung'])+`<button class="btn pri full" style="min-height:72px;font-size:30px" data-a="resume">Weiter trainieren</button>`;
   }else if(w0){
     const v=vol(w0);
-    h=bild(esc(w0.name),'Heute geschafft',[plural(nSets(w0),'Satz','Sätze'),...(v?[fk(v)+' bewegt']:[])],now,'jubel')+(x?`<button class="btn pri full" data-a="hOpen" data-v="${w0.id}">Training ansehen</button><h2 class="lbl">Als Nächstes</h2>${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'}),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)}`
+    h=bild(esc(w0.name),'Heute geschafft',[plural(nSets(w0),'Satz','Sätze'),...(v?[fk(v)+' bewegt']:[])])+(x?`<button class="btn pri full" data-a="hOpen" data-v="${w0.id}">Training ansehen</button><h2 class="lbl">Als Nächstes</h2>${tpCard(x,dDE(x.t,{weekday:'long',day:'numeric',month:'long'}),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)}`
       :`<button class="btn pri full" data-a="tpNew" data-t="${sod(t0+36*36e5)}">Nächstes planen</button><button class="btn full" style="margin-top:10px" data-a="hOpen" data-v="${w0.id}">Training ansehen</button>`)+`<button class="link" style="margin-top:10px" data-a="chooseDay">Noch einmal trainieren</button>`;
   }else if(x){
     const n=o?o.d.items.length:(x.items||[]).length,it=heute&&o&&n?o.d.items[0]:null,morgen=sod(x.t)===sod(t0+36*36e5);
-    h=bild(heute||morgen?`${heute?'Heute':'Morgen'} um ${hm(x.t)} Uhr`:'Nächstes Training',x.name,[...(heute||morgen?[]:[hm(x.t)+' Uhr']),...(n?[plural(n,'Übung','Übungen'),`etwa ${x.minAuto&&o?dayMin(o.d):x.min} Minuten`]:[`${x.min} Minuten`])],x.t,heute?'curl':'hi')
+    h=bild(heute||morgen?`${heute?'Heute':'Morgen'} um ${hm(x.t)} Uhr`:'Nächstes Training',x.name,[...(heute||morgen?[]:[hm(x.t)+' Uhr']),...(n?[plural(n,'Übung','Übungen'),`etwa ${x.minAuto&&o?dayMin(o.d):x.min} Minuten`]:[`${x.min} Minuten`])],x.t)
       +(heute?slide('Training starten',`data-p="${o?o.p.id:''}" data-d="${o?o.d.id:''}" data-x="${x.id}"`)+`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderes Training</button>`
       :`<button class="btn pri full" data-a="tpOpen" data-v="${x.id}">Termin ansehen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`);
     if(it){
@@ -4839,7 +4840,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-28-2';
+const NEU = '2026-12-28-3';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
