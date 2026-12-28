@@ -184,6 +184,10 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .hero.ende>*{position:relative}
 .kilo{display:block;aspect-ratio:1;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
 .empty+.kilo,.btn+.kilo{width:min(68%,270px);margin:10px auto 0}
+.kilo.kl.kl{width:150px;margin:12px auto}.kilo.spaet{animation:fd .3s .4s both}
+.toast.mit{background:none;padding:0;display:grid;justify-items:center}.toast.mit b{background:var(--tx);padding:11px 18px 12px}.toast.mit .kilo{width:132px;margin-bottom:-9px;animation:kh .35s ease-out}
+@keyframes kh{from{transform:translateY(40%) scale(.7)}60%{transform:translateY(-6%) scale(1.04)}}
+.rest .kilo{flex:none;width:68px;margin:-14px 0 -2px -8px}
 
 /* ---- Kalenderkästchen ---- */
 .wd,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -516,7 +520,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .sw.on{background:var(--c)}.sw.on::after{left:30px;background:#fff}
 .dunkel .big{font-size:min(46vw,220px);text-align:center;margin:9vh 0 8px;color:var(--acc)}
 @media (max-width:379px){.cell.tp>svg{width:15px;height:15px;top:5px;right:2px;stroke-width:2.8}.cell.tp>small{left:4px}.st2>div{padding-left:4px;padding-right:4px}.st2 .stepper{grid-template-columns:38px minmax(0,1fr) 38px}.st2 .stepper input{font-size:29px}.sets .kopf,.set{grid-template-columns:52px minmax(0,1fr) minmax(0,1.15fr) 22px;gap:4px;padding-left:8px;padding-right:8px}.set .jetzt{font-size:23px}.set .alt{font-size:15px}.count b{font-size:104px}}
-@media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.tabs button{font-size:13px}}
+@media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.rest .kilo{width:50px;margin-top:0}.tabs button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.btn.halt i{transition:clip-path 1s linear!important}}
 </style>
 </head>
@@ -979,8 +983,8 @@ function tick(){
     const mode=timer?'run':(Date.now()<alarmUntil?'alarm':'idle');
     if(el.dataset.mode!==mode){
       el.dataset.mode=mode;el.className='rest'+(mode==='alarm'?' alarm':'');
-      el.innerHTML=mode==='run'?`<span class="l k">Pause</span><span class="t num"></span><button data-a="tAdd" data-v="-15" aria-label="15 Sekunden weniger">−15</button><button data-a="tAdd" data-v="15" aria-label="15 Sekunden mehr">+15</button><button data-a="tStop">Weiter</button>`
-        :mode==='alarm'?`<span class="t" style="margin-left:0">Weiter</span><span class="l k">Pause vorbei</span><button data-a="tStop" aria-label="Schließen">${ic('x')}</button>`
+      el.innerHTML=mode==='run'?`${kilo('shake')}<span class="vh">Pause</span><span class="t num"></span><button data-a="tAdd" data-v="-15" aria-label="15 Sekunden weniger">−15</button><button data-a="tAdd" data-v="15" aria-label="15 Sekunden mehr">+15</button><button data-a="tStop">Weiter</button>`
+        :mode==='alarm'?`${kilo('heben')}<span class="t" style="margin-left:0">Weiter</span><span class="l k">Pause vorbei</span><button data-a="tStop" aria-label="Schließen">${ic('x')}</button>`
         :`<span class="l">Pause startet nach dem Satz</span><button data-a="tStart" data-v="60">1:00</button><button data-a="tStart" data-v="120">2:00</button>`;
     }
     if(mode==='run'){const left=(timer.end-Date.now())/1000;el.querySelector('.t').textContent=mmss(left)}
@@ -1105,7 +1109,8 @@ function halten(b,cb){
   b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)go()};b.onkeyup=no;b.oncontextmenu=e=>e.preventDefault();
 }
 function input(title,val='',ph=''){return new Promise(res=>{sheet(title,`<input id="inp" value="${esc(val)}" placeholder="${esc(ph)}" maxlength="60"><button class="btn pri full" style="margin-top:14px" id="inpOk">Speichern</button>`,()=>res(null));const i=$('#inp');setTimeout(()=>{i.focus();i.select()},50);const done=()=>{const v=i.value.trim();sheetCb=null;closeSheet(true);res(v)};$('#inpOk').onclick=done;i.onkeydown=e=>{if(e.key==='Enter')done()}})}
-function toast(t){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),Math.max(2000,t.length*60))}
+// k: Bild von Kilo über dem Hinweis, nur wenn etwas geschafft oder angelegt ist, nie bei Fehlern
+function toast(t,k){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;if(k){d.className+=' mit';d.innerHTML=kilo(k)+`<b>${esc(t)}</b>`}document.body.appendChild(d);setTimeout(()=>d.remove(),Math.max(k?2800:2000,t.length*60))}
 function copy(text){
   const fb=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast('Kopiert'),()=>toast(fb()?'Kopiert':'Bitte manuell kopieren'));
@@ -1282,7 +1287,7 @@ function records(max){
 
 V.plans=()=>{
   const akt=aktivePlaene();
-  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div><h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
+  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div>${kilo('dabei','kilo kl')}<h2 class="lbl">Vorlagen</h2>${tplList()}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
   const rest=S.plans.filter(x=>!akt.includes(x));
   const l=(x,an)=>`<div class="kach">${x.map(p=>kachel(p,an,'button',`data-a="editPlan" data-v="${p.id}"`)).join('')}</div>`;
   let h=l(akt,true);
@@ -1297,9 +1302,9 @@ V.plan=()=>{
   let h=`<button class="toggle" style="margin-bottom:16px" role="switch" aria-checked="${an}" data-a="${an?'deactivate':'activate'}" data-v="${p.id}"><span class="grow">Aktiv<small>Steht bei „Jetzt trainieren“ zur Wahl</small></span><span class="sw ${an?'on':''}"></span></button>`;
   const ein=einTag(p);
   if(!ein)h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
-  if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>`;
+  if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>${kilo('kettle')}`;
   h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${ein?'':`${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button>`}</div>`;
-  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">${ein?'Noch keine Übungen.':'Dieser Tag ist noch leer.'}</div>`;
+  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">${ein?'Noch keine Übungen.':'Dieser Tag ist noch leer.'}</div>${kilo('kettle','kilo kl')}`;
   h+=`<div class="two" style="margin-top:22px"><button class="btn pri" data-a="addItem" data-v="${di}">${ic('plus')}Übung</button><button class="btn" data-a="startDay" data-p="${p.id}" data-d="${d.id}">Trainieren</button></div><button class="link" style="margin-top:10px" data-a="renamePlan">Name, Farbe und Icon</button>${ein?'<br><button class="link" data-a="addDay">Weiterer Trainingstag</button>':''}`;
   return h;
 };
@@ -1422,8 +1427,12 @@ function geraet(e,w){
   }
   return `<div class="ger">${bild?`<div class="bild" style="height:${H}px" aria-hidden="true">${bild}</div>`:''}<div class="zeile"><button data-a="exEq" data-v="${esc(e.id)}" aria-label="Gerät ändern, jetzt ${GER[g]||'keins gewählt'}">${GER[g]||'Gerät wählen'}${ic('down')}</button><span>${txt}</span></div></div>`;
 }
+// Damit Kilo in der Pause und nach einem Rekord sofort da ist
+let kiloDa=0;
+function kiloVor(){if(kiloDa||RUHIG.matches)return;kiloDa=1;['shake','heben','stark','klatsch'].forEach(n=>{new Image().src=`img/kilo/${n}.webp`})}
 function vWorkout(){
   const c=S.current;if(!c){UI.r='home';return ''}
+  kiloVor();
   const q=wPos(),n=c.entries.length;
   let h=`<main class="tr"><div class="wtop"><button class="ib" data-a="home" aria-label="Zur Übersicht">${ic('left')}</button><div class="grow"><span>${esc(c.name)}</span><span class="mu">${n?`Übung ${q.ei+1} von ${n}`:'Noch keine Übung'}</span></div><span id="elapsed" class="num">0:00</span><button class="ib" data-a="wMenu" aria-label="Trainings-Optionen">${ic('more')}</button><button class="end" data-a="finish">Beenden</button></div>`;
   if(n>1)h+=`<div class="fort" aria-hidden="true">${c.entries.map((x,k)=>`<i class="${k===q.ei?'cur':x.sets.every(y=>y.done)?'on':''}"></i>`).join('')}</div>`;
@@ -1447,7 +1456,7 @@ function vWorkout(){
     if(ps.length<2)h+=`<button class="btn full sm" style="margin-top:8px" data-a="partAdd" ${ds}>${ic('plus')}Gewicht im selben Satz</button>`;
     if(s.done&&all)h+=`<button class="link" style="margin-top:6px" data-a="done" ${ds}>Satz ${si+1} zurücknehmen</button>`;
     h+=`<h2 class="lbl">Alle Übungen</h2><div class="list">${c.entries.map((x,k)=>{const dn=x.sets.filter(y=>y.done).length;return `<button class="li" data-a="toEx" data-e="${k}" ${k===ei?'aria-current="true"':''}><span class="grow" style="font-weight:${k===ei?700:500}">${esc(exById(x.exId).name)}</span>${dn===x.sets.length?`<span style="color:var(--acc)">${mk}</span>`:`<span class="sm b">${dn} von ${x.sets.length}</span>`}</button>`}).join('')}</div>`;
-  }else h+=`<div class="empty" style="margin-top:20px">Füg deine erste Übung hinzu.</div>`;
+  }else h+=`<div class="empty" style="margin-top:20px">Füg deine erste Übung hinzu.</div>${kilo('kettle','kilo kl')}`;
   return h+`<button class="btn full ${q?'':'pri'}" style="margin-top:20px" data-a="wAddEx">${ic('plus')}Übung hinzufügen</button></main><div class="wbar">${S.settings.timer?'<div class="rest" id="rest"></div>':''}<div class="uhr" id="uhr"></div></div>`;
 }
 // nächste Übung mit offenen Sätzen, -1 wenn alles geschafft ist
@@ -1669,7 +1678,7 @@ function urteil(a,b){
 }
 function entwicklung(){
   const ks=monate(),h='<h2 class="lbl">Monat für Monat</h2>';
-  if(ks.length<2)return h+`<div class="empty">Die erste Einschätzung kommt, sobald du in zwei Monaten etwas eingetragen oder trainiert hast. Wieg dich am besten einmal pro Woche.</div>`;
+  if(ks.length<2)return h+`<div class="empty">Die erste Einschätzung kommt, sobald du in zwei Monaten etwas eingetragen oder trainiert hast. Wieg dich am besten einmal pro Woche.</div>${kilo('warte','kilo kl')}`;
   const ix=Math.max(0,ks.slice(0,-1).indexOf(UI.dev)),b=monat(ks[ix]),a=monat(ks[ix+1]),f=kraft(a,b),u=urteil(a,b),fa=fettAus(a.m).v,fb=fettAus(b.m).v;
   const kopf=(k)=>monName(k,Math.floor(k/12)===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'});
   const val=(x)=>x.w!=null?`${fw(Math.round(x.w*10)/10)} kg`:'–';
@@ -1790,7 +1799,7 @@ V.inst=()=>{
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
   const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<button class="ib cam" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>`,zeilen:[meInfo()]});
-  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'}${profAktuell()}
+  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'+kilo('heben','kilo kl')}${profAktuell()}
 <h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${instOffen()?zeile(['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']):''}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
 let plateTarget=null;
@@ -1805,7 +1814,7 @@ V.orm=()=>{
   const P=[[100,1],[95,2],[90,4],[85,6],[80,8],[75,10],[70,12],[65,15],[60,18],[50,25]];
   return `<div class="two"><label class="field" style="margin-top:0"><span>Gewicht in kg</span><input id="oW" inputmode="decimal" class="num" value="${fw(orm.w)}"></label><label class="field" style="margin-top:0"><span>Wiederholungen</span><input id="oR" inputmode="numeric" class="num" value="${orm.r}"></label></div><div class="sm b" style="margin-top:20px">Geschätztes Maximum</div><div class="big num" style="white-space:nowrap">${fw(Math.round(m*10)/10)} kg</div><table class="t" style="margin-top:16px;font-size:16px"><tr><th>Anteil</th><th class="r">Gewicht</th><th class="r">Wdh. ca.</th></tr>${P.map(([p,r])=>`<tr><td>${p} %</td><td class="r"><b>${fw(rd(m*p/100))} kg</b></td><td class="r">${r}</td></tr>`).join('')}</table><p class="mu sm" style="margin-top:14px">Am genauesten bis etwa 10 Wiederholungen.</p>`;
 };
-V.timer=()=>`<div id="bigT" class="big num">0:00</div><p id="ofT" class="b" style="text-align:center;min-height:1.4em"></p><div class="g3" style="margin-top:7vh">${[30,60,90,120,150,180].map(v=>`<button class="chip ${timer&&timer.total===v?'on':''}" data-a="tStart" data-v="${v}">${mmss(v)}</button>`).join('')}</div><div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:36px"><button class="btn pri" data-a="tStop">Stopp</button><button class="btn" data-a="tAdd" data-v="15">+15 Sek.</button></div>`;
+V.timer=()=>`<div id="bigT" class="big num">0:00</div><p id="ofT" class="b" style="text-align:center;min-height:1.4em"></p>${kilo('shake','kilo kl')}<div class="g3" style="margin-top:3vh">${[30,60,90,120,150,180].map(v=>`<button class="chip ${timer&&timer.total===v?'on':''}" data-a="tStart" data-v="${v}">${mmss(v)}</button>`).join('')}</div><div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:36px"><button class="btn pri" data-a="tStop">Stopp</button><button class="btn" data-a="tAdd" data-v="15">+15 Sek.</button></div>`;
 const tg=(k,l)=>`<button class="toggle" type="button" data-a="setTog" data-v="${k}">${l}<span class="sw ${S.settings[k]?'on':''}"></span></button>`;
 const pauseWahl=(s=S.settings)=>`<div class="field">${tg('timer','Pausentimer')}</div>${s.timer?`<div class="field"><span>Standard-Pause</span><div class="chips">${[60,90,120,150,180].map(v=>`<button class="chip ${s.rest===v?'on':''}" data-a="setVal" data-k="rest" data-v="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}`;
 const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div>`;
@@ -1870,7 +1879,7 @@ A.weOk=()=>{
   if(alt&&W.d===tag(alt.start)&&W.t===hm(alt.start)){w.start=alt.start;w.end=Math.round(min)===Math.max(1,Math.round((alt.end-alt.start)/6e4))?alt.end:alt.start+Math.round(min)*6e4}
   const nur=new Set([...entries,...(alt?alt.entries:[])].map(k=>k.exId)),vor=alt?S.workouts.indexOf(alt):Infinity;
   S.workouts=S.workouts.filter(k=>k!==alt).concat(w).sort((a,b)=>a.start-b.start);rekordeNeu(Math.min(vor,S.workouts.indexOf(w)),nur);
-  save();freigabeNeu();UI.we=null;UI.histId=w.id;toast(alt?'Gespeichert':'Training nachgetragen');go('hdetail');
+  save();freigabeNeu();UI.we=null;UI.histId=w.id;toast(alt?'Gespeichert':'Training nachgetragen',alt?'':'klatsch');go('hdetail');
 };
 document.addEventListener('input',e=>{
   const W=UI.we,t=e.target;if(!W||UI.r!=='wedit')return;const k={weN:'name',weD:'d',weT:'t',weM:'min'}[t.id];if(k){W[k]=t.value;return}
@@ -1881,7 +1890,7 @@ function tplPlan(v){
   const t=TPL[+v];const p={id:uid(),name:t.name,ton:freiTon(),days:t.days.map(([n,items])=>({id:uid(),name:n,items:items.map(([exId,sets,a,b])=>({id:uid(),exId,sets,repMin:a,repMax:b,weight:null,rest:BIG.has(exId)?150:90}))}))};
   S.plans.push(p);setAktiv(p.id,1);save();freigabeNeu();return p;
 }
-A.useTpl=d=>{const p=tplPlan(d.v);closeSheet(true);toast('Plan angelegt');UI.planId=p.id;UI.dayIx=0;go('plan')};
+A.useTpl=d=>{const p=tplPlan(d.v);closeSheet(true);toast('Plan angelegt','dabei');UI.planId=p.id;UI.dayIx=0;go('plan')};
 // Name, Farbe und Zeichen eines Plans, mit Vorschau. Ohne p für einen neuen. Das Zeichen folgt dem Namen, bis jemand eines antippt.
 function planForm(title,p){return new Promise(res=>{
   const q={name:p?p.name:'',days:p?p.days:[],ton:p?planTon(p):freiTon(),icon:p&&p.icon===planIcon(p)?p.icon:undefined},$q=x=>$('#bd '+x);
@@ -1951,11 +1960,11 @@ async function useCode(raw,nurPlan){
   if(!o){toast(String(raw).trim()?'Der Code ist nicht vollständig. Bitte kopiere ihn noch einmal ganz.':'Füg zuerst einen Code ein');return}
   if(Array.isArray(o.d)){
     let p;try{p=importPlan(o)}catch(e){toast('Dieser Plan lässt sich nicht lesen');return}
-    closeSheet(true);toast('Plan importiert');UI.planId=p.id;UI.dayIx=0;go('plan');return;
+    closeSheet(true);toast('Plan importiert','dabei');UI.planId=p.id;UI.dayIx=0;go('plan');return;
   }
   if(nurPlan){toast('Das ist eine Sicherung, kein Plan. Laden kannst du sie nur unter Profil, Daten sichern');return}
   if(!await ask(`Sicherung mit ${plural(o.workouts.length,'Training','Trainings')} laden? Deine aktuellen Daten werden ersetzt.`,'Wiederherstellen',true))return;
-  S=migrate(o);save();freigabeNeu();toast('Wiederhergestellt');go('home');
+  S=migrate(o);save();freigabeNeu();toast('Wiederhergestellt','jubel');go('home');
 }
 A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
@@ -2023,7 +2032,13 @@ A.delSet=async d=>{const en=cur(d);if(en.sets.length<=1){toast('Mindestens 1 Sat
 A.done=d=>{const en=cur(d);const s=en.sets[+d.s];if(s.done){s.done=false;UI.si=+d.s;save();render();return}
   // Am Gerät ohne Gewicht: einmal nachfragen, der zweite Tipp speichert trotzdem.
   const g=gerOf(exById(en.exId)),o=en.id+':'+d.s;if(s.w==null&&g&&g!=='kg'&&UI.ohne!==o&&!en.sets.some(x=>x.done&&!x.w)){UI.ohne=o;toast('Noch kein Gewicht. Tipp noch mal, um ohne zu speichern.');return}
-  s.r=planR(en,+d.s);(s.drops||[]).forEach((x,p)=>{x.r=planR(en,+d.s,p+1);if(x.w==null)x.w=0});UI.si=null;UI.neu={e:+d.e,s:+d.s,t:Date.now()};markDone(en,s)};
+  s.r=planR(en,+d.s);(s.drops||[]).forEach((x,p)=>{x.r=planR(en,+d.s,p+1);if(x.w==null)x.w=0});UI.si=null;UI.neu={e:+d.e,s:+d.s,t:Date.now()};
+  const vor=rekJetzt(en.exId);markDone(en,s);const nach=rekJetzt(en.exId);
+  if(nach&&(!vor||nach.kind==='Gewicht'&&(vor.kind!=='Gewicht'||nach.v>vor.v)))toast('Neuer Rekord: '+nach.txt.split('→')[0].trim(),'heben');
+  else if(nextOpen(+d.e)<0)toast('Alles geschafft','klatsch');
+  else if(en.sets.every(x=>x.done))toast('Übung geschafft','stark')};
+// Rekord dieser Übung im laufenden Training, das schwerste Gewicht zuerst
+const rekJetzt=id=>prsVon(S.current,S.workouts.length,new Set([id])).sort((a,b)=>(b.kind==='Gewicht')-(a.kind==='Gewicht')||b.v-a.v)[0];
 function markDone(en,s){s.done=true;S.settings.hintSeen=true;if(s.w==null)s.w=0;save();if(S.settings.timer)startTimer(en.rest);vib(30);render()}
 A.exEq=d=>{const e=exById(d.v),g=gerOf(e);sheet('Gerät',`<p class="mu" style="margin-bottom:8px">Womit machst du ${esc(e.name)}? Die App merkt es sich für diese Übung.</p><div class="menu">${Object.entries(GER).map(([k,l])=>`<button data-a="exEqSet" data-v="${esc(e.id)}" data-k="${k}" ${k===g?'aria-current="true"':''}><span class="grow">${l}</span>${k===g?ic('check'):''}</button>`).join('')}</div>`)};
 A.exEqSet=d=>{const e=S.exercises.find(x=>x.id===d.v);if(e&&GER[d.k]){e.eq=d.k;save()}closeSheet(true);render()};
@@ -2115,8 +2130,8 @@ A.tpNew=d=>{
     Object.assign(x,n);if(moved){x.rev=(x.rev||0)+1;x.neu=!!(x.kal||x.mit.length);x.alt=x.mit.filter(m=>m!==x.von&&!(x.nein||[]).includes(m))}
     if(!old)S.planned.push(x);save();freigabeNeu();
     if(mit.size)window.EISEN.einladen(x.id,[...mit]);
-    if(d.an){closeSheet(true);render();return}
-    render();A.tpOpen({v:x.id});
+    if(d.an){closeSheet(true);render()}else{render();A.tpOpen({v:x.id})}
+    if(!old)toast('Training geplant','dabei');
   };
 };
 A.tpOpen=d=>{
@@ -2225,7 +2240,7 @@ function zusage(o,name){
   if(a&&!o.w){
     if(o.j)addTermin({k:'termin',i:a.ref,n:a.name,s:a.t,m:a.min,c:a.c,y:a.icon,g:a.zus},name,true,a.items);else{angebotWeg(name,a.ref);save()}
     const da=S.planned.find(y=>y.von===name&&y.ref===a.ref);
-    merke(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`,da?da.id:a.ref,name,a.t);neu();return true;
+    merke(o.j?`${name} ist einverstanden: ${a.name}, ${tpWhen(a.t)}`:`${name} passt die andere Uhrzeit nicht: ${a.name}`,da?da.id:a.ref,name,a.t,false,o.j?'dabei':'');neu();return true;
   }
   // w: Wer eingeladen hat, sagt das ganze Training ab (1) oder lädt einen wieder aus (2).
   if((o.w===1||o.w===2)&&!o.j){
@@ -2237,7 +2252,7 @@ function zusage(o,name){
   if(x.t===o.s){
     const ohne=l=>(l||[]).filter(n=>n!==name);let weg=false;x.ja=ohne(x.ja);x.nein=ohne(x.nein);
     if(o.j){x.ja.push(name);save()}else weg=abgelehnt(x,name);
-    merke(o.j?`${name} ist dabei: ${x.name}`:weg?`${name} kann nicht. ${x.name} ist aus deinem Kalender gelöscht.`:`${name} hat abgesagt: ${x.name}`,x.id,name,x.t);neu();
+    merke(o.j?`${name} ist dabei: ${x.name}`:weg?`${name} kann nicht. ${x.name} ist aus deinem Kalender gelöscht.`:`${name} hat abgesagt: ${x.name}`,x.id,name,x.t,false,o.j?'dabei':'');neu();
   }
   return true;
 }
@@ -2246,7 +2261,7 @@ function zusageAus(l,name){
   let n=0;kommend().forEach(x=>{if(x.von!==name&&(x.mit||[]).includes(name)&&![...(x.ja||[]),...(x.nein||[])].includes(name)&&l.some(y=>y.t===x.t&&y.name===x.name)){x.ja=[...(x.ja||[]),name];n++;merke(`${name} ist dabei: ${x.name}`,x.id,name,x.t,true)}});if(n)save();
 }
 // Kurz einblenden und in der Glocke festhalten. id und name: um welches Training und welchen Freund es geht
-function merke(t,id,name,s,still){if(!still)toast(t);if(window.EISEN.melde)window.EISEN.melde({k:'tp:'+id+':'+name,x:t,b:tpWhen(s),g:'termin:'+id,von:name,s})}
+function merke(t,id,name,s,still,k){if(!still)toast(t,k);if(window.EISEN.melde)window.EISEN.melde({k:'tp:'+id+':'+name,x:t,b:tpWhen(s),g:'termin:'+id,von:name,s})}
 const kommend=()=>S.planned.filter(x=>x.t>=sod(Date.now())).sort((a,b)=>a.t-b.t);
 // Was sich im Chat verschicken lässt.
 const teilbar=()=>({plaene:S.plans.map(p=>({id:p.id,name:p.name,days:p.days.map(x=>({id:x.id,name:tpName(p,x)}))})),termine:kommend().filter(x=>x.t>Date.now()).slice(0,8)});
@@ -2575,12 +2590,12 @@ function eanOk(c){
 const kBalken=(v,z)=>z?`<div class="kb" role="img" aria-label="${kcalT(v)} von ${kcalT(z)} Kalorien"><i style="width:${Math.min(100,v/z*100).toFixed(1)}%"></i></div>`:'';
 const restT=(v,z)=>z?v<=z?`Noch ${kcalT(z-v)} kcal`:`${kcalT(v-z)} kcal über dem Ziel`:'';
 V.food=()=>{
-  if(!S.diet.on)return `<p style="font-size:19px">Trag ein, was du isst und trinkst, und sieh, wie viel Energie und Eiweiß drinstecken.</p><div style="margin-top:18px">${[['calc','Tagesziel','Aus deinen Körperdaten vorgeschlagen, du kannst es ändern'],['scan','Barcode scannen','Packung vor die Kamera halten'],['food','Eigene Gerichte','Einmal anlegen, immer wieder eintragen']].map(([i,a,b])=>`<div class="tool"><div class="ic">${ic(i)}</div><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}</div><button class="btn pri full" style="margin-top:26px" data-a="sub" data-v="diet">Einrichten</button><p class="sm mu" style="margin-top:20px">Dein Tagebuch bleibt auf deinem Handy, solange du es nicht mit deinen Trainings im Konto sicherst.</p>`;
+  if(!S.diet.on)return `<p style="font-size:19px">Trag ein, was du isst und trinkst, und sieh, wie viel Energie und Eiweiß drinstecken.</p>${kilo('shake','kilo kl')}<div style="margin-top:18px">${[['calc','Tagesziel','Aus deinen Körperdaten vorgeschlagen, du kannst es ändern'],['scan','Barcode scannen','Packung vor die Kamera halten'],['food','Eigene Gerichte','Einmal anlegen, immer wieder eintragen']].map(([i,a,b])=>`<div class="tool"><div class="ic">${ic(i)}</div><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}</div><button class="btn pri full" style="margin-top:26px" data-a="sub" data-v="diet">Einrichten</button><p class="sm mu" style="margin-top:20px">Dein Tagebuch bleibt auf deinem Handy, solange du es nicht mit deinen Trainings im Konto sicherst.</p>`;
   const d=essTag(),l=amTag(d),n=summe(l),z=zielK(),h=tag(Date.now()),ew=jung()?null:S.diet.ew;
   let o=`<section class="hero ess"><div class="row"><button class="ib" style="margin-left:-10px" data-a="back" aria-label="Zurück zur Startseite">${ic('left')}</button><h1 class="d grow r" style="font-size:44px">Essen</h1></div><div class="row tagw"><button class="ib" data-a="fTag" data-v="-1" aria-label="Tag davor">${ic('left')}</button><b class="grow">${tagName(d)}</b>${d<h?`<button class="ib" data-a="fTag" data-v="1" aria-label="Tag danach">${ic('right')}</button>`:'<span class="ib"></span>'}</div>
 <div class="zahl num" style="${gross(kcalT(n.kcal)+' kcal',110)}">${kcalT(n.kcal)} kcal</div>${z?`<p class="b" style="margin-top:8px">von ${kcalT(z)}</p>`:''}${kBalken(n.kcal,z)}${z?`<p class="b" style="color:var(--acc)">${restT(n.kcal,z)}</p>`:''}
 <div class="stats" style="margin-top:22px">${[[n.ew,ew?`von ${ew} g Eiweiß`:'g Eiweiß'],[n.kh,'g Kohlenhydrate'],[n.fe,'g Fett']].map(([v,t])=>`<div class="stat"><b class="num">${Math.round(v)}</b><small>${t}</small></div>`).join('')}</div></section>
-<div style="height:18px"></div><button class="btn pri full" data-a="fAdd">Eintragen</button><button class="btn full" style="margin-top:10px" data-a="fScan">${ic('scan')}Barcode scannen</button>`;
+<div style="height:18px"></div><button class="btn pri full" data-a="fAdd">Eintragen</button><button class="btn full" style="margin-top:10px" data-a="fScan">${ic('scan')}Barcode scannen</button>${l.length?'':kilo('shake','kilo kl')}`;
   o+=MAHL.map((m,i)=>{
     const x=l.filter(e=>abschnitt(e)===i),s=summe(x),g=!x.length&&amTag(tagPlus(d,-1)).some(e=>abschnitt(e)===i&&!e.sum),li=i===TR?literT(x):'';
     return `<div class="row mz"><h2 class="lbl grow">${m}${x.length?`<span class="r num">${li?li+', ':''}${kcalT(s.kcal)} kcal</span>`:''}</h2><button class="ib" data-a="fAdd" data-v="${i}" aria-label="${m} eintragen">${ic('plus')}</button></div>${x.map(e=>`<button class="li" data-a="fEdit" data-v="${esc(e.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(e.name)}</b>${e.sum?'':`<small class="num">${mengeT(e)}</small>`}</span><b class="num">${kcalT(e.kcal*e.g/100)}</b></button>`).join('')}${g?`<button class="link" data-a="fGestern" data-v="${i}">Wie am Tag davor</button>`:''}${i===TR?`<button class="btn sm full" style="margin-top:10px" data-a="fWasser">${ic('plus')}Glas Wasser, 200 ml</button>`:''}`;
@@ -2629,7 +2644,7 @@ V.fadd=()=>{
   if(!BLS)blsLaden().then(()=>{if(UI.r==='fadd'&&$('#fres'))$('#fres').innerHTML=essListe()});
   return `<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Eigenes</button></div>${UI.fz?'':`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung.</p>`;
 };
-V.dishes=()=>(S.dishes.length?[...S.dishes].sort((a,b)=>b.t-a.t).map(g=>`<button class="li" data-a="fDish" data-v="${esc(g.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(g.name)}</b><small class="num">${g.items.length?`${kcalT(alsPortion(g).kcal)} kcal je Portion, ${plural(g.items.length,'Zutat','Zutaten')}`:'Noch keine Zutaten'}</small></span>${ic('right')}</button>`).join(''):'<div class="empty">Leg ein Gericht mit seinen Zutaten an. Danach trägst du es mit einem Tipp ein.</div>')+`<button class="btn pri full" style="margin-top:22px" data-a="fDishNeu">Neues Gericht</button>`;
+V.dishes=()=>(S.dishes.length?[...S.dishes].sort((a,b)=>b.t-a.t).map(g=>`<button class="li" data-a="fDish" data-v="${esc(g.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(g.name)}</b><small class="num">${g.items.length?`${kcalT(alsPortion(g).kcal)} kcal je Portion, ${plural(g.items.length,'Zutat','Zutaten')}`:'Noch keine Zutaten'}</small></span>${ic('right')}</button>`).join(''):'<div class="empty">Leg ein Gericht mit seinen Zutaten an. Danach trägst du es mit einem Tipp ein.</div>'+kilo('shake','kilo kl'))+`<button class="btn pri full" style="margin-top:22px" data-a="fDishNeu">Neues Gericht</button>`;
 const dishById=id=>S.dishes.find(x=>x.id===id);
 V.dish=()=>{
   const g=dishById(UI.fi);if(!g){UI.r='dishes';return V.dishes()}
@@ -2665,15 +2680,19 @@ function merkFood(f,g){
   if(!x){x={id:f.id,q:f.q,marke:f.marke||'',code:f.code||'',port:f.port||null,tr:f.tr||0,...kern(f)};S.foods.push(x)}
   x.t=Date.now();x.g=g;
 }
+// Gibt zurück, ob damit das Eiweißziel des Tages erreicht ist
+const ewDa=d=>!jung()&&S.diet.ew>0&&summe(amTag(d)).ew>=S.diet.ew;
 function eintragen(f,g,m,d=essTag()){
+  const vor=ewDa(d);
   if(istDish(f)){f.t=Date.now();f=alsPortion(f)}else merkFood(f,g);
-  S.eaten.push({id:uid(),d,...mAls(m),...kern(f),por:f.por?1:0,g});save();
+  S.eaten.push({id:uid(),d,...mAls(m),...kern(f),por:f.por?1:0,g});save();return !vor&&ewDa(d);
 }
+const EWZIEL=['Eiweißziel geschafft','stark'];
 const mVor=f=>UI.fm??(f.tr?TR:mahlJetzt());
 function essWahl(f){
   if(UI.fz){const z=dishById(UI.fz);if(!z||istDish(f))return;return mengeSheet(f,{g:startG(f),ok:'Hinzufügen',fertig:g=>{merkFood(f,g);z.items.push({...kern(f),g});save();UI.fq='';UI.fi=z.id;UI.fz=null;go('dish')}})}
   const p=istDish(f)?alsPortion(f):f;
-  mengeSheet(p,{g:startG(f),m:mVor(f),ok:'Eintragen',fertig:(g,m)=>{eintragen(f,g,m);UI.fq='';toast('Eingetragen');go('food')}});
+  mengeSheet(p,{g:startG(f),m:mVor(f),ok:'Eintragen',fertig:(g,m)=>{const ziel=eintragen(f,g,m);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast('Eingetragen')}});
 }
 // Eigenes Lebensmittel. v: Werte zum Ausfüllen, zum Beispiel aus einem Scan ohne Nährwerte
 function eigenSheet(v={},hinweis=''){
@@ -2762,7 +2781,7 @@ A.fScan=async()=>{
 };
 async function essCode(c){
   const f=S.foods.find(x=>x.code===c);if(f)return essWahl(f);
-  sheet('Barcode','<p class="mu" role="status" id="scW">Sucht das Produkt …</p>');const w=$('#scW');
+  sheet('Barcode','<p class="mu" role="status" id="scW">Sucht das Produkt …</p>'+kilo('warte','kilo kl'));const w=$('#scW');
   try{
     const o=await offCode(c);if(!w.isConnected)return;closeSheet(true);
     if(o&&!o.luecke)essWahl(o);
@@ -2774,7 +2793,7 @@ A.fTag=d=>{const h=tag(Date.now()),x=tagPlus(essTag(),+d.v);UI.fd=x>=h?null:x;re
 A.fZu=d=>{if(UI.r==='home')SUB.food='home';UI.fd=d.v===tag(Date.now())?null:d.v;go('food')};
 A.fAdd=d=>{UI.fz=d.z||null;UI.fm=d.v==null?null:+d.v;UI.fq='';offL=null;offErr='';if(d.h){UI.fd=null;SUB.food='home'}SUB.fadd=UI.fz?'dish':'food';TITLES.fadd=UI.fz?'Zutat':UI.fm==null?'Eintragen':MAHL[UI.fm];go('fadd')};
 A.fPick=d=>{const f=FL[+d.v];if(f)essWahl(f)};
-A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f);eintragen(f,g,m);toast(`${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:f),g})}`);$('#fres').innerHTML=essListe()};
+A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f);if(eintragen(f,g,m))toast(...EWZIEL);else toast(`${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:f),g})}`);$('#fres').innerHTML=essListe()};
 A.fEigen=()=>eigenSheet({name:(UI.fq||'').trim(),ml:UI.fm===TR&&!UI.fz?1:0});
 // Mehrere Gläser am Tag bleiben eine Zeile
 A.fWasser=()=>{const d=essTag(),x=amTag(d).find(y=>y.tr&&y.ml&&!y.kcal&&y.name==='Wasser');if(x)x.g=Math.min(10000,x.g+200);else S.eaten.push({id:uid(),d,...mAls(TR),...kern({name:'Wasser',ml:1,kcal:0,ew:0,kh:0,fe:0}),por:0,g:200});save();render()};
@@ -2868,7 +2887,7 @@ function showUpdate(id){
   // Nicht beim Training, in einer Pause, beim Tippen oder über einem offenen Fenster stören.
   if(document.visibilityState!=='visible'||UI.r==='workout'||timer||uhr.start||$('#bd')||document.activeElement.matches('input,textarea,select'))return;
   clearInterval(updWait);updWait=null;updSeen=id;
-  sheet('Update verfügbar',`<p class="mu" style="margin:4px 0 18px">Es gibt eine neue Version von EISEN. Deine Trainingsdaten bleiben erhalten.</p><div class="two"><button class="btn ghost" data-a="close">Später</button><button class="btn pri" id="updOk">Aktualisieren</button></div>`);
+  sheet('Update verfügbar',`${kilo('hi','kilo kl')}<p class="mu" style="margin:4px 0 18px">Es gibt eine neue Version von EISEN. Deine Trainingsdaten bleiben erhalten.</p><div class="two"><button class="btn ghost" data-a="close">Später</button><button class="btn pri" id="updOk">Aktualisieren</button></div>`);
   $('#updOk').onclick=()=>{try{sessionStorage.setItem('eisen.update',id)}catch(e){}save();location.reload()};
 }
 document.addEventListener('DOMContentLoaded',()=>{updOwn=[...document.querySelectorAll('style,script')].map(x=>x.textContent);checkUpdate()});
@@ -2939,7 +2958,7 @@ function pushGo(z){
 const tourTag=(n,k,i,u)=>`<div class="cell ${k?u?'tp':'on':''}" style="--k:${k||''}"><small>${n}</small>${i?ic('p_'+i):''}${u||''}</div>`;
 const tourSatz=(n,a,j,c)=>`<div class="set ${c}"><span class="nr">${n}</span><span class="alt">${a}</span><span class="jetzt">${j}</span><span>${c==='done'?mk:''}</span></div>`;
 const TOUR=[
-  {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich auf der Startseite und nach dem Training.'],
+  {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich in der Pause und wenn du etwas schaffst.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
@@ -3585,7 +3604,7 @@ const STEP = {
 const GATE = {
   code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
   intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + nameFld(wunsch()) + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
-  wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
+  wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}${E.kilo('warte', 'kilo kl')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
 const codeFld = n => fld(n ? 'Code aus der E-Mail' : '6-stelliger Code', 'acCode', `inputmode="numeric" autocomplete="one-time-code" maxlength="${n || 6}" class="num" style="font:900 ${n ? 40 : 48}px/1 var(--fd);letter-spacing:${n ? .12 : .2}em;text-align:center"`);
 const sel = (id, l, v, o) => `<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -3603,7 +3622,7 @@ function profForm(p) {
     errBox + pri('Speichern')) +
     '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte stehen unter „Meine Daten“.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>';
 }
-const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>` : '<div class="empty lade">Lädt …</div>';
+const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>${E.kilo('platt', 'kilo kl')}` : '<div class="empty lade">Lädt …</div>' + E.kilo('warte', 'kilo kl spaet');
 
 V.account = () => {
   TITLES.account = 'Konto';
@@ -3666,7 +3685,7 @@ V.friend = () => {
     zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` + liste +
     (X.chat && f.key ? `<button class="btn full" style="margin-top:18px" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : '') +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
-      more || (liste ? '' : `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>`)) +
+      more || (liste ? '' : `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>${E.kilo('warte', 'kilo kl')}`)) +
     `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`;
 };
 V.ftrain = () => {
@@ -3791,7 +3810,7 @@ async function siRunde(netz) {
         if ($('#bd') || ['setup', 'me'].includes(UI.r) || document.activeElement.matches('input,textarea,select')) { bald(5000); return; }
         const n = D.leer(), anders = D.abgleich(R, m.base ? JSON.parse(m.base) : {}, m.leer);
         siSet(uid, { an: 1, dk: m.dk, code: m.code, rev: d.time, base: JSON.stringify(D.verzeichnis(R)), zeit: Date.now() }); m = siM(uid);
-        if (anders) { render(); E.neu(); if (n && !D.leer()) toast('Deine Trainings sind wieder da'); }
+        if (anders) { render(); E.neu(); if (n && !D.leer()) toast('Deine Trainings sind wieder da', 'jubel'); }
       }
     }
     if (!neu && JSON.stringify(D.verzeichnis()) === m.base) { siState(uid, ''); return; }
@@ -3901,7 +3920,7 @@ function zeig() { crop = null; store.set(SETUP, SU); go('setup'); }
 const entfaellt = () => { const k = SU.list[SU.i]; return (k === 'plan' && E.stand().plan) || (k === 'app' && !E.instApp()) || (k === 'push' && !(E.pushBereit && E.pushBereit())); };
 function weiter() {
   do SU.i++; while (entfaellt());
-  if (SU.i < SU.list.length) zeig(); else { ende(); toast('Alles eingerichtet'); }
+  if (SU.i < SU.list.length) zeig(); else { ende(); toast('Alles eingerichtet', 'jubel'); }
 }
 function ende() { const r = SU && SU.alle ? 'settings' : 'home'; store.set(SETUP, null); SU = null; crop = null; go(r); if (ses) syncQuiet(); siFragen(); }
 V.setup = () => {
@@ -4710,7 +4729,7 @@ A.ibAdd = (d, b) => run(b, async () => {
   const v = p.termin && p.payload.v === 1, t = v ? E.neueZeit(p.payload, p.from, true) : p.termin ? E.addTermin(p.payload, p.from) : null;
   if (v) reply({ an: p.from, i: kennung(p), s: p.termin.t, j: 1 });
   if (!t) E.importPlan(p.payload);
-  X.inbox = X.inbox.filter(x => x !== p); toast(v ? 'Neue Uhrzeit eingetragen' : t ? 'Training eingetragen' : 'Plan übernommen'); render();
+  X.inbox = X.inbox.filter(x => x !== p); toast(v ? 'Neue Uhrzeit eingetragen' : t ? 'Training eingetragen' : 'Plan übernommen', 'dabei'); render();
   raeumen(p.von); if (t) A.tpOpen({ v: t });
   const chat = () => antwortImChat(frBy(p.von), p, 'ja'); if (!t) chat();
   await commit(del('plans/' + p.id));
@@ -4848,7 +4867,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-28-4';
+const NEU = '2026-12-28-5';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
