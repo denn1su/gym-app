@@ -25,8 +25,9 @@ const sende=async(p,t)=>{await p.fill('#chTx',t);await p.click('.cbar .los');awa
 const plus=async p=>{await p.click('[data-a=chAdd]');await p.click('[data-a=stAuf]');await p.waitForSelector('.stkg')},st=p=>p.locator('#chL .stk'),schick=async(p,k)=>{await plus(p);await p.click(`[data-a=stSend][data-v=${k}]`);await p.waitForSelector('#bd',{state:'detached'})};
 const da=(p,n)=>bis(async()=>await st(p).count()===n&&!/Wird gesendet/.test(await p.textContent('#chL'))),geladen=(p,s)=>bis(()=>p.evaluate(s=>[...document.querySelectorAll(s)].every(i=>i.complete&&i.naturalWidth>0),s));
 
-/* ---- Kilo steht auf der Startseite und auf leeren Seiten, sonst nicht ---- */
-await a.click('.chk [data-a=back]');for(const[v,n]of[['home',1],['plans',0],['history',1],['friends',0],['tools',0]]){await tab(a,v);await a.waitForTimeout(300);ok((n?'Kilo auf ':'kein Kilo auf ')+v,await a.locator('main .kilo').count()===n&&await geladen(a,'main .kilo')&&await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot(a,'ki-'+v)}
+/* ---- Kilo steht als Figur nur auf leeren Seiten, auf der Startseite ist er im Bild ---- */
+await a.click('.chk [data-a=back]');for(const[v,n]of[['home',0],['plans',0],['history',1],['friends',0],['tools',0]]){await tab(a,v);await a.waitForTimeout(300);ok((n?'Kilo auf ':'kein Kilo auf ')+v,await a.locator('main .kilo').count()===n&&await geladen(a,'main .kilo')&&await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot(a,'ki-'+v)}
+await tab(a,'home');for(let i=0;i<5;i++){ok('Startbild mit Kilo',/img\/kilo\/start-/.test(await a.getAttribute('.hero.bild>img','src'))&&await geladen(a,'.hero.bild>img'));await a.click('.hero.bild>img',{position:{x:300,y:60}})}
 await chat(a);
 
 /* ---- Aussuchen und senden ---- */
