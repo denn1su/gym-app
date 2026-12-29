@@ -1,4 +1,4 @@
-// EISEN-Ton: Pause, Level-Aufstieg, Chat, stille Mitteilung bei offener App, Schalter und Anleitung für Android.
+// EISEN-Ton: Pause, Level-Aufstieg, Chat, stille Mitteilung bei offener App, Schalter und Hinweise in den Einstellungen.
 // Braucht nur "python3 -m http.server 8098 -d docs" und Playwright. Neue Nachrichten im echten Chat prüft chat.js.
 const {chromium,devices}=require('./pw');
 const B='http://localhost:8098/',ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},warte=ms=>new Promise(r=>setTimeout(r,ms));
@@ -36,10 +36,9 @@ const e=await p.evaluate(()=>ERF[0]);const hoch=await p.evaluate(()=>[...K]);con
 const auf=/Level \d+ erreicht/.test(JSON.stringify(e));ok('Level-Aufstieg: vier Schläge aufwärts, Mitteilung still',auf?hoch.length===4&&hoch[3]>hoch[0]&&e.leise===true:false);
 /* ---- Seite „Mitteilungen“ ---- */
 await p.evaluate(()=>{EISEN.uid=()=>'x';EISEN.server=async()=>({key:'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM'});EISEN.A.sub({v:'push'})});
-await p.waitForSelector('[data-a=tonProbe]');await n();await p.click('[data-a=tonProbe]');ok('Anhören spielt den Ton',await n()===1);
-const [d]=await Promise.all([p.waitForEvent('download'),p.click('a[download]')]);ok('Speichern lädt EISEN.mp3',d.suggestedFilename()==='EISEN.mp3');
+await p.waitForSelector('text=Mitteilungen klingen mit dem Ton deines Handys');ok('Hinweis zum Ton, nichts zum Selbsteinstellen',await p.locator('a[download]').count()===0);
 ok('nichts läuft seitlich hinaus',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-if(process.env.SHOTS){await p.waitForTimeout(1500);await p.locator('h2:has-text("EISEN-Ton")').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOTS+'/push.png',fullPage:true});await p.evaluate(()=>EISEN.A.sub({v:'settings'}));await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/settings.png',fullPage:true});await p.evaluate(()=>EISEN.tourAuf('glocke'));await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/tour.png'})}
+if(process.env.SHOTS){await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/push.png',fullPage:true});await p.evaluate(()=>EISEN.A.sub({v:'settings'}));await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/settings.png',fullPage:true});await p.evaluate(()=>EISEN.tourAuf('glocke'));await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/tour.png'})}
 /* ---- Offline ---- */
 await c.setOffline(true);await p.reload();await p.mouse.click(5,5);ok('Ton auch ohne Internet',await p.waitForFunction(()=>EISEN.ton('chat')).then(()=>true,()=>false));
 ok('keine Fehler im Browser',!errs.length);if(errs.length)console.log(errs);
