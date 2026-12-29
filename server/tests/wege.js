@@ -31,7 +31,7 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
     };
     await alle(); await frei();
     // Startseite: Level und Kalorien stehen ohne Suchen da
-    A.equal(await p.locator('.stand .lvz').count(), 1); A.match(await p.textContent('.stand'), /Kalorien.*einrichten/s); A.equal(await p.getAttribute('.hero .lvm .lvs', 'aria-label'), 'Level 1, Roheisen');
+    A.equal(await p.locator('.stand .lvz').count(), 1); A.match(await p.textContent('.stand'), /Kalorien.*einrichten/s); A.equal(await p.getAttribute('.hero .lvm .lvs', 'aria-label'), 'Level 1, Neuling, Roheisen');
     A(await p.evaluate(() => document.querySelector('.stand').getBoundingClientRect().bottom + scrollY) < 1.3 * height);
     await p.click('.stand [data-v=food]'); A.equal(await wo(), 'food');
     await p.evaluate(() => { EISEN.V; const s = JSON.parse(__eisenExport()); s.diet = { ...s.diet, on: true, kcal: 2200, prot: 150 }; s.updatedAt = Date.now() + 1000; localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; });

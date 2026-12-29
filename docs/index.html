@@ -350,15 +350,38 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 @media (pointer:coarse){.sheet{position:relative}.sheet::before{content:"";position:absolute;top:9px;left:calc(50% - 20px);width:40px;height:4px;background:var(--mu);opacity:.6;border-radius:2px}}
 
 /* ---- Freunde ---- */
-.suche{display:flex;gap:8px;align-items:flex-end}
+.suche{position:relative;display:flex}
 .suche .field{flex:1;min-width:0;margin:0}
-.suche .btn{min-height:54px}
-.freund{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--a);padding:16px 14px 16px 16px;margin-bottom:8px;border-radius:4px}
-.freund .ava{width:68px;height:78px;font-size:42px}
-.freund .d{display:block;font-size:30px;text-transform:none;line-height:1}
-.freund small{display:block;font-size:15px;margin-top:5px;overflow-wrap:anywhere}
-.freund .ok{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-weight:700}
-.freund .ok svg{width:17px;height:17px}
+.suche input{padding-left:48px}
+.suche>svg{position:absolute;left:14px;top:50%;width:24px;height:24px;margin-top:-12px;color:var(--mu);pointer-events:none}
+/* Der Knopf kommt erst, wenn etwas im Feld steht */
+.suche .btn{min-height:54px;margin-left:8px}.suche:has(input:placeholder-shown) .btn{display:none}
+.suche+#acErr:empty{display:none}
+/* Bestätigte Freunde: Foto als Kachel, darauf Name und Stand, darunter der Chat. Bei ungerader Zahl ist die erste breit. */
+.fkn{--b:calc((min(100vw,640px) - 50px)/2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.fk{min-width:0;border-radius:4px;overflow:hidden;background:var(--s2)}
+.fk .freund{position:relative;display:block;overflow:hidden;width:100%;height:calc(var(--b)*1.2);background:var(--a);color:#fff;text-align:left}
+.fk:first-child:nth-last-child(odd){grid-column:1/3}.fk:first-child:nth-last-child(odd) .freund{height:calc(var(--b)*1.45)}
+.fk .freund:active{opacity:.85}
+.fk .ava{position:absolute;inset:0;width:100%;height:100%;clip-path:none;background:none}
+.fk .ava img{object-position:50% 30%}
+.fk .oh .ava{color:var(--c);font-size:calc(var(--b)*.92);line-height:.82;align-items:flex-start;justify-content:flex-end;padding:12px 12px 0 0}
+.fk .hg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(20px) brightness(.6)}
+.fk .hg+.ava{inset:14px auto auto 14px;width:84px;height:84px;border-radius:4px}
+.fk .mitbild::after{content:"";position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,#0C0D0FE6)}
+.fk .un{position:absolute;z-index:1;left:12px;right:12px;bottom:10px}
+.fk .un .d{display:block;line-height:1.1}
+.fk .un small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:3px;font-size:min(15px,4vw);font-weight:600;line-height:1.25}
+.fk .on{position:absolute;z-index:1;top:12px;right:12px;width:14px;height:14px;border-radius:50%;background:#6BE39A;box-shadow:0 0 0 3px #0C0D0F}
+.zuchat{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;font-weight:700}
+.zuchat svg.i{width:22px;height:22px}.zuchat:active{background:var(--s3)}
+.zuchat.neu{background:var(--c);color:var(--on)}
+/* Was auf eine Antwort wartet: Einladungen, Pläne, Anfragen */
+.wart{background:var(--s1);border-radius:4px;padding:16px;margin-top:10px}
+form+.wart{margin-top:22px}
+.wart .d{display:block;line-height:1.05;overflow-wrap:anywhere;margin:2px 0 4px}
+.wart p{overflow-wrap:anywhere}.wart .two{margin-top:14px}
+.wart .wer{display:flex;align-items:center;gap:14px}
 .toggle:has(small){padding:9px 0}
 .toggle small{display:block;font-size:15px;font-weight:500;color:var(--mu);overflow-wrap:anywhere}
 
@@ -371,10 +394,6 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .nl{display:flex;align-items:center;border-bottom:1px solid var(--line)}.nl .tool{flex:1;min-width:0;border:0}.nl .ib{margin-right:-10px;color:var(--mu)}
 .tabs button{position:relative}
 .tabs .nz{position:absolute;top:5px;left:calc(50% + 7px)}
-.fz{position:relative}
-.freund.mit{padding-right:78px}
-.zuchat{position:absolute;right:12px;top:calc(50% - 30px);width:52px;height:52px;background:var(--c);color:var(--on);border-radius:4px}
-.zuchat .nz{position:absolute;top:-7px;right:-7px}
 .hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:max(var(--st) + 8px,var(--ob) - 6px);padding-bottom:8px;overflow:visible}
 .chk .ib{margin-left:-10px}
 .chk .row{text-align:left;min-height:56px}
@@ -965,8 +984,10 @@ function vergleich(w){
    Wird immer aus den gespeicherten Trainings gerechnet und nirgends abgelegt, so passt es nach Ändern, Löschen, Sicherung und Kontowechsel von selbst.
    Gewicht zählt nicht, sonst wären Anfänger im Nachteil. Je Tag gibt es eine Obergrenze, damit sich zu viel Training nicht lohnt. Eine Pause kostet nichts. */
 const LV={tag:100,satz:5,saetze:30,rekord:25,rekorde:5,woche:50};
-// Ab welchem Level ein Rang gilt und welche Farbe seine Scheibe hat, wie bei Hantelscheiben im Studio. Die letzte ist hell mit dunkler Schrift.
-const RANG=[[1,'Roheisen','#363B43'],[5,'Gusseisen','#646D7B'],[10,'Schmiedeeisen','#1C7544'],[20,'Stahl','#3A50D9'],[30,'Edelstahl','#7439BD'],[40,'Titan','#B0242C'],[50,'Wolfram','#D5DBE4']];
+/* Jeder Rang hat 100 Level. Danach geht es im nächsten wieder bei Level 1 los. Nach dem zehnten heißt es Mythos 2, Mythos 3 und so weiter, ein Ende gibt es nicht.
+   Die Farbe am Rang ist der Rand der Scheibe. In jedem Rang gibt es dieselben Zwischenschritte: ab diesem Level eine neue Scheibe in eigener Farbe. */
+const RANG=[['Neuling','#8B93A0'],['Athlet','#B98A62'],['Kraftpaket','#E8ECF2'],['Maschine','#E2BE55'],['Gladiator','#3FBF7F'],['Champion','#5B8CFF'],['Koloss','#A873F0'],['Gigant','#F0596A'],['Legende','#5FE0E6'],['Mythos','#FFE9A8']];
+const STUFE=[[1,'Roheisen','#363B43'],[10,'Gusseisen','#646D7B'],[25,'Schmiedeeisen','#1C7544'],[40,'Stahl','#3A50D9'],[55,'Edelstahl','#7439BD'],[70,'Titan','#B0242C'],[85,'Wolfram','#D5DBE4']];
 function punkte(l=S.workouts){
   const tage=new Map(),wo=new Set();let p=0;
   l.forEach(w=>{const n=nSets(w);if(!n)return;const k=sod(w.start),x=tage.get(k)||[0,0];x[0]+=n;x[1]+=(w.prs||[]).length;tage.set(k,x);wo.add(wkStart(w.start))});
@@ -974,34 +995,35 @@ function punkte(l=S.workouts){
   wo.forEach(t=>{if(wo.has(wkStart(t-3*DAY)))p+=LV.woche});
   return p;
 }
-// n: Level, hat und von: Punkte im Level und wie viele es braucht. Jedes Level braucht 50 Punkte mehr als das davor.
-function levelAus(p){let n=1,von=100;while(p>=von){p-=von;n++;von+=50}return{n,hat:p,von}}
-const lvRang=n=>RANG.filter(x=>x[0]<=n).pop();
+// g zählt die Level über alle Ränge. lvRang(g): [erstes Level des Rangs, Name, Farbe], lvZahl(g): das Level im Rang, 1 bis 100, lvStufe(g): der Zwischenschritt
+const lvRang=g=>{const k=Math.floor((g-1)/100),m=RANG.length-1,[n,c]=RANG[Math.min(k,m)];return[k*100+1,k>m?`${n} ${k-m+1}`:n,c]};
+const lvZahl=g=>(g-1)%100+1;
+const lvStufe=g=>STUFE.filter(x=>x[0]<=lvZahl(g)).pop();
+// n: Level im Rang, hat und von: Punkte im Level und wie viele es braucht.
+// Das erste Level im Rang braucht 101 Punkte, jedes weitere einen mehr. Ein Rang sind gut 15.000 Punkte, bei drei bis vier Trainings in der Woche vier bis sechs Monate.
+function levelAus(p){let g=1;for(;;){const n=lvZahl(g),von=100+n;if(p<von)return{g,n,hat:p,von};p-=von;g++}}
 // Was ein Training gebracht hat, mit dem Stand davor und danach
 function levelPlus(w){const a=punkte(S.workouts.filter(x=>x!==w)),b=punkte();return{plus:b-a,a:levelAus(a),b:levelAus(b)}}
-// Wie viele Trainings es bis zum nächsten Level etwa braucht, nach dem Schnitt der letzten acht. Ohne Verlauf zählt ein übliches Training mit 16 Sätzen.
-function lvRest(l){
-  const w=S.workouts.filter(nSets).slice(-8),tage=new Set(w.map(x=>sod(x.start))).size,je=tage?punkte(w)/tage:180;
-  return `Noch etwa ${plural(Math.max(1,Math.ceil((l.von-l.hat)/je)),'Training','Trainings')}`;
-}
-/* Die Hantelscheibe. n: Zahl in der Mitte, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit dem Rang im Gummi, von: hier beginnt der Ring zu laufen */
+// Das nächste Ziel: der nächste Zwischenschritt, danach der nächste Rang
+const lvZiel=({g,n})=>{const z=STUFE.find(x=>x[0]>n);return[`Noch ${plural(z?z[0]-n:101-n,'Level','Level')}`,z?`bis ${z[1]}`:`bis zum Rang ${lvRang(g+100)[1]}`]};
+/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, von: hier beginnt der Ring zu laufen */
 let lvNr=0;
-function lvScheibe(n,{ring=null,gross=false,von=null}={}){
-  const[ab,name,k]=lvRang(n),id='lv'+ ++lvNr,hell=ab===50,t=hell?'#0C0D0F':'#fff',l=String(n).length;
-  return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="Level ${n}, ${name}"><defs><radialGradient id="${id}" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>${gross?`<path id="${id}o" d="M37 100a63 63 0 0 1 126 0"/><path id="${id}u" d="M24.500 100a75.500 75.500 0 0 0 151 0"/>`:''}</defs>`
+function lvScheibe(g,{ring=null,gross=false,von=null,zahl=lvZahl(g)}={}){
+  const[,name,rand]=lvRang(g),[ab,stufe,k]=lvStufe(g),id='lv'+ ++lvNr,hell=ab===85,t=hell?'#0C0D0F':'#fff',l=Math.min(4,String(zahl).length);
+  return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="${zahl===''?name:`Level ${zahl}, ${name}, ${stufe}`}"><defs><radialGradient id="${id}" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>${gross?`<path id="${id}o" d="M37 100a63 63 0 0 1 126 0"/><path id="${id}u" d="M24.500 100a75.500 75.500 0 0 0 151 0"/>`:''}</defs>`
     +(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
-    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/><circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/><circle cx="100" cy="100" r="${gross?54:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`
-    +(gross?`<g fill="${t}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">Eisen</textPath></text></g>`:'')
-    +`<text x="100" y="${gross?[126,126,121][l-1]:[131,131,123][l-1]}" fill="${t}" style="font-size:${gross?[74,74,56][l-1]:[88,88,66][l-1]}px">${n}</text></svg>`;
+    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/><circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/><circle cx="100" cy="100" r="${gross?54:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="3"/><circle cx="100" cy="100" r="82" fill="none" stroke="${rand}" stroke-width="6"/>`
+    +(gross?`<g fill="${t}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">${stufe}</textPath></text></g>`:'')
+    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${gross?[126,126,120,115][l-1]:[131,131,123,117][l-1]}" fill="${t}" style="font-size:${gross?[74,74,56,42][l-1]:[88,88,66,50][l-1]}px">${zahl}</text>`)+'</svg>';
 }
 const lvProz=l=>Math.round(l.hat/l.von*100);
 // Oben rechts im Bild der Startseite, wie in Spielen: nur Zahl und Ring, alles Weitere nach einem Tipp
-const lvMarke=()=>{if(!S.workouts.length&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.n,{ring:lvProz(l)})}</button>`};
+const lvMarke=()=>{if(!S.workouts.length&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
 // Am Ende eines Trainings: Der Ring läuft vom alten zum neuen Stand, nach einem Aufstieg fällt die neue Scheibe herein und er beginnt von vorn.
 function lvEnde(w){
   const{plus,a,b}=levelPlus(w);if(plus<=0)return '';
-  const auf=b.n>a.n,r=lvRang(b.n);
-  return `<div class="lvk${auf?' auf':''}">${lvScheibe(b.n,{ring:lvProz(b),von:auf?0:lvProz(a)})}<div><div class="d">${auf?`Level ${b.n} erreicht`:`+${plus} Punkte`}</div><p class="b">${auf&&r!==lvRang(a.n)?`Neuer Rang: ${r[1]}`:`${lvRest(b)} bis Level ${b.n+1}`}</p></div></div>`;
+  const auf=b.g>a.g,neu=lvRang(b.g)[1]!==lvRang(a.g)[1],st=lvStufe(b.g);
+  return `<div class="lvk${auf?' auf':''}">${lvScheibe(b.g,{ring:lvProz(b),von:auf?0:lvProz(a)})}<div><div class="d">${neu?'Neuer Rang':auf?`Level ${b.n} erreicht`:`+${plus} Punkte`}</div><p class="b">${neu?`${lvRang(b.g)[1]}, Level ${b.n}`:st!==lvStufe(a.g)?`Neue Scheibe: ${st[1]}`:lvZiel(b).join(' ')}</p></div></div>`;
 }
 function streak(l=S.workouts){
   const weeks=new Set(l.map(w=>wkStart(w.start)));
@@ -1030,7 +1052,7 @@ function finishWorkout(){
   const idx=S.workouts.length;
   c.prs=prsVon(c,idx);
   S.workouts.push(c);S.current=null;timer=null;save();freigabeNeu();
-  const lv=levelPlus(c),laut=lv.b.n>lv.a.n&&ton('level'),pe=pushErfolg(c);
+  const lv=levelPlus(c),laut=lv.b.g>lv.a.g&&ton('level'),pe=pushErfolg(c);
   if(window.EISEN.pushErfolg)window.EISEN.pushErfolg(pe&&{...pe,leise:laut});
   UI.sum=c.id;go('summary');
 }
@@ -1805,7 +1827,7 @@ function statBody(){
 let mess;
 const breite=t=>{try{const f='900 100px "Big Shoulders Display"';if(document.fonts.check(f)){mess=mess||document.createElement('canvas').getContext('2d');mess.font=f;return Math.max(.3,mess.measureText(t).width/100)}}catch(e){}return Math.max(.3,em(t))};
 // Name immer in einer Zeile und so groß, wie die Breite erlaubt. rest ist der Platz, den alles andere braucht.
-const nameFit=(t,mx,rest)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02).toFixed(3)}))`;
+const nameFit=(t,mx,rest,sp=1)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02*sp).toFixed(3)}))`;
 // Kopf: Foto über die ganze Breite, unten darauf der Name. Liegt nur die kleine Fassung vor, steht sie klein vor unscharfem Grund. Ohne Bild gibt es Hanteln.
 // bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
 const profKopf=({bild='',klein='',name,oben='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
@@ -1845,7 +1867,7 @@ const einstKnopf=()=>`<button class="ib" data-a="sub" data-v="settings" aria-lab
 function profAktuell(){
   if(!S.workouts.length)return '';
   const r=records(1)[0],v=levelAus(punkte());
-  return drei([[v.n,'Level',lvRang(v.n)[1],'data-a="level"'],profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
+  return drei([[v.n,'Level',lvRang(v.g)[1],'data-a="level"'],profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
 }
 const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
 /* ================= Als App installieren =================
@@ -1892,10 +1914,11 @@ V.tools=()=>{
 <div class="list">${[...(window.EISEN.uid&&window.EISEN.uid()?[]:k.zeilen.slice(0,1)),['stTab','body','stats','Meine Entwicklung'],['sub','me','me','Meine Daten']].map(zeile).join('')}</div>`;
 };
 V.level=()=>{
-  const l=levelAus(punkte()),r=lvRang(l.n);
-  return `<div class="lvg">${lvScheibe(l.n,{ring:lvProz(l),gross:true})}</div><div class="lvt"><div class="d">${lvRest(l)}</div><p class="mu">bis Level ${l.n+1}</p></div>
-<h2 class="lbl" style="margin-bottom:20px">Deine Scheiben</h2><div class="rge">${RANG.map(x=>`<div class="${x[0]>l.n?'zu':x===r?'jetzt':''}">${lvScheibe(x[0])}${x[1]}<small>${x===r?'Dein Rang':x[0]>l.n?`Ab Level ${x[0]}`:'Geschafft'}</small></div>`).join('')}</div>
-<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Alle bisherigen Trainings zählen mit. Eine Pause kostet dich nichts. Bis Level ${l.n+1} fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
+  const l=levelAus(punkte()),[ab]=lvRang(l.g),st=lvStufe(l.g),[z,bis]=lvZiel(l),jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i);
+  return `<div class="lvg">${lvScheibe(l.g,{ring:lvProz(l),gross:true})}</div><div class="lvt"><div class="d">${z}</div><p class="mu">${bis}</p></div>
+<h2 class="lbl" style="margin-bottom:20px">Deine Scheiben</h2><div class="rge">${STUFE.map(x=>`<div class="${x[0]>l.n?'zu':x===st?'jetzt':''}">${lvScheibe(ab+x[0]-1)}${x[1]}<small>${x===st?'Jetzt':x[0]>l.n?`Ab Level ${x[0]}`:'Geschafft'}</small></div>`).join('')}</div>
+<h2 class="lbl" style="margin-bottom:6px">Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand.</p><div class="rge">${R.map(i=>`<div class="${i>jetzt?'zu':i===jetzt?'jetzt':''}">${lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100})}${lvRang(i*100+1)[1]}<small>${i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft'}</small></div>`).join('')}</div>
+<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -2395,7 +2418,7 @@ function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
 // Was Freunde sehen, und zwar nur, was in "has" steht: train, termine, plan, erfolge, level, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
 // Notizen, Anstrengung, Geburtstag und Messwerte sind nie dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
-const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),level:S.workouts.length?levelAus(punkte()).n:null,plan:aktivePlaene().map(p=>p.name).join(', ')});
+const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),level:S.workouts.length?levelAus(punkte()).g:null,plan:aktivePlaene().map(p=>p.name).join(', ')});
 function trainingPayload(max,has){
   const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
   const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=has.has('plan')&&activePlan(),w=[],o={v:1,x},f=shareInfo();
@@ -2441,7 +2464,7 @@ function readTraining(o){
   const plan=a=>({name:txt(a[0],60,'Plan'),days:l(a[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:typeof i[0]==='string'?txt(i[0],60,'Übung'):name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))});
   const p=Array.isArray(o.p)?[o.p,...l(o.p[2],9)].map(plan):null;
   const e=Array.isArray(o.e)?{n:int(o.e[0],0,1e5,0),r:int(o.e[1],0,1e5,0),s:int(o.e[2],0,5000,0),l:l(o.e[3],12).filter(q=>Number.isFinite(q[2])&&Math.abs(q[2]*6e4-jetzt)<9000*DAY).map(q=>({name:txt(q[0],60,'Übung'),txt:txt(q[1],40,''),t:q[2]*6e4}))}:null;
-  const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),level:int(q.level,1,999,0),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
+  const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),level:int(q.level,1,9999,0),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
   const t=Array.isArray(o.t)?l(o.t,60).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>({t:z[0]*6e4,min:int(z[1],5,600,60),name:txt(z[2],60,'Training'),c:FARBEN[z[3]]&&Number.isInteger(z[3])?z[3]:0,icon:icOk(z[4])})):null;
   return{w,p,e,i,t};
 }
@@ -2492,7 +2515,7 @@ const freundKopf=t=>{
   if(!t)return '';
   const w=t.w||[],n=w.length-1,r=t.e&&t.e.l[0];
   const h=(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
-  return drei([t.i&&t.i.level&&[t.i.level,'Level',lvRang(t.i.level)[1]],n>=0&&profWoche(w),r&&rekWert(r.name,r.txt)])+(h&&`<div class="pzl">${h}</div>`);
+  return drei([t.i&&t.i.level&&[lvZahl(t.i.level),'Level',lvRang(t.i.level)[1]],n>=0&&profWoche(w),r&&rekWert(r.name,r.txt)])+(h&&`<div class="pzl">${h}</div>`);
 };
 const freundTraining=(t,mon,gem=[])=>{
   t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
@@ -3056,8 +3079,9 @@ function pushErfolg(w){
   if(p){const e=kurz(p.exId),g=p.txt.split('→')[0].trim();l.push({title:`Neuer Rekord: ${e}`,body:`${g}${r.length>1?` und ${plural(r.length-1,'weiterer Rekord','weitere Rekorde')}`:''}.`,k:'Neuer Rekord',g,z:e})}
   if(n===1||n===10||n===25||n%50===0)l.push({title:n===1?'Erstes Training geschafft':`${n} Trainings geschafft`,body:n===1?'Der Anfang ist gemacht.':'Das zieht nicht jeder durch.',k:'Geschafft',g:n===1?'1. Training':`${n} Trainings`,z:w.name});
   if(s>1&&S.workouts.filter(x=>wkStart(x.start)===wkStart(w.start)).length===1)l.push({title:`${s} Wochen am Stück`,body:'Bleib dran.',k:'Am Stück',g:`${s} Wochen`,z:'Bleib dran'});
-  const v=levelPlus(w),g=lvRang(v.b.n);
-  if(v.b.n>v.a.n)l.push({title:`Level ${v.b.n} erreicht`,body:g!==lvRang(v.a.n)?`Dein neuer Rang: ${g[1]}.`:`${lvRest(v.b)} bis Level ${v.b.n+1}.`,k:'Aufgestiegen',g:`Level ${v.b.n}`,z:g[1]});
+  // Ein Level gibt es fast jedes Mal, eine Mitteilung nur bei einer neuen Scheibe oder einem neuen Rang.
+  const{a:v0,b:v}=levelPlus(w),st=lvStufe(v.g),[,rn]=lvRang(v.g),rg=rn!==lvRang(v0.g)[1];
+  if(rg||st!==lvStufe(v0.g))l.push({title:rg?`Neuer Rang: ${rn}`:`Level ${v.n} erreicht`,body:rg?'100 Level geschafft.':`Neue Scheibe: ${st[1]}.`,k:'Aufgestiegen',g:rg?rn:`Level ${v.n}`,z:rg?`Level ${v.n}`:st[1]});
   if(!l.length)return null;
   return {...l[0],body:[l[0].body,...l.slice(1).map(x=>x.title+'.')].join(' '),tag:'erfolg-'+w.id,go:'training:'+w.id,knopf:'Ergebnis ansehen'};
 }
@@ -3086,7 +3110,7 @@ const TOUR=[
   {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich in der Pause und wenn du etwas schaffst.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
-  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Level und Kalorien siehst du direkt auf der Startseite.','Einstellungen öffnest du im Profil oben rechts am Zahnrad.'],
+  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Einstellungen öffnest du im Profil oben rechts am Zahnrad.'],
     b:()=>`<div class="alles">${[['play','Jetzt trainieren'],['cal','Training planen'],['star','Level'],['food','Kalorien zählen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
@@ -3101,11 +3125,11 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
-  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Auch Dranbleiben zählt. Eine Pause kostet dich nichts.','Dein Level steht oben auf der Startseite. Der Ring zeigt, wie weit es noch ist.'],
-    b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(12,{ring:70,gross:true})}</div>`,
+  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Dein Level steht oben auf der Startseite. Der Ring zeigt, wie weit es noch ist.'],
+    b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
-  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen.','Sie sehen nur, was du in den Einstellungen freigibst.','Dafür brauchst du ein Konto.'],
-    b:()=>['Max','Lena'].map(n=>`<div class="freund"><span class="ava">${n[0]}</span><span class="grow"><span class="d">${n}</span><small>Trainiert heute um 18:00 Uhr</small></span></div>`).join(''),
+  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Tipp auf die Kachel fürs Profil oder darunter auf „Chat“.','Sie sehen nur, was du in den Einstellungen freigibst.'],
+    b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max','Heute trainiert'],['Lena','Zusammen Fr, 18:00']].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
   {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
     b:()=>`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
@@ -3161,7 +3185,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,einstKnopf,UI,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,einstKnopf,UI,lvScheibe,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3743,7 +3767,7 @@ const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex
 const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']];
 const LEVELS = [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']];
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
-const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${pic}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
+const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${esc(pic)}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
 function profForm(p) {
   return form('profile', head('Profil', 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
     nameFld(X.pub ? X.pub.username : wunsch()) +
@@ -3784,24 +3808,37 @@ const PRIVACY = [
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 24. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns) => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b>${btns}</div>`;
-// Bestätigte Freunde stehen auf einer farbigen Karte, Anfragen als schlichte Zeile.
-const friendCard = f => {
-  const n = f.tr && f.tr.w ? E.trainWoche(f.tr.w) : null;
-  const u = ungelesen(f), chat = X.chat && f.key ? `<button class="ib zuchat" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${esc(f.username)}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}${zahl(u)}</button>` : '';
-  return `<div class="fz"><button class="freund${chat ? ' mit' : ''}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.big || f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${chat ? '' : ic('right')}</button>${chat}</div>`;
+P.lupe = '<path d="M7 3.500h6l4 4v6l-4 4H7l-4-4v-6zM16 16l5.500 5.500"/>';
+// Was unter dem Namen steht: zuerst das nächste gemeinsame Training, dann das zuletzt freigegebene, sonst die Bio.
+const kurzTag = (t, weekday = 'long') => { const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - heute()) / 864e5); return d === 0 ? 'heute' : d === -1 ? 'gestern' : d === 1 ? 'morgen' : d > 1 && d < 7 ? new Date(t).toLocaleDateString('de-DE', { weekday }) : new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }); };
+function freundStand(f) {
+  if (f.neu) return 'Neuer Schlüssel';
+  const g = E.gemeinsam(f.username).find(x => x.gem === 2 && x.t > Date.now()); if (g) return `Zusammen ${kurzTag(g.t, 'short')}, ${uhr(g.t)}`;
+  const w = f.tr && f.tr.w || [], l = w[w.length - 1], n = E.trainWoche(w); if (!l) return f.bio || 'Befreundet';
+  const t = kurzTag(l.start); return t === 'heute' || t === 'gestern' ? (t === 'heute' ? 'Heute' : 'Gestern') + ' trainiert' : n ? `${n}× diese Woche` : `Zuletzt ${t}`;
+}
+// Bestätigte Freunde sind große Kacheln, Anfragen schlichte Zeilen. Liegt nur das kleine Bild vor, bleibt es klein, groß wäre es unscharf.
+const friendCard = (f, breit) => {
+  const u = ungelesen(f), da = zeigtOnline() && istDa(f), n = esc(f.username);
+  const unten = f.neu ? `<button class="zuchat neu" data-a="frPin" data-v="${esc(f.id)}">${ic('lock')}Prüfen</button>` :
+    X.chat && f.key ? `<button class="zuchat${u ? ' neu' : ''}" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${n}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}Chat${zahl(u)}</button>` : '';
+  return `<div class="fk"><button class="freund ${f.pic ? 'mitbild' : 'oh'}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${n}, befreundet${da ? ', jetzt online' : ''}. ${esc(freundStand(f))}">${f.pic && !f.big ? `<span class="hg" style="background-image:url(data:image/jpeg;base64,${esc(f.pic)})"></span>` : ''}${face(f.username, f.big || f.pic)}${da ? '<i class="on"></i>' : ''}<span class="un"><span class="d" style="${E.nameFit(f.username, breit ? 44 : 30, breit ? 64 : 98, breit ? 1 : 2)}">${n}</span><small>${esc(freundStand(f))}</small></span></button>${unten}</div>`;
 };
+const freundeKacheln = l => `<div class="fkn">${l.map((f, i) => friendCard(f, !i && l.length % 2)).join('')}</div>`;
+// Einladung, Plan oder andere Uhrzeit von einem Freund
+const wartet = p => `<div class="wart"><p class="sm b">${esc(p.from)} ${p.termin ? (p.payload.v === 1 ? 'schlägt eine andere Uhrzeit vor' : 'lädt dich zum Training ein') : 'schickt dir einen Plan'}</p><span class="d h-m">${esc(p.name)}</span>${p.termin ? `<p class="b">${E.tpWhen(p.termin.t)}</p>` : ''}<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`;
+const anfrage = f => `<div class="wart"><div class="wer">${face(f.username, f.big || f.pic, ' s')}<p class="grow"><b>${esc(f.username)}</b> möchte mit dir befreundet sein</p></div><div class="two"><button class="btn sm" data-a="frAns" data-v="${esc(f.id)}" data-y="">Ablehnen</button><button class="btn pri sm" data-a="frAns" data-v="${esc(f.id)}" data-y="1">Annehmen</button></div></div>`;
 const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (nameless()) return nameFehlt();
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>${E.kilo('hi')}`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
-  let h = form('add', `<div class="suche">${fld('Freund suchen', 'frName', 'type="search" enterkeyhint="send" placeholder="Benutzername" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"')}<button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
-  if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? (p.payload.v === 1 ? 'Andere Uhrzeit: ' : '') + E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`).join('')}`;
-  if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>' + E.kilo('hi');
-  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, `<span class="tag">Wartet auf Antwort</span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button>`)).join('')}`;
+  let h = form('add', `<div class="suche">${ic('lupe')}<label class="field"><input id="frName" type="search" enterkeyhint="send" aria-label="Freund suchen" placeholder="Benutzername suchen" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label><button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
+  h += incoming.map(anfrage).join('') + X.inbox.map(wartet).join('');
+  // Wer zuletzt geschrieben hat, steht vorn.
+  h += friends.length ? freundeKacheln([...friends].sort((a, b) => neueste(b) - neueste(a))) : `<div class="empty" style="margin-top:22px">Noch keine Freunde. Such oben nach dem Benutzernamen deines Gym Bros.${me && me.username ? ` Du heißt hier <b style="color:var(--tx)">${esc(me.username)}</b>.` : ''}</div>${E.kilo('hi')}`;
+  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<span class="grow" style="overflow-wrap:anywhere"><b>${esc(f.username)}</b><small>Wartet auf Antwort</small></span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button></div>`).join('')}`;
   return h;
 };
 
@@ -3843,7 +3880,7 @@ function shareRows() {
   const on = want || granted(), i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
   const sec = (t, l) => `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" type="button" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
   return (other ? '<div class="empty" style="margin-top:18px">Trainings, Erfolge und Körperdaten kommen von einem anderen Gerät. Hier kannst du sie nur aus- und einschalten.</div><button class="btn full" type="button" style="margin-top:10px" data-a="shDev">Dieses Gerät nehmen</button>' : '') +
-    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['level', 'Level', dev(i.level && 'Level ' + i.level)], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
+    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['level', 'Level', dev(i.level && E.levelTxt(i.level))], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
     sec('Über dich', [['pic', 'Profilbild', X.prof.pic ? 'Eingetragen' : no], ['bio', 'Bio', X.prof.bio || no], ['goal', 'Ziel', nameOf(GOALS, X.prof.goal) || no], ['exp', 'Erfahrung', nameOf(LEVELS, X.prof.experience) || no]]) +
     sec('Körper', [['age', 'Alter', dev(E.koerperTxt({ age: i.age }))], ['h', 'Größe', dev(E.koerperTxt({ h: i.h }))], ['kg', 'Gewicht', dev(E.koerperTxt({ kg: i.kg }))]]);
 }
@@ -4386,7 +4423,7 @@ function puls() {
   const da = document.visibilityState === 'visible' ? 1 : 2;
   X.fr.friends.filter(f => f.key && neueste(f) && ((f.cout.o === 3 ? 1 : f.cout.o) !== da || (da === 1 && alterVon(f.cout) > PULS - 1e4))).sort((a, b) => neueste(b) - neueste(a)).slice(0, 10).forEach(f => post(f, () => {}).catch(() => {}));
 }
-setInterval(() => { if (document.visibilityState === 'visible') puls(); }, PULS);
+setInterval(() => { if (document.visibilityState === 'visible') { puls(); if (UI.r === 'friends') zeigNeu(); } }, PULS);
 document.addEventListener('visibilitychange', () => puls());
 const istDa = f => (f.cin.o === 1 || f.cin.o === 3) && alterVon(f.cin) < PULS + 6e4;
 // Schreibt gerade: wird nur gemeldet, wenn der Freund die App auch offen hat, höchstens alle 20 Sekunden, und endet 6 Sekunden nach dem letzten Zeichen.
@@ -5018,7 +5055,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-5';
+const NEU = '2026-12-29-7';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
