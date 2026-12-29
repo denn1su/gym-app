@@ -388,7 +388,9 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}main:has(.zit:not([hidden]
 .zit{flex:1 0 100%;min-width:0;display:flex;align-items:center;gap:6px}.zit[hidden]{display:none}.zit .zi{flex:1;min-width:0;margin:0;white-space:nowrap;text-overflow:ellipsis}
 .emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emo button{height:50px;font-size:27px;background:var(--s2);border-radius:4px}.emo button[hidden]{display:none}.emo .on{background:var(--c)}
 .bl.stk{background:none!important;padding:0}.bl.stk .stb{display:block;width:min(46vw,184px);height:min(46vw,184px);pointer-events:none}.bl.stk.mr{padding-bottom:14px}.bl.stk>small{padding:0 4px;color:var(--mu)}.bl.stk .zi{background:var(--s1);max-width:min(60vw,260px)}
-.stkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.stkg button{border-radius:4px;aspect-ratio:1}.stkg button:active{background:var(--s2)}.stkg img,.stv{display:block;width:100%;aspect-ratio:1;pointer-events:none}.stv{max-width:180px;margin:12px auto 0}
+.stkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:18px 12px}.stkg button{border-radius:4px;aspect-ratio:1}.stkg button:active{background:var(--s2)}.stgr{margin-bottom:12px}.stgr .chip{padding:0 12px}
+.stx{position:relative;display:block;aspect-ratio:1}.stx img{display:block;width:100%;height:100%;pointer-events:none}.stx.mt img{transform:translateY(-4.5%)}.stx.mt2 img{transform:translateY(-9%) scale(.88)}.stx svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}.stx text{font-family:var(--fd);font-weight:900;text-anchor:middle;fill:#16205E;stroke:#fff;stroke-linejoin:round;paint-order:stroke}
+.stv{width:100%;max-width:200px;margin:4px auto 12px}.stc{justify-content:center;margin-bottom:4px}
 .blitz{outline:2px solid var(--acc);outline-offset:2px}
 .bl.ich{align-self:flex-end;background:var(--c);color:var(--on)}
 .bl.ich>small{color:#DDE2FF;text-align:right}
@@ -454,7 +456,7 @@ main.to{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:calc
 .schritte{list-style:none;counter-reset:s;margin:14px 0}.schritte li{counter-increment:s;position:relative;padding:9px 0 9px 38px}.schritte li::before{content:counter(s);position:absolute;left:0;top:7px;width:26px;height:28px;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:700;font-size:14px;clip-path:var(--kopf)}
 .tipp{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;min-height:60px;max-width:300px;background:var(--s1);border-radius:4px}.tipp i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--s2)}.tipp i.hier,.tipp>b{background:var(--c);color:#fff}.tipp>b{padding:7px 12px;border-radius:18px}.tipp img{border-radius:10px}
 .to .kn{display:grid;gap:8px;margin-top:16px}
-.to .tb>.kilo{width:min(100%,300px);max-height:44vh}.to .stkg{grid-template-columns:repeat(3,1fr)}
+.to .tb>.kilo{width:min(100%,300px);max-height:44vh}.to .stkg img{width:100%}.to .stkg{grid-template-columns:repeat(3,1fr)}
 .to svg.gro{width:56px;height:56px}
 .wi{display:grid;gap:8px}.wi>div{display:flex;align-items:center;gap:14px;background:var(--s2);border-radius:4px;padding:14px 16px;font-weight:700}.wi svg{color:var(--acc)}
 .toz{display:flex;align-items:center;background:var(--a);margin-top:18px;border-radius:4px;padding-right:6px}.toz .tool{border:0;padding-left:16px}
@@ -2979,8 +2981,8 @@ const TOUR=[
   {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
     b:()=>`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
-  {id:'sticker',t:'Sticker',x:['Tipp im Chat auf das Plus und dann auf „Sticker“.','Such einen von Kilo aus. Ein Tipp verschickt ihn sofort.'],
-    b:()=>`<div class="stkg">${['s-hi','s-heben','s-jubel','s-klatsch','s-platt','s-cool'].map(n=>kilo(n,'')).join('')}</div>`,
+  {id:'sticker',t:'Sticker',x:['Tipp im Chat auf das Gesicht neben dem Plus und such einen aus.','Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.'],
+    b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
   {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Du findest es im Profil unter „Essen und Kalorien“.'],
     b:()=>`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
@@ -4110,8 +4112,19 @@ document.addEventListener('submit', e => {
 // sticker (st) nennt nur die Kennung aus STICKER und kann wie ein Text mit z antworten.
 // Ein Termin mit m ersetzt den aus dieser Nachricht, v heißt: Vorschlag des Eingeladenen für eine andere Zeit.
 const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab', 'daten', 'sticker'];
-// Sticker von Kilo: Verschickt wird nur die Kennung, Bild (docs/img/kilo/s-Kennung.webp) und Wortlaut liegen in der App. Was nicht in dieser Liste steht, wird beim Lesen verworfen.
-const STICKER = new Map([['hi', 'Hi!'], ['curl', 'Los geht’s!'], ['jubel', 'Geschafft!'], ['heben', 'Neuer Rekord!'], ['stark', 'Stark!'], ['klatsch', 'Respekt!'], ['kettle', 'Einer geht noch'], ['shake', 'Shake-Zeit'], ['dabei', 'Bin dabei!'], ['warte', 'Wo bleibst du?'], ['cool', 'Läuft'], ['haha', 'Haha!'], ['liebe', 'Danke!'], ['nein', 'Heute nicht'], ['platt', 'Muskelkater'], ['ruhe', 'Ruhetag']]);
+// Sticker von Kilo: Je Gruppe stehen hier Kennung und drei Vorschläge für den Text. Die Bilder liegen ohne Text in docs/img/kilo/st/, den Text zeichnet die App darüber.
+// Verschickt werden nur Kennung (st) und Text (x). Eine Kennung, die hier fehlt, wird beim Lesen verworfen. Leerer Text heißt ohne Text, kein x hat nur eine Nachricht aus älteren Fassungen.
+const STICKER_ART = [
+  ['Training', `curl|Los geht’s!|Curls!|Bizeps heute;heben|Neuer Rekord!|Schwer!|Alles gegeben;kettle|Einer geht noch|Schwung holen|Kettlebell-Tag;stark|Stark!|Schau mal!|Pump!;knie|Beintag!|Tiefer!|Kniebeugen;kreuz|Vom Boden!|Kreuzheben|Hoch damit!;scheibe|Scheibe drauf!|Mehr Gewicht!|20 Kilo mehr;klimm|Hoch da!|Klimmzüge|Noch einer!;boxen|Gib alles!|Komm schon!|Kampfmodus;lauf|Bin unterwegs!|Cardio|Lauf!;seil|Seilspringen!|Aufwärmen|Hüpf!;hampel|Aufwärmen!|Hampelmann|Wach werden!;medball|Fang!|Auf geht’s!|Medizinball;gymball|Boing!|Core-Tag|Balance!;expander|Dehn dich!|Zieh!|Mit Band;rolle|Faszien!|Ausrollen|Das tut weh;turm|Zu leicht!|Alles im Griff|Mehr geht immer;guertel|Gürtel an!|Jetzt wird’s ernst|Schwerer Satz;stoppuhr|Zeit läuft!|Pause vorbei|Noch 30 Sekunden;plan|Plan steht!|Alles erledigt|Abgehakt;waage|Ups!|Alles Muskeln|Massephase;yoga|Ommm|Ganz ruhig|Dehnen;schwitz|Fix und fertig|Puh!|Ich schwitze;platt|Muskelkater|Ich kann nicht mehr|Aua`],
+  ['Gefühle', `liebe|Danke!|Hab dich lieb|Für dich;haha|Haha!|Zu gut!|Ich kann nicht mehr;lachtraen|Ich lach mich weg|Haha!|Der war gut;freu|Juhu!|Jaaa!|Endlich!;sterne|Wow!|Wahnsinn!|Bist du gut!;verliebt|Verliebt!|So schön|Mein Lieblingstag;kussi|Kussi!|Bussi!|Danke dir;umarm|Komm her!|Drück dich|Umarmung!;grins|Hehe|Strahlen!|Läuft bei mir;stolz|Stolz auf dich!|Stolz!|Das war ich;zwinker|Du weißt schon|Alles klar|Zwinker;zunge|Bäh!|Ätsch!|Nur Spaß;verlegen|Oh, danke|Hihi|Wie lieb!;denk|Hmm …|Moment mal|Ich überlege;skepsis|Echt jetzt?|Sicher?|Aha …;augenroll|Na klar …|Ja, ja|Schon wieder?;schock|Was?!|Oh nein!|Nicht dein Ernst!;bumm|Mein Kopf!|Unfassbar!|Kopf explodiert;nervoes|Oh oh …|Ich bin nervös|Hilfe!;wut|Grrr!|Mir reicht’s!|Ich koche!;nein|Heute nicht|Schade|Tut mir leid;weinen|Buhuuu!|Wie traurig|Ich vermisse dich;muede|So müde|Gähn|Brauche Schlaf;krank|Bin krank|Mir geht’s schlecht|Gute Besserung!;schwindel|Mir ist schwindlig|Zu viel!|Uiuiui;hitze|So heiß!|Hitzefrei|Schmelze;frier|So kalt!|Brrr!|Zieh dich warm an`],
+  ['Antworten', `hi|Hi!|Hey du!|Servus!;dabei|Bin dabei!|Ich komme!|Zähl auf mich;ja|Ja!|Erledigt!|Passt!;ok|OK!|Geht klar|Abgemacht!;hundert|100 Prozent!|Genau so!|Volle Punktzahl;klatsch|Respekt!|Bravo!|Applaus!;jubel|Geschafft!|Jaaa!|Super!;fan|Bester!|Weiter so!|Nummer 1!;highfive|High Five!|Schlag ein!|Gut gemacht!;nope|Nein!|Auf keinen Fall|Leider nein;stop|Stopp!|Halt!|Pause!;frage|Hä?|Wann?|Wer kommt mit?;schulter|Keine Ahnung|Mir egal|Weiß nicht;klatscher|Oh Mann|Nicht wahr!|Peinlich;bitte|Bitte, bitte!|Komm schon|Verzeih mir;warte|Wo bleibst du?|Ich warte!|Beeil dich!;wecker|Aufstehen!|Es ist Zeit!|Gleich geht’s los;telefon|Ruf mich an!|Bin am Telefon|Melde dich!;blase|Schreib mir!|Ich tippe …|Erzähl!;tschuess|Tschüss!|Bin weg!|Bis morgen!;schlaf|Gute Nacht!|Schlaf gut!|Psst, ich schlafe`],
+  ['Essen', `shake|Shake-Zeit|Prost!|Eiweiß!;pulver|Eiweiß!|Nachschub!|Ohne geht nicht;wasser|Trink was!|Durst!|Wasser marsch!;kaffee|Erst Kaffee|Guten Morgen!|Wach werden;hunger|Hunger!|Essen fertig?|Wann gibt’s was?;ei|Frühstück!|Spiegelei|Hoch damit!;keule|Mehr Eiweiß!|Hähnchen!|Mahlzeit!;brokkoli|Grünzeug!|Schön gesund|Iss dein Gemüse;banane|Snack-Zeit!|Banane!|Schnelle Energie;apfel|Gesund!|Kleiner Snack|Ein Apfel am Tag;pizza|Pizza!|Cheat Day|Heute zählt nichts;burger|Burger!|Verdient!|Massephase;donut|Nur einer!|Süßes!|Cheat Day;eis|Eis!|Lecker!|Abkühlung`],
+  ['Anlässe', `torte|Alles Gute!|Happy Birthday!|Puste aus!;geschenk|Für dich!|Überraschung!|Pack aus!;party|Party!|Wir feiern!|Glückwunsch!;ballon|Glückwunsch!|Herzlichen Glückwunsch|Hoch hinaus!;pokal|Gewonnen!|Sieger!|Für dich!;medaille|Platz 1!|Gold!|Verdient!;krone|König des Gyms|Chef hier|Verbeug dich!;blume|Für dich!|Danke!|Alles Liebe;klee|Viel Glück!|Glück gehabt!|Daumen drücken;feuer|On fire!|Heiß!|Du brennst!;silvester|Frohes Neues!|Guten Rutsch!|Prosit!;ostern|Frohe Ostern!|Such das Ei!|Hopp, hopp!;kuerbis|Buh!|Süßes oder Saures|Happy Halloween!;weihnacht|Frohe Weihnachten!|Ho ho ho!|Schöne Feiertage!;sommer|Sommer!|Bin im Urlaub|Ab ins Wasser!;regen|Mistwetter|Es regnet|Egal, ich komme!`],
+  ['Spaß', `cool|Läuft|Zu cool|Ganz entspannt;ruhe|Ruhetag|Pause|Chillen;tanz|Tanzen!|Freitag!|Beweg dich!;musik|Mein Lied!|Bin im Tunnel|Musik an!;gitarre|Rock it!|Solo!|Rock ’n’ Roll;mikro|Sing mit!|Lalala!|Mein Lied!;selfie|Selfie!|Gym-Selfie|Cheese!;geld|Zahltag!|Cha-ching!|Du zahlst!;held|Held des Tages|Zur Rettung!|Superkraft!;zauber|Abrakadabra!|Magie!|Simsalabim!;detektiv|Ich such was|Wo bist du?|Verdächtig!;cowboy|Howdy!|Na, Partner?|Yee-haw!;pirat|Arrr!|Ahoi!|Beute!;koch|Meal Prep!|Ich koche!|Essen ist fertig!;geist|Buhuuu!|Geist im Gym|Ich bin nicht da;kopfstand|Kopfüber!|Alles dreht sich|Mal anders;salto|Salto!|Zack!|Wuhu!;umfall|Bin raus|K. o.|Umgefallen`],
+];
+const STICKER = new Map(STICKER_ART.flatMap(([g, l]) => l.split(';').map(z => { const [k, ...x] = z.split('|'); return [k, { g, x }]; }))), ST_LANG = 40;
+// Steuerzeichen, Zeichen für die Schreibrichtung und gestapelte Akzente fliegen heraus, damit fremder Text nicht aus dem Bild läuft.
+const stRein = v => typeof v === 'string' ? [...v.slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/gu, ' ').replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, ST_LANG).join('').trim() : '';
 const mid = () => b64(crypto.getRandomValues(new Uint8Array(9))).replace(/\+/g, '-').replace(/\//g, '_');
 const istText = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
 const frBy = id => X.fr && X.fr.friends.find(f => f.id === id);
@@ -4122,7 +4135,7 @@ function readMsg(m, max) {
   const o = { i: m.i, t: Math.max(0, Math.min(max, Math.round(m.t))), k: m.k };
   if (m.k === 'text') return istText(m.x, CHAT_LANG) ? { ...o, x: m.x, ...(istId(m.z) ? { z: m.z } : {}), ...(m.b === 1 ? { b: 1 } : {}) } : null;
   if (m.k === 'daten') { const d = E.readDaten(m.d); return d && { ...o, d }; }
-  if (m.k === 'sticker') return STICKER.has(m.st) ? { ...o, st: m.st, ...(istId(m.z) ? { z: m.z } : {}) } : null;
+  if (m.k === 'sticker') return STICKER.has(m.st) ? { ...o, st: m.st, x: typeof m.x === 'string' ? stRein(m.x) : STICKER.get(m.st).x[0], ...(istId(m.z) ? { z: m.z } : {}) } : null;
   o.n = istText(m.n, 200) ? m.n.slice(0, 60) : 'Training';
   if (Number.isFinite(m.s) && Math.abs(m.s - max) < 1e11) o.s = Math.round(m.s);
   if (/^[\w-]{6,24}$/.test(m.m)) o.m = m.m;
@@ -4177,7 +4190,8 @@ const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Dat
 
 /* ---- Mitteilungen ---- */
 const wann = m => m.s ? ', ' + E.tpWhen(m.s) : '';
-const kurzTxt = m => ({ text: () => m.x, daten: () => 'Hat dir eine Karte mit Daten geschickt.', sticker: () => `Sticker: ${STICKER.get(m.st)}`, reakt: () => `${m.x} auf „${m.n}“`, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `${m.a ? 'Hat dich ausgeladen' : 'Hat abgesagt'}: ${m.n}${wann(m)}` })[m.k]();
+const stName = x => x ? 'Sticker: ' + x : 'Sticker';
+const kurzTxt = m => ({ text: () => m.x, daten: () => 'Hat dir eine Karte mit Daten geschickt.', sticker: () => stName(m.x), reakt: () => `${m.x} auf „${m.n}“`, plan: () => `Hat dir „${m.n}“ geschickt.`, termin: () => `${m.v || m.m ? 'Andere Uhrzeit?' : 'Bist du dabei?'} ${m.n}${wann(m)}`, ja: () => m.w ? `Ist dabei: ${m.n}${wann(m)}` : `Hat „${m.n}“ angenommen.`, nein: () => `Hat „${m.n}“ abgelehnt.`, ab: () => `${m.a ? 'Hat dich ausgeladen' : 'Hat abgesagt'}: ${m.n}${wann(m)}` })[m.k]();
 const cat = (...l) => { const a = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; l.forEach(x => { a.set(x, i); i += x.length; }); return a; };
 const un64 = t => ub64(t.replace(/-/g, '+').replace(/_/g, '/'));
 // Web-Push-Verschlüsselung (RFC 8291). Lesen kann den Text nur der Browser des Empfängers, nicht das Mail-Skript und nicht Apple oder Google.
@@ -4324,12 +4338,28 @@ TITLES.chat = 'Chat'; SUB.chat = 'friends';
 const tag = t => { const d = new Date(t).setHours(0, 0, 0, 0), h = heute(); return d === h ? 'Heute' : d === new Date(h - 432e5).setHours(0, 0, 0, 0) ? 'Gestern' : new Date(t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
 const uhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 // Worauf man antworten und reagieren kann, und wie es im Zitat heißt
-const ZITAT = ['text', 'plan', 'termin', 'daten', 'sticker'], zitat = m => m.k === 'daten' ? 'Karte mit Daten' : m.k === 'sticker' ? 'Sticker: ' + STICKER.get(m.st) : m.k === 'text' ? (m.x.length > 140 ? m.x.slice(0, 140) + '…' : m.x) : (m.k === 'plan' ? 'Plan: ' : 'Training: ') + m.n;
+const ZITAT = ['text', 'plan', 'termin', 'daten', 'sticker'], zitat = m => m.k === 'daten' ? 'Karte mit Daten' : m.k === 'sticker' ? stName(m.x) : m.k === 'text' ? (m.x.length > 140 ? m.x.slice(0, 140) + '…' : m.x) : (m.k === 'plan' ? 'Plan: ' : 'Training: ') + m.n;
 const finde = (f, i) => { const m = f.cout.l.find(x => x.i === i), n = !m && f.cin.l.find(x => x.i === i), x = m || n; return x && ZITAT.includes(x.k) ? { ...x, ich: !!m } : null; };
-const stBild = (st, cls = 'stb') => E.kilo('s-' + st, cls, 'Sticker: ' + STICKER.get(st));
+// Der Text steht unten auf dem Bild (360 × 360): eine Zeile, lange Texte in zwei möglichst gleich breiten, immer so groß, wie es passt.
+let stMass = null;
+function stSatz(x) {
+  const c = stMass || (stMass = document.createElement('canvas').getContext('2d')); c.font = "900 100px 'Big Shoulders Display',Impact,'Arial Narrow',sans-serif";
+  const t = x.toLocaleUpperCase('de-DE'), br = s => Math.max(1, c.measureText(s).width / 100), w = t.split(' ');
+  let z = [t], g = Math.min(62, 326 / br(t));
+  for (let i = 1; i < w.length && g < 44; i++) { const a = [w.slice(0, i).join(' '), w.slice(i).join(' ')], h = Math.min(44, 326 / Math.max(...a.map(br))); if (h > g) { z = a; g = h; } }
+  return { z, g };
+}
+// Bei zwei Zeilen rückt Kilo höher und wird etwas kleiner, damit der Text nicht vor Gesicht und Händen steht.
+const stZeilen = x => !x ? '' : stSatz(x).z.length > 1 ? ' mt mt2' : ' mt';
+function stText(x) {
+  if (!x) return '';
+  const { z, g } = stSatz(x);
+  return `<svg viewBox="0 0 360 360" aria-hidden="true"><g font-size="${g.toFixed(1)}" stroke-width="${(g * .24).toFixed(1)}">${z.map((s, i) => `<text x="180" y="${(348 - (z.length - 1 - i) * g * .98).toFixed(1)}">${esc(s)}</text>`).join('')}</g></svg>`;
+}
+const stBild = (st, x, cls = 'stb', still) => `<span class="${cls} stx${stZeilen(x)}">${still ? `<img src="img/kilo/st/${st}-still.webp" alt="" loading="lazy" draggable="false">` : E.kilo('st/' + st, '', esc(stName(x)))}${stText(x)}</span>`;
 function chatHtml(f) {
   const all = [...f.cout.l.map(m => ({ ...m, ich: 1 })), ...X.pend.filter(m => m.fid === f.id && !f.cout.l.some(x => x.i === m.i)).map(m => ({ ...m, ich: 1, p: 1 })), ...f.cin.l].sort((a, b) => a.t - b.t);
-  if (!all.length) return `<div class="empty">Noch keine Nachrichten. Schreib ${esc(f.username)} oder schick über das Plus einen Sticker oder Plan.</div>${E.kilo('hi')}`;
+  if (!all.length) return `<div class="empty">Noch keine Nachrichten. Schreib ${esc(f.username)} oder schick einen Sticker.</div>${E.kilo('hi')}`;
   const name = `<b>${esc(f.username)}</b>`; let day = '';
   return all.map(m => {
     const d = tag(m.t), h = d === day ? '' : `<p class="tagz">${d}</p>`; day = d;
@@ -4342,7 +4372,7 @@ function chatHtml(f) {
     const zeit = `<small>${m.b ? 'Bearbeitet, ' : ''}${m.p ? 'Wird gesendet' : uhr(m.t) + (m.ich ? scheiben(hatGelesen(f, m) ? 2 : 1) : '')}</small>`;
     if (m.k === 'text' || m.k === 'sticker') {
       const q = m.z && all.find(x => x.i === m.z && ZITAT.includes(x.k)), zi = m.z ? `<span class="zi" ${q ? `data-a="chZu" data-v="${esc(q.i)}"` : ''}>${q ? `<b>${q.ich ? 'Du' : esc(f.username)}</b>${esc(zitat(q))}` : 'Nachricht nicht mehr da'}</span>` : '';
-      if (m.k === 'sticker') return h + `<button class="bl stk${kl}" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}>${zi}${stBild(m.st)}${zeit}${rk}</button>`;
+      if (m.k === 'sticker') return h + `<button class="bl stk${kl}" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}>${zi}${stBild(m.st, m.x)}${zeit}${rk}</button>`;
       return h + `<button class="bl${kl}" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}>${zi}<span>${esc(m.x)}</span>${zeit}${rk}</button>`;
     }
     if (m.k === 'daten') return h + `<button class="bl kt${kl}" ${m.p ? '' : `data-a="chMsg" data-v="${esc(m.i)}"`}>${datenKarte(m, m.ich ? me.username : f.username, 7)}${zeit}${rk}</button>`;
@@ -4379,7 +4409,7 @@ V.chat = () => {
   return `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<span class="grow"><h1 class="d h-m">${esc(f.username)}</h1><small id="chOn" role="status"></small></span></button></section>` +
     (E.pushAn && E.pushAn() === false ? `<button class="tool" data-a="sub" data-v="push"><span class="ic">${ic('bell')}</span><span class="grow"><b>Mitteilungen einschalten</b><small>Damit du neue Nachrichten sofort siehst</small></span>${ic('right')}</button>` : '') +
     `<div id="chL" class="chl" role="log" aria-live="polite"></div>` +
-    `<form data-form="chat" class="cbar" novalidate><div id="chZ" class="zit" hidden></div><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
+    `<form data-form="chat" class="cbar" novalidate><div id="chZ" class="zit" hidden></div><button class="ib" type="button" data-a="chAdd" aria-label="Plan oder Training senden">${ic('plus')}</button><button class="ib" type="button" data-a="stAuf" aria-label="Sticker">${ic('smile')}</button><textarea id="chTx" rows="1" maxlength="${CHAT_LANG}" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="enter">${esc(X.draft[f.id] || '')}</textarea><button class="ib los" type="submit" aria-label="Senden">${ic('send')}</button></form>`;
 };
 // Über dem Eingabefeld steht, worauf man antwortet (i) oder was man gerade bearbeitet (b). vor: was vorher im Feld stand
 function malBezug() {
@@ -4457,7 +4487,7 @@ F.chat = async () => {
 A.chMsg = d => {
   const f = frBy(X.fid), m = f && finde(f, d.v); if (!m) return;
   const v = `data-v="${esc(m.i)}"`, da = f.cout.e.get(m.i), e = (x, i) => `<button class="${x === da ? 'on' : ''}" ${i > 5 && EMOJI.indexOf(da) < 6 ? 'hidden' : ''} data-a="chRe" ${v} data-e="${x}" aria-pressed="${x === da}">${x}</button>`;
-  sheet('Nachricht', `<div class="emo">${EMOJI.map(e).join('')}</div>${EMOJI.indexOf(da) < 6 ? '<button class="link" data-a="chMehr">Mehr Emojis</button>' : ''}${m.k === 'daten' ? `<div class="bl kt vor">${datenKarte(m, m.ich ? me.username : f.username)}</div>` : m.k === 'sticker' ? stBild(m.st, 'stv') : `<p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 4px;max-height:30vh;overflow:auto">${esc(m.x || m.n)}</p>`}<div class="menu"><button data-a="chAntw" ${v}>${ic('antw')}Antworten</button>` +
+  sheet('Nachricht', `<div class="emo">${EMOJI.map(e).join('')}</div>${EMOJI.indexOf(da) < 6 ? '<button class="link" data-a="chMehr">Mehr Emojis</button>' : ''}${m.k === 'daten' ? `<div class="bl kt vor">${datenKarte(m, m.ich ? me.username : f.username)}</div>` : m.k === 'sticker' ? stBild(m.st, m.x, 'stv') : `<p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 4px;max-height:30vh;overflow:auto">${esc(m.x || m.n)}</p>`}<div class="menu"><button data-a="chAntw" ${v}>${ic('antw')}Antworten</button>` +
     (m.k === 'text' ? `<button data-a="chKopie" ${v}>${ic('copy')}Text kopieren</button>` : '') + (m.ich && m.k === 'text' ? `<button data-a="chBearb" ${v}>${ic('edit')}Bearbeiten</button>` : '') +
     (m.ich ? `<button class="bad" data-a="chDel" ${v}>${ic('trash')}Für beide löschen</button>` : '') + '</div>');
 };
@@ -4508,17 +4538,30 @@ A.chAdd = () => run(null, async () => {
   eigene();
   const f = frBy(X.fid), t = E.teilbar(); if (!f) return;
   const b = (v, d, k, l, i) => `<button data-a="shareGo" data-f="${esc(f.id)}" data-v="${esc(v)}" data-d="${esc(d)}" data-k="${k}">${ic(i)}<span class="grow" style="overflow-wrap:anywhere">${l}</span></button>`;
-  sheet('Senden', `<button class="btn pri full" data-a="tpNew" data-an="${esc(f.id)}">${ic('cal')}Training planen</button><button class="btn full" style="margin-top:10px" data-a="stAuf">${ic('smile')}Sticker</button><button class="btn full" style="margin-top:10px" data-a="daAuf">${ic('stats')}Meine Daten senden</button>` + (t.termine.length ? `<h2 class="lbl">Eigenes Training weitergeben</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(x.name)}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
+  sheet('Senden', `<button class="btn pri full" data-a="tpNew" data-an="${esc(f.id)}">${ic('cal')}Training planen</button><button class="btn full" style="margin-top:10px" data-a="daAuf">${ic('stats')}Meine Daten senden</button>` + (t.termine.length ? `<h2 class="lbl">Eigenes Training weitergeben</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(x.name)}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
     (t.plaene.length ? t.plaene.map(p => `<h2 class="lbl">${esc(p.name)}</h2><div class="menu">${b(p.id, '', '', 'Ganzer Plan', 'plans')}${p.days.length > 1 ? p.days.map(x => b(p.id, x.id, '', esc(x.name), 'push')).join('') : ''}</div>`).join('') : ''));
 });
-/* Sticker: Ein Tipp verschickt ihn sofort. Gesendet wird nur die Kennung. */
-A.stAuf = () => { const f = frBy(X.fid); if (f) sheet('Sticker', `<div class="stkg">${[...STICKER].map(([k, t]) => `<button data-a="stSend" data-v="${k}" aria-label="${t}">${E.kilo('s-' + k, '')}</button>`).join('')}</div>`); };
+/* Sticker: Gruppe und Motiv aussuchen, dann Vorschau mit vorgeschlagenem, eigenem oder ohne Text. Gesendet werden Kennung und Text. */
+let stGr = '';
+A.stAuf = () => { if (!frBy(X.fid)) return; stGr = stGr || STICKER_ART[0][0]; sheet('Sticker', '<div id="stW"></div>'); malSticker(); };
+const malSticker = () => { $('#stW').innerHTML = `<div class="chips stgr">${STICKER_ART.map(([g]) => `<button class="chip ${g === stGr ? 'on' : ''}" type="button" aria-pressed="${g === stGr}" data-a="stGr" data-v="${g}">${g}</button>`).join('')}</div><div class="stkg">${[...STICKER].filter(([, s]) => s.g === stGr).map(([k, s]) => `<button data-a="stWahl" data-v="${k}" aria-label="${esc(s.x[0])}">${stBild(k, s.x[0], '', true)}</button>`).join('')}</div>`; };
+A.stGr = d => { if (!$('#stW') || !STICKER_ART.some(([g]) => g === d.v)) return; stGr = d.v; malSticker(); $('.sheet').scrollTop = 0; };
+A.stWahl = d => {
+  const s = STICKER.get(d.v); if (!s || !frBy(X.fid)) return;
+  const c = (x, t) => `<button class="chip" type="button" data-a="stTx" data-v="${esc(x)}">${esc(t || x)}</button>`;
+  sheet('Vorschau', `<form data-form="sticker" novalidate><div id="stV">${stBild(d.v, s.x[0], 'stv')}</div><div class="chips stc">${s.x.map(x => c(x)).join('')}${c('', 'Ohne Text')}</div><label class="f" for="stTx">Text</label><input id="stTx" data-st="${d.v}" maxlength="${ST_LANG}" value="${esc(s.x[0])}" placeholder="Eigener Text" autocomplete="off" enterkeyhint="send"><div class="two" style="margin-top:14px"><button class="btn" type="button" data-a="stAuf">Anderer</button><button class="btn pri" type="submit">Senden</button></div></form>`); stNeu();
+};
+// Nur der Text wird neu gezeichnet, die Bewegung läuft weiter.
+function stNeu() { const i = $('#stTx'), e = $('#stV .stx'); if (!i || !e) return; const x = stRein(i.value), t = e.querySelector('svg'); if (t) t.remove(); e.insertAdjacentHTML('beforeend', stText(x)); e.className = 'stv stx' + stZeilen(x); document.querySelectorAll('.stc .chip').forEach(b => { const an = b.dataset.v === x; b.classList.toggle('on', an); b.setAttribute('aria-pressed', an); }); }
+A.stTx = d => { const i = $('#stTx'); if (i) { i.value = d.v; stNeu(); } };
+document.addEventListener('input', e => { if (e.target.id === 'stTx') stNeu(); });
+F.sticker = async () => { const i = $('#stTx'); if (i) A.stSend({ v: i.dataset.st, x: i.value }); };
 A.stSend = d => {
   const f = frBy(X.fid); if (!f || UI.r !== 'chat' || !$('#bd') || !STICKER.has(d.v)) return;
   // Wer gerade antwortet, antwortet mit dem Sticker. Eine angefangene Bearbeitung bleibt stehen.
   const b = X.bezug[f.id], z = b && !b.b ? b : null; if (z) delete X.bezug[f.id];
   closeSheet(true); malBezug();
-  const m = { i: mid(), t: Date.now(), k: 'sticker', st: d.v, ...(z ? { z: z.i } : {}) }, fertig = () => { X.pend = X.pend.filter(p => p.i !== m.i); };
+  const m = { i: mid(), t: Date.now(), k: 'sticker', st: d.v, x: stRein(d.x), ...(z ? { z: z.i } : {}) }, fertig = () => { X.pend = X.pend.filter(p => p.i !== m.i); };
   X.pend.push({ ...m, fid: f.id }); malen(true); takt(4000);
   sag(f, m).then(() => { fertig(); zeigNeu(); }, e => { fertig(); toast(msg(e.code)); if (z && !X.bezug[f.id]) X.bezug[f.id] = z; malBezug(); malen(); });
 };
@@ -4867,7 +4910,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-28-5';
+const NEU = '2026-12-29-1';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

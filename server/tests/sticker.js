@@ -1,4 +1,4 @@
-// Sticker im Chat: aussuchen, senden, antworten, reagieren, löschen, Prüfung fremder Sticker, stilles Bild bei reduzierter Bewegung und offline.
+// Sticker im Chat: aussuchen, Vorschau, eigener und ohne Text, senden, antworten, reagieren, löschen, Prüfung fremder Sticker, stilles Bild bei reduzierter Bewegung und offline.
 // Braucht Emulator und server.js, beide frisch gestartet, und Playwright.
 const {chromium}=require('./pw');
 const B='http://localhost:8099/',A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/',N='http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents',own={authorization:'Bearer owner'},PW='langes-passwort';
@@ -22,7 +22,7 @@ const ruck=()=>Promise.all([a,b].map(p=>p.evaluate(()=>document.dispatchEvent(ne
 const bis=async f=>{for(let i=0;i<40;i++){if(await f())return true;if(i%4===3)await ruck();await new Promise(r=>setTimeout(r,200))}return false};
 const chat=async p=>{await tab(p,'friends');await p.click('[data-a=chOpen]');await p.waitForSelector('#chL')};await chat(a);await chat(b);
 const sende=async(p,t)=>{await p.fill('#chTx',t);await p.click('.cbar .los');await p.waitForSelector(`.bl.ich[data-a=chMsg]:has-text("${t}")`)},bl=(p,t)=>p.locator('#chL .bl',{hasText:t}).last(),zu=p=>p.click('.sh-h .ib');
-const plus=async p=>{await p.click('[data-a=chAdd]');await p.click('[data-a=stAuf]');await p.waitForSelector('.stkg')},st=p=>p.locator('#chL .stk'),schick=async(p,k)=>{await plus(p);await p.click(`[data-a=stSend][data-v=${k}]`);await p.waitForSelector('#bd',{state:'detached'})};
+const plus=async p=>{await p.click('.cbar [data-a=stAuf]');await p.waitForSelector('.stkg')},st=p=>p.locator('#chL .stk'),waehl=async(p,k)=>{for(const g of await p.locator('[data-a=stGr]').all()){await g.click();const b=p.locator(`[data-a=stWahl][data-v=${k}]`);if(await b.count()){await b.click();return p.waitForSelector('#stTx')}}throw Error('fehlt: '+k)},schick=async(p,k,x)=>{await plus(p);await waehl(p,k);if(x!==undefined)await p.fill('#stTx',x);await p.click('.sheet [type=submit]');await p.waitForSelector('#bd',{state:'detached'})};
 const da=(p,n)=>bis(async()=>await st(p).count()===n&&!/Wird gesendet/.test(await p.textContent('#chL'))),geladen=(p,s)=>bis(()=>p.evaluate(s=>[...document.querySelectorAll(s)].every(i=>i.complete&&i.naturalWidth>0),s));
 
 /* ---- Kilo steht als Figur auf leeren Seiten, auf der Startseite ist er im Bild. Alles andere prüft kilo.js ---- */
@@ -31,10 +31,17 @@ await tab(a,'home');for(let i=0;i<5;i++){await a.waitForSelector('.hero.bild>img
 await chat(a);
 
 /* ---- Aussuchen und senden ---- */
-await plus(a);const L=await a.locator('[data-a=stSend]').evaluateAll(l=>l.map(b=>[b.dataset.v,b.getAttribute('aria-label')]));ok('16 Sticker mit Wortlaut',L.length===16&&new Set(L.map(x=>x[0])).size===16&&L.every(x=>x[1]));
-ok('alle Bilder da',await geladen(a,'.stkg img'));for(const[k]of L){const r=await a.evaluate(async k=>(await fetch(`img/kilo/s-${k}-still.webp`)).ok,k);if(!r)ok('stilles Bild '+k,false)}
+await plus(a);const L=[];for(const g of await a.locator('[data-a=stGr]').all()){await g.click();L.push(...await a.locator('[data-a=stWahl]').evaluateAll(l=>l.map(b=>[b.dataset.v,b.getAttribute('aria-label')])));await a.evaluate(()=>document.querySelectorAll('.stkg img').forEach(i=>i.loading='eager'));ok('Gruppe '+await g.textContent()+': Bilder da, nichts läuft über',await geladen(a,'.stkg img')&&await a.evaluate(()=>[...document.querySelectorAll('.stkg text')].every(t=>{const b=t.getBBox();return b.x>=0&&b.x+b.width<=360&&b.y+b.height<=364})));await shot(a,'st-wahl-'+L.length)}
+ok('120 verschiedene Sticker mit Vorschlag',L.length===120&&new Set(L.map(x=>x[0])).size===120&&L.every(x=>x[1]));
+for(const[k]of L)for(const t of['','-still']){const r=await a.evaluate(async([k,t])=>(await fetch(`img/kilo/st/${k}${t}.webp`)).ok,[k,t]);if(!r)ok('Bild fehlt: '+k+t,false)}
+await a.locator('[data-a=stGr]').first().click();
 await shot(a,'st-wahl');await zu(a);raus.length=0;await schick(a,'heben');ok('Sticker kommt an',await da(b,1)&&await da(a,1));ok('Bild wird angezeigt',await geladen(b,'#chL .stk img')&&await b.locator('#chL img[alt="Sticker: Neuer Rekord!"]').count()===1);
-ok('nur verschlüsselt hinaus',!raus.some(x=>/sticker|heben|Rekord/i.test(x)));await shot(b,'st-chat');
+ok('nur verschlüsselt hinaus',!raus.some(x=>/sticker|heben|Rekord/i.test(x)));
+/* ---- Vorschau: Vorschlag, eigener Text, ohne Text ---- */
+const vt=()=>a.locator('#stV text').allTextContents();await plus(a);await waehl(a,'heben');ok('Vorschau zeigt den Vorschlag',(await vt()).join(' ')==='NEUER REKORD!'&&await a.locator('.stc .on').textContent()==='Neuer Rekord!'&&await geladen(a,'#stV img'));await a.locator('.stc .chip').nth(1).click();ok('anderer Vorschlag',(await vt()).join()==='SCHWER!');await a.click('.stc [data-v=""]');ok('ohne Text',!(await vt()).length&&await a.locator('.stc .on').textContent()==='Ohne Text');
+await a.fill('#stTx','Morgen um sechs im Gym, ja?');ok('eigener Text in zwei Zeilen',(await vt()).length===2&&(await vt()).join(' ')==='MORGEN UM SECHS IM GYM, JA?'&&!await a.locator('.stc .on').count());ok('Senden ohne Scrollen zu sehen',await a.locator('.sheet [type=submit]').evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight));await shot(a,'st-vorschau');await zu(a);
+for(const[x,alt,n]of[['','Sticker',0],['<b>Müß & "x"</b>','Sticker: <b>Müß & "x"</b>',1]]){const v=await st(a).count();await schick(a,'pizza',x);ok('kommt an: '+(x||'ohne Text'),await da(b,v+1)&&await b.locator('#chL .stk img').last().getAttribute('alt')===alt&&!!await st(b).last().locator('text').count()===!!n&&!await b.locator('#chL .stk b').count())}
+for(let i=0;i<2;i++){const v=await st(a).count();await st(a).last().click();await a.click('[data-a=chDel]');await da(a,v-1);await da(b,v-1)}await shot(b,'st-chat');
 
 /* ---- Antworten, reagieren, löschen ---- */
 await st(b).click();ok('Menü ohne Kopieren und Bearbeiten',!await b.locator('.sheet [data-a=chKopie],.sheet [data-a=chBearb],.sheet [data-a=chDel]').count()&&await b.locator('.sheet .stv').count()===1);await b.click('.emo [data-e="🔥"]');ok('Reaktion darauf',await bis(async()=>await a.locator('.rk').count()===1));
@@ -44,15 +51,17 @@ await st(a).first().click();await a.click('[data-a=chDel]');await a.waitForSelec
 await b.reload();await chat(b);ok('nach dem Neuladen noch da',await da(b,2));
 
 /* ---- Unbekanntes wird verworfen, auch bei verändertem Aufruf ---- */
-for(const k of ['gibtsnicht','__proto__','../../x','"><img src=x onerror=alert(1)>',''])await a.evaluate(k=>{document.body.insertAdjacentHTML('beforeend','<i id="bd" hidden></i>');EISEN.A.stSend({v:k});const e=document.querySelector('i#bd');if(e)e.remove()},k);
+for(const k of ['gibtsnicht','__proto__','../../x','"><img src=x onerror=alert(1)>',''])await a.evaluate(k=>{document.body.insertAdjacentHTML('beforeend','<i id="bd" hidden></i>');EISEN.A.stSend({v:k,x:'a'});const e=document.querySelector('i#bd');if(e)e.remove()},k);
 await a.waitForTimeout(600);ok('unbekannte Kennung geht nicht hinaus',await st(a).count()===2);
 const q=require('fs').readFileSync(__dirname+'/../../docs/index.html','utf8'),teil=(v,n)=>{const i=q.indexOf(v);return q.slice(i,q.indexOf(n,i)+n.length)};
-const lese=new Function('E',teil('const CHAT_MAX','\n')+teil('const STICKER','\n')+teil('const istText','\n')+teil('const istId','\n')+teil('function readMsg','\n}')+';return readMsg')({readDaten:()=>null}),M=x=>lese({i:'abcdefgh',t:5,k:'sticker',...x},9);
-ok('fremde Sticker streng geprüft',M({st:'hi'}).st==='hi'&&[undefined,null,1,'','HI','__proto__','constructor',['hi'],{toString:()=>'hi'},'hi"><b>'].every(s=>M({st:s})===null)&&JSON.stringify(M({st:'hi',x:'<b>',z:'<b>',n:'y'}))==='{"i":"abcdefgh","t":5,"k":"sticker","st":"hi"}');
+const lese=new Function('E',teil('const CHAT_MAX','\n')+teil('const STICKER_ART','\n];\n')+teil('const STICKER =','\n')+teil('const stRein','\n')+teil('const istText','\n')+teil('const istId','\n')+teil('function readMsg','\n}')+';return readMsg')({readDaten:()=>null}),M=x=>lese({i:'abcdefgh',t:5,k:'sticker',...x},9);
+ok('fremde Sticker streng geprüft',M({st:'hi'}).st==='hi'&&[undefined,null,1,'','HI','__proto__','constructor',['hi'],{toString:()=>'hi'},'hi"><b>'].every(s=>M({st:s})===null)&&JSON.stringify(M({st:'hi',x:'',z:'<b>',n:'y'}))==='{"i":"abcdefgh","t":5,"k":"sticker","st":"hi","x":""}');
+ok('alte Sticker behalten ihren Text',M({st:'heben'}).x==='Neuer Rekord!'&&M({st:'heben',x:5}).x==='Neuer Rekord!');
+ok('fremder Text wird gekürzt und gesäubert',[...M({st:'hi',x:'😀'.repeat(999)}).x].length===40&&M({st:'hi',x:'a\u202eb\u0000\n  c'}).x==='ab c'&&M({st:'hi',x:'e'+'\u0316'.repeat(200)}).x.length<=3);
 
 /* ---- Offline, reduzierte Bewegung, schmal ---- */
-await plus(a);await a.context().setOffline(true);await a.click('[data-a=stSend][data-v=cool]');ok('offline: Sticker bleibt nicht stehen',await bis(async()=>await st(a).count()===2));await a.context().setOffline(false);
-await b.evaluate(async()=>{for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(r.url.endsWith('s-cool.webp'))await c.delete(r)}});await b.context().route('**/s-cool.webp',r=>r.abort());await b.reload();await chat(b);await schick(a,'cool');ok('bewegtes Bild fehlt: stilles springt ein',await da(b,3)&&await geladen(b,'#chL .stk img')&&/s-cool-still/.test(await st(b).last().locator('img').getAttribute('src')));
+await plus(a);await a.context().setOffline(true);await waehl(a,'cool');await a.click('.sheet [type=submit]');ok('offline: Sticker bleibt nicht stehen',await bis(async()=>await st(a).count()===2));await a.context().setOffline(false);
+await b.evaluate(async()=>{for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(r.url.endsWith('st/cool.webp'))await c.delete(r)}});await b.context().route('**/st/cool.webp',r=>r.abort());await b.reload();await chat(b);await schick(a,'cool');ok('bewegtes Bild fehlt: stilles springt ein',await da(b,3)&&await geladen(b,'#chL .stk img')&&/st\/cool-still/.test(await st(b).last().locator('img').getAttribute('src')));
 await b.emulateMedia({reducedMotion:'reduce'});await b.reload();await chat(b);await da(b,3);ok('reduzierte Bewegung: stille Bilder',(await b.locator('#chL .stk img').evaluateAll(l=>l.map(i=>i.getAttribute('src')))).every(s=>/-still\.webp$/.test(s)));
-await a.setViewportSize({width:320,height:640});ok('320 px ohne Überlauf',await a.evaluate(()=>document.documentElement.scrollWidth<=320));await plus(a);ok('320 px Auswahl ohne Überlauf',await a.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('.stkg').scrollWidth<=320));await zu(a);
+await a.setViewportSize({width:320,height:640});ok('320 px ohne Überlauf',await a.evaluate(()=>document.documentElement.scrollWidth<=320));await plus(a);ok('320 px Auswahl ohne Überlauf',await a.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('.stkg').scrollWidth<=320));await shot(a,'st-wahl-320');await waehl(a,'boxen');await a.waitForTimeout(500);ok('320 px Vorschau: Senden zu sehen',await a.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('.sheet [type=submit]').getBoundingClientRect().bottom<=innerHeight));await shot(a,'st-vorschau-320');await zu(a);await shot(a,'st-leiste-320');
 ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});
