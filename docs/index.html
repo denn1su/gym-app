@@ -452,6 +452,7 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}main:has(.zit:not([hidden]
 .mbar{display:grid;grid-template-columns:100px minmax(0,1fr) 34px;gap:8px;align-items:center;height:42px;font-size:16px;font-weight:700}
 .mbar .bars i{flex:1;height:26px;background:var(--s1)}
 .mbar .bars i.on{background:#6B7480}
+.ek .kilo.mu{width:min(42%,200px)}.muk{margin:34px 0 40px}.muk .kilo{width:min(84%,300px);margin:6px auto 18px}.muk>p{text-align:center}.muk>div{margin:14px 0}.muk .mbar{grid-template-columns:100px minmax(0,1fr)}.muk .bars i.on{background:var(--acc)}.muj{margin-top:14px;text-align:left}.kilo.auf{animation:mua .45s cubic-bezier(.3,1.6,.5,1)}@keyframes mua{from{transform:scale(.88)}}
 .mbar.voll .bars i.on{background:var(--c)}
 .mbar b{font:900 26px/1 var(--fd);text-align:right}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
@@ -1049,6 +1050,71 @@ function lvEnde(w){
   const auf=b.g>a.g,neu=lvRang(b.g)[1]!==lvRang(a.g)[1],st=lvStufe(b.g);
   return `<div class="lvk${auf?' auf':''}">${lvScheibe(b.g,{ring:lvProz(b),von:auf?0:lvProz(a)})}<div><div class="d">${neu?'Neuer Rang':auf?`Level ${b.n} erreicht`:`+${plus} Punkte`}</div><p class="b">${neu?`${lvRang(b.g)[1]}, Level ${b.n}`:st!==lvStufe(a.g)?`Neue Scheibe: ${st[1]}`:lvZiel(b).join(' ')}</p></div></div>`;
 }
+/* ---- Kilos Muskeln ----
+   Wie stark Kilo höchstens ist, sagt das Level. Wo er wächst, sagen die Sätze: Jede Muskelgruppe hat Stufen von 0 bis 5. Wird wie das Level immer neu gerechnet und nirgends abgelegt oder geteilt.
+   LV_KRAFT: ab diesem Level (über alle Ränge) eine Stufe mehr. KRAFT: so viele Arbeitssätze braucht eine Gruppe je Stufe. Eine Gruppe darf dem Level eine Stufe voraus sein und bleibt höchstens drei dahinter. */
+const MUSKELN=['Brust','Rücken','Schultern','Arme','Bauch','Beine'],KRAFT=[10,45,140,280,560],LV_KRAFT=[10,40,100,200,400];
+function muskeln(l=S.workouts,g=levelAus(punkte(l)).g){
+  const n=MUSKELN.map(()=>0),ab=(t,x)=>t.filter(y=>y<=x).length,lv=ab(LV_KRAFT,g),max=Math.min(5,lv+1);
+  l.forEach(w=>w.entries.forEach(e=>{const m=exById(e.exId).muscle,i=MUSKELN.indexOf(GRUPPE[m]||m);if(i>=0)n[i]+=e.sets.filter(s=>s.done&&isWork(s)).length}));
+  return{st:n.map(x=>Math.max(lv-3,Math.min(max,ab(KRAFT,x)))),n,max};
+}
+// Was als Nächstes wächst: die Gruppe, der am wenigsten Sätze fehlen. Sind alle am Rand, hilft nur das nächste Level.
+function muskelZiel({st,n,max}){
+  if(!n.some(x=>x))return 'Trainier los, dann wächst er mit.';
+  const z=st.map((s,i)=>s<max?[KRAFT[s]-n[i],i]:null).filter(Boolean).sort((a,b)=>a[0]-b[0])[0];
+  if(z)return `Als Nächstes ${MUSKELN[z[1]]}: noch ${plural(z[0],'Satz','Sätze')}`;
+  if(max>4)return 'Mehr Muskeln gehen nicht.';
+  const g=LV_KRAFT[max-1];return `Mehr geht ab Level ${lvZahl(g)}${g>100?` im Rang ${lvRang(g)[1]}`:''}.`;
+}
+// Nach einem Training: Kilo mit dem Stand davor, der dann auf den neuen springt, und was gewachsen ist. Wer noch keine Muskeln hat, bekommt den Jubel.
+const muVor=w=>muskeln(S.workouts.filter(x=>x!==w)).st;
+const muEnde=w=>{const{st}=muskeln();return st.some(x=>x)?kiloStark(st,{von:muVor(w)}):kilo('jubel')};
+const muPlus=w=>{const a=muVor(w),l=MUSKELN.filter((_,i)=>muskeln().st[i]>a[i]);return l.length?`<button class="link muj" data-a="kiloSeh">Kilo hat zugelegt: ${l.join(', ')}</button>`:''};
+/* Das Bild dazu entsteht auf dem Gerät: Körper, Arme und Kopf liegen in docs/img/kilo/muskel/ einzeln, Körper und Arme je Stufe als Bogen mit 4 x 4 Bildern derselben Bewegung.
+   maske.webp sagt weich, welcher Bildpunkt zu welcher Gruppe gehört: erst sechs für den Körper (statt der Arme die Taille zwischen Rücken und Beinen, sie nimmt die kleinere Stufe), dann Schultern und Arme für die Arme. Fehlt offline etwas, kommt der normale Kilo. */
+const muText=st=>{const l=MUSKELN.filter((_,i)=>st[i]>0);return l.length?`Kilo mit Muskeln: ${l.join(', ')}`:'Kilo'};
+const kiloStark=(st,{von=null,cls='kilo'}={})=>{setTimeout(muMalen);return `<canvas class="${cls} mu" width="400" height="400" role="img" aria-label="${muText(st)}" data-mu="${st.join('')}"${von&&von.join('')!==st.join('')?` data-von="${von.join('')}"`:''}></canvas>`};
+const muBild={},muFertig={};
+const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/muskel/${n}.webp`}));
+async function muFigur(k){
+  if(muFertig[k])return muFertig[k];
+  const st=[...k].map(Number),N=400,neu=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},lagen=[['r',[0,1,2,3,4,5].map(i=>[i===3?Math.min(st[1],st[5]):st[i],i])],['a',[[st[2],6],[st[3],7]]]];
+  const da={};await Promise.all(['kopf','maske',...lagen.flatMap(([a,l])=>l.map(([s])=>a+s))].map(async n=>da[n]=await muLade(n)));
+  const bilder=[],lage=neu(),c=lage.getContext('2d',{willReadFrequently:true}),tmp=neu(),t=tmp.getContext('2d'),teil=(c,b,i)=>c.drawImage(b,i%4*N,(i>>2)*N,N,N,0,0,N,N);
+  return muFertig[k]=i=>{
+    if(bilder[i])return bilder[i];
+    const aus=neu(),o=aus.getContext('2d');
+    for(const[a,l]of lagen){
+      if(l.every(x=>x[0]===l[0][0])){teil(o,da[a+l[0][0]],i);continue}
+      const m=da.maske.width/4;c.clearRect(0,0,N,N);c.globalCompositeOperation='lighter';
+      l.forEach(([s,j])=>{t.globalCompositeOperation='copy';teil(t,da[a+s],i);t.globalCompositeOperation='destination-in';t.drawImage(da.maske,j%4*m,(j>>2)*m,m,m,0,0,N,N);c.drawImage(tmp,0,0)});
+      // Wo eine breite Gruppe an eine schmale stößt, bliebe sonst ein durchsichtiger Rand
+      const d=c.getImageData(0,0,N,N),q=d.data;for(let y=3;y<q.length;y+=4)if(q[y]&&q[y]<255)q[y]=Math.max(0,Math.min(255,(q[y]-102)*5));c.putImageData(d,0,0);
+      o.drawImage(lage,0,0);
+    }
+    teil(o,da.kopf,i);bilder[i]=aus;
+    // Alle 16 fertig: Die großen Bögen dürfen aus dem Speicher
+    if(Object.keys(bilder).length>15)for(const n in da){delete muBild[n];delete da[n]}
+    return aus;
+  };
+}
+function muMalen(){
+  document.querySelectorAll('canvas[data-mu]').forEach(async c=>{
+    const k=c.dataset.mu,v=c.dataset.von;if(!k)return;c.dataset.mu='';
+    try{
+      const neu=await muFigur(k),alt=v&&!RUHIG.matches?await muFigur(v):null,x=c.getContext('2d'),t0=performance.now();let z=-1;
+      const mal=t=>{
+        if(!c.isConnected)return;
+        const i=RUHIG.matches?3:Math.max(0,Math.floor((t-t0)/130))%16,f=alt&&t-t0<1500?alt:neu;
+        if(f===neu&&alt&&!c.classList.contains('auf'))c.classList.add('auf');
+        if(i!==z){z=i;x.clearRect(0,0,400,400);x.drawImage(f(i),0,0)}
+        c.dataset.da=f===neu?k:v;if(!RUHIG.matches)requestAnimationFrame(mal);
+      };
+      mal(t0);
+    }catch(e){if(c.isConnected)c.outerHTML=kilo('stark',c.className.replace(' mu',''),'Kilo')}
+  });
+}
 function streak(l=S.workouts){
   const weeks=new Set(l.map(w=>wkStart(w.start)));
   let t=wkStart(Date.now());if(!weeks.has(t))t-=7*DAY;
@@ -1611,7 +1677,7 @@ function wSync(){
 function vSummary(){
   const ix=S.workouts.findIndex(x=>x.id===UI.sum),w=S.workouts[ix];if(!w){UI.r='home';return ''}
   const prs=w.prs||[],one=prs.length===1;
-  let h=`<section class="hero ende"><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><div class="ek">${kilo('jubel')}<h1 class="d" style="font-size:min(68px,17vw)">Training<br>beendet</h1></div>${lvEnde(w)}`;
+  let h=`<section class="hero ende"><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><div class="ek">${muEnde(w)}<h1 class="d" style="font-size:min(68px,17vw)">Training<br>beendet</h1></div>${lvEnde(w)}${muPlus(w)}`;
   if(prs.length)h+=`<h2 class="lbl">${one?'Neuer Rekord':prs.length+' neue Rekorde'}</h2><div class="${one?'':'two'}">${prs.map(r=>{const pv=bestOf(r.exId,ix),g=r.kind!=='1RM',f=v=>fw(g?v:Math.round(v*10)/10);return `<div class="card" style="padding:14px"><div style="font-weight:700;line-height:1.25;hyphens:auto">${esc(exById(r.exId).name)}</div><div class="sm b" style="margin-top:10px">${g?'Bisher':'Maximum bisher'}</div><div style="font-weight:700;font-size:19px">${f(g?pv.bw:pv.be)} kg</div><div class="sm b" style="margin-top:8px">Heute</div><div class="d" style="font-size:56px;color:var(--acc)">${f(r.v)}</div></div>`}).join('')}</div>`;
   const y=UI.sync&&UI.sync.w===w.id?UI.sync:null;
   h+=`</section>${vsLast(w)}${y?`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
@@ -1973,12 +2039,13 @@ V.tools=()=>{
 // UI.lvx: die gerade angesehene Scheibe, gezählt ab der ersten im ersten Rang, null ist die eigene. Blättern geht mit Pfeilen, Wischen und Tippen auf jede Scheibe.
 const lvNrVon=g=>Math.floor((g-1)/100)*STUFE.length+STUFE.indexOf(lvStufe(g));
 const lvVon=x=>Math.floor(x/STUFE.length)*100+STUFE[x%STUFE.length][0];
+const muSeite=()=>{const m=muskeln();return `<section id="meinKilo" class="muk"><h2 class="lbl">Dein Kilo</h2>${kiloStark(m.st)}<p class="b">${muskelZiel(m)}</p><div>${MUSKELN.map((n,i)=>`<div class="mbar" role="img" aria-label="${n}: Stufe ${m.st[i]} von 5"><span>${n}</span><div class="bars">${[1,2,3,4,5].map(k=>`<i class="${k<=m.st[i]?'on':''}"></i>`).join('')}</div></div>`).join('')}</div><p class="sm mu">Er wächst da, wo du trainierst. Wie stark er werden kann, bestimmt dein Level.</p></section>`};
 V.level=()=>{
   const l=levelAus(punkte()),mein=lvNrVon(l.g),x=UI.lvx==null?mein:UI.lvx,g=x===mein?l.g:lvVon(x),k=Math.floor(x/STUFE.length),ab=k*100+1,jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i),name=lvRang(g)[1],st=lvStufe(g)[1];
   const[z,bis]=x===mein?lvZiel(l):x<mein?['Geschafft',`${st}, ${name} ab Level ${lvZahl(g)}`]:[`Noch ${plural(g-l.g,'Level','Level')}`,`bis ${st} im Rang ${name}`];
   const pf=(d,i,t)=>`<button class="ib" data-a="lvSeh" data-r="${d}" data-v="${x+d}" aria-label="${t}" ${x+d<0||x+d>=R.length*STUFE.length?'disabled':''}>${ic(i)}</button>`;
   const knopf=(v,c,b,n,t)=>`<button class="${c}" data-a="lvSeh" data-v="${v}" data-o="1">${b}${n}<small>${t}</small></button>`;
-  return `<div class="lvb">${pf(-1,'left','Vorherige Scheibe')}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right','Nächste Scheibe')}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>
+  return `<div class="lvb">${pf(-1,'left','Vorherige Scheibe')}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right','Nächste Scheibe')}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>${muSeite()}
 <h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?'Jetzt':v>mein?`Ab Level ${q[0]}`:'Geschafft')}).join('')}</div>
 <h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft')).join('')}</div>
 <details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
@@ -2017,6 +2084,7 @@ A.tab=d=>{if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>['me','account'].includes(UI.r)&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
+A.kiloSeh=()=>{A.level();const e=$('#meinKilo');if(e)scrollTo({top:Math.max(0,e.getBoundingClientRect().top+scrollY-70)})};
 A.lvSeh=d=>{UI.lvx=+d.v;render();if(d.o)scrollTo({top:0,behavior:RUHIG.matches?'auto':'smooth'})};
 A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
 // Zurück führt auf die Hauptseite, von der man kam, sonst auf die übliche Seite darüber.
@@ -2029,7 +2097,7 @@ const alles=()=>{
   return[
     ['Training',[S.current?['play','Weiter trainieren',()=>go('workout')]:['play','Jetzt trainieren',()=>A.chooseDay()],['cal','Training planen',()=>A.tpNew({})],['edit','Nachtragen',()=>A.ntNeu({})],['plans','Neuer Plan',()=>A.addMenu()]]],
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
-    ['Fortschritt',[['star','Level',()=>A.level()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
+    ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
     ['Du und EISEN',[...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
@@ -3205,7 +3273,7 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
-  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
+  {id:'level',t:'Level',x:['Für Trainings, Sätze und Rekorde gibt es Punkte. Nach 100 Leveln kommt der nächste Rang.','Kilo bekommt Muskeln, da wo du trainierst.','Tipp auf der Startseite auf deine Scheibe, dann siehst du beides.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Ein Tipp auf die Kachel zeigt Trainings und Rekorde.','Sie sehen nur, was du in den Einstellungen freigibst.'],
@@ -3265,7 +3333,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,muskeln,muskelZiel,muFigur,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -5217,7 +5285,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-16';
+const NEU = '2026-12-29-17';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
