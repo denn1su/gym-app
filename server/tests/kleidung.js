@@ -16,7 +16,7 @@ const wo = i => ({ id: 'w' + i, planId: null, dayId: null, name: 'Training', pla
     // Neu: nur Blau, Gold lässt sich anprobieren, aber nicht behalten
     await setz(0); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo anziehen' }).click(); await da('|blau|'); await shot('neu');
     await p.click('[data-a=kiloFarbe][data-v=gold]'); await da('|gold|'); A.match(await p.textContent('.kib'), /Gold bekommst du ab Rang Athlet/); A.equal((await mein()).f, 'blau'); await shot('gold');
-    await p.click('[data-a=kiloTab][data-v=zeug]'); await da('|blau|'); await p.click('[data-a=kiloZeug][data-v=krone]'); await da('|blau|krone'); A.match(await p.textContent('.kib'), /Für Krone fehlen dir noch 1000 Münzen/); A.deepEqual((await mein()).k, []);
+    await p.click('[data-a=kiloTab][data-v=zeug]'); await da('|blau|'); await p.click('[data-a=kiloZeug][data-v=krone]'); await da('|blau|krone'); A.match(await p.textContent('.kib'), /Für Krone fehlen dir noch 3000 Münzen/); A.deepEqual((await mein()).k, []);
     // Mittleres Level: anziehen, Stofffarbe, ein Teil je Platz, ausziehen, bleibt nach dem Neuladen
     await setz(60); await p.click('.lvm'); await p.waitForSelector('#meinKilo canvas'); await shot('level'); await p.click('#meinKilo .btn');
     await p.click('[data-a=kiloTab][data-v=farbe]'); await p.click('[data-a=kiloFarbe][data-v=rot]'); await p.click('[data-a=kiloTab][data-v=zeug]'); await p.click('[data-a=kiloZeug][data-v=stirnband]'); await p.click('[data-a=kiloZeug][data-v=tank]'); await p.click('[data-a=kiloStoff][data-v=schwarz]'); await p.click('[data-a=kiloZeug][data-v=cap]'); await da('|rot|cap.weiss,tank.schwarz'); await shot('an');
