@@ -97,7 +97,7 @@ vec3 raum(vec3 R,float ra){float w=mix(.02,.5,ra);vec3 c=mix(vec3(.10,.10,.12),v
 void main(){
  if(verdeckt())discard;
  bool stoff=vE.z<-.5;if(!stoff&&(vE.y>.4)!=(klar>.5))discard;
- vec3 N=normalize(vN),V=normalize(auge-vP),c=vC.rgb;if(dot(N,V)<0.)N=-N;float rau=vC.a,met=max(vE.x,0.),spi=1.;
+ vec3 N=normalize(vN),V=normalize(auge-vP),c=vC.rgb;if(dot(N,V)<0.)N=-N;float rau=vC.a,met=stoff?0.:max(vE.x,0.),spi=1.;
  if(stoff){
   if(klar>.5)discard;
   vec4 w1=texture(faser,vR*vec3(1.4,1.4,5.2)),w2=texture(faser,vR*vec3(5.2,5.2,1.4)+.4);float ge=(w1.r+w2.r)*.5,gr=texture(faser,vR*.35).b;vec3 st=pow(vE.z<-1.5?fs2:fs,vec3(1.18))*.72;st/=1.+.62*dot(st,vec3(.25,.6,.15));c=st*(.93+.14*ge)*(.95+.10*gr);rau=.85;spi=.25;
@@ -105,10 +105,16 @@ void main(){
   if(art==2){c=st*(.90+.18*ge);rau=.66;spi=.42;}
   if(art==3){N=normalize(N+(vec3(w1.b,w2.b,w1.g)-.5)*.35);c=st*(.80+.36*ge);}
   if(art==4){float k=sin((vR.x+vR.y*.6)*62.)*.5+.5,z=sin(vR.z*70.+k*2.)*.5+.5;N=normalize(N+vec3(cos((vR.x+vR.y*.6)*62.)*.25,0,(z-.5)*.3));c=st*(.66+.30*k+.12*z);}
-  float na=smoothstep(.006,.0,abs(vW+.055))*step(.35,fract((vR.x+vR.y*.7+vR.z*.4)*9.))+.55*smoothstep(.012,.0,abs(vW+.068));if(art<3)c*=1.-.32*na;if(vW>-.035&&art<3)c*=.90;
+  float na=smoothstep(.006,.0,abs(vW+.055))*step(.35,fract((vR.x+vR.y*.7+vR.z*.4)*9.))+.55*smoothstep(.012,.0,abs(vW+.068));float sa=smoothstep(.35,.65,vE.x);c=mix(c,st*.82,sa);rau=mix(rau,.45,sa);spi=mix(spi,.9,sa);na*=1.-sa;if(art<3)c*=1.-.32*na;if(vW>-.035&&art<3)c*=.90;
   if(hose>.5&&vR.z<.9){float bu=vR.z-.05*vR.y;if(bu>.675){N=normalize(N+vec3(sin(vR.x*120.)*.22,0,0)*(1.-abs(N.x)));c*=.86;}c*=1.-.45*smoothstep(.012,.0,abs(bu-.675));if(bu<.67)c=mix(c,pow(fs2,vec3(1.18))*.7,smoothstep(.11,.09,abs(vR.y+.08))*step(.45,abs(vR.x)));c*=1.-.3*smoothstep(.010,.0,abs(vR.x))*step(vRn.y,0.);
    vec2 k=vec2(abs(vR.x)-.36,bu-.60);c*=1.-.4*step(vRn.y,-.1)*step(0.,-k.y)*step(-.2,k.y)*smoothstep(.012,.0,abs(k.x-.55*(-k.y)-.10));if(kordel(vR))c=fs2*.63;}
-  if(druck>2.5&&vRn.y<-.2){float x=abs(vR.x);if(x<.030){c=mix(vec3(.05),vec3(.62,.64,.68),smoothstep(.024,.020,x)*(.35+.65*step(.4,fract(vR.z*26.+step(0.,vR.x)*.5))));rau=.35;spi=1.;}else c*=1.-.35*smoothstep(.048,.030,x);}
+  if(druck>3.5){if(vRn.y<-.1){// Knöpfe: 4 Hemd, 5 Weste, 6 Sakko
+    float o=druck<4.5?1.44:druck<5.5?.96:.955,ab=druck<4.5?.22:.125,an=druck<4.5?3.:druck<5.5?2.:0.,z=o-vR.z,k=clamp(floor(z/ab+.5),0.,an),r=druck<4.5?.026:druck<5.5?.031:.040;vec2 e=vec2(vR.x-(druck>5.5?.012:0.),z-k*ab);float l=length(e),w=.004+fwidth(l);
+    if(druck<4.5)c*=1.-.22*smoothstep(.007,.0,abs(abs(vR.x)-.058))*step(vR.z,1.66);
+    if(druck>4.5&&druck<5.5)c*=1.-.6*smoothstep(.007,.0,abs(vR.x-.045))*step(vR.z,1.02);
+    c*=1.-.45*smoothstep(r+.016,r,l);float kn=smoothstep(r+w,r-w,l);vec3 kf=druck<4.5?vec3(.62,.58,.50):dot(st,vec3(.33))<.03?vec3(.045,.045,.052):vec3(.03,.028,.03);
+    kf*=1.-.55*smoothstep(.012,.006,abs(l-r*.72))-.8*smoothstep(r*.20,r*.12,length(abs(e)-r*.24));c=mix(c,kf,kn);rau=mix(rau,.3,kn);spi=mix(spi,1.,kn);N=normalize(N+kn*vec3(e.x,0.,-e.y)*8.*smoothstep(r*.6,r,l));}}
+  else if(druck>2.5&&vRn.y<-.2){float x=abs(vR.x);if(x<.030){c=mix(vec3(.05),vec3(.62,.64,.68),smoothstep(.024,.020,x)*(.35+.65*step(.4,fract(vR.z*26.+step(0.,vR.x)*.5))));rau=.35;spi=1.;}else c*=1.-.35*smoothstep(.048,.030,x);}
   else if(druck>1.5&&vRn.y<-.2){vec2 e=vec2(vR.x,(vR.z-3.50)*1.25),b=abs(e);float r=max(b.y*.866+b.x*.5,b.x)-.135,w=.004+fwidth(r),k=min(max(abs(e.x+.040)-.020,b.y-.078),min(max(abs(e.x-.005)-.062,abs(b.y-.061)-.018),max(abs(e.x+.004)-.052,b.y-.016)));c=mix(c,fs2*.62,smoothstep(w,-w,r)*(1.-smoothstep(w,-w,k)));if(r<.02)c*=1.-.35*smoothstep(.010,.0,abs(r));}
   if(druck>.5&&druck<1.5&&vRn.y<-.1){vec2 e=vec2((vR.x-mitte.x)/.98+.5,(1.60-vR.z)/.98);if(abs(e.x-.5)<.5&&abs(e.y-.5)<.5)c=mix(c,fs2*.7,texture(gesicht,e).a);}
  }
@@ -148,8 +154,8 @@ const rgb=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.
 const RUHE={q:1,vor:0,twist:0,lean:0,fl:0,fr:0,H:0,X:0,tief:0,yaw:0,roll:0,salto:0,kn:0,ks:0,kz:0,fyl:0,fyr:0,hebl:0,vornl:0,elll:0,drehl:0,hebr:0,vornr:0,ellr:0,drehr:0,hochl:0,hochr:0};
 const WINKEL=['vor','twist','yaw','roll','salto','kn','ks'],TEILE=['rumpf','kopf','l','r'];
 // Die Kleidung: Stoffart (1 Baumwolle, 2 glatt, 3 Frottee, 4 Strick), Aufdruck, Hosenbund. Womit die Netze ihre Flächen bezeichnen, steht in STOFFLICH: Farbe, Rauheit, Metall, Durchsicht. Nummer 0 ist der Stoff in der gewählten Farbe, Nummer 9 die zweite Farbe dazu.
-const ART={stirnband:3,bandagen:3,schal:4,muetze:4,umhang:2,hose:2,jacke:2,weste:2,zylinder:2,fliege:2,krawatte:2,shirt:1,tank:1,hoodie:1,jogger:1},DRUCK=['tank','shirt','hoodie'],HOSE=['hose','jogger'];
-const STOFFLICH=[['#FFFFFF',.8,0,0],['#E2A92E',.22,1,0],['#15171C',.35,0,0],['#0A0C12',.06,0,0],['#E9ECF2',.6,0,0],['#33190C',.5,0,0],['#C9CED8',.22,1,0],['#A3061E',.1,0,0],['#1A1D24',.85,0,0],['#FFFFFF',.8,0,0],['#EFE3C6',.42,0,0],['#C3121F',.25,0,0],['#FFC02E',.3,0,0,.42],['#F7A6BE',.85,0,0],['#B3122E',.08,0,0],['#F5B921',.7,0,0]];
+const ART={stirnband:3,bandagen:3,schal:4,muetze:4,umhang:2,hose:1,hemd:1,sakko:1,anzugweste:2,anzughose:1,jacke:2,weste:2,zylinder:2,fliege:2,krawatte:2,shirt:1,tank:1,hoodie:1,jogger:1},DRUCK=['tank','shirt','hoodie'],HOSE=['hose','jogger'];
+const STOFFLICH=[['#FFFFFF',.8,0,0],['#E2A92E',.22,1,0],['#15171C',.35,0,0],['#0A0C12',.06,0,0],['#E9ECF2',.6,0,0],['#33190C',.5,0,0],['#C9CED8',.22,1,0],['#A3061E',.1,0,0],['#1A1D24',.85,0,0],['#FFFFFF',.8,0,0],['#EFE3C6',.42,0,0],['#C3121F',.25,0,0],['#FFC02E',.3,0,0,.42],['#F7A6BE',.85,0,0],['#B3122E',.08,0,0],['#F5B921',.7,0,0],['#2F6B34',.7,0,0],['#FFFFFF',.8,0,0]];
 const warte=()=>new Promise(r=>setTimeout(r));
 async function hol(n){const a=await fetch(ORT+n+'?'+STAND);if(!a.ok)throw Error(n);return a}
 async function packung(n){const a=await hol(n+'.bin'),b=await new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),l=new DataView(b).getUint32(0,true);return[b,JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,l))),4+l]}
@@ -165,6 +171,8 @@ class Zeichner{
   this.sch=this.tiefe=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.sch);g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,1024,1024,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);
   this.para(g.TEXTURE_2D,g.LINEAR,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_FUNC,g.LEQUAL);
   this.fs=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,this.fs);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.sch,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
+  this.da=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.da);g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,512,512,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);this.para(g.TEXTURE_2D,g.LINEAR,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_FUNC,g.LEQUAL);
+  this.fd=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,this.fd);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.da,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
   this.fm=g.createFramebuffer();this.ft=g.createFramebuffer();this.gr=0;this.leer=g.createVertexArray()}
  para(z,a,b){const g=this.g;for(const[k,v]of[[g.TEXTURE_MIN_FILTER,a],[g.TEXTURE_MAG_FILTER,b],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(z,k,v)}
  prog(v,f){const g=this.g,p=g.createProgram(),l=[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]].map(([t,s])=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);g.attachShader(p,o);return o});g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(l.map(o=>g.getShaderInfoLog(o)).join()+g.getProgramInfoLog(p));const u={};for(let i=0;i<g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i++){const n=g.getActiveUniform(p,i).name;u[n]=g.getUniformLocation(p,n)}return{p,u}}
@@ -189,7 +197,9 @@ class Zeichner{
   // Mulden: wie tief ein Punkt unter seinen Nachbarn liegt, geglättet
   const z=new Uint16Array(n),mit=(X,k)=>{const o=new Float32Array(X.length);z.fill(0);for(let t=0;t<i.length;t+=3)for(let a=0;a<3;a++){const x=i[t+a],y=i[t+(a+1)%3];z[x]++;for(let j=0;j<k;j++)o[x*k+j]+=X[y*k+j]}for(let a=0;a<n;a++)for(let j=0;j<k;j++)o[a*k+j]=z[a]?o[a*k+j]/z[a]:X[a*k+j];return o};
   let Q=P;for(let a=0;a<9;a++)Q=mit(Q,3);let B=new Float32Array(n);for(let a=0;a<n;a++)B[a]=(Q[a*3]-P[a*3])*N1[a*3]+(Q[a*3+1]-P[a*3+1])*N1[a*3+1]+(Q[a*3+2]-P[a*3+2])*N1[a*3+2];B=mit(mit(B,1),1);const A=B.map(x=>Math.max(-1,Math.min(1,x*(stoff?70:55)))),l=[[0,P,3],[1,N1,3],[2,W,4],[3,A,1]];
-  if(stoff){const C=new Float32Array(n*4),E=new Float32Array(n*3);for(let k=0;k<n;k++){const j=m[k*8+7],s=STOFFLICH[j]||STOFFLICH[0];C.set(s.f||=[...rgb(s[0]),s[1]],k*4);E.set(j===9?[0,0,-2]:j?[s[2],s[3],s[4]||0]:[0,0,-1],k*3)}l.push([4,C,4],[5,E,3])}
+  if(stoff){const C=new Float32Array(n*4),E=new Float32Array(n*3);for(let k=0;k<n;k++){const j=m[k*8+7],s=STOFFLICH[j]||STOFFLICH[0];C.set(s.f||=[...rgb(s[0]),s[1]],k*4);E.set(j===9?[0,0,-2]:j===17?[1,0,-1]:j?[s[2],s[3],s[4]||0]:[0,0,-1],k*3)}// Am Übergang zu Knopf oder Metall dessen Farbe annehmen, sonst entsteht ein weißer Rand
+   for(let t=0;t<i.length;t+=3)for(let a=0;a<3;a++){const x=i[t+a],y=i[t+(a+1)%3];for(const[p,q]of[[x,y],[y,x]])if(E[p*3+2]<-.5&&E[q*3+2]>-.5)C.copyWithin(p*4,q*4,q*4+4)}
+   l.push([4,C,4],[5,E,3])}
   return{...this.feld(l,i),e:T.e}}
  bildTex(im,alt){const g=this.g,t=alt||g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.generateMipmap(g.TEXTURE_2D);this.para(g.TEXTURE_2D,g.LINEAR_MIPMAP_LINEAR,g.LINEAR);return t}
  stell(u,c){const g=this.g,r=Math.PI/180;for(const k of['q','lean','fl','fr','X','tief','kz','fyl','fyr'])g.uniform1f(u[k],c[k]);g.uniform1f(u.hub,c.H);for(const k of WINKEL)g.uniform1f(u[k],c[k]*r);for(const s of'lr'){g.uniform4f(u['a'+s],c['heb'+s]*r,c['vorn'+s]*r,c['ell'+s]*r,c['dreh'+s]*r);g.uniform1f(u['ho'+s],c['hoch'+s]*r)}}
@@ -200,13 +210,15 @@ class Zeichner{
   for(const k of o.dinge){g.uniform1i(u.modus,k.modus);g.bindVertexArray(k.va);if(k.modus===0){g.uniformMatrix4fv(u.ding,false,k.M);if(u.dn)g.uniformMatrix3fv(u.dn,false,k.N)}else if(k.modus===1)g.uniform1i(u.teil,k.teil);else{g.uniform1f(u.mischung,k.mi);for(const[a,b]of[[0,k.a],[6,k.b]]){g.bindBuffer(g.ARRAY_BUFFER,k.vp);g.vertexAttribPointer(a,3,g.FLOAT,false,0,b*k.v*12);if(!schatten){g.bindBuffer(g.ARRAY_BUFFER,k.vn);g.vertexAttribPointer(a+1,3,g.FLOAT,false,0,b*k.v*12)}}}g.drawElements(g.TRIANGLES,k.n,g.UNSIGNED_SHORT,0)}}
  mal(o){// o: gr Bildpunkte, haltung, koerper [4 Netze], kleider, dinge, farbe, gesicht, kam {ort, ziel, mm, sy, sx}, lagen, zeit, rand
   const g=this.g,n=o.gr,H=Math.round(n*(o.hoch||1)),sz=o.szene,h=o.haltung,m=[h.X,h.tief,1.5],L=M4.mal(M4.ortho(2.7,2.7,1,18),M4.blick([m[0]-4.18,m[1]-5.72,m[2]+5.32],m));this.flaeche(n);
-  g.enable(g.DEPTH_TEST);g.disable(g.BLEND);g.depthMask(true);g.bindFramebuffer(g.FRAMEBUFFER,this.fs);g.viewport(0,0,1024,1024);g.clear(g.DEPTH_BUFFER_BIT);g.useProgram(this.PS.p);let u=this.PS.u;this.stell(u,h);g.uniformMatrix4fv(u.lampe,false,L);g.uniform1f(u.dicke,.03);g.uniform1i(u.modus,2);
-  if(!o.nur)TEILE.forEach((_,i)=>{g.uniform1i(u.teil,i);g.bindVertexArray(o.koerper[i].va);g.drawElements(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0)});this.dinge(u,o,true);
+  const ya=h.yaw*Math.PI/180,D=M4.mal(M4.ortho(2.7,2.7,1,18),M4.blick([m[0]+3.6*Math.sin(ya),m[1]-3.6*Math.cos(ya),m[2]+7],m));g.enable(g.DEPTH_TEST);g.disable(g.BLEND);g.depthMask(true);g.useProgram(this.PS.p);let u=this.PS.u;this.stell(u,h);g.uniform1f(u.dicke,.03);
+  // Zwei Karten: Schatten der Lampe und von schräg oben die Mulden unter Kopf und Armen
+  for(const[f,gr,X]of[[this.fs,1024,L],[this.fd,512,D]]){g.bindFramebuffer(g.FRAMEBUFFER,f);g.viewport(0,0,gr,gr);g.clear(g.DEPTH_BUFFER_BIT);g.uniformMatrix4fv(u.lampe,false,X);g.uniform1i(u.modus,2);
+   if(!o.nur)TEILE.forEach((_,i)=>{g.uniform1i(u.teil,i);g.bindVertexArray(o.koerper[i].va);g.drawElements(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0)});this.dinge(u,o,true)}
   const k=o.kam,K=M4.mal(M4.linse(k.mm,n/H,k.sy||0,k.sx||0),M4.blick(k.ort,k.ziel,k.oben));
   if(sz){g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,sz.tiefe)}
   g.bindFramebuffer(g.FRAMEBUFFER,this.fm);g.viewport(0,0,n,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
-  g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.sch);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,this.fas);g.activeTexture(g.TEXTURE2);
-  const an=P=>{g.useProgram(P.p);u=P.u;this.stell(u,h);g.uniformMatrix4fv(u.kam,false,K);g.uniformMatrix4fv(u.lampe,false,L);g.uniform3fv(u.auge,k.ort);g.uniform3f(u.himmel,.6,.656,.8);g.uniform1i(u.schatten,0);g.uniform1i(u.faser,1);g.uniform1i(u.gesicht,2);raum()},raum=()=>{g.uniform1i(u.szene,3);g.uniform1f(u.licht,sz?sz.licht:1);g.uniform2f(u.bildT,n,H);sz?g.uniform4f(u.raumT,sz.nah,sz.fern,sz.g,1):g.uniform4f(u.raumT,0,0,0,0)};
+  g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.sch);g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,this.da);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,this.fas);g.activeTexture(g.TEXTURE2);
+  const an=P=>{g.useProgram(P.p);u=P.u;this.stell(u,h);g.uniformMatrix4fv(u.kam,false,K);g.uniformMatrix4fv(u.lampe,false,L);g.uniform3fv(u.auge,k.ort);g.uniform3f(u.himmel,.6,.656,.8);g.uniform1i(u.schatten,0);g.uniform1i(u.dach,4);g.uniformMatrix4fv(u.dachM,false,D);g.uniform1i(u.faser,1);g.uniform1i(u.gesicht,2);raum()},raum=()=>{g.uniform1i(u.szene,3);g.uniform1f(u.licht,sz?sz.licht:1);g.uniform2f(u.bildT,n,H);sz?g.uniform4f(u.raumT,sz.nah,sz.fern,sz.g,1):g.uniform4f(u.raumT,0,0,0,0)};
   if(sz){g.useProgram(this.PB.p);u=this.PB.u;g.uniformMatrix4fv(u.kam,false,K);g.uniformMatrix4fv(u.lampe,false,L);g.uniform1i(u.schatten,0);g.uniform2f(u.fuss,h.X,h.tief);raum();g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.bindVertexArray(this.leer);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.depthMask(true);g.disable(g.BLEND)}
   an(this.PD);g.uniform3f(u.mitte,0,0,0);g.uniform1f(u.klar,0);g.bindTexture(g.TEXTURE_2D,this.druck);this.dinge(u,o);
   an(this.PF);g.bindTexture(g.TEXTURE_2D,o.gesicht);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const f=o.farbe;g.uniform1f(u.lagen,o.lagen);const fe=Math.max(1.5,Math.min(2.4,2.4*Math.sqrt((sz?n*.4:n)/560)));g.uniform1f(u.fein,fe);g.uniform1f(u.laenge,.052*Math.sqrt(2.4/fe));g.uniform1f(u.schaerfe,-.55-.8*Math.min(1,n/560));g.uniform1f(u.zeit,o.zeit);g.uniform1i(u.art,f.art);g.uniform3fv(u.f0,f.f0);g.uniform3fv(u.f1,f.f1);g.uniform3fv(u.f2,f.f2);g.uniform3fv(u.bauch,rgb('#F1F3FA'));g.uniform4f(u.fleck,.46,.80,.42,.37);
@@ -285,8 +297,12 @@ function look(nr){// nr: Stufen|Farbe|Kleidung
   const an=(k?k.split(','):[]).map(e=>e.split('.')),T=await Promise.all(an.map(([n])=>stueck(n))),kleider=[],kn=[];
   const lang=koerper.map(q=>new Float32Array(q.v.length/3).fill(1));T.flat().forEach(q=>{if(q.frei){const l=lang[TEILE.indexOf(q.e)];q.frei.forEach((v,i)=>{l[i]=Math.min(l[i],v/255)})}});
   for(const[i,q]of koerper.entries()){kn.push(Z.netz(q,st,T.length?lang[i]:null));await warte()}
-  for(const[i,[n,c]]of an.entries())for(let q of T[i]){if(n.endsWith('guertel')&&an.some(e=>(O.zeug.find(z=>z[0]===e[0])||[])[2]==='oben'))q={...q,v:q.v.map((x,i)=>i%3===2?x:x*1.075)}; // über einem Oberteil etwas weiter
-   const w=(O.stoffe.find(x=>x[0]===(c||(O.zeug.find(z=>z[0]===n)||[])[6]))||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3}[n]||0,hose:HOSE.includes(n)});await warte()}
+  for(const[i,[n,c]]of an.entries())for(let q of T[i]){const da=x=>an.some(([m])=>m===x),pl=x=>(O.zeug.find(z=>z[0]===x)||[])[2]||'';
+   if(n.endsWith('guertel')&&!da('sakko')&&an.some(([m])=>pl(m).includes('oben')))q={...q,v:q.v.map((x,i)=>i%3===2?x:x*(da('anzugweste')?1.11:1.075))}; // über einem Oberteil etwas weiter
+   // Schmuck auf der Brust liegt auf der obersten Lage, die Krawatte unter Weste und Sakko
+   const hoch=n==='ansteckblume'?da('sakko')?.128:da('anzugweste')?.068:an.some(([m])=>pl(m).includes('oben'))?.03:0:['kette','medaille','blumenkette'].includes(n)?da('sakko')?.07:da('anzugweste')?.03:0:0;
+   if(hoch&&q.no)q={...q,v:q.v.map((x,i)=>x+q.no[i]/127*hoch)};
+   const w=(O.stoffe.find(x=>x[0]===(c||(O.zeug.find(z=>z[0]===n)||[])[6]))||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3,hemd:4,anzugweste:5,sakko:6}[n]||0,hose:HOSE.includes(n)});await warte()}
   return{hut:Math.max(0,...T.flat().filter(q=>q.e==='kopf').map(q=>q.v.reduce((m,x,i)=>i%3===2&&x>m?x:m,0))),koerper:kn,kleider,farbe:{f0,f1,f2,art:ARTEN[F[4]]||0}}})();
  looks.set(s,p);p.catch(()=>looks.delete(s));
  if(looks.size>7)for(const[k,v]of looks)if(![...B].some(b=>b.lk===k||b.lv===k)){looks.delete(k);Promise.resolve(v).then(l=>{l.weg=true;[...l.koerper,...l.kleider].forEach(x=>Z.frei(x))}).catch(()=>0);break}
