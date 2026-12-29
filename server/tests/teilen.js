@@ -20,7 +20,7 @@ const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.ex
     { id: 'd4', name: 'Leer', items: [] }] }]);
   const vorher = JSON.stringify((await S(a)).plans);
   await a.click('[data-a=tab][data-v=plans]'); await a.click('[data-a=editPlan]');
-  const code = async i => { await a.click(`[data-a=dayTab][data-v="${i}"]`); await a.click('[data-a=shareDay]'); await shot(a, 'teilen' + i); await a.click('.menu [data-a=sharePlan]'); const c = await a.inputValue('#shc'); await shot(a, 'code' + i); await a.click('.sh-h .ib'); return c };
+  const code = async i => { await a.click(`[data-a=dayTab][data-v="${i}"]`); await a.click('[data-a=shareDay]'); await shot(a, 'teilen' + i); await a.click('#bd [data-a=sharePlan]'); const c = await a.inputValue('#shc'); await shot(a, 'code' + i); await a.click('.sh-h .ib'); return c };
   await a.click('[data-a=dayTab][data-v="1"]'); await shot(a, 'tag');
   const c1 = await code(1), c2 = await code(2);
   await a.click('[data-a=dayTab][data-v="3"]'); ok('leerer Tag lässt sich nicht teilen', await a.locator('[data-a=shareDay]').count() === 0);
