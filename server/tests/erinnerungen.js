@@ -37,7 +37,7 @@ const stub=()=>{let s=JSON.parse(localStorage.getItem('test.sub')||'null');const
  PushManager.prototype.getSubscription=async()=>s&&mk(s);PushManager.prototype.subscribe=async o=>{if(!o.userVisibleOnly||o.applicationServerKey.length!==65)throw Error('Schlüssel');s='https://fcm.googleapis.com/fcm/send/geraet';localStorage.setItem('test.sub',JSON.stringify(s));return mk(s)}};
 const mk=async o=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications'],...o});await c.addInitScript(stub);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();await p.addLocatorHandler(p.locator('#puJa'),()=>p.click('.sheet .ghost[data-a=close]'));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
-const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`),ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
+const tab=async(p,v)=>{if(v==='tools')await p.click('.tabs .mitte');await p.click(`[data-a=tab][data-v=${v}]`)},ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const seite=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=push]')};
 const p1=await mk();
 const cdp=await p1.context().newCDPSession(p1);let sw='';cdp.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(r=>sw=r.registrationId));await cdp.send('ServiceWorker.enable');

@@ -9,7 +9,7 @@ const names=async()=>((await(await fetch(N+'/usernames',{headers:own})).json()).
 const br=await chromium.launch(),errs=[];
 const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(600);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
-const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`);
+const tab=async(p,v)=>{if(v==='tools')await p.click('.tabs .mitte');await p.click(`[data-a=tab][data-v=${v}]`)};
 // Konto mit bestätigter Adresse und Freigabe, aber noch ohne Benutzernamen
 const neu=async(p,m,wunsch)=>{
  await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');

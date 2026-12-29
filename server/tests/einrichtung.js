@@ -5,13 +5,13 @@ const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},own=
 const adm=(fn,b)=>fetch(A+fn,{method:'POST',headers:{'content-type':'application/json',...own},body:JSON.stringify(b)});
 (async()=>{
 const br=await chromium.launch(),errs=[];
-const mk=async(w=390,h=844,x=br)=>{const c=await x.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
+const mk=async(w=390,h=844,x=br)=>{const c=await x.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/kilo3d.js*',r=>r.abort());await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.evaluate(()=>document.querySelector('.toast')?.remove());await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const titel=(p,t)=>p.waitForFunction(t=>document.querySelector('.top h1')?.textContent===t,t);
 const breit=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const vor=p=>p.click('[data-form=setup] [type=submit]'),skip=p=>p.click('[data-a=suSkip]');
-const konto=async p=>{await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]')};
+const konto=async p=>{await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]')};
 const reg=async(p,m)=>{await konto(p);await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:(await ls(p,'eisen.session')).uid,emailVerified:true,customAttributes:'{"approved":true}'})};
 const login=async(p,m)=>{await konto(p);await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.click('[type=submit]')};
@@ -30,7 +30,7 @@ await a.reload();await titel(a,'Dein Körper');ok('nach dem Schließen geht es a
 await a.fill('#meB','1995-01-01');await a.click('.chip:has-text("Männlich")');await a.fill('#meH','20');await vor(a);await a.waitForSelector('.toast:has-text("Größe")');ok('falsche Größe hält an',await a.locator('#meH').count()===1);await a.fill('#meH','182');await a.fill('#meW','82,5');await shot(a,'4-koerper');await vor(a);await titel(a,'Dein Training');
 await a.click('.chip:has-text("2:00")');await shot(a,'5-training');await vor(a);await titel(a,'Dein Plan');await shot(a,'6-plan');
 await a.click('[data-a=suBack]');await titel(a,'Dein Training');await vor(a);await a.click('[data-a=suTpl] >> nth=0');await titel(a,'Was Freunde sehen');
-ok('alles ist vorausgewählt',await a.locator('[aria-checked=true]').count()===12);await shot(a,'7-freigaben');
+ok('alles ist vorausgewählt',await a.locator('[aria-checked=true]').count()>=13&&!await a.locator('[aria-checked=false]').count());await shot(a,'7-freigaben');
 await a.click('[data-a=suShare][data-v=""]');ok('Alles aus',!await a.locator('[aria-checked=true]').count());await a.click('[data-a=shTog][data-v=train]');await a.click('[data-a=shTog][data-v=pic]');await vor(a);
 await a.waitForSelector('.tabs');const S=await a.evaluate(()=>JSON.parse(window.__eisenExport())),M=await ls(a,'eisen.me');
 ok('alles gespeichert',S.me.h===182&&S.me.sex==='m'&&S.body[0].w===82.5&&S.settings.rest===120&&S.plans.length===1&&M.username==='anna'&&M.goal==='kraft'&&M.experience==='profi'&&M.bio==='Montag ist Brusttag'&&M.pic.length>100&&M.big.length>M.pic.length&&M.shares===2);
@@ -43,7 +43,7 @@ ok('passt auf 320 Pixel',br_.every(Boolean));await b.waitForSelector('.tabs');ok
 await konto(b);await b.waitForSelector('[data-a=acOut]');await b.click('[data-a=acOut]');await login(b,'bob@test.de');await titel(b,'Bild und Bio');ok('beim nächsten Login wird Fehlendes wieder gefragt, der Name nicht',await b.locator('.fort i').count()===6);await b.click('[data-a=suEnd]');await b.waitForSelector('.tabs');
 const c=await mk();await login(c,'anna@test.de');await titel(c,'Dein Körper');ok('neues Gerät: nur Fehlendes',await c.locator('.fort i').count()===3);await c.click('[data-a=suEnd]');await c.waitForSelector('.tabs');
 // Aus den Einstellungen noch einmal, mit den vorhandenen Angaben
-await a.click('[data-a=tab][data-v=tools]');await a.click('main [data-a=sub][data-v=settings]');await shot(a,'einstellungen');await a.click('[data-a=suAll]');await titel(a,'Benutzername');ok('Angaben sind vorausgefüllt',await a.inputValue('#pfName')==='anna');await vor(a);await titel(a,'Bild und Bio');ok('Bild und Bio sind da',await a.locator('#picNow img').count()===1&&await a.inputValue('#pfBio')==='Montag ist Brusttag');await vor(a);await titel(a,'Dein Ziel');ok('Ziel ist da',await a.locator('.chip.on').count()===2);await a.click('[data-a=suEnd]');await a.waitForSelector('[data-a=suAll]');
+await a.click('.tabs .mitte');await a.click('#bd [data-v=tools]');await a.click('main [data-a=sub][data-v=settings]');await shot(a,'einstellungen');await a.click('[data-a=suAll]');await titel(a,'Benutzername');ok('Angaben sind vorausgefüllt',await a.inputValue('#pfName')==='anna');await vor(a);await titel(a,'Bild und Bio');ok('Bild und Bio sind da',await a.locator('#picNow img').count()===1&&await a.inputValue('#pfBio')==='Montag ist Brusttag');await vor(a);await titel(a,'Dein Ziel');ok('Ziel ist da',await a.locator('.chip.on').count()===2);await a.click('[data-a=suEnd]');await a.waitForSelector('[data-a=suAll]');
 ok('Freigaben und Bild bleiben erhalten',await a.evaluate(()=>{const m=JSON.parse(localStorage.getItem('eisen.me'));return m.shares===2&&m.pic.length>100&&m.goal==='kraft'}));
 // „Abnehmen“ als Ziel gilt auch fürs Gewicht und wird nicht noch einmal gefragt
 ok('mit anderem Ziel kommt die Frage zum Gewicht',await (async()=>{await a.click('.tabs [data-a=alles]');await a.click('#bd [data-n=Einrichtung]');for(const t of ['Benutzername','Bild und Bio','Dein Ziel']){await titel(a,t);await vor(a)}await titel(a,'Dein Körper');return /Was soll dein Gewicht machen/.test(await a.textContent('main'))})());
