@@ -33,7 +33,7 @@ await a.evaluate(()=>{const c=JSON.parse(localStorage.getItem('eisen.push'));c.n
 /* ---- Freundschaft ---- */
 await tab(a,'friends');await a.fill('#frName','bob');await a.click('main [type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
 await b.reload();ok('Anfrage zählt',await bis(async()=>await n(b)===1));await shot(b,'start');await b.click('[data-a=glocke]');ok('Anfrage steht da',await bis(async()=>/anna möchte mit dir befreundet sein/.test(await text(b)))&&await b.locator('.frisch').count()===1);
-await b.click('.neu:has-text("anna")');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('text=Deine Freunde');await auf(b);ok('erledigt ist sie weg',!/möchte mit dir/.test(await text(b)));
+await b.click('.neu:has-text("anna")');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('.fkn');await auf(b);ok('erledigt ist sie weg',!/möchte mit dir/.test(await text(b)));
 await a.reload();ok('Zusage kommt bei Anna an',await bis(async()=>/bob hat deine Anfrage angenommen/.test(JSON.stringify(await ls(a,'eisen.glocke')))));
 await a.reload();await a.waitForTimeout(1500);ok('nur einmal',(JSON.stringify(await ls(a,'eisen.glocke')).match(/Anfrage angenommen/g)||[]).length===1);
 /* ---- Nachricht und Einladung ---- */
