@@ -14,7 +14,7 @@ const auf=(g,bytes)=>{const b=Buffer.from(bytes),salt=b.subarray(0,16),pub=b.sub
  const t=Buffer.concat([c.update(d.subarray(0,-16)),c.final()]);return JSON.parse(t.subarray(0,t.lastIndexOf(2)))};
 (async()=>{
 const br=await chromium.launch({channel:'chromium'}),errs=[],raus=[];
-const stub=([n,p,a])=>{let s=localStorage.getItem('test.sub');const mk=e=>({endpoint:e,toJSON:()=>({keys:{p256dh:p,auth:a}}),unsubscribe:async()=>{localStorage.removeItem('test.sub');s=null;return true}});
+const stub=([n,p,a])=>{window.K=0;const st=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...x){K++;return st.apply(this,x)};let s=localStorage.getItem('test.sub');const mk=e=>({endpoint:e,toJSON:()=>({keys:{p256dh:p,auth:a}}),unsubscribe:async()=>{localStorage.removeItem('test.sub');s=null;return true}});
  PushManager.prototype.getSubscription=async()=>s&&mk(s);PushManager.prototype.subscribe=async()=>{s='https://fcm.googleapis.com/fcm/send/'+n;localStorage.setItem('test.sub',s);return mk(s)}};
 const mk=async n=>{const g=geraet(),c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications']});await c.addInitScript(stub,[n,g.p,g.a]);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();await p.addLocatorHandler(p.locator('#puJa'),()=>p.click('.sheet .ghost[data-a=close]'));p.g=g;p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('request',r=>raus.push(r.postData()||''));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2300);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
@@ -35,6 +35,7 @@ ok('Feld ist danach leer',await a.inputValue('#chTx')==='');
 await b.reload();await b.waitForSelector('.tabs .nz');ok('Zahl am Reiter nach dem Öffnen',await b.textContent('.tabs .nz')==='1');await tab(b,'friends');await b.waitForSelector('.zuchat .nz');await shot(b,'chat-freunde');
 await b.click('[data-a=chOpen]');await b.waitForSelector('.bl');ok('Nachricht kommt an, HTML bleibt Text',/Servus <img src=x onerror=alert\(1\)>\nHeute Rücken\?/.test(await b.innerText('.bl span'))&&!await b.locator('#chL img').count());
 await sende(b,'Klar, 18 Uhr');ok('Antwort erscheint von selbst',await a.waitForSelector('text=Klar, 18 Uhr',{timeout:15000}).then(()=>true));
+ok('EISEN-Ton beim Empfänger, nicht beim Absender und nicht beim Öffnen',await a.evaluate(()=>K)===1&&await b.evaluate(()=>K)===0);
 for(const t of['eins','zwei','drei'])await sende(b,t);ok('schnell hintereinander geht nichts verloren',await bis(async()=>await b.locator('.bl.ich[data-a=chMsg]').count()===4));
 ok('Tab gelesen',!await b.locator('.tabs .nz').count());
 const d=await docs('chats');ok('Server sieht keinen Text',d.length===2&&!/Servus|Klar|text/.test(JSON.stringify(d))&&!raus.some(x=>/Servus|Klar, 18/.test(x)));
