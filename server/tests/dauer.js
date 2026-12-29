@@ -27,7 +27,7 @@ const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.ex
   ok('eigene und vergangene Dauer bleiben', (await pl('eigen')).min === 75 && (await pl('vorbei')).min === 30);
   await p.evaluate(() => { const E = JSON.parse(window.__eisenExport()); E.current = null; E.updatedAt = Date.now() + 1e6; localStorage.setItem('eisen.v1', JSON.stringify(E)); Storage.prototype.setItem = () => {}; }); await p.reload();
   ok('Start: 10 Sätze sind 50 Minuten', /etwa 50 Minuten/.test(await p.textContent('.hero'))); await shot('start');
-  await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-a=sub][data-v=settings]'); await shot('einstellungen');
+  await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('[data-a=sub][data-v=settings]'); await shot('einstellungen');
   ok('Feld zeigt 5', await p.inputValue('input[aria-label="Minuten pro Satz"]') === '5');
   for (let i = 0; i < 4; i++) await p.click('[data-k=setMin] >> nth=0');
   ok('auf 3 gestellt', (await S()).settings.setMin === 3 && (await pl('auto')).min === 30 && (await pl('eigen')).min === 75);
@@ -37,6 +37,6 @@ const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.ex
   await p.click('[data-a=tab][data-v=history]'); await p.click('[data-a=tpDay][aria-label^="30."]'); ok('neuer Termin: 45 Minuten', await p.inputValue('#tpM') === '45');
   await p.selectOption('#tpM', '105'); await p.click('#tpOk'); await p.click('.sh-h .ib');
   const n = (await S()).planned.pop(); ok('selbst gewählt gilt', n.min === 105 && !n.minAuto);
-  await p.setViewportSize({ width: 320, height: 640 }); await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-a=sub][data-v=settings]'); ok('320 px ohne Überlauf', await p.evaluate(() => document.documentElement.scrollWidth <= 320));
+  await p.setViewportSize({ width: 320, height: 640 }); await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('[data-a=sub][data-v=settings]'); ok('320 px ohne Überlauf', await p.evaluate(() => document.documentElement.scrollWidth <= 320));
   ok('keine Fehler ' + errs.join(), !errs.length); await br.close();
 })();

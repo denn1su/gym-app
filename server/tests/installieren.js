@@ -5,7 +5,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
 (async () => {
   const b = await chromium.launch(), errs = [], { defaultBrowserType, ...pixel } = devices['Pixel 7'], { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
   const neu = async (o, davor) => { const c = await b.newContext({ locale: 'de-DE', ...o }); if (davor) await c.addInitScript(davor); const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); return p; };
-  const tab = (p, v) => p.click(`.tabs [data-v=${v}]`), text = p => p.innerText('main'), da = p => p.locator('main [data-a=sub][data-v=inst]').count();
+  const tab = async (p, v) => { await p.bringToFront(); if (v === 'tools') await p.click('.tabs .mitte'); await p.click(`[data-a=tab][data-v=${v}]`); }, text = p => p.innerText('main'), da = p => p.locator('main [data-a=sub][data-v=inst]').count();
   const einst = async p => { await tab(p, 'tools'); await p.click('main [data-v=settings]'); };
   const bild = async (p, n) => { if (process.env.SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
   const angebot = (p, outcome) => p.evaluate(o => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.__gefragt = (window.__gefragt || 0) + 1; }; e.userChoice = Promise.resolve({ outcome: o }); dispatchEvent(e); return e.defaultPrevented; }, outcome);

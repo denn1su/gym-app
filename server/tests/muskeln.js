@@ -30,7 +30,7 @@ const wo = (tage, ...e) => ({ id: 'w' + ++nr, planId: null, dayId: null, name: '
     const hoch = await st(viel(330)); A.equal(hoch[0][0], '5'); A(+hoch[0][1] >= 1, hoch[0]);
     // Seite: erreichbar mit zwei Tipps, Bild fertig, Balken passen zu den Stufen
     const mein = (await st(viel(30)))[0];
-    await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo anziehen' }).click(); await p.click('[data-a=kiloTab][data-v=muskeln]'); await da(mein);
+    await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo' }).click(); await p.click('[data-a=kiloTab][data-v=muskeln]'); await da(mein);
     A.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.muk .mbar')].map(x => x.querySelectorAll('.on').length).join('')), mein);
     A(await p.evaluate(() => { const c = document.querySelector('canvas.mu'), d = c.getContext('2d').getImageData(0, 0, 480, 480).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 200; return n / 480 / 480; }) > .3, 'Bild leer'); await shot('seite');
     // Jede Mischung ist innen deckend: keine Löcher und keine dunklen Ränder, wo Gruppen aneinanderstoßen

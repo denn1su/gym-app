@@ -37,7 +37,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const sets = () => p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('eisen.v1')).current));
     const before = await sets();
     await p.reload(); A.equal(await sets(), before); await p.clock.runFor(1000); await near(45);
-    await go('home'); await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-a=resume]');
+    await go('home'); await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('[data-a=resume]');
     await go('uStop'); const held = await t(); await p.clock.runFor(5000); A.equal(await t(), held); await fits(); await shot('angehalten');
     await go('uStart'); await p.clock.runFor(2000); A.notEqual(await t(), held);
     await go('uStop'); await go('uNull'); A.equal(await t(), '0:00');

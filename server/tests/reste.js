@@ -10,7 +10,7 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
   const br = await chromium.launch(), errs = [];
   const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); await c.route('**/documents/sicher/**', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{}' })); p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); return p; };
   const ls = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
-  const tab = (p, v) => p.click(`[data-a=tab][data-v=${v}]`);
+  const tab = async (p, v) => { if (v === 'tools') await p.click('.tabs .mitte'); await p.click(`[data-a=tab][data-v=${v}]`); };
   const auf = async (p, m) => {
     await tab(p, 'tools'); await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]'); await p.click('[data-v=signup]'); await p.fill('#acMail', m); await p.fill('#acPw', PW); await p.fill('#acPw2', PW); await p.check('#acOk'); await p.click('[type=submit]'); await p.waitForSelector('#acCode');
     return (await ls(p, 'eisen.session')).uid;
