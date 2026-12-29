@@ -342,6 +342,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .ps{display:grid;grid-template-columns:18px minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;align-items:center;margin-top:8px}
 .ps.k{font-size:15px;font-weight:600;color:var(--mu);margin-top:14px}.ps.k span+span+span{text-align:center}
 .ps input{text-align:center;font-weight:700;padding-left:4px;padding-right:4px}.ps select{padding-left:10px;padding-right:4px}
+@media(max-width:360px){.ps select{background-image:none}#ieb .two .stepper{grid-template-columns:46px minmax(0,1fr) 46px;gap:0}}
 .we{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}
 .we.k{font-size:15px;font-weight:600;color:var(--mu)}
 .we input{text-align:center;font-weight:700}
@@ -1329,9 +1330,9 @@ function sheet(title,body,onClose){
   return d;
 }
 function closeSheet(silent){const d=$('#bd');if(d)d.remove();const cb=sheetCb;sheetCb=null;if(cb&&!silent)cb()}
-function ask(text,ok='OK',bad){return new Promise(res=>{
-  const no='<button class="btn ghost" data-a="close">Abbrechen</button>';
-  sheet('Sicher?',`<p class="mu" style="margin:4px 0 18px">${text}</p>`+(bad?`<div style="display:grid;gap:10px"><button class="btn bad halt" id="askOk"><i></i>Halten zum ${ok}</button>${no}</div>`:`<div class="two">${no}<button class="btn pri" id="askOk">${ok}</button></div>`),()=>res(false));
+function ask(text,ok='OK',bad,nein='Abbrechen',titel='Sicher?'){return new Promise(res=>{
+  const no='<button class="btn ghost" data-a="close">'+nein+'</button>';
+  sheet(titel,`<p class="mu" style="margin:4px 0 18px">${text}</p>`+(bad?`<div style="display:grid;gap:10px"><button class="btn bad halt" id="askOk"><i></i>Halten zum ${ok}</button>${no}</div>`:`<div class="two">${no}<button class="btn pri" id="askOk">${ok}</button></div>`),()=>res(false));
   const yes=()=>{sheetCb=null;closeSheet(true);res(true)};if(bad)halten($('#askOk'),yes);else $('#askOk').onclick=yes;
 })}
 // Erst nach einer Sekunde Gedrückthalten auslösen, loslassen bricht ab
@@ -2412,7 +2413,7 @@ async function verwerfen(){
   const c=S.current,d=dayOf(c),alt=d&&JSON.stringify(d.items),y=syncPlan(JSON.parse(JSON.stringify(c)),true),neu=d&&JSON.stringify(d.items);
   if(d)d.items=JSON.parse(alt);
   S.current=null;timer=null;save();go('home');
-  if(!y||!await ask(`Deine Änderungen aus diesem Training im Plan behalten?<br><br>${y.log.slice(0,6).map(esc).join('<br>')}${y.log.length>6?`<br>und ${y.log.length-6} weitere`:''}`,'Behalten'))return;
+  if(!y||!await ask(`Deine Änderungen aus diesem Training im Plan behalten?<br><br>${y.log.slice(0,6).map(esc).join('<br>')}${y.log.length>6?`<br>und ${y.log.length-6} weitere`:''}`,'Behalten',false,'Nein','Plan ändern?'))return;
   const e=dayOf(c);if(!e)return;e.items=JSON.parse(neu);save();toast('Im Plan gemerkt');render();
 }
 A.tStart=d=>{unlockAudio();startTimer(+d.v);if(UI.r==='timer')render()};
@@ -3337,7 +3338,7 @@ const TOUR=[
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
     b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:'Training aussuchen',geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
-  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp auf einen Plan, um Übungen, Sätze und Reihenfolge zu ändern.','Eine Vorlage nervt? Wisch sie nach links weg.'],
+  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.','Eine Vorlage nervt? Wisch sie nach links weg.'],
     b:()=>`<div class="kach">${[['Push','brust',3],['Pull','ruecken',0],['Beine','beine',2],['Ganzkörper','koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
     k:'Pläne ansehen',geh:()=>go('plans')},
   {id:'kalender',t:'Kalender',x:['Tipp auf einen Tag, um ein Training zu planen.','Etwas vergessen? Tipp auf einen vergangenen Tag und trag es nach.','Geplantes kannst du in den Kalender deines Handys übernehmen.'],
@@ -5358,7 +5359,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-18';
+const NEU = '2026-12-29-19';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
