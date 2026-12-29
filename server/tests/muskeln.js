@@ -30,8 +30,7 @@ const wo = (tage, ...e) => ({ id: 'w' + ++nr, planId: null, dayId: null, name: '
     const hoch = await st(viel(330)); A.equal(hoch[0][0], '5'); A(+hoch[0][1] >= 1, hoch[0]);
     // Seite: erreichbar mit zwei Tipps, Bild fertig, Balken passen zu den Stufen
     const mein = (await st(viel(30)))[0];
-    await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Dein Kilo' }).click(); await da(mein);
-    A(await p.evaluate(() => { const r = document.querySelector('#meinKilo').getBoundingClientRect(); return r.top >= 0 && r.top < 200; }), 'Dein Kilo steht nicht oben');
+    await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo anziehen' }).click(); await p.click('[data-a=kiloTab][data-v=muskeln]'); await da(mein);
     A.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.muk .mbar')].map(x => x.querySelectorAll('.on').length).join('')), mein);
     A(await p.evaluate(() => { const c = document.querySelector('canvas.mu'), d = c.getContext('2d').getImageData(0, 0, 480, 480).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 200; return n / 480 / 480; }) > .3, 'Bild leer'); await shot('seite');
     // Jede Mischung ist innen deckend: keine Löcher und keine dunklen Ränder, wo Gruppen aneinanderstoßen
@@ -44,11 +43,11 @@ const wo = (tage, ...e) => ({ id: 'w' + ++nr, planId: null, dayId: null, name: '
       await p.fill('.win', '40'); await p.fill('.rin', '8'); await p.click('.fertig'); await p.click('.wtop [data-a=finish]'); await p.click('#bd .btn:not(.ghost)'); await p.waitForSelector('.hero.ende');
     };
     await setz([wo(3, [ID.Brust, satz(9)])]); await trainiere(); await da('100000'); A.match(await p.textContent('.ende'), /Kilo hat zugelegt: Brust/); await shot('ende', true);
-    await p.click('[data-a=kiloSeh]'); await p.waitForFunction(() => window.EISEN.UI.r === 'level');
+    await p.click('[data-a=kiloSeh]'); await p.waitForFunction(() => window.EISEN.UI.r === 'kilo');
     // Wer noch keine Muskeln hat, bekommt den Jubel
     await setz([]); await trainiere(); A.equal(await p.locator('.ende canvas').count(), 0); A.equal(await p.locator('.ek img.kilo').count(), 1);
     // Fehlen die Bilder, kommt der normale Kilo
-    await c.route('**/kilo/figur/**', r => r.abort()); await setz(viel(30)); await p.evaluate(() => window.EISEN.A.kiloSeh()); await p.waitForSelector('.muk img.kilo'); A.equal(await p.locator('canvas').count(), 0);
+    await c.route('**/kilo/figur/**', r => r.abort()); await setz(viel(30)); await p.evaluate(() => window.EISEN.A.kiloSeh()); await p.waitForSelector('.kib img.kilo'); A.equal(await p.locator('canvas').count(), 0);
     await c.close(); console.log(`ok   ${width} px${ruhig ? ', ohne Bewegung' : ''}`);
   }
   A.deepEqual(errs, []); await b.close(); console.log('OK');
