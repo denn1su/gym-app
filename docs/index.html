@@ -594,7 +594,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .sw.on{background:var(--c)}.sw.on::after{left:30px;background:#fff}
 .dunkel .big{font-size:min(46vw,220px);text-align:center;margin:9vh 0 8px;color:var(--acc)}
 @media (max-width:379px){.cell.tp>svg{width:15px;height:15px;top:5px;right:2px;stroke-width:2.8}.cell.tp>small{left:4px}.st2>div{padding-left:4px;padding-right:4px}.st2 .stepper{grid-template-columns:38px minmax(0,1fr) 38px}.st2 .stepper input{font-size:29px}.sets .kopf,.set{grid-template-columns:52px minmax(0,1fr) minmax(0,1.15fr) 22px;gap:4px;padding-left:8px;padding-right:8px}.set .jetzt{font-size:23px}.set .alt{font-size:15px}.count b{font-size:104px}}
-@media (max-width:359px){.ft .marke{width:22vw}.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.rest .kilo{width:50px;margin-top:0}.tabs button{font-size:13px}}
+@media (max-width:359px){.kze button>b{font-size:12px;letter-spacing:-.01em}.ft .marke{width:22vw}.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.rest .kilo{width:50px;margin-top:0}.tabs button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.btn.halt i{transition:clip-path 1s linear!important}}
 </style>
 </head>
@@ -1150,11 +1150,11 @@ function faerbe(q,N,i,f){
   }
 }
 /* ---- Kilos Kleidung ----
-   [Kennung, Name, Platz, altes Level, in Stofffarben, Preis in Münzen]. An jedem Platz sitzt höchstens ein Teil. Getragen wird 'cap.rot', ohne Stofffarbe nur 'krone'.
+   [Kennung, Name, Platz, altes Level, in Stofffarben, Preis in Münzen, Stofffarbe zu Beginn oder fest, sonst weiß]. An jedem Platz sitzt höchstens ein Teil. Getragen wird 'cap.rot', ohne Stofffarbe nur 'krone'.
    Das alte Level zählt nur für alle, die ein Teil vor den Münzen schon frei hatten, neue Teile haben dort 0. Kennungen nie ändern, daran hängen die Käufe.
    Geänderte Bögen: die Zahl hinter webp? in muLade erhöhen, sonst passt der alte Bogen im Cache nicht zu KB.
    Neues Teil: Netz bauen (UEBERGABE.md, „Kilo in 3D“), kleines Bild t-…, Zeile hier. In KB und KLAGE stehen nur die Teile, die es auch als fertigen Bogen gibt. */
-const KILOZEUG=[['stirnband','Stirnband','kopf',3,1,20],['bandagen','Armbänder','arme',16,1,40],['tank','Tanktop','oben',12,1,60],['handschuhe','Handschuhe','arme',0,0,70],['cap','Cap','kopf',28,1,80],['shirt','T-Shirt','oben',0,1,90],['hose','Hose','unten',42,1,100],['fischerhut','Fischerhut','kopf',0,1,110],['muetze','Mütze','kopf',72,1,120],['maske','Heldenmaske','augen',0,1,140],['brille','Brille','augen',57,0,150],['guertel','Gürtel','guertel',82,0,180],['weste','Gewichtsweste','oben',0,0,200],['hoodie','Hoodie','oben',0,1,220],['kopfhoerer','Kopfhörer','kopf',95,0,250],['jacke','Trainingsjacke','oben',0,1,260],['boxhandschuhe','Boxhandschuhe','arme',0,1,300],['umhang','Umhang','ruecken',150,1,350],['medaille','Medaille','hals',0,1,400],['kette','Goldkette','hals',120,0,500],['siegerguertel','Siegergürtel','guertel',0,0,800],['krone','Krone','kopf',201,0,1000]];
+const KILOZEUG=[['stirnband','Stirnband','kopf',3,1,20],['bandagen','Armbänder','arme',16,1,40],['tank','Tanktop','oben',12,1,60],['fliege','Fliege','hals',0,1,60,'rot'],['handschuhe','Handschuhe','arme',0,0,70],['cap','Cap','kopf',28,1,80],['krawatte','Krawatte','hals',0,1,80,'rot'],['shirt','T-Shirt','oben',0,1,90],['kochmuetze','Kochmütze','kopf',0,0,90],['hose','Hose','unten',42,1,100],['fischerhut','Fischerhut','kopf',0,1,110],['muetze','Mütze','kopf',72,1,120],['blumenkette','Blumenkette','hals',0,0,130,'pink'],['maske','Heldenmaske','augen',0,1,140],['hasenohren','Hasenohren','kopf',0,1,140],['brille','Brille','augen',57,0,150],['nikolaus','Nikolausmütze','kopf',0,0,150,'rot'],['herzbrille','Herzbrille','augen',0,1,160,'rot'],['guertel','Gürtel','guertel',82,0,180],['weste','Gewichtsweste','oben',0,0,200],['cowboyhut','Cowboyhut','kopf',0,1,200,'rot'],['hoodie','Hoodie','oben',0,1,220],['kopfhoerer','Kopfhörer','kopf',95,0,250],['hoerner','Teufelshörner','kopf',0,0,250],['jacke','Trainingsjacke','oben',0,1,260],['boxhandschuhe','Boxhandschuhe','arme',0,1,300],['zylinder','Zylinder','kopf',0,1,300,'schwarz'],['umhang','Umhang','ruecken',150,1,350],['medaille','Medaille','hals',0,1,400],['heiligenschein','Heiligenschein','kopf',0,0,400],['wikinger','Wikingerhelm','kopf',0,0,450],['kette','Goldkette','hals',120,0,500],['fluegel','Flügel','ruecken',0,1,600],['siegerguertel','Siegergürtel','guertel',0,0,800],['gladiator','Gladiatorhelm','kopf',0,1,900,'rot'],['krone','Krone','kopf',201,0,1000]];
 const STOFFE=[['weiss','Weiß',1,'#FFFFFF'],['schwarz','Schwarz',1,'#2A2D35'],['rot','Rot',1,'#D3222C'],['navy','Nachtblau',1,'#26379C'],['gruen','Grün',45,'#1F8F4A'],['gelb','Gelb',60,'#F5C02C'],['pink','Pink',75,'#F072A8'],['lila','Lila',110,'#7E45D6'],['orange','Orange',140,'#F27A1F']];
 // Reihenfolge der Lagen von hinten nach vorn. r, a und h sind Körper, Arme und Schultern. Das zweite Feld sagt, nach wessen Stufe sich eine Lage richtet.
 const KLAGE=[['umhang',''],['r','r'],['hose','r'],['tank','r'],['guertel','r'],['kette','r'],['a','a'],['h','h'],['bandagen','a'],['kopf',''],['stirnband',''],['brille',''],['cap',''],['muetze',''],['kopfhoerer',''],['krone','']];
@@ -1195,7 +1195,7 @@ const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0),F=KILOFAR
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 /* Kilo in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, mit Fell, allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Kilo zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?3').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?4').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Kilo in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
@@ -2280,7 +2280,7 @@ A.kiloZeug=d=>{
   // Noch ein Tipp auf das anprobierte Teil legt es wieder weg
   if(UI.kp&&UI.kz===q[0]){UI.kp=null;UI.kz=null;return render()}
   const an=j.k.find(e=>e.split('.')[0]===q[0]),rest=j.k.filter(e=>KILOZEUG.find(x=>x[0]===e.split('.')[0])[2]!==q[2]);
-  UI.kz=q[0];kiloSetz({...j,k:an?j.k.filter(e=>e!==an):[...rest,q[4]?q[0]+'.weiss':q[0]]},kiloHat(q[0])?null:{kauf:q[0]});
+  UI.kz=q[0];kiloSetz({...j,k:an?j.k.filter(e=>e!==an):[...rest,q[4]?q[0]+'.'+(q[6]||'weiss'):q[0]]},kiloHat(q[0])?null:{kauf:q[0]});
 };
 A.kiloStoff=d=>{
   const q=STOFFE.find(x=>x[0]===d.v),z=KILOZEUG.find(x=>x[0]===UI.kz);if(!q||!z)return;
@@ -3519,7 +3519,7 @@ const TOUR=[
   {id:'level',t:'Level',x:['Für Trainings, Sätze und Rekorde gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
-  {id:'kilo',t:'Kilo anziehen',x:['Jedes Level bringt Münzen für Kleidung, viele auch neue Farben.','Seine Muskeln wachsen da, wo du trainierst.','Freunde sehen ihn, wenn du das freigibst.'],
+  {id:'kilo',t:'Kilo anziehen',x:['Jedes Level bringt Münzen für 36 Teile, viele auch Farben.','Seine Muskeln wachsen da, wo du trainierst.','Freunde sehen ihn, wenn du das freigibst.'],
     b:()=>kiloStark({st:[3,2,3,3,2,2],f:'gold',k:['cap.schwarz','kette']}),
     k:'Kilo ansehen',geh:()=>{go('home');A.kiloSeh()}},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Ein Tipp auf die Kachel zeigt Trainings und Rekorde.','Sie sehen nur, was du in den Einstellungen freigibst.'],
@@ -5564,7 +5564,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-30';
+const NEU = '2026-12-29-31';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

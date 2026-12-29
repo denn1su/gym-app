@@ -148,8 +148,8 @@ const rgb=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.
 const RUHE={q:1,vor:0,twist:0,lean:0,fl:0,fr:0,H:0,X:0,tief:0,yaw:0,roll:0,salto:0,kn:0,ks:0,kz:0,fyl:0,fyr:0,hebl:0,vornl:0,elll:0,drehl:0,hebr:0,vornr:0,ellr:0,drehr:0,hochl:0,hochr:0};
 const WINKEL=['vor','twist','yaw','roll','salto','kn','ks'],TEILE=['rumpf','kopf','l','r'];
 // Die Kleidung: Stoffart (1 Baumwolle, 2 glatt, 3 Frottee, 4 Strick), Aufdruck, Hosenbund. Womit die Netze ihre Flächen bezeichnen, steht in STOFFLICH: Farbe, Rauheit, Metall, Durchsicht. Nummer 0 ist der Stoff in der gewählten Farbe, Nummer 9 die zweite Farbe dazu.
-const ART={stirnband:3,bandagen:3,schal:4,muetze:4,umhang:2,hose:2,jacke:2,weste:2,shirt:1,tank:1,hoodie:1,jogger:1},DRUCK=['tank','shirt','hoodie'],HOSE=['hose','jogger'];
-const STOFFLICH=[['#FFFFFF',.8,0,0],['#E2A92E',.22,1,0],['#15171C',.35,0,0],['#0A0C12',.06,0,0],['#E9ECF2',.6,0,0],['#33190C',.5,0,0],['#C9CED8',.22,1,0],['#A3061E',.1,0,0],['#1A1D24',.85,0,0],['#FFFFFF',.8,0,0]];
+const ART={stirnband:3,bandagen:3,schal:4,muetze:4,umhang:2,hose:2,jacke:2,weste:2,zylinder:2,fliege:2,krawatte:2,shirt:1,tank:1,hoodie:1,jogger:1},DRUCK=['tank','shirt','hoodie'],HOSE=['hose','jogger'];
+const STOFFLICH=[['#FFFFFF',.8,0,0],['#E2A92E',.22,1,0],['#15171C',.35,0,0],['#0A0C12',.06,0,0],['#E9ECF2',.6,0,0],['#33190C',.5,0,0],['#C9CED8',.22,1,0],['#A3061E',.1,0,0],['#1A1D24',.85,0,0],['#FFFFFF',.8,0,0],['#EFE3C6',.42,0,0],['#C3121F',.25,0,0],['#FFC02E',.3,0,0,.42],['#F7A6BE',.85,0,0],['#B3122E',.08,0,0],['#F5B921',.7,0,0]];
 const warte=()=>new Promise(r=>setTimeout(r));
 async function hol(n){const a=await fetch(ORT+n+'?'+STAND);if(!a.ok)throw Error(n);return a}
 async function packung(n){const a=await hol(n+'.bin'),b=await new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),l=new DataView(b).getUint32(0,true);return[b,JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,l))),4+l]}
@@ -189,7 +189,7 @@ class Zeichner{
   // Mulden: wie tief ein Punkt unter seinen Nachbarn liegt, geglättet
   const z=new Uint16Array(n),mit=(X,k)=>{const o=new Float32Array(X.length);z.fill(0);for(let t=0;t<i.length;t+=3)for(let a=0;a<3;a++){const x=i[t+a],y=i[t+(a+1)%3];z[x]++;for(let j=0;j<k;j++)o[x*k+j]+=X[y*k+j]}for(let a=0;a<n;a++)for(let j=0;j<k;j++)o[a*k+j]=z[a]?o[a*k+j]/z[a]:X[a*k+j];return o};
   let Q=P;for(let a=0;a<9;a++)Q=mit(Q,3);let B=new Float32Array(n);for(let a=0;a<n;a++)B[a]=(Q[a*3]-P[a*3])*N1[a*3]+(Q[a*3+1]-P[a*3+1])*N1[a*3+1]+(Q[a*3+2]-P[a*3+2])*N1[a*3+2];B=mit(mit(B,1),1);const A=B.map(x=>Math.max(-1,Math.min(1,x*(stoff?70:55)))),l=[[0,P,3],[1,N1,3],[2,W,4],[3,A,1]];
-  if(stoff){const C=new Float32Array(n*4),E=new Float32Array(n*3);for(let k=0;k<n;k++){const j=m[k*8+7],s=STOFFLICH[j]||STOFFLICH[0];C.set(s.f||=[...rgb(s[0]),s[1]],k*4);E.set(j===9?[0,0,-2]:j?[s[2],s[3],0]:[0,0,-1],k*3)}l.push([4,C,4],[5,E,3])}
+  if(stoff){const C=new Float32Array(n*4),E=new Float32Array(n*3);for(let k=0;k<n;k++){const j=m[k*8+7],s=STOFFLICH[j]||STOFFLICH[0];C.set(s.f||=[...rgb(s[0]),s[1]],k*4);E.set(j===9?[0,0,-2]:j?[s[2],s[3],s[4]||0]:[0,0,-1],k*3)}l.push([4,C,4],[5,E,3])}
   return{...this.feld(l,i),e:T.e}}
  bildTex(im,alt){const g=this.g,t=alt||g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.generateMipmap(g.TEXTURE_2D);this.para(g.TEXTURE_2D,g.LINEAR_MIPMAP_LINEAR,g.LINEAR);return t}
  stell(u,c){const g=this.g,r=Math.PI/180;for(const k of['q','lean','fl','fr','X','tief','kz','fyl','fyr'])g.uniform1f(u[k],c[k]);g.uniform1f(u.hub,c.H);for(const k of WINKEL)g.uniform1f(u[k],c[k]*r);for(const s of'lr'){g.uniform4f(u['a'+s],c['heb'+s]*r,c['vorn'+s]*r,c['ell'+s]*r,c['dreh'+s]*r);g.uniform1f(u['ho'+s],c['hoch'+s]*r)}}
@@ -284,8 +284,8 @@ function look(nr){// nr: Stufen|Farbe|Kleidung
   const lang=koerper.map(q=>new Float32Array(q.v.length/3).fill(1));T.flat().forEach(q=>{if(q.frei){const l=lang[TEILE.indexOf(q.e)];q.frei.forEach((v,i)=>{l[i]=Math.min(l[i],v/255)})}});
   for(const[i,q]of koerper.entries()){kn.push(Z.netz(q,st,T.length?lang[i]:null));await warte()}
   for(const[i,[n,c]]of an.entries())for(let q of T[i]){if(n.endsWith('guertel')){const s=1-.16*(st[1]+st[5])/2;q={...q,v:q.v.map((x,i)=>i%3?x:x*s)}} // die Taille wird mit den Stufen schmaler
-   const w=(O.stoffe.find(x=>x[0]===c)||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3}[n]||0,hose:HOSE.includes(n)});await warte()}
-  return{koerper:kn,kleider,farbe:{f0,f1,f2,art:ARTEN[F[4]]||0}}})();
+   const w=(O.stoffe.find(x=>x[0]===(c||(O.zeug.find(z=>z[0]===n)||[])[6]))||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3}[n]||0,hose:HOSE.includes(n)});await warte()}
+  return{hut:Math.max(0,...T.flat().filter(q=>q.e==='kopf').map(q=>q.v.reduce((m,x,i)=>i%3===2&&x>m?x:m,0))),koerper:kn,kleider,farbe:{f0,f1,f2,art:ARTEN[F[4]]||0}}})();
  looks.set(s,p);p.catch(()=>looks.delete(s));
  if(looks.size>7)for(const[k,v]of looks)if(![...B].some(b=>b.lk===k||b.lv===k)){looks.delete(k);Promise.resolve(v).then(l=>{l.weg=true;[...l.koerper,...l.kleider].forEach(x=>Z.frei(x))}).catch(()=>0);break}
  return p}
@@ -297,7 +297,8 @@ function verloren(){const l=[...B];B.clear();laeuft=false;Z=null;start=null;look
 export function bereit(o){// einmal: Grafik, Fell und Körper laden. Schlägt es fehl, bleibt die App bei den Bildern
  O=O||o;return start||=(async()=>{const z=Z=new Zeichner();z.dann=verloren;koerper||=await teile('koerper');await Z.faser();const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');try{await document.fonts.load('900 190px "Big Shoulders Display"')}catch(e){}x.font='900 210px "Big Shoulders Display",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('EISEN',256,256,440);Z.druck=Z.bildTex(c);return true})().catch(e=>{start=null;throw e})}
 const KAM={ort:[0,-9.6,2.45],ziel:[0,0,2.08]};
-function linseVon(j,rand){let mm=74*j.z,sy=j.sy??.472*(1-j.z);if(rand){mm*=330/360;sy=sy*330/360-.0639}else if(j!==atem)sy-=.05;return{...KAM,mm,sy}}
+function linseVon(j,rand,hut=0){let mm=74*j.z,sy=j.sy??.472*(1-j.z);if(j!==atem&&hut>3.75){const k=1/(1+(hut-3.75)*.24);mm*=k;sy=sy*k+(1-k)*.48} // hohe Hüte: etwas weiter weg, die Füße bleiben unten
+ if(rand){mm*=330/360;sy=sy*330/360-.0639}else if(j!==atem)sy-=.05;return{...KAM,mm,sy}}
 async function lade(b){
  if(b.start){b.lk=b.look;const[s,l]=await Promise.all([szeneVon(b.start),look(b.lk)]);b.g=await Promise.all([gesicht('ernst'),gesicht('ernstzu')]);b.s3=s;b.l=l;b.j=atem;return}
  b.lk=lookFuer(b.look,b.bew);b.lv=b.von&&lookFuer(b.von,b.bew);const[j,l,l2]=await Promise.all([bewegung(b.bew),look(b.lk),b.lv&&look(b.lv)]);b.l2=l2;b.g=await Promise.all(j.f.map(gesicht));b.j=j;b.l=l}
@@ -307,7 +308,7 @@ function zeichne(b,x,zeit,lagen){
   Z.mal({gr:n,hoch:b.hoch,haltung:w.h,koerper:l.koerper,kleider:l.kleider,dinge:[],farbe:l.farbe,gesicht:b.g[+w.zu],kam:{ort:m,ziel:m.map((x,k)=>x+s.ax[k]),oben:s.oben,mm:s.mm,sx:s.sx,sy:s.sy},szene:{tiefe:s.tiefe,nah:s.nah,fern:s.fern,g:s.g,licht:.88},lagen:Math.min(lagen,13),zeit});
   const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-H,n,H,0,0,n,H);vorher.set(b.s,c);return true}
  const h=werte(j.c,x),gi=Math.floor(x*32)%32;Object.assign(h,b.haltung||{});
- Z.mal({gr:n,haltung:h,koerper:l.koerper,kleider:l.kleider,dinge:dinge(j,x),farbe:l.farbe,gesicht:b.g[+j.g[gi]]||b.g[0],kam:b.kam||linseVon(j,b.rand),lagen,nur:b.nur,zeit,rand:b.rand?.0125:0});
+ Z.mal({gr:n,haltung:h,koerper:l.koerper,kleider:l.kleider,dinge:dinge(j,x),farbe:l.farbe,gesicht:b.g[+j.g[gi]]||b.g[0],kam:b.kam||linseVon(j,b.rand,l.hut),lagen,nur:b.nur,zeit,rand:b.rand?.0125:0});
  const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-n,n,n,0,0,n,n);if(b.bew==='stand')zuletzt=c;if(b.s){vorher.delete(b.s);vorher.set(b.s,c);if(vorher.size>30)vorher.delete(vorher.keys().next().value)}return true}
 const LAGEN=[9,13,18,24];
 function takt(t){
