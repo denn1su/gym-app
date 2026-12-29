@@ -511,7 +511,7 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft .ib{position:absolute;z-index:2;top:var(--kn);color:#fff;filter:drop-shadow(0 0 5px #000A)}
 .ft .back,.ft .glo{left:calc(var(--rand) - 10px)}
 .ft .kn{position:absolute;z-index:2;top:var(--kn);right:calc(var(--rand) - 12px);display:flex;gap:4px}.ft .kn .ib{position:static}
-.ft .marke{position:absolute;z-index:2;right:var(--rand);bottom:64px;width:min(104px,27vw);filter:drop-shadow(0 4px 14px #000C)}.ft .marke svg{display:block;width:100%;height:auto}
+.ft .marke{position:absolute;z-index:2;right:var(--rand);bottom:64px;width:min(104px,27vw)}.marke .med{width:100%}
 .ft.leer{height:calc(var(--st) + min(72vw,38vh,340px))}
 .ft.leer .mot{position:absolute;left:50%;bottom:0;height:88%;width:auto;max-width:none;transform:translateX(-50%)}
 .ft.klein{height:calc(var(--st) + min(72vw,38vh,340px))}
@@ -549,9 +549,11 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .lvs{display:block;flex:none;width:100%;height:auto;overflow:visible}.lvs text{font:900 74px/1 var(--fd);text-anchor:middle;text-transform:uppercase;letter-spacing:0}.lvs .um{font-size:17px;letter-spacing:.09em}
 .lvs .ri{fill:none;stroke-width:9;transform:rotate(-90deg);transform-origin:50% 50%}
 .lvm{flex:none;width:56px;margin:-8px 0;filter:drop-shadow(0 2px 6px #0008)}.hero.bild .wann{line-height:1.25}.hero.bild .wann span{display:block}
-.lvg{width:min(74%,290px);margin:14px auto 22px}.lvt{text-align:center}.lvt .d{font-size:min(34px,8.6vw);white-space:nowrap}.lvt p{margin-top:6px}
-.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 12px}.rge>div{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(92px,86%);margin:0 auto 8px}
-.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu .lvs{opacity:.42}.rge .jetzt small{color:var(--acc);font-weight:700}
+.lvg{width:min(74%,290px);margin:14px auto 22px}.lvb{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 22px}.lvb .lvg{margin:0}.lvb .ib:disabled{opacity:.25}.lvt .link{margin-top:2px}.lvt .link.aus{visibility:hidden}.rge>button.an .lvs{outline:3px solid var(--tx);outline-offset:4px;border-radius:50%}
+/* Das Level als Medaille, zum Beispiel am Profilbild. Größe und Platz bestimmt, wer sie einsetzt. */
+.med{display:block;width:64px;filter:drop-shadow(0 3px 8px #000A)}.med .lvs{width:100%}.lvt{text-align:center}.lvt .d{font-size:min(34px,8.6vw);white-space:nowrap}.lvt p{margin-top:6px}
+.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 12px}.rge>button{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(92px,86%);margin:0 auto 8px}
+.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu:not(.an) .lvs{opacity:.42}.rge .jetzt small{color:var(--acc);font-weight:700}
 .lvk{display:flex;align-items:center;gap:18px;margin-top:26px}.lvk .lvs{width:128px}.lvk .d{font-size:min(44px,11.5vw)}.lvk p{margin-top:8px}
 .mehr summary{display:flex;align-items:center;gap:14px;min-height:60px;margin-top:30px;font-weight:700;font-size:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;cursor:pointer}.mehr summary::-webkit-details-marker{display:none}.mehr summary svg{margin-left:auto;color:var(--mu)}.mehr[open] summary svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:no-preference){.lvk .ri.an{animation:lvr 1s .35s cubic-bezier(.2,.8,.3,1) backwards}.lvk.auf .lvs{animation:lvs .4s ease-in backwards}}
@@ -1017,17 +1019,19 @@ function levelAus(p){let g=1;for(;;){const n=lvZahl(g),von=100+n;if(p<von)return
 function levelPlus(w){const a=punkte(S.workouts.filter(x=>x!==w)),b=punkte();return{plus:b-a,a:levelAus(a),b:levelAus(b)}}
 // Das nächste Ziel: der nächste Zwischenschritt, danach der nächste Rang
 const lvZiel=({g,n})=>{const z=STUFE.find(x=>x[0]>n);return[`Noch ${plural(z?z[0]-n:101-n,'Level','Level')}`,z?`bis ${z[1]}`:`bis zum Rang ${lvRang(g+100)[1]}`]};
-/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, von: hier beginnt der Ring zu laufen */
+/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, mini: gut lesbar ab etwa 36 Pixeln, große Zahl ohne feine Linien, von: hier beginnt der Ring zu laufen */
 let lvNr=0;
-function lvScheibe(g,{ring=null,gross=false,von=null,zahl=lvZahl(g)}={}){
+function lvScheibe(g,{ring=null,gross=false,mini=false,von=null,zahl=lvZahl(g)}={}){
   const[,name,rand]=lvRang(g),[ab,stufe,k]=lvStufe(g),id='lv'+ ++lvNr,hell=ab===85,t=hell?'#0C0D0F':'#fff',l=Math.min(4,String(zahl).length);
   return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="${zahl===''?name:`Level ${zahl}, ${name}, ${stufe}`}"><defs><radialGradient id="${id}" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>${gross?`<path id="${id}o" d="M37 100a63 63 0 0 1 126 0"/><path id="${id}u" d="M24.500 100a75.500 75.500 0 0 0 151 0"/>`:''}</defs>`
-    +(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
-    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/><circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/><circle cx="100" cy="100" r="${gross?54:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="3"/><circle cx="100" cy="100" r="82" fill="none" stroke="${rand}" stroke-width="6"/>`
+    +(mini?'<circle cx="100" cy="100" r="100" fill="#0C0D0F"/>':'')+(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
+    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/>${mini?'':`<circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/>`}<circle cx="100" cy="100" r="${gross?54:mini?70:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="${mini?0:3}"/><circle cx="100" cy="100" r="${mini?79:82}" fill="none" stroke="${rand}" stroke-width="${mini?12:6}"/>`
     +(gross?`<g fill="${t}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">${stufe}</textPath></text></g>`:'')
-    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${gross?[126,126,120,115][l-1]:[131,131,123,117][l-1]}" fill="${t}" style="font-size:${gross?[74,74,56,42][l-1]:[88,88,66,50][l-1]}px">${zahl}</text>`)+'</svg>';
+    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${(gross?[126,126,120,115]:mini?[137,137,128,121]:[131,131,123,117])[l-1]}" fill="${t}" style="font-size:${(gross?[74,74,56,42]:mini?[104,104,80,60]:[88,88,66,50])[l-1]}px">${zahl}</text>`)+'</svg>';
 }
 const lvProz=l=>Math.round(l.hat/l.von*100);
+// Das Level als Medaille: ohne Angabe das eigene mit Ring, sonst das eines Freundes (g aus readTraining). Ohne Level leer.
+const lvMedaille=g=>{if(g==null&&!S.workouts.length||g===0)return '';const l=g==null?levelAus(punkte()):{g};return `<span class="med">${lvScheibe(l.g,{mini:true,ring:g==null?lvProz(l):null})}</span>`};
 // Oben rechts im Bild der Startseite, wie in Spielen: nur Zahl und Ring, alles Weitere nach einem Tipp
 const lvMarke=()=>{if(!S.workouts.length&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
 // Am Ende eines Trainings: Der Ring läuft vom alten zum neuen Stand, nach einem Aufstieg fällt die neue Scheibe herein und er beginnt von vorn.
@@ -1882,7 +1886,7 @@ const letztes=(w,at)=>pz('Letztes Training',`${w.name}, ${vor(w.start,1)}`,vol(w
 const zuwachs=(l,at)=>{const x=staerker(l);return x?pz('Am stärksten verbessert',`${at?exById(x.i).name:x.i}, in 4 Wochen`,sgn(x.p,'%'),at&&at(x.i)):''};
 const einstKnopf=()=>`<button class="ib" data-a="sub" data-v="settings" aria-label="Einstellungen">${ic('zahnrad')}</button>`;
 // Das eigene Level als Medaille auf dem Foto
-const profMarke=()=>{const l=levelAus(punkte());return `<button class="marke" data-a="level" aria-label="${esc(`${lvRang(l.g)[1]}, Level ${l.n}`)}">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
+const profMarke=()=>{const m=lvMedaille();return m&&`<button class="marke" data-a="level">${m}</button>`};
 // Das eigene Profil zeigt nur das Wichtigste. Letztes Training steht unter Verlauf, der größte Zuwachs unter „Übungen“, das Gewicht oben beim Namen.
 function profAktuell(){
   if(!S.workouts.length)return '';
@@ -1933,11 +1937,17 @@ V.tools=()=>{
   return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}
 <div class="list">${[...(window.EISEN.uid&&window.EISEN.uid()?[]:k.zeilen.slice(0,1)),['stTab','body','stats','Meine Entwicklung'],['sub','me','me','Meine Daten']].map(zeile).join('')}</div>`;
 };
+// UI.lvx: die gerade angesehene Scheibe, gezählt ab der ersten im ersten Rang, null ist die eigene. Blättern geht mit Pfeilen, Wischen und Tippen auf jede Scheibe.
+const lvNrVon=g=>Math.floor((g-1)/100)*STUFE.length+STUFE.indexOf(lvStufe(g));
+const lvVon=x=>Math.floor(x/STUFE.length)*100+STUFE[x%STUFE.length][0];
 V.level=()=>{
-  const l=levelAus(punkte()),[ab]=lvRang(l.g),st=lvStufe(l.g),[z,bis]=lvZiel(l),jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i);
-  return `<div class="lvg">${lvScheibe(l.g,{ring:lvProz(l),gross:true})}</div><div class="lvt"><div class="d">${z}</div><p class="mu">${bis}</p></div>
-<h2 class="lbl" style="margin-bottom:20px">Deine Scheiben</h2><div class="rge">${STUFE.map(x=>`<div class="${x[0]>l.n?'zu':x===st?'jetzt':''}">${lvScheibe(ab+x[0]-1)}${x[1]}<small>${x===st?'Jetzt':x[0]>l.n?`Ab Level ${x[0]}`:'Geschafft'}</small></div>`).join('')}</div>
-<h2 class="lbl" style="margin-bottom:6px">Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand.</p><div class="rge">${R.map(i=>`<div class="${i>jetzt?'zu':i===jetzt?'jetzt':''}">${lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100})}${lvRang(i*100+1)[1]}<small>${i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft'}</small></div>`).join('')}</div>
+  const l=levelAus(punkte()),mein=lvNrVon(l.g),x=UI.lvx==null?mein:UI.lvx,g=x===mein?l.g:lvVon(x),k=Math.floor(x/STUFE.length),ab=k*100+1,jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i),name=lvRang(g)[1],st=lvStufe(g)[1];
+  const[z,bis]=x===mein?lvZiel(l):x<mein?['Geschafft',`${st}, ${name} ab Level ${lvZahl(g)}`]:[`Noch ${plural(g-l.g,'Level','Level')}`,`bis ${st} im Rang ${name}`];
+  const pf=(d,i,t)=>`<button class="ib" data-a="lvSeh" data-r="${d}" data-v="${x+d}" aria-label="${t}" ${x+d<0||x+d>=R.length*STUFE.length?'disabled':''}>${ic(i)}</button>`;
+  const knopf=(v,c,b,n,t)=>`<button class="${c}" data-a="lvSeh" data-v="${v}" data-o="1">${b}${n}<small>${t}</small></button>`;
+  return `<div class="lvb">${pf(-1,'left','Vorherige Scheibe')}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right','Nächste Scheibe')}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>
+<h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?'Jetzt':v>mein?`Ab Level ${q[0]}`:'Geschafft')}).join('')}</div>
+<h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft')).join('')}</div>
 <details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
 };
 let plateTarget=null;
@@ -1974,7 +1984,8 @@ A.tab=d=>{if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>UI.r==='me'&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
-A.level=()=>A.sub({v:'level'});
+A.lvSeh=d=>{UI.lvx=+d.v;render();if(d.o)scrollTo({top:0,behavior:RUHIG.matches?'auto':'smooth'})};
+A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
 // Zurück führt auf die Hauptseite, von der man kam, sonst auf die übliche Seite darüber.
 const SUBSTD={};
 A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.includes(UI.r)?UI.r:SUBSTD[d.v];go(d.v)};
@@ -3149,7 +3160,7 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
-  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Dein Level steht oben auf der Startseite. Der Ring zeigt, wie weit es noch ist.'],
+  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Tipp auf die Kachel fürs Profil oder darunter auf „Chat“.','Sie sehen nur, was du in den Einstellungen freigibst.'],
@@ -3171,7 +3182,7 @@ const TOUR=[
     b:()=>`<div class="card row" style="gap:14px"><img src="icons/icon-192.png" alt="" width="56" height="56" style="border-radius:14px"><div class="grow"><b>EISEN</b><br>Push um 18:00 Uhr</div></div>`,
     k:'So geht’s',geh:()=>A.sub({v:'inst'})},
   {id:'wischen',t:'Schneller mit Wischen',lesen:1,x:['Diese Tour findest du jederzeit unter „Mehr“ bei „So geht EISEN“.'],
-    b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen und im Training'],['trash','Zeile nach links: Vorlagen und Benachrichtigungen löschen'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
+    b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen, bei den Leveln und im Training'],['trash','Zeile nach links: Vorlagen und Benachrichtigungen löschen'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
 ];
 // Stand auf diesem Gerät: ok = erledigt, sonst i = Seite. p = Pause, weil gerade etwas ausprobiert wird, dann geht es über die Startseite weiter.
 const TOKEY='eisen.tour';let TO=null;
@@ -3209,7 +3220,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,einstKnopf,profMarke,UI,lvScheibe,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3873,7 +3884,7 @@ V.friend = () => {
   if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   TITLES.friend = f.username;
   const i = f.tr ? f.tr.i : {}, more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username)), liste = f.neu ? '' : E.freundKopf(f.tr);
-  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvScheibe(i.level)}</div>` : '',
+  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvMedaille(i.level)}</div>` : '',
     zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` + liste +
     (X.chat && f.key ? `<button class="btn full" style="margin-top:18px" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : '') +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
@@ -5079,7 +5090,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-9';
+const NEU = '2026-12-29-10';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5464,7 +5475,7 @@ los();
 </script>
 <script>
 /* ================= Wischen =================
-   Nach rechts: zurück, wo oben ein Zurück-Pfeil ist. Seiten zum Blättern (Kalender, Essen, Tage im Plan, Übungen im Training)
+   Nach rechts: zurück, wo oben ein Zurück-Pfeil ist. Seiten zum Blättern (Kalender, Essen, Level, Tage im Plan, Übungen im Training)
    blättern stattdessen, dort geht es vom linken Rand aus zurück. Nach unten: Fenster schließen.
    Zeilen mit .wr (wegZeile()): nach links kommt „Löschen“ hervor, weit durchgezogen wird gleich gelöscht. Nach rechts geht es auch dort zurück.
    Alles läuft über die Knöpfe, die ohnehin auf der Seite stehen. Fehlt der Knopf, passiert nichts. */
@@ -5478,6 +5489,7 @@ const blatt = d => ({
   food: () => $(`#app [data-a=fTag][data-v="${d > 0 ? -1 : 1}"]`),
   plan: () => nachbar($('#app [data-a=dayTab].on'), d),
   workout: () => nachbar($('#app [data-a=toEx][aria-current]'), d),
+  level: () => $(`#app [data-a=lvSeh][data-r="${d > 0 ? -1 : 1}"]:not(:disabled)`),
   tour: () => $(d > 0 ? '#app [data-a=toBack]' : '#app [data-a=toNext]'),
 }[UI.r] || (() => null))();
 const zurueck = () => $('#app [data-a=back],#app [data-a=suBack]');
