@@ -238,6 +238,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin oder im Admin-Bereich lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
 - Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
+- Kommt der Code nicht an, bestätigt ein Link die E-Mail. Ihn verschickt Firebase selbst (`accounts:sendOobCode`, kostenlos bis 1.000 am Tag), Absender ist `noreply@<Projekt>.firebaseapp.com`. Zulassen muss danach weiter der Betreiber. Für ein neues Passwort gibt es diesen Weg nicht, weil die Seite von Firebase das Passwort ohne die Ableitung der App speichern würde.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
 - Bild, Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Termine, die Sicherung im Konto und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername, Freundschaften und wer mit wem zuletzt wann geschrieben hat.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
@@ -271,6 +272,8 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - 29.12.2026: Kilo sieht mehr nach Plüsch aus: sichtbare Haare, lebendigere Augen, Mund mit Tiefe, runde Wangen, Kleidung mit sauberen Kanten, Cap mit Schirm und Abzeichen. Keine Änderung bei Google nötig
 - 29.12.2026: Auf der Startseite läuft der eigene Kilo mit Farbe, Kleidung und Muskeln herum, in 3D und mit 60 Bildern je Sekunde. Keine Änderung bei Google nötig
+- 29.12.2026: Zweiter Weg beim Registrieren: Kommt kein Code an, verschickt Firebase selbst einen Bestätigungslink (`acLink`). Die Seiten sagen, wonach man im Postfach sucht. Keine Änderung bei Google nötig
+- 29.12.2026: Registrieren: Geht die Mail mit dem Code nicht hinaus, sagt die Seite das. Neuer Knopf „Adresse ist falsch“. Neuer Test `server/tests/code.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Sticker zeigen den Kilo vom Absender mit Farbe und Kleidung, der eigene Kilo steht auch in der Pause und auf leeren Seiten. Text zum Datenschutz ergänzt. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo in 3D auf „Dein Kilo“, bei Freunden, auf der Level-Seite und nach dem Training: kurzes Fell, klare Muskeln, echte Stoffe. 10 neue Kleidungsstücke. Neuer Test `server/tests/kilo3d.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Jedes Level bringt 10 Münzen, auch rückwirkend, damit kauft man Kilos Kleidung. Schon Freigeschaltetes bleibt. Neue Liste `kaeufe` in den Daten, neuer Test `server/tests/muenzen.js`. Keine Änderung bei Google nötig
