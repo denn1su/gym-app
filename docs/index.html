@@ -359,15 +359,38 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 @media (pointer:coarse){.sheet{position:relative}.sheet::before{content:"";position:absolute;top:9px;left:calc(50% - 20px);width:40px;height:4px;background:var(--mu);opacity:.6;border-radius:2px}}
 
 /* ---- Freunde ---- */
-.suche{display:flex;gap:8px;align-items:flex-end}
+.suche{position:relative;display:flex}
 .suche .field{flex:1;min-width:0;margin:0}
-.suche .btn{min-height:54px}
-.freund{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--a);padding:16px 14px 16px 16px;margin-bottom:8px;border-radius:4px}
-.freund .ava{width:68px;height:78px;font-size:42px}
-.freund .d{display:block;font-size:30px;text-transform:none;line-height:1}
-.freund small{display:block;font-size:15px;margin-top:5px;overflow-wrap:anywhere}
-.freund .ok{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-weight:700}
-.freund .ok svg{width:17px;height:17px}
+.suche input{padding-left:48px}
+.suche>svg{position:absolute;left:14px;top:50%;width:24px;height:24px;margin-top:-12px;color:var(--mu);pointer-events:none}
+/* Der Knopf kommt erst, wenn etwas im Feld steht */
+.suche .btn{min-height:54px;margin-left:8px}.suche:has(input:placeholder-shown) .btn{display:none}
+.suche+#acErr:empty{display:none}
+/* Bestätigte Freunde: Foto als Kachel, darauf Name und Stand, darunter der Chat. Bei ungerader Zahl ist die erste breit. */
+.fkn{--b:calc((min(100vw,640px) - 50px)/2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.fk{min-width:0;border-radius:4px;overflow:hidden;background:var(--s2)}
+.fk .freund{position:relative;display:block;overflow:hidden;width:100%;height:calc(var(--b)*1.2);background:var(--a);color:#fff;text-align:left}
+.fk:first-child:nth-last-child(odd){grid-column:1/3}.fk:first-child:nth-last-child(odd) .freund{height:calc(var(--b)*1.45)}
+.fk .freund:active{opacity:.85}
+.fk .ava{position:absolute;inset:0;width:100%;height:100%;clip-path:none;background:none}
+.fk .ava img{object-position:50% 30%}
+.fk .oh .ava{color:var(--c);font-size:calc(var(--b)*.92);line-height:.82;align-items:flex-start;justify-content:flex-end;padding:12px 12px 0 0}
+.fk .hg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(20px) brightness(.6)}
+.fk .hg+.ava{inset:14px auto auto 14px;width:84px;height:84px;border-radius:4px}
+.fk .mitbild::after{content:"";position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,#0C0D0FE6)}
+.fk .un{position:absolute;z-index:1;left:12px;right:12px;bottom:10px}
+.fk .un .d{display:block;line-height:1.1}
+.fk .un small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:3px;font-size:min(15px,4vw);font-weight:600;line-height:1.25}
+.fk .on{position:absolute;z-index:1;top:12px;right:12px;width:14px;height:14px;border-radius:50%;background:#6BE39A;box-shadow:0 0 0 3px #0C0D0F}
+.zuchat{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;font-weight:700}
+.zuchat svg.i{width:22px;height:22px}.zuchat:active{background:var(--s3)}
+.zuchat.neu{background:var(--c);color:var(--on)}
+/* Was auf eine Antwort wartet: Einladungen, Pläne, Anfragen */
+.wart{background:var(--s1);border-radius:4px;padding:16px;margin-top:10px}
+form+.wart{margin-top:22px}
+.wart .d{display:block;line-height:1.05;overflow-wrap:anywhere;margin:2px 0 4px}
+.wart p{overflow-wrap:anywhere}.wart .two{margin-top:14px}
+.wart .wer{display:flex;align-items:center;gap:14px}
 .toggle:has(small){padding:9px 0}
 .toggle small{display:block;font-size:15px;font-weight:500;color:var(--mu);overflow-wrap:anywhere}
 
@@ -380,10 +403,6 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .nl{display:flex;align-items:center;border-bottom:1px solid var(--line)}.nl .tool{flex:1;min-width:0;border:0}.nl .ib{margin-right:-10px;color:var(--mu)}
 .tabs button{position:relative}
 .tabs .nz{position:absolute;top:5px;left:calc(50% + 7px)}
-.fz{position:relative}
-.freund.mit{padding-right:78px}
-.zuchat{position:absolute;right:12px;top:calc(50% - 30px);width:52px;height:52px;background:var(--c);color:var(--on);border-radius:4px}
-.zuchat .nz{position:absolute;top:-7px;right:-7px}
 .hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:max(var(--st) + 8px,var(--ob) - 6px);padding-bottom:8px;overflow:visible}
 .chk .ib{margin-left:-10px}
 .chk .row{text-align:left;min-height:56px}
@@ -1814,7 +1833,7 @@ function statBody(){
 let mess;
 const breite=t=>{try{const f='900 100px "Big Shoulders Display"';if(document.fonts.check(f)){mess=mess||document.createElement('canvas').getContext('2d');mess.font=f;return Math.max(.3,mess.measureText(t).width/100)}}catch(e){}return Math.max(.3,em(t))};
 // Name immer in einer Zeile und so groß, wie die Breite erlaubt. rest ist der Platz, den alles andere braucht.
-const nameFit=(t,mx,rest)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02).toFixed(3)}))`;
+const nameFit=(t,mx,rest,sp=1)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02*sp).toFixed(3)}))`;
 // Kopf: Foto über die ganze Breite, unten darauf der Name. Liegt nur die kleine Fassung vor, steht sie klein vor unscharfem Grund. Ohne Bild gibt es Hanteln.
 // bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
 const profKopf=({bild='',klein='',name,oben='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
@@ -3115,8 +3134,8 @@ const TOUR=[
   {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Auch Dranbleiben zählt. Eine Pause kostet dich nichts.','Dein Level steht oben auf der Startseite. Der Ring zeigt, wie weit es noch ist.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(12,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
-  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen.','Sie sehen nur, was du in den Einstellungen freigibst.','Dafür brauchst du ein Konto.'],
-    b:()=>['Max','Lena'].map(n=>`<div class="freund"><span class="ava">${n[0]}</span><span class="grow"><span class="d">${n}</span><small>Trainiert heute um 18:00 Uhr</small></span></div>`).join(''),
+  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Tipp auf die Kachel fürs Profil oder darunter auf „Chat“.','Sie sehen nur, was du in den Einstellungen freigibst.'],
+    b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max','Heute trainiert'],['Lena','Zusammen Fr, 18:00']].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
   {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
     b:()=>`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
@@ -3754,7 +3773,7 @@ const chk = (id, l, on) => `<label style="display:flex;gap:12px;align-items:flex
 const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen', 'Abnehmen'], ['fitness', 'Fitness']];
 const LEVELS = [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']];
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
-const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${pic}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
+const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${esc(pic)}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
 function profForm(p) {
   return form('profile', head('Profil', 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
     nameFld(X.pub ? X.pub.username : wunsch()) +
@@ -3795,24 +3814,37 @@ const PRIVACY = [
 A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 24. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
-const person = (f, btns) => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b>${btns}</div>`;
-// Bestätigte Freunde stehen auf einer farbigen Karte, Anfragen als schlichte Zeile.
-const friendCard = f => {
-  const n = f.tr && f.tr.w ? E.trainWoche(f.tr.w) : null;
-  const u = ungelesen(f), chat = X.chat && f.key ? `<button class="ib zuchat" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${esc(f.username)}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}${zahl(u)}</button>` : '';
-  return `<div class="fz"><button class="freund${chat ? ' mit' : ''}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}, befreundet">${face(f.username, f.big || f.pic)}<span class="grow"><span class="d" style="overflow-wrap:anywhere">${esc(f.username)}</span>${f.neu ? '<small class="b">Neuer Schlüssel, bitte prüfen</small>' : n != null ? `<small>${n === 1 ? '1 Training' : n + ' Trainings'} diese Woche</small>` : f.bio ? `<small>${esc(f.bio)}</small>` : ''}<small class="ok">${ic('check')}Befreundet</small></span>${chat ? '' : ic('right')}</button>${chat}</div>`;
+P.lupe = '<path d="M7 3.500h6l4 4v6l-4 4H7l-4-4v-6zM16 16l5.500 5.500"/>';
+// Was unter dem Namen steht: zuerst das nächste gemeinsame Training, dann das zuletzt freigegebene, sonst die Bio.
+const kurzTag = (t, weekday = 'long') => { const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - heute()) / 864e5); return d === 0 ? 'heute' : d === -1 ? 'gestern' : d === 1 ? 'morgen' : d > 1 && d < 7 ? new Date(t).toLocaleDateString('de-DE', { weekday }) : new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }); };
+function freundStand(f) {
+  if (f.neu) return 'Neuer Schlüssel';
+  const g = E.gemeinsam(f.username).find(x => x.gem === 2 && x.t > Date.now()); if (g) return `Zusammen ${kurzTag(g.t, 'short')}, ${uhr(g.t)}`;
+  const w = f.tr && f.tr.w || [], l = w[w.length - 1], n = E.trainWoche(w); if (!l) return f.bio || 'Befreundet';
+  const t = kurzTag(l.start); return t === 'heute' || t === 'gestern' ? (t === 'heute' ? 'Heute' : 'Gestern') + ' trainiert' : n ? `${n}× diese Woche` : `Zuletzt ${t}`;
+}
+// Bestätigte Freunde sind große Kacheln, Anfragen schlichte Zeilen. Liegt nur das kleine Bild vor, bleibt es klein, groß wäre es unscharf.
+const friendCard = (f, breit) => {
+  const u = ungelesen(f), da = zeigtOnline() && istDa(f), n = esc(f.username);
+  const unten = f.neu ? `<button class="zuchat neu" data-a="frPin" data-v="${esc(f.id)}">${ic('lock')}Prüfen</button>` :
+    X.chat && f.key ? `<button class="zuchat${u ? ' neu' : ''}" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${n}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}Chat${zahl(u)}</button>` : '';
+  return `<div class="fk"><button class="freund ${f.pic ? 'mitbild' : 'oh'}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${n}, befreundet${da ? ', jetzt online' : ''}. ${esc(freundStand(f))}">${f.pic && !f.big ? `<span class="hg" style="background-image:url(data:image/jpeg;base64,${esc(f.pic)})"></span>` : ''}${face(f.username, f.big || f.pic)}${da ? '<i class="on"></i>' : ''}<span class="un"><span class="d" style="${E.nameFit(f.username, breit ? 44 : 30, breit ? 64 : 98, breit ? 1 : 2)}">${n}</span><small>${esc(freundStand(f))}</small></span></button>${unten}</div>`;
 };
+const freundeKacheln = l => `<div class="fkn">${l.map((f, i) => friendCard(f, !i && l.length % 2)).join('')}</div>`;
+// Einladung, Plan oder andere Uhrzeit von einem Freund
+const wartet = p => `<div class="wart"><p class="sm b">${esc(p.from)} ${p.termin ? (p.payload.v === 1 ? 'schlägt eine andere Uhrzeit vor' : 'lädt dich zum Training ein') : 'schickt dir einen Plan'}</p><span class="d h-m">${esc(p.name)}</span>${p.termin ? `<p class="b">${E.tpWhen(p.termin.t)}</p>` : ''}<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`;
+const anfrage = f => `<div class="wart"><div class="wer">${face(f.username, f.big || f.pic, ' s')}<p class="grow"><b>${esc(f.username)}</b> möchte mit dir befreundet sein</p></div><div class="two"><button class="btn sm" data-a="frAns" data-v="${esc(f.id)}" data-y="">Ablehnen</button><button class="btn pri sm" data-a="frAns" data-v="${esc(f.id)}" data-y="1">Annehmen</button></div></div>`;
 const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (nameless()) return nameFehlt();
   if (!ses || (X.state && X.state !== 'ok') || X.prof === null || (X.prof && X.prof.lost)) return `<div class="empty">Melde dich an, um Freunde hinzuzufügen und Pläne oder Trainings zu teilen.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>${E.kilo('hi')}`;
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
-  let h = form('add', `<div class="suche">${fld('Freund suchen', 'frName', 'type="search" enterkeyhint="send" placeholder="Benutzername" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"')}<button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
-  if (X.inbox.length) h += `<h2 class="lbl" style="margin-top:0">Für dich</h2>${X.inbox.map(p => `<div class="card" style="margin-bottom:10px"><div class="h-m">${esc(p.name)}</div><p class="sm b" style="margin:4px 0 14px">${p.termin ? (p.payload.v === 1 ? 'Andere Uhrzeit: ' : '') + E.tpWhen(p.termin.t) + ', ' : ''}von ${esc(p.from)}</p><div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`).join('')}`;
-  if (incoming.length) h += `<h2 class="lbl">Anfragen</h2>${incoming.map(f => person(f, `<button class="ib" data-a="frAns" data-v="${esc(f.id)}" data-y="" aria-label="${esc(f.username)} ablehnen">${ic('x')}</button><button class="ib" style="color:var(--acc)" data-a="frAns" data-v="${esc(f.id)}" data-y="1" aria-label="${esc(f.username)} annehmen">${ic('check')}</button>`)).join('')}`;
-  h += friends.length ? `<h2 class="lbl">Deine Freunde<span class="r">${friends.length}</span></h2>${friends.map(friendCard).join('')}` : '<div class="empty">Noch keine Freunde. Frag nach dem Benutzernamen deines Gym Bros und such oben danach.</div>' + E.kilo('hi');
-  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => person(f, `<span class="tag">Wartet auf Antwort</span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button>`)).join('')}`;
+  let h = form('add', `<div class="suche">${ic('lupe')}<label class="field"><input id="frName" type="search" enterkeyhint="send" aria-label="Freund suchen" placeholder="Benutzername suchen" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label><button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
+  h += incoming.map(anfrage).join('') + X.inbox.map(wartet).join('');
+  // Wer zuletzt geschrieben hat, steht vorn.
+  h += friends.length ? freundeKacheln([...friends].sort((a, b) => neueste(b) - neueste(a))) : `<div class="empty" style="margin-top:22px">Noch keine Freunde. Such oben nach dem Benutzernamen deines Gym Bros.${me && me.username ? ` Du heißt hier <b style="color:var(--tx)">${esc(me.username)}</b>.` : ''}</div>${E.kilo('hi')}`;
+  if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<span class="grow" style="overflow-wrap:anywhere"><b>${esc(f.username)}</b><small>Wartet auf Antwort</small></span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button></div>`).join('')}`;
   return h;
 };
 
@@ -4398,7 +4430,7 @@ function puls() {
   const da = document.visibilityState === 'visible' ? 1 : 2;
   X.fr.friends.filter(f => f.key && neueste(f) && ((f.cout.o === 3 ? 1 : f.cout.o) !== da || (da === 1 && alterVon(f.cout) > PULS - 1e4))).sort((a, b) => neueste(b) - neueste(a)).slice(0, 10).forEach(f => post(f, () => {}).catch(() => {}));
 }
-setInterval(() => { if (document.visibilityState === 'visible') puls(); }, PULS);
+setInterval(() => { if (document.visibilityState === 'visible') { puls(); if (UI.r === 'friends') zeigNeu(); } }, PULS);
 document.addEventListener('visibilitychange', () => puls());
 const istDa = f => (f.cin.o === 1 || f.cin.o === 3) && alterVon(f.cin) < PULS + 6e4;
 // Schreibt gerade: wird nur gemeldet, wenn der Freund die App auch offen hat, höchstens alle 20 Sekunden, und endet 6 Sekunden nach dem letzten Zeichen.
@@ -5030,7 +5062,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-5';
+const NEU = '2026-12-29-6';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
