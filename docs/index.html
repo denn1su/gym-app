@@ -504,6 +504,12 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;display:block}
 input::-webkit-date-and-time-value{text-align:left}
 input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
+.lvz{display:block;width:100%;margin-top:24px;text-align:left}.lvz .kb{margin:8px 0 0}
+.lvz .d,.lvk .d{font-size:30px}.lvz small{font-size:15px;color:var(--mu)}
+.hero .lvk{margin-top:30px}.lvk .kb{margin:8px 0;background:var(--s2)}.hero .lvk .kb{background:#0C0D0F66}.lvk .auf{font-size:min(54px,14vw);color:var(--acc)}.lvk .auf:has(+.rg){font-size:min(46px,11.6vw);white-space:nowrap}.lvk .rg{font-size:min(26px,6.6vw);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.lvk .kb i{animation:lvb .9s .35s cubic-bezier(.2,.8,.3,1) backwards}}
+@keyframes lvb{from{width:var(--von)}}
+.rang{opacity:.7}.rang.da{opacity:1}.rang.jetzt .d{color:var(--acc)}
 .urteil{background:var(--a);padding:18px 16px 20px;margin-top:4px}
 .urteil .d{font-size:min(46px,11.5vw);text-align:right;margin-bottom:12px;hyphens:auto}
 .urteil p+p{margin-top:10px}
@@ -936,6 +942,33 @@ function vergleich(w){
   const z=k=>l.filter(x=>x.m&&x.m.v===k).length;
   return{l,alt:w.dayId&&S.workouts.slice(0,ix).reverse().find(v=>v.planId===w.planId&&v.dayId===w.dayId),auf:z(1),gl:z(0),ab:z(-1)};
 }
+/* ---- Level ----
+   Wird immer aus den gespeicherten Trainings gerechnet und nirgends abgelegt, so passt es nach Ändern, Löschen, Sicherung und Kontowechsel von selbst.
+   Gewicht zählt nicht, sonst wären Anfänger im Nachteil. Je Tag gibt es eine Obergrenze, damit sich zu viel Training nicht lohnt. Eine Pause kostet nichts. */
+const LV={tag:100,satz:5,saetze:30,rekord:25,rekorde:5,woche:50};
+// Ab welchem Level ein Rang gilt, und was dafür auf der Stange liegt
+const RANG=[[1,'Roheisen',[10]],[5,'Gusseisen',[20]],[10,'Schmiedeeisen',[20,10]],[20,'Stahl',[25,20]],[30,'Edelstahl',[25,25,15]],[40,'Titan',[25,25,25,10]],[50,'Wolfram',[25,25,25,25,20]]];
+function punkte(l=S.workouts){
+  const tage=new Map(),wo=new Set();let p=0;
+  l.forEach(w=>{const n=nSets(w);if(!n)return;const k=sod(w.start),x=tage.get(k)||[0,0];x[0]+=n;x[1]+=(w.prs||[]).length;tage.set(k,x);wo.add(wkStart(w.start))});
+  tage.forEach(([n,r])=>{p+=LV.tag+LV.satz*Math.min(LV.saetze,n)+LV.rekord*Math.min(LV.rekorde,r)});
+  wo.forEach(t=>{if(wo.has(wkStart(t-3*DAY)))p+=LV.woche});
+  return p;
+}
+// n: Level, hat und von: Punkte im Level und wie viele es braucht. Jedes Level braucht 50 Punkte mehr als das davor.
+function levelAus(p){let n=1,von=100;while(p>=von){p-=von;n++;von+=50}return{n,hat:p,von}}
+const lvRang=n=>RANG.filter(x=>x[0]<=n).pop();
+// Was ein Training gebracht hat, mit dem Stand davor und danach
+function levelPlus(w){const a=punkte(S.workouts.filter(x=>x!==w)),b=punkte();return{plus:b-a,a:levelAus(a),b:levelAus(b)}}
+const lvBalken=(l,von)=>`<div class="kb"${von==null?'':` style="--von:${von}%"`}><i style="width:${Math.round(l.hat/l.von*100)}%"></i></div>`;
+const lvRest=l=>`Noch ${plural(l.von-l.hat,'Punkt','Punkte')} bis Level ${l.n+1}`;
+const lvZeile=()=>{const l=levelAus(punkte());return `<button class="lvz" data-a="level"><span class="row"><span class="d grow">Level ${l.n}</span><small>Noch ${plural(l.von-l.hat,'Punkt','Punkte')}</small></span>${lvBalken(l)}</button>`};
+// Am Ende eines Trainings: Der Balken läuft vom alten zum neuen Stand, nach einem Aufstieg von vorn.
+function lvEnde(w){
+  const{plus,a,b}=levelPlus(w);if(plus<=0)return '';
+  const auf=b.n>a.n,r=lvRang(b.n);
+  return `<div class="lvk"><div class="row"><span class="d grow${auf?' auf':''}">Level ${b.n}${auf?' erreicht':''}</span><b>+${plus} Punkte</b></div>${lvBalken(b,auf?0:Math.round(a.hat/a.von*100))}<p class="b">${auf&&r!==lvRang(a.n)?`Neuer Rang: ${r[1]}. `:''}${lvRest(b)}</p></div>`;
+}
 function streak(l=S.workouts){
   const weeks=new Set(l.map(w=>wkStart(w.start)));
   let t=wkStart(Date.now());if(!weeks.has(t))t-=7*DAY;
@@ -1022,8 +1055,8 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
-const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',inst:'tools',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',inst:'tools',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 function go(r,keep){UI.r=r;render();if(!keep)window.scrollTo(0,0)}
 // Glocke oben auf den Hauptseiten. Was dahinter steht, liefert der Block "Glocke" weiter unten.
 const glocke=()=>window.EISEN&&window.EISEN.glocke?window.EISEN.glocke():'';
@@ -1277,6 +1310,7 @@ V.home=()=>{
   }
   const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
   h+=c?'':tourZeile()||instZeile();
+  if(!c&&(S.workouts.length||S.plans.length))h+=lvZeile();
   h+=`<h2 class="lbl">Diese Woche<span class="r">${plural(n,'Training','Trainings')}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+essHome()+erste;
   const r=records(1)[0];
   if(r)h+=`<div class="li" style="border:0;border-top:1px solid var(--line);margin-top:22px"><span class="grow"><small>Letzter Rekord, ${dDE(r.t,{day:'2-digit',month:'2-digit'})}</small><b>${esc(exById(r.exId).name)}</b></span><b>${esc(r.txt.split('→')[0].trim())}</b></div>`;
@@ -1473,7 +1507,7 @@ function wSync(){
 function vSummary(){
   const ix=S.workouts.findIndex(x=>x.id===UI.sum),w=S.workouts[ix];if(!w){UI.r='home';return ''}
   const prs=w.prs||[],one=prs.length===1;
-  let h=`<section class="hero ende"><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><div class="ek">${kilo('jubel')}<h1 class="d" style="font-size:min(68px,17vw)">Training<br>beendet</h1></div>`;
+  let h=`<section class="hero ende"><div class="row b" style="justify-content:space-between"><span>${esc(w.name)}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><div class="ek">${kilo('jubel')}<h1 class="d" style="font-size:min(68px,17vw)">Training<br>beendet</h1></div>${lvEnde(w)}`;
   if(prs.length)h+=`<h2 class="lbl">${one?'Neuer Rekord':prs.length+' neue Rekorde'}</h2><div class="${one?'':'two'}">${prs.map(r=>{const pv=bestOf(r.exId,ix),g=r.kind!=='1RM',f=v=>fw(g?v:Math.round(v*10)/10);return `<div class="card" style="padding:14px"><div style="font-weight:700;line-height:1.25;hyphens:auto">${esc(exById(r.exId).name)}</div><div class="sm b" style="margin-top:10px">${g?'Bisher':'Maximum bisher'}</div><div style="font-weight:700;font-size:19px">${f(g?pv.bw:pv.be)} kg</div><div class="sm b" style="margin-top:8px">Heute</div><div class="d" style="font-size:56px;color:var(--acc)">${f(r.v)}</div></div>`}).join('')}</div>`;
   const y=UI.sync&&UI.sync.w===w.id?UI.sync:null;
   h+=`</section>${vsLast(w)}${y?`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
@@ -1751,6 +1785,7 @@ const letztes=(w,at)=>pz('Letztes Training',`${w.name}, ${vor(w.start,1)}`,vol(w
 const zuwachs=(l,at)=>{const x=staerker(l);return x?pz('Am stärksten verbessert',`${at?exById(x.i).name:x.i}, in 4 Wochen`,sgn(x.p,'%'),at&&at(x.i)):''};
 function profAktuell(){
   const w=S.workouts[S.workouts.length-1],r=records(1)[0],b=sorted(S.body),l=b[b.length-1],stat=i=>`data-a="exStat" data-v="${esc(i)}"`;let h='';
+  if(w){const v=levelAus(punkte());h+=pz('Level',`${lvRang(v.n)[1]}, noch ${plural(v.von-v.hat,'Punkt','Punkte')} bis Level ${v.n+1}`,v.n,'data-a="level"')}
   if(w)h+=profWoche(S.workouts,'data-a="stTab" data-v="mus"');
   if(r)h+=rekZeile(exById(r.exId).name,r.t,r.txt.split('→')[0].trim(),stat(r.exId));
   if(w)h+=letztes(w,`data-a="hOpen" data-v="${w.id}"`)+zuwachs(S.workouts,stat);
@@ -1804,6 +1839,13 @@ V.tools=()=>{
   return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'+kilo('heben','kilo kl')}${profAktuell()}
 <h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien'],...k.zeilen].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[]),['settings','sliders','Einstellungen'],['backup','box','Daten sichern']].map(x=>zeile(['sub',...x])).join('')}${instOffen()?zeile(['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']):''}${zeile(['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen'])}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
 };
+V.level=()=>{
+  const l=levelAus(punkte()),r=lvRang(l.n),z=RANG[RANG.indexOf(r)+1];
+  return `<div class="plband">${stange(r[2],210)}</div><div class="lvk" style="margin-top:14px"><div class="row"><span class="d grow auf">Level ${l.n}</span><span class="d rg">${r[1]}</span></div>${lvBalken(l)}<p class="b">${lvRest(l)}</p></div>
+<h2 class="lbl">Dafür gibt es Punkte</h2>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}
+<p class="sm mu" style="margin-top:12px">Alle bisherigen Trainings zählen mit. Eine Pause kostet dich nichts.</p>
+<h2 class="lbl">Ränge</h2>${RANG.map(x=>`<div class="pz rang${x[0]<=l.n?' da':''}${x===r?' jetzt':''}"><span><b>${x[1]}</b><small>${x===r?'Dein Rang':x===z?`Noch ${plural(x[0]-l.n,'Level','Level')}`:x[0]<=l.n?'Geschafft':''}</small></span><span class="d num">Level ${x[0]}</span></div>`).join('')}`;
+};
 let plateTarget=null;
 V.plates=()=>{
   const bar=S.settings.bar;if(plateTarget==null)plateTarget=bar+40;
@@ -1836,6 +1878,7 @@ A.tab=d=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;A.tab(d)}});return}i
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>UI.r==='me'&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
+A.level=()=>{SUB.level=UI.r==='tools'?'tools':'home';go('level')};
 A.sub=d=>{if(d.v==='food')SUB.food=UI.r==='tools'?'tools':'home';go(d.v)};
 A.close=()=>closeSheet();
 A.home=()=>go('home');
@@ -2274,9 +2317,9 @@ function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;
 /* --- Trainings für Freunde --- */
 // Meldet dem Konto-Block, dass sich der Verlauf geändert hat. Er überträgt nur, wenn der Nutzer das freigegeben hat.
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
-// Was Freunde sehen, und zwar nur, was in "has" steht: train, termine, plan, erfolge, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
+// Was Freunde sehen, und zwar nur, was in "has" steht: train, termine, plan, erfolge, level, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
 // Notizen, Anstrengung, Geburtstag und Messwerte sind nie dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
-const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),plan:aktivePlaene().map(p=>p.name).join(', ')});
+const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),level:S.workouts.length?levelAus(punkte()).n:null,plan:aktivePlaene().map(p=>p.name).join(', ')});
 function trainingPayload(max,has){
   const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
   const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=has.has('plan')&&activePlan(),w=[],o={v:1,x},f=shareInfo();
@@ -2287,7 +2330,7 @@ function trainingPayload(max,has){
     const z=[q.name,q.days.map(d=>[d.name,d.items.map(i=>[exById(i.exId).name.slice(0,60),i.sets,i.repMin,i.repMax])])];
     if(bytes(o)+bytes(z)>max)break;(plan[2]=plan[2]||[]).push(z);
   }
-  o.i=Object.fromEntries(['age','h','kg'].filter(k=>has.has(k)&&f[k]!=null).map(k=>[k,f[k]]));
+  o.i=Object.fromEntries(['age','h','kg','level'].filter(k=>has.has(k)&&f[k]!=null).map(k=>[k,f[k]]));
   if(has.has('erfolge'))o.e=[S.workouts.length,S.workouts.reduce((a,q)=>a+(q.prs||[]).length,0),streak(),records(12).map(q=>[exById(q.exId).name.slice(0,60),String(q.txt).split('→')[0].trim().slice(0,40),Math.round(q.t/6e4)])];
   if(has.has('termine'))o.t=kommend().slice(0,60).map(x=>[Math.round(x.t/6e4),x.min,x.name.slice(0,60),terminC(x),terminIcon(x)]);
   if(!has.has('train'))return o;
@@ -2322,7 +2365,7 @@ function readTraining(o){
   const plan=a=>({name:txt(a[0],60,'Plan'),days:l(a[1],14).map(d=>({name:txt(d[0],60,'Tag'),items:l(d[1],40).map(i=>{const a=int(i[2],1,100,8);return{name:typeof i[0]==='string'?txt(i[0],60,'Übung'):name(i[0]),sets:int(i[1],1,50,3),repMin:a,repMax:Math.max(a,int(i[3],1,100,a))}})}))});
   const p=Array.isArray(o.p)?[o.p,...l(o.p[2],9)].map(plan):null;
   const e=Array.isArray(o.e)?{n:int(o.e[0],0,1e5,0),r:int(o.e[1],0,1e5,0),s:int(o.e[2],0,5000,0),l:l(o.e[3],12).filter(q=>Number.isFinite(q[2])&&Math.abs(q[2]*6e4-jetzt)<9000*DAY).map(q=>({name:txt(q[0],60,'Übung'),txt:txt(q[1],40,''),t:q[2]*6e4}))}:null;
-  const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
+  const q=o.i&&typeof o.i==='object'?o.i:{},i={age:num(q.age,0,130,null),h:num(q.h,50,260,null),kg:num(q.kg,20,400,null),level:int(q.level,1,999,0),goal:txt(q.goal,20,''),exp:txt(q.exp,20,'')};
   const t=Array.isArray(o.t)?l(o.t,60).filter(z=>Number.isFinite(z[0])&&Math.abs(z[0]*6e4-jetzt)<800*DAY).map(z=>({t:z[0]*6e4,min:int(z[1],5,600,60),name:txt(z[2],60,'Training'),c:FARBEN[z[3]]&&Number.isInteger(z[3])?z[3]:0,icon:icOk(z[4])})):null;
   return{w,p,e,i,t};
 }
@@ -2372,7 +2415,7 @@ const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(
 const freundKopf=t=>{
   if(!t)return '';
   const w=t.w||[],n=w.length-1,r=t.e&&t.e.l[0];
-  const h=(n<0?'':profWoche(w))+(r?rekZeile(r.name,r.t,r.txt):'')+(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
+  const h=(t.i&&t.i.level?pz('Level',lvRang(t.i.level)[1],t.i.level):'')+(n<0?'':profWoche(w))+(r?rekZeile(r.name,r.t,r.txt):'')+(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
   return h&&`<div class="pzl">${h}</div>`;
 };
 const freundTraining=(t,mon,gem=[])=>{
@@ -2929,12 +2972,14 @@ function pushListe(c,alt=[]){
   }
   return l.sort((a,b)=>a.at-b.at);
 }
-// Rekord, runde Zahl an Trainings oder eine weitere Woche am Stück. Ohne Erfolg null.
+// Rekord, runde Zahl an Trainings, eine weitere Woche am Stück oder ein neues Level. Ohne Erfolg null.
 function pushErfolg(w){
   const n=S.workouts.length,r=w.prs||[],p=r.find(x=>x.kind==='Gewicht')||r[0],s=streak(),l=[];
   if(p){const e=kurz(p.exId),g=p.txt.split('→')[0].trim();l.push({title:`Neuer Rekord: ${e}`,body:`${g}${r.length>1?` und ${plural(r.length-1,'weiterer Rekord','weitere Rekorde')}`:''}.`,k:'Neuer Rekord',g,z:e})}
   if(n===1||n===10||n===25||n%50===0)l.push({title:n===1?'Erstes Training geschafft':`${n} Trainings geschafft`,body:n===1?'Der Anfang ist gemacht.':'Das zieht nicht jeder durch.',k:'Geschafft',g:n===1?'1. Training':`${n} Trainings`,z:w.name});
   if(s>1&&S.workouts.filter(x=>wkStart(x.start)===wkStart(w.start)).length===1)l.push({title:`${s} Wochen am Stück`,body:'Bleib dran.',k:'Am Stück',g:`${s} Wochen`,z:'Bleib dran'});
+  const v=levelPlus(w),g=lvRang(v.b.n);
+  if(v.b.n>v.a.n)l.push({title:`Level ${v.b.n} erreicht`,body:g!==lvRang(v.a.n)?`Dein neuer Rang: ${g[1]}.`:lvRest(v.b)+'.',k:'Aufgestiegen',g:`Level ${v.b.n}`,z:g[1]});
   if(!l.length)return null;
   return {...l[0],body:[l[0].body,...l.slice(1).map(x=>x.title+'.')].join(' '),tag:'erfolg-'+w.id,go:'training:'+w.id,knopf:'Ergebnis ansehen'};
 }
@@ -2975,6 +3020,9 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
+  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Auch Dranbleiben zählt. Eine Pause kostet dich nichts.','Mit jedem Rang liegt mehr auf der Stange.'],
+    b:()=>`<div class="plband">${stange([20,10],150)}</div><div class="lvk"><div class="row"><span class="d grow auf">Level 12</span><span class="d rg">Schmiedeeisen</span></div>${lvBalken({hat:7,von:10})}</div>`,
+    k:'Mein Level ansehen',geh:()=>A.level()},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen.','Sie sehen nur, was du in den Einstellungen freigibst.','Dafür brauchst du ein Konto.'],
     b:()=>['Max','Lena'].map(n=>`<div class="freund"><span class="ava">${n[0]}</span><span class="grow"><span class="d">${n}</span><small>Trainiert heute um 18:00 Uhr</small></span></div>`).join(''),
     k:'Zu den Freunden',geh:()=>go('friends')},
@@ -3642,7 +3690,7 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
-  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
@@ -3715,7 +3763,7 @@ function shareRows() {
   const on = want || granted(), i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
   const sec = (t, l) => `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" type="button" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
   return (other ? '<div class="empty" style="margin-top:18px">Trainings, Erfolge und Körperdaten kommen von einem anderen Gerät. Hier kannst du sie nur aus- und einschalten.</div><button class="btn full" type="button" style="margin-top:10px" data-a="shDev">Dieses Gerät nehmen</button>' : '') +
-    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
+    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['level', 'Level', dev(i.level && 'Level ' + i.level)], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
     sec('Über dich', [['pic', 'Profilbild', X.prof.pic ? 'Eingetragen' : no], ['bio', 'Bio', X.prof.bio || no], ['goal', 'Ziel', nameOf(GOALS, X.prof.goal) || no], ['exp', 'Erfahrung', nameOf(LEVELS, X.prof.experience) || no]]) +
     sec('Körper', [['age', 'Alter', dev(E.koerperTxt({ age: i.age }))], ['h', 'Größe', dev(E.koerperTxt({ h: i.h }))], ['kg', 'Gewicht', dev(E.koerperTxt({ kg: i.kg }))]]);
 }
@@ -3880,7 +3928,7 @@ V.backup = () => siSeite() + '<h2 class="lbl">Ohne Konto kopieren</h2>' + backup
 // damit es nach dem Schließen der App dort weitergeht. Ein neuer Schritt braucht einen Eintrag in SCHRITT und in offen().
 let SU = null;
 const chips = (id, l, v, o) => `<div class="field"><span>${l}</span><input type="hidden" id="${id}" value="${esc(v || '')}"><div class="chips" role="group" aria-label="${l}">${o.map(([k, t]) => `<button class="chip ${v === k ? 'on' : ''}" type="button" aria-pressed="${v === k}" data-a="suPick" data-v="${k}">${t}</button>`).join('')}</div></div>`;
-const ALLES = ['erfolge', 'train', 'termine', 'plan', 'pic', 'bio', 'goal', 'exp', 'age', 'h', 'kg'];
+const ALLES = ['erfolge', 'level', 'train', 'termine', 'plan', 'pic', 'bio', 'goal', 'exp', 'age', 'h', 'kg'];
 const SCHRITT = {
   name: { t: 'Benutzername', h: () => `<p>${X.prof && X.prof.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'So heißt du in EISEN.'}</p>` + nameFld(X.pub ? X.pub.username : wunsch()),
     save: () => saveProfile(typedName()) },
@@ -4910,7 +4958,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-1';
+const NEU = '2026-12-29-2';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5093,7 +5141,7 @@ V.push = () => {
     sw('vor', 'Vor dem Training', 'Kurzfristig geplant? Dann kommt sie später') + (c.vor ? chips('min', [[30, '30 Min.'], [60, '1 Std.'], [120, '2 Std.'], [180, '3 Std.']]) : '') +
     sw('woche', 'Woche planen', 'Nur, wenn die nächste Woche noch leer ist') + (c.woche ? chips('tag', TAGE) + `<label class="field" style="margin:0 0 18px"><span>Uhrzeit</span><input type="time" id="puZeit" value="${c.zeit}"></label>` : '') +
     sw('chat', 'Nachrichten', 'Wenn dir ein Freund schreibt, etwas schickt oder zusagt') +
-    sw('erfolge', 'Erfolge', 'Rekorde, runde Zahlen und Wochen am Stück, gleich nach dem Training') +
+    sw('erfolge', 'Erfolge', 'Rekorde, Level, runde Zahlen und Wochen am Stück, gleich nach dem Training') +
     (kann ? sw('freunde', 'Freundschaften', 'Neue Anfragen und angenommene') + sw('konto', 'Dein Konto', 'Neues Passwort angefordert, Admin-Rechte geändert') +
       (E.istAdmin() ? sw('admin', 'Neue Anmeldungen', 'Wenn jemand auf deine Freigabe wartet') : '') + sw('neu', 'Updates', 'Bei jeder neuen Version, mit dem, was neu ist') : '') +
     (an() ? `<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
