@@ -1023,17 +1023,31 @@ function finishWorkout(){
   const idx=S.workouts.length;
   c.prs=prsVon(c,idx);
   S.workouts.push(c);S.current=null;timer=null;save();freigabeNeu();
-  if(window.EISEN.pushErfolg)window.EISEN.pushErfolg(pushErfolg(c));
+  const lv=levelPlus(c),laut=lv.b.n>lv.a.n&&ton('level'),pe=pushErfolg(c);
+  if(window.EISEN.pushErfolg)window.EISEN.pushErfolg(pe&&{...pe,leise:laut});
   UI.sum=c.id;go('summary');
 }
 
 /* ================= Timer & Ton ================= */
 let timer=null,actx=null,alarmUntil=0;
-function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
+function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state!=='running')actx.resume().catch(()=>{});klangLaden()}catch(e){}}
+// Der EISEN-Ton: zwei Hantelscheiben (docs/ton/eisen.mp3). Für jeden Anlass anders oft und hoch, je Schlag: Sekunde, Tonhöhe, Lautstärke.
+const TON={chat:[[0,1,.5]],pause:[[0,1,.9],[.42,1,.9],[.84,1.335,1]],level:[[0,1,.7],[.26,1.125,.75],[.52,1.335,.85],[.86,1.5,1]]};
+let klang=null,klangLaeuft=false;
+async function klangLaden(){
+  if(klang||klangLaeuft||!actx)return;klangLaeuft=true;
+  try{klang=await actx.decodeAudioData(await(await fetch('ton/eisen.mp3')).arrayBuffer())}catch(e){}
+  klangLaeuft=false;
+}
+// Sagt, ob wirklich etwas zu hören ist. Vor dem ersten Antippen erlaubt kein Handy einer Web-App Töne.
+function ton(art,immer){
+  if(!(immer||S.settings.sound)||!klang||!actx||actx.state!=='running')return false;
+  try{TON[art].forEach(([d,h,v])=>{const q=actx.createBufferSource(),g=actx.createGain();q.buffer=klang;q.playbackRate.value=h;g.gain.value=v;q.connect(g).connect(actx.destination);q.start(actx.currentTime+d)});return true}catch(e){return false}
+}
 function vib(p){if(!S.settings.vibrate)return;try{if(window.AndroidBridge&&AndroidBridge.vibrate){AndroidBridge.vibrate(Array.isArray(p)?600:p)}else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function beep(){
   vib([250,120,250,120,400]);
-  if(!S.settings.sound||!actx)return;
+  if(!S.settings.sound||!actx||ton('pause'))return;
   try{[0,.28,.56].forEach((d,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=i===2?1320:880;g.gain.setValueAtTime(.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d+.22);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.25)})}catch(e){}
 }
 function startTimer(sec){timer={end:Date.now()+sec*1000,total:sec};alarmUntil=0;tick()}
@@ -1893,7 +1907,7 @@ const pauseWahl=(s=S.settings)=>`<div class="field">${tg('timer','Pausentimer')}
 const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div>`;
 V.settings=()=>{
   const s=S.settings;
-  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','Ton, wenn die Zeit um ist')}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
+  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound','<span class="grow">EISEN-Ton<small style="display:block">Klang von Hantelscheiben, wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst</small></span>')}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -2553,7 +2567,7 @@ document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textCon
 /* --- Tools --- */
 A.plStep=d=>{plateTarget=Math.max(S.settings.bar,(plateTarget||0)+(+d.v)*S.settings.step*2);render()};
 A.plSet=d=>{plateTarget=+d.v;render()};
-A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render();if(['gelesen','online'].includes(d.v))window.EISEN.lesenNeu()};
+A.setTog=d=>{S.settings[d.v]=!S.settings[d.v];if(d.v==='sound')ton('chat');if(d.v==='timer'&&!S.settings.timer){timer=null;alarmUntil=0}save();render();if(['gelesen','online'].includes(d.v))window.EISEN.lesenNeu()};
 A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
@@ -3092,7 +3106,7 @@ const TOUR=[
   {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Deine Kalorien stehen auf der Startseite neben deinem Level.'],
     b:()=>`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:'Essen öffnen',geh:()=>{go('home');A.sub({v:'food'})}},
-  {id:'glocke',t:'Die Glocke',x:['Oben links siehst du alles, was dich betrifft.','Auch neue Funktionen: Tipp darauf, und du siehst, wie es geht.'],
+  {id:'glocke',t:'Die Glocke',x:['Oben links steht, was dich betrifft und was neu ist.','Schreibt ein Freund, hörst du Hantelscheiben.'],
     b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[['Max lädt dich ein','Push, Freitag um 18:00 Uhr'],['Neu in EISEN','Sieh dir an, wie es geht']].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
     k:'Glocke öffnen',geh:()=>{go('home');if(A.glocke)A.glocke()}},
   {id:'app',t:'Als App',x:['Installiert öffnet sich EISEN ohne Browser und mit eigenem Symbol.','Tipp im Profil auf „Als App installieren“.','Auf dem iPhone geht das über „Teilen“ in Safari. EISEN zeigt dir, wo.'],
@@ -3138,7 +3152,7 @@ window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVol
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,UI,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
-  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
+  daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
@@ -4392,8 +4406,26 @@ const scheibe = x => `<path fill-rule="evenodd" d="M${x} 8a7 7 0 1 0 14 0a7 7 0 
 const scheiben = n => `<svg class="hs${n > 1 ? ' zwei' : ''}" viewBox="0 0 ${n > 1 ? 28 : 16} 16" role="img" aria-label="${n > 1 ? 'Gelesen' : 'Gesendet'}">${n > 1 ? scheibe(13) + '<path fill-rule="evenodd" d="M12.670 2.780A7 7 0 1 0 12.670 13.220A9 9 0 0 1 12.670 2.780zM6 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"/>' : scheibe(1)}</svg>`;
 E.ungelesen = () => ses && X.fr ? X.fr.friends.reduce((n, f) => n + ungelesen(f), 0) : 0;
 const zahl = n => n ? `<i class="nz" aria-label="${n} neu">${n > 99 ? '99+' : n}</i>` : '';
+// Der EISEN-Ton bei neuen Nachrichten, solange die App zu sehen ist. Höchstens alle 20 Sekunden je Freund, auch wenn dieselbe Nachricht
+// einmal als Mitteilung und einmal beim Nachsehen ankommt. Sagt, ob die Mitteilung selbst still bleiben kann.
+const zuletztTon = {}, bekannt = {};
+function chatTon(id) {
+  if (document.visibilityState !== 'visible' || !E.toene()) return false;
+  if (Date.now() - (zuletztTon[id] || 0) < 20000) return true;
+  if (!E.ton('chat')) return false;
+  zuletztTon[id] = Date.now(); return true;
+}
+function horch() {
+  if (!ses || !X.fr) return;
+  X.fr.friends.forEach(f => {
+    const m = f.cin && f.cin.l[f.cin.l.length - 1], k = ses.uid + f.id, alt = bekannt[k]; bekannt[k] = m ? m.t : 0;
+    // Beim ersten Laden ist nichts neu, sonst klänge jedes Öffnen der App.
+    if (alt !== undefined && m && m.t > alt) chatTon(f.id);
+  });
+}
 // Zeichnet nur, was sich durch neue Nachrichten ändert. Eingaben bleiben stehen.
 function zeigNeu() {
+  horch();
   if (E.glockeNeu) E.glockeNeu();
   if (UI.r === 'chat' && frBy(X.fid) && $('#chL')) malen();
   const t = $('.tabs [data-v=friends]'); if (t) { const i = $('.nz', t); if (i) i.remove(); t.insertAdjacentHTML('beforeend', zahl(E.ungelesen())); }
@@ -4534,7 +4566,10 @@ async function holen() {
 }
 const nachsehen = () => { if (UI.r === 'chat') { warte = 4000; holen(); } else if (ses && X.chat) { geholt = Date.now(); syncQuiet(); } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (UI.r === 'chat' || Date.now() - geholt > 12e4)) nachsehen(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && typeof e.data.chat === 'string') nachsehen(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  if (e.data && typeof e.data.ton === 'string' && e.ports[0]) e.ports[0].postMessage(chatTon(e.data.ton));
+  if (e.data && typeof e.data.chat === 'string') nachsehen();
+});
 
 /* ---- Aktionen ---- */
 A.chOpen = d => { X.fid = d.v; X.err = ''; go('chat', true); unten(); holen(); };
@@ -4974,7 +5009,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-3';
+const NEU = '2026-12-29-4';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5137,12 +5172,15 @@ E.pushErfolg = async x => {
   if (!x || !c.erfolge || !geht || Notification.permission !== 'granted') return;
   try { const m = await mitBild(x); (await reg()).showNotification(m.title, E.pushOpt(m)); } catch (e) {}
 };
-E.pushOpt = x => ({ body: x.body, tag: x.tag, icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(x.image ? { image: x.image } : {}), vibrate: [90, 60, 90], lang: 'de', data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {}) });
+E.pushOpt = x => ({ body: x.body, tag: x.tag, icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(x.image ? { image: x.image } : {}), ...(x.leise ? { silent: true } : { vibrate: [90, 60, 90] }), lang: 'de', data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {}) });
 
 /* ---- Seite ---- */
 TITLES.push = 'Mitteilungen'; SUB.push = 'settings';
 const TAGE = [[5, 'Freitag'], [6, 'Samstag'], [0, 'Sonntag']];
 const leer = (t, b = '') => `<div class="empty">${t}</div>${b}`;
+// Den Ton einer Mitteilung bestimmt das Handy, eine Web-App kann keinen mitschicken. Auf Android lässt er sich aber je App aussuchen.
+const tonTeil = () => !/Android/.test(navigator.userAgent) ? '' : `<h2 class="lbl">EISEN-Ton für Mitteilungen</h2><p>Android lässt dich den Ton selbst aussuchen. So klingen Mitteilungen von EISEN nach Hantelscheiben:</p><ol class="schritte"><li>Speicher den Ton auf deinem Handy.<a class="btn full sm" style="margin-top:10px;text-decoration:none" href="ton/eisen.mp3" download="EISEN.mp3">Ton speichern</a></li><li>${E.alsApp() ? '' : 'Installier EISEN als App. '}Halt das Symbol von EISEN gedrückt, tipp auf „App-Info“ und dann auf „Benachrichtigungen“.</li><li>Tipp auf die Art der Benachrichtigung und dann auf „Ton“.</li><li>Wähl „EISEN“ aus deinen eigenen Dateien.</li></ol><button class="btn full" style="margin-top:10px" data-a="tonProbe">Ton anhören</button><p class="mu sm" style="margin-top:10px">Je nach Handy heißen die Punkte etwas anders.</p>`;
+A.tonProbe = () => { if (!E.ton('chat', true)) toast('Tipp noch einmal, der Ton lädt gerade'); };
 V.push = () => {
   if (!geht) return leer(E.IOS ? 'Leg EISEN zuerst auf deinen Home-Bildschirm: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Öffne die App von dort. Du brauchst iOS 16.4 oder neuer.' : 'Dieser Browser kann keine Mitteilungen anzeigen. Öffne EISEN auf Android in Chrome.');
   if (!E.uid()) return leer('Für Mitteilungen brauchst du ein Konto.', '<button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>');
@@ -5162,6 +5200,7 @@ V.push = () => {
       (E.istAdmin() ? sw('admin', 'Neue Anmeldungen', 'Wenn jemand auf deine Freigabe wartet') : '') + sw('neu', 'Updates', 'Bei jeder neuen Version, mit dem, was neu ist') : '') +
     (an() ? `<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
     (naechste && c.sent ? `<p class="sm" style="margin-top:14px">Nächste Erinnerung: ${esc(new Date(naechste.at).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} Uhr<br><span class="mu">${esc(naechste.title)}</span></p>` : '') +
+    tonTeil() +
     '<p class="sm mu" style="margin-top:18px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es bei Erinnerungen geht, weiß nur dein Handy. Nachrichten von Freunden kommen verschlüsselt an.</p>';
 };
 const alle = () => ARTEN.filter(k => !FERN[k] || (kann && (k !== 'admin' || E.istAdmin())));
