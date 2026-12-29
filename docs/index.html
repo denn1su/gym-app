@@ -5174,7 +5174,7 @@ E.profil = () => {
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', ');
     o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, marke: E.profMarke(), zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
-      oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}${E.einstKnopf()}</div>` }) +
+      oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}<button class="ib" data-a="sub" data-v="account" aria-label="Profil bearbeiten">${ic('edit')}</button>${E.einstKnopf()}</div>` }) +
       (me.pic && !me.big ? '<div style="padding:16px var(--rand) 0"><button class="btn full" data-a="picOpen">' + ic('cam') + 'Bild neu auswählen</button><p class="sm" style="margin-top:8px">Dein Bild liegt hier nur klein vor. Neu ausgewählt ist es scharf.</p></div>' : '');
   }
   return o;
@@ -5217,7 +5217,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-15';
+const NEU = '2026-12-29-16';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
