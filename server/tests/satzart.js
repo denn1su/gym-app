@@ -1,5 +1,5 @@
 // Jede Änderung bleibt im Plan: Satzart, Gewicht, Wiederholungen, Pause, Notiz, Reihenfolge. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const URL = process.env.APP || 'http://localhost:8098/';
 const ok = (n, c, x) => { console.log(c ? 'ok  ' : 'FEHLER', n, c || x === undefined ? '' : JSON.stringify(x)); if (!c) process.exitCode = 1; };
 const gl = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), a);
@@ -8,7 +8,7 @@ const gl = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), a);
   for (const width of [320, 390]) {
     const neu = async () => {
       const c = await b.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
-      await p.goto(URL); await p.evaluate(() => localStorage.setItem('eisen.tour', JSON.stringify({ v: 99, fertig: 1 })));
+      await p.goto(URL);
       const act = (a, d = {}) => p.evaluate(([a, d]) => { EISEN.A[a](d); }, [a, d]);
       const S = () => p.evaluate(() => JSON.parse(window.__eisenExport()));
       const items = async (k = 0) => (await S()).plans[k].days[0].items;
