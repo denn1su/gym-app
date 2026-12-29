@@ -1148,6 +1148,7 @@ function faerbe(q,N,i,f){
 }
 /* ---- Kilos Kleidung ----
    [Kennung, Name, Platz, ab diesem Level über alle Ränge, in Stofffarben]. An jedem Platz sitzt höchstens ein Teil. Getragen wird 'cap.rot', ohne Stofffarbe nur 'krone'.
+   Geänderte Bögen: die Zahl hinter webp? in muLade erhöhen, sonst passt der alte Bogen im Cache nicht zu KB.
    Neues Teil: rendern (kleid.py), packen (packen2.py), Box in KB, Zeile hier und Lage in KLAGE. */
 const KILOZEUG=[['stirnband','Stirnband','kopf',3,1],['tank','Tanktop','oben',12,1],['bandagen','Armbänder','arme',16,1],['cap','Cap','kopf',28,1],['hose','Hose','unten',42,1],['brille','Brille','augen',57],['muetze','Mütze','kopf',72,1],['guertel','Gürtel','guertel',82],['kopfhoerer','Kopfhörer','kopf',95],['kette','Goldkette','hals',120],['umhang','Umhang','ruecken',150,1],['krone','Krone','kopf',201]];
 const STOFFE=[['weiss','Weiß',1,'#FFFFFF'],['schwarz','Schwarz',1,'#2A2D35'],['rot','Rot',1,'#D3222C'],['navy','Nachtblau',1,'#26379C'],['gruen','Grün',45,'#1F8F4A'],['gelb','Gelb',60,'#F5C02C'],['pink','Pink',75,'#F072A8'],['lila','Lila',110,'#7E45D6'],['orange','Orange',140,'#F27A1F']];
@@ -1172,12 +1173,12 @@ const abText=g=>g>100?lvZahl(g)===1?`ab Rang ${lvRang(g)[1]}`:`ab ${lvRang(g)[1]
    Es entsteht auf dem Gerät aus Lagen (docs/img/kilo/figur/), jede ein Bogen aus 4 x 4 Bildern derselben Bewegung: Körper r, Arme a und Schultern h je Stufe, der Kopf und die Kleidung.
    KB: wo der Bogen im Bild von 480 x 480 liegt [x, y, Breite, Höhe]. maske.webp sagt weich, welcher Bildpunkt zu welcher Gruppe gehört: sechs Felder für den Körper (statt der Arme die Taille zwischen Rücken und Beinen, sie nimmt die kleinere Stufe), dann die Schultern, die weich über den Armen liegen.
    Ein Aussehen ist {st: Stufen, f: Farbe, k: Kleidung}. Fehlen offline Bilder, kommt der normale Kilo. */
-const KN=480,KB={kopf:[111,36,255,235],r:[86,216,302,260],a:[40,228,401,146],h:[47,212,388,159],bandagen:[51,252,376,122],brille:[106,98,266,81],cap:[114,29,250,104],guertel:[87,353,304,66],hose:[87,369,304,88],kette:[127,232,224,135],kopfhoerer:[92,24,294,178],krone:[157,3,164,74],muetze:[105,3,268,127],stirnband:[115,75,249,47],tank:[87,211,305,217],umhang:[78,256,322,162]};
+const KN=480,KB={kopf:[111,36,255,235],r:[86,216,302,260],a:[40,228,401,146],h:[47,212,388,159],bandagen:[52,257,373,113],brille:[106,98,266,81],cap:[115,29,248,84],guertel:[100,346,278,58],hose:[88,357,302,100],kette:[127,232,224,135],kopfhoerer:[92,24,294,178],krone:[157,3,164,74],muetze:[105,3,268,127],stirnband:[115,75,249,47],tank:[87,211,305,217],umhang:[78,256,322,162]};
 const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0),F=KILOFARBEN.find(q=>q[0]===f),z=k.map(e=>KILOZEUG.find(q=>q[0]===e.split('.')[0])[1]);return `Kilo${F&&f!=='blau'?` in ${F[1]}`:''}${z.length?` mit ${z.join(', ')}`:''}${l.length?`. Muskeln: ${l.join(', ')}`:''}`};
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{setTimeout(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 const muBild={},muFertig=new Map;
-const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/figur/${n}.webp`}));
+const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/figur/${n}.webp?2`}));
 const muBlatt=(c=document.createElement('canvas'))=>{c.width=c.height=KN;return c};
 let muZuletzt=null;
 async function muFigur(nr){
@@ -5477,7 +5478,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-23';
+const NEU = '2026-12-29-24';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
