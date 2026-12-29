@@ -15,7 +15,7 @@ const wo = i => ({ id: 'w' + i, planId: null, dayId: null, name: 'Training', pla
     const shot = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'zu breit: ' + n); if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/kleid-${n}-${width}.png` }); } };
     // Neu: nur Blau, Gold lässt sich anprobieren, aber nicht behalten
     await setz(0); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo' }).click(); await da('|blau|'); await shot('neu');
-    await p.click('[data-a=kiloFarbe][data-v=gold]'); await da('|gold|'); A.match(await p.textContent('.kib'), /Gold bekommst du ab Rang Athlet/); A.equal((await mein()).f, 'blau'); await shot('gold');
+    A.equal(await p.evaluate(() => { const y = [...document.querySelectorAll('.kfa button')].map(b => b.offsetTop); return y.filter(v => v === y[0]).length; }), 4, 'Farben stehen nicht nebeneinander'); await p.click('[data-a=kiloFarbe][data-v=gold]'); await da('|gold|'); A.match(await p.textContent('.kib'), /Gold bekommst du ab Rang Athlet/); A.equal((await mein()).f, 'blau'); await shot('gold');
     await p.click('[data-a=kiloTab][data-v=zeug]'); await da('|blau|'); await p.click('[data-a=kiloZeug][data-v=krone]'); await da('|blau|krone'); A.match(await p.textContent('.kib'), /Für Krone fehlen dir noch 3000 Münzen/); A.deepEqual((await mein()).k, []);
     // Mittleres Level: anziehen, Stofffarbe, ein Teil je Platz, ausziehen, bleibt nach dem Neuladen
     await setz(60); await p.click('.lvm'); await p.waitForSelector('#meinKilo canvas'); await shot('level'); await p.click('#meinKilo .btn');
