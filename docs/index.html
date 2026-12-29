@@ -177,7 +177,8 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .hero.bild{--bb:min(560px,131vw)}
 /* Zwei Zeilen Angaben unten rechts: Das Bild ist dann so hoch, dass Kilo (tiefster Punkt bei .555 der Breite) darüber Platz hat */
 .hero.bild:has(.strips br){min-height:calc(var(--o) + 114px + .555*var(--bb))}
-.hero.bild>img{position:absolute;width:var(--bb);max-width:none;left:calc(50% - .539*var(--bb));top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
+.hero.bild>canvas{pointer-events:none;opacity:0;transition:opacity .5s;aspect-ratio:1/.65}.hero.bild>canvas.da{opacity:1}
+.hero.bild>:is(img,canvas){position:absolute;width:var(--bb);max-width:none;left:calc(50% - .539*var(--bb));top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
 .hero.bild .strips{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
@@ -1194,7 +1195,7 @@ const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0),F=KILOFAR
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 /* Kilo in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, mit Fell, allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Kilo zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?2').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?3').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Kilo in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
@@ -1521,25 +1522,37 @@ const senk=n=>{
   return `<h1 class="d v" style="font-size:min(88px,calc((clamp(340px,47vh,440px) - 70px)/${Math.max(...z.map(em)).toFixed(2)}),calc(54vw/${(z.length*.84).toFixed(2)}))">${z.map(esc).join('\n')}</h1>`;
 };
 // Startbild: bei jedem Öffnen das nächste Motiv, ein Tipp auf das Bild wechselt auch. Alle haben denselben Ausschnitt.
-// Kilo läuft darin herum (name-lauf.webp), mit demselben Licht gerendert. Erst steht das stille Bild da, es ist das erste der Bewegung.
-// Das bewegte kommt dazu, sobald es geladen ist: nicht bei „Bewegung reduzieren“ oder im Datensparmodus, offline nur aus dem Cache.
-const MOTIVE=['liegend','langhantel','kugel','scheiben','stapel'].map(n=>'kilo/start-'+n);
-let motiv=0;
+// Der eigene Kilo läuft in 3D darin herum (heimKilo): img/start/ zeigt die Hanteln ohne ihn, darüber liegt eine durchsichtige Leinwand.
+// Kann das Gerät kein 3D, kommen die fertigen Bilder mit dem blauen Kilo: erst das stille, dann das bewegte (name-lauf.webp), nicht bei „Bewegung reduzieren“ oder im Datensparmodus.
+const MOTIVE=['liegend','langhantel','kugel','scheiben','stapel'];
+let motiv=0,heim3=!!(window.WebGL2RenderingContext&&window.DecompressionStream);
 const LAUF=new Set;
-const motivBild=()=>`img/${MOTIVE[motiv]}${LAUF.has(motiv)&&!RUHIG.matches?'-lauf':''}.webp`;
+const motivBild=()=>heim3?`img/start/${MOTIVE[motiv]}.webp`:`img/kilo/start-${MOTIVE[motiv]}${LAUF.has(motiv)&&!RUHIG.matches?'-lauf':''}.webp`;
 function laufen(){
-  const m=motiv;if(LAUF.has(m)||RUHIG.matches||navigator.connection?.saveData)return;
-  const b=new Image;b.onload=()=>{LAUF.add(m);const i=$('.hero.bild>img');if(i&&m===motiv)i.src=motivBild()};b.src=`img/${MOTIVE[m]}-lauf.webp`;
+  const m=motiv;if(heim3||LAUF.has(m)||RUHIG.matches||navigator.connection?.saveData)return;
+  const b=new Image;b.onload=()=>{LAUF.add(m);const i=$('.hero.bild>img');if(i&&m===motiv)i.src=motivBild()};b.src=`img/kilo/start-${MOTIVE[m]}-lauf.webp`;
+}
+async function heimKilo(){
+  const c=$('.hero.bild>canvas');if(!c)return;if(!heim3)return c.remove();
+  const start=MOTIVE[motiv],look=lookNr(meinLook()),nr=c.dataset.nr=start+look;
+  try{
+    const m=await k3Da();if(!c.isConnected||c.dataset.nr!==nr)return;
+    const gr=Math.round(Math.min(1100,(c.clientWidth||390)*Math.min(devicePixelRatio||1,2)));
+    await new Promise((ok,schief)=>{const b=m.zeig(c,{bew:'heim',start,look,hoch:.65,gr,takt:16,dann:()=>{c.classList.add('da');c.dataset.da=nr;ok()},schief});if(b.bekannt){c.style.transition='none';c.classList.add('da')}});
+  }catch(e){// ohne Netz bleiben die Hanteln ohne Kilo stehen
+    if(navigator.onLine===false)return;heim3=false;c.remove();const i=$('.hero.bild>img');if(i)i.src=motivBild();laufen();
+  }
 }
 function nextMotiv(){
   try{motiv=((parseInt(localStorage.getItem('eisen.motiv'),10)||0)+1)%MOTIVE.length;localStorage.setItem('eisen.motiv',motiv)}catch(e){motiv=(motiv+1)%MOTIVE.length}
-  const i=$('.hero.bild>img');if(i)i.src=motivBild();
+  const i=$('.hero.bild>img'),c=$('.hero.bild>canvas');if(i)i.src=motivBild();
+  if(c){c.style.transition='none';c.classList.remove('da');void c.offsetWidth;c.style.transition='';heimKilo()}
   laufen();
 }
 nextMotiv();
 let wegSeit=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')wegSeit=Date.now();else if(wegSeit&&Date.now()-wegSeit>6e4)nextMotiv()});
-const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="${motivBild()}" alt="" data-a="motiv"><div class="row b">${glocke()}<span class="grow wann">${l?`<span>${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</span>${lvMarke()}</div>${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
+const bild=(l,n,s,t=Date.now())=>`<section class="hero bild"><img src="${motivBild()}" alt="" data-a="motiv">${queueMicrotask(heimKilo)||''}<canvas width="1" height="1" aria-hidden="true"></canvas><div class="row b">${glocke()}<span class="grow wann">${l?`<span>${l}</span><span>${dDE(t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</span>${lvMarke()}</div>${senk(n)}<p class="strips">${s.map(x=>`<span>${x}</span>`).join('<br>')}</p></section>`;
 const slide=(t,d)=>`<div class="sl" ${d}><span class="st">${t}</span><img src="img/knopf.webp" alt="" draggable="false"><input type="range" min="0" max="100" step="20" value="0" aria-label="${t}: nach rechts schieben oder Eingabetaste drücken"></div>`;
 // Gelöschte Vorlagen fehlen überall. In der Einrichtung (a = suTpl) stehen alle, wenn sonst keine übrig wäre.
 const tplDa=()=>TPL.filter(t=>!S.settings.tplWeg.includes(t.id));
@@ -5551,7 +5564,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-29';
+const NEU = '2026-12-29-30';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

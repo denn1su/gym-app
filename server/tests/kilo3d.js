@@ -19,6 +19,11 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const stark = await mal('555555|blau|'); A(Math.abs(stark.voll - blau.voll) > .004, 'Muskeln ändern den Umriss');
   if (SHOTS) await p.screenshot({ path: SHOTS + '/k3-probe.png' });
   await p.close();
+  // Startseite: zu jedem Hantelbild Weg und Tiefe, Kilo steht im Bild, und ein Tipp wechselt das Motiv samt Kilo
+  const h = await seite({ reducedMotion: 'reduce' }); await h.goto(URL); await h.waitForSelector('.hero.bild>canvas.da');
+  const heim = () => h.evaluate(() => { const c = document.querySelector('.hero.bild>canvas'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 200; return { voll: n / (q.length / 4), img: document.querySelector('.hero.bild>img').getAttribute('src'), nr: c.dataset.nr }; });
+  const gesehen = new Set(); for (let i = 0; i < 5; i++) { await h.waitForFunction(() => { const c = document.querySelector('.hero.bild>canvas'); return c.dataset.da === c.dataset.nr && c.classList.contains('da'); }); const x = await heim(); A(x.voll > .01 && x.voll < .2, `${x.img}: ${x.voll}`); A(x.nr.startsWith(x.img.match(/start\/(\w+)\.webp/)[1])); gesehen.add(x.img); if (SHOTS) await h.screenshot({ path: `${SHOTS}/k3-heim${i}.png` }); await h.locator('.hero.bild>img').click({ position: { x: 300, y: 60 } }); }
+  A.equal(gesehen.size, 5); await h.close();
   // Fehlen die Dateien, kommt das fertige Bild
   const q = await seite(); await q.route('**/img/kilo/3d/**', r => r.abort()); await q.goto(URL); await q.waitForSelector('.tabs'); await q.evaluate(() => window.EISEN.A.kiloSeh()); await q.waitForFunction(() => document.querySelector('canvas.mu')?.dataset.da); A.equal(await q.evaluate(() => document.querySelector('canvas.mu').dataset.k3 || ''), '');
   await q.close();

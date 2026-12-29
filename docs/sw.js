@@ -1,12 +1,12 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v24';
+const CACHE = 'eisen-v25';
 // Kilo in 3D: große Dateien, die sich nur mit der Nummer hinter ? ändern. Sie liegen extra, damit ein Update der App sie nicht neu lädt.
-const DREI = 'eisen3d-1';
+const DREI = 'eisen3d-2';
 // Die bewegten Bilder und Sticker von Kilo stehen nicht hier, damit Updates klein bleiben: Sie kommen beim ersten Anzeigen in den Cache.
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png', 'data/lebensmittel.json', 'ton/eisen.mp3', 'kilo3d.js?2',
+const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png', 'data/lebensmittel.json', 'ton/eisen.mp3', 'kilo3d.js?3',
   ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'loch', 'muenze'].map(f => `img/level/${f}.webp`),
-  ...['liegend.webp', 'kilo/start-liegend.webp', 'kilo/start-langhantel.webp', 'kilo/start-kugel.webp', 'kilo/start-scheiben.webp', 'kilo/start-stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
+  ...['liegend.webp', 'start/liegend.webp', 'start/langhantel.webp', 'start/kugel.webp', 'start/scheiben.webp', 'start/stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
