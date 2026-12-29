@@ -37,7 +37,7 @@ await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector(
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');const uc=await fill(a,'chef@test.de','chef');
 ok('zweites Konto aktiv, erstes wartet',uc!==ua&&await uid(a)===uc&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);
 ok('neues Konto erbt keine Freigabe und keine Bio',(await ls(a,'eisen.me')).shares===0&&!/Bio von anna/.test(await a.textContent('main')));
-await a.click('main [data-a=koOpen]');await shot(a,'wechseln');await a.click('.sh-h .ib');await shot(a,'profil');
+await a.click('main [data-a=sub][data-v=settings]');await a.click('main [data-a=koOpen]');await shot(a,'wechseln');await a.click('.sh-h .ib');await tab(a,'tools');await shot(a,'profil');
 await tab(a,'friends');await a.waitForSelector('text=Noch keine Freunde');ok('neues Konto sieht die Freunde des alten nicht',await a.locator('text=bob').count()===0);
 // Jedes Konto hat eigene Trainings, siehe auch daten.js
 const v1=async(p,u)=>ls(p,'eisen.v1'+(u?':'+u:''));

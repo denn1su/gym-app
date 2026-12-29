@@ -1,8 +1,8 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v17';
+const CACHE = 'eisen-v18';
 // Die bewegten Bilder und Sticker von Kilo stehen nicht hier, damit Updates klein bleiben: Sie kommen beim ersten Anzeigen in den Cache.
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png', 'data/lebensmittel.json',
+const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png', 'data/lebensmittel.json', 'ton/eisen.mp3',
   ...['liegend.webp', 'kilo/start-liegend.webp', 'kilo/start-langhantel.webp', 'kilo/start-kugel.webp', 'kilo/start-scheiben.webp', 'kilo/start-stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
 
 self.addEventListener('install', e => {
@@ -58,6 +58,11 @@ async function art(k) {
   } catch (err) {}
   if ('fg'.includes(k)) (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: '' }));
 }
+// Spielt die offene App den EISEN-Ton, bleibt die Mitteilung still. Ohne Antwort klingt sie wie immer.
+const klingt = (w, v) => new Promise(ok => {
+  const k = new MessageChannel(); k.port1.onmessage = e => ok(e.data === true); setTimeout(ok, 500, false);
+  w.postMessage({ ton: v }, [k.port2]);
+});
 // Chat-Nachrichten bringen ihren Text verschlüsselt mit. Wer schreibt, steht nur auf diesem Gerät: "s" ist ein Kennwort,
 // das genau ein Freund bekommen hat. So kann sich niemand mit fremdem Namen melden.
 async function chat(e) {
@@ -67,8 +72,9 @@ async function chat(e) {
   const r = await c.match('chat'); if (r) wer = await r.json();
   const f = d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(wer, d.s) ? wer[d.s] : null;
   const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const auf = l.find(w => w.url.startsWith(self.registration.scope) && w.visibilityState === 'visible'), leise = !!auf && await klingt(auf, f ? f.v : '');
   await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: 'de', data: { go: f ? 'chat:' + f.v : 'freunde' } });
+    icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(leise ? { silent: true } : { vibrate: [90, 60, 90] }), lang: 'de', data: { go: f ? 'chat:' + f.v : 'freunde' } });
   // Eine offene App holt die Nachricht sofort und räumt die Mitteilung weg, wenn der Chat gerade zu sehen ist.
   l.filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: f ? f.v : '' }));
 }
