@@ -272,6 +272,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: „Dein Kilo“: Farben stehen wieder nebeneinander statt in einer Spalte. Keine Änderung bei Google nötig
 - 29.12.2026: Hochzeitsanzug für Kilo in Einzelteilen: Hemd, Anzugweste, Sakko, Anzughose und Ansteckblume, einzeln zu kaufen und übereinander zu tragen. Keine Änderung bei Google nötig
 - 29.12.2026: Neue Leiste unten: zwei Felder links, zwei rechts, in der Mitte ein runder Knopf. Er öffnet Profil, „Dein Kilo“, Level, Trainieren, Kalorien und Gewicht, darunter alles Übrige. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo geht ruhiger und ohne zu rutschen. 21 Kleidungsstücke sitzen besser, saubere Kanten, die Augen bleiben frei. Keine Änderung bei Google nötig
