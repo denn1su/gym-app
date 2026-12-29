@@ -84,13 +84,13 @@ const URL = process.env.APP || 'http://localhost:8098/';
       // Zurück-Taste und Zurück-Geste des Handys
       const zur = async () => { await p.goBack({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); };
       await p.waitForTimeout(200); await zur(); await ist('home', 'Android: aus dem Training'); A(await cur());
-      await p.click('[data-a=tab][data-v=tools]'); await p.click('main [data-a=sub][data-v=settings]'); await p.waitForTimeout(200);
+      await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-a=sub][data-v=settings]'); await p.waitForTimeout(200);
       await p.click('[data-a=back]'); await p.waitForTimeout(250); await ist('tools', 'Pfeil');
       A.equal(await p.evaluate(() => history.state.z), 1);
       await p.click('main [data-a=sub][data-v=settings]'); await p.waitForTimeout(200); await zur(); await ist('tools', 'Android'); await zur(); await ist('home', 'Android');
       A(!await p.evaluate(() => history.state && history.state.z), 'Auf der Startseite schließt Zurück die App wie gewohnt');
       await p.click('[data-a=tab][data-v=plans]'); await p.click('[data-a=addMenu]'); await p.waitForTimeout(200); await zur(); A.equal(await p.locator('#bd').count(), 0); await ist('plans', 'Android: Fenster');
-      await p.click('[data-a=tab][data-v=tools]'); await p.click('main [data-a=sub][data-v=settings]'); await p.waitForTimeout(200); await p.reload(); await p.waitForTimeout(400);
+      await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-a=sub][data-v=settings]'); await p.waitForTimeout(200); await p.reload(); await p.waitForTimeout(400);
       A.equal(await p.evaluate(() => (history.state && history.state.z) || 0), await seite() === 'home' ? 0 : 1);
     } else A.equal(await p.evaluate(() => history.length), 2, 'iPhone: keine eigenen Einträge im Verlauf');
     A.deepEqual(errs, []); await c.close(); console.log('ok', name);

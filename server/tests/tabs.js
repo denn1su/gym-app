@@ -28,7 +28,7 @@ const orte = () => {
         const an = document.getAnimations().length; document.getAnimations().forEach(a => a.finish()); l.push(g());
         return { l, an, on: [...document.querySelectorAll('.tabs [aria-current=page]')].map(x => x.dataset.v).join() };
       }, [nach, `(${orte})`]);
-      ist.l.forEach(x => A.deepEqual(x, soll, `${width}: ${von} nach ${nach}`)); A(ist.an > 0); A.equal(ist.on, nach);
+      ist.l.forEach(x => A.deepEqual(x, soll, `${width}: ${von} nach ${nach}`)); A(ist.an > 0); A.equal(ist.on, nach === 'tools' ? '' : nach); A.equal(await p.locator('.mitte.on').count(), nach === 'tools' ? 1 : 0);
     }
     A(await p.evaluate(() => !!document.querySelector('#dieselbe.tabs')), 'Leiste wurde neu gebaut');
     // Die Markierung steht am Ende genau über dem Tab

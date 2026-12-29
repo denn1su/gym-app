@@ -4,7 +4,7 @@ const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 const TABS = { home: 'home', plans: 'plans', history: 'history', friends: 'friends', tools: 'tools' };
 // Wohin jeder Punkt führt: Überschrift der Seite oder des Fensters
-const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Training planen', Nachtragen: 'Was hast du trainiert?', 'Neuer Plan': 'Neuer Plan', 'Kalorien zählen': 'food', 'Essen eintragen': 'fadd', 'Barcode scannen': 'Barcode', 'Kalorien heute': 'food', 'Meine Gerichte': 'dishes', Tagesziel: 'diet', Level: 'level', 'Kilo anziehen': 'kilo', Übungen: 'stats', Muskeln: 'stats', 'Gewicht eintragen': 'stats', Messwerte: 'Messwerte eintragen', Scheibenrechner: 'plates', Maximalkraft: 'orm', Pausentimer: 'timer', 'Meine Daten': 'me', 'Was Freunde sehen': 'shares', Mitteilungen: 'push', Einstellungen: 'settings', 'Daten sichern': 'backup', Anmelden: 'account', Datenschutz: 'Datenschutz', 'So geht EISEN': 'tour' };
+const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Training planen', Nachtragen: 'Was hast du trainiert?', 'Neuer Plan': 'Neuer Plan', 'Kalorien zählen': 'food', 'Essen eintragen': 'fadd', 'Barcode scannen': 'Barcode', 'Kalorien heute': 'food', 'Meine Gerichte': 'dishes', Tagesziel: 'diet', Level: 'level', 'Dein Kilo': 'kilo', Übungen: 'stats', Muskeln: 'stats', 'Gewicht eintragen': 'stats', Messwerte: 'Messwerte eintragen', Scheibenrechner: 'plates', Maximalkraft: 'orm', Pausentimer: 'timer', 'Meine Daten': 'me', 'Was Freunde sehen': 'shares', Mitteilungen: 'push', Einstellungen: 'settings', 'Daten sichern': 'backup', Anmelden: 'account', Datenschutz: 'Datenschutz', 'So geht EISEN': 'tour' };
 (async () => {
   const b = await chromium.launch();
   for (const [width, height] of [[320, 568], [390, 844]]) {
@@ -15,14 +15,14 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
     const wo = () => p.evaluate(() => { const h = document.querySelector('#bd h3'); return h ? h.textContent : EISEN.UI.r; });
     let n = 0;
     const alle = async () => {
-      await p.click('.tabs [data-a=alles]'); const namen = await p.locator('#bd [data-a=alGo] span').allTextContents();
-      A(await p.evaluate(() => { const s = document.querySelector('#bd .sheet'); return s.scrollWidth <= s.clientWidth && [...s.querySelectorAll('.alles button')].every(x => x.offsetHeight >= 44 && x.scrollWidth <= x.clientWidth); }), 'Fenster passt nicht');
+      await p.click('.tabs [data-a=alles]'); const namen = await p.locator('#bd [data-a=alGo]').evaluateAll(l => l.map(x => x.dataset.n)); A.equal(await p.locator('#bd .fach button').count(), 6, 'sechs runde Felder'); A.equal(new Set(namen).size, namen.length);
+      A(await p.evaluate(() => { const s = document.querySelector('#bd .sheet'); return s.scrollWidth <= s.clientWidth && [...s.querySelectorAll('.alles button')].every(x => x.offsetHeight >= 44 && x.scrollWidth <= x.clientWidth) && [...s.querySelectorAll('.fach span')].every(x => x.scrollWidth <= x.parentNode.clientWidth) && s.getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top + 64; }), 'Fenster passt nicht');
       await frei();
       for (const t of Object.keys(TABS)) for (const name of namen) {
         A(ZIEL[name], 'Punkt ohne Ziel im Test: ' + name);
         await p.evaluate(() => EISEN.closeSheet(true)); if (await p.locator('.tabs').count() === 0) await frei();
-        await p.click(`.tabs [data-v=${t}]`);
-        await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ has: p.getByText(name, { exact: true }) }).click();
+        if (t === 'tools') { await p.click('.tabs .mitte'); await p.click('#bd [data-v=tools]'); } else await p.click(`.tabs [data-v=${t}]`);
+        await p.click('.tabs [data-a=alles]'); await p.click(`#bd [data-n="${name}"]`);
         await p.waitForFunction(z => { const h = document.querySelector('#bd h3'); return (h ? h.textContent : EISEN.UI.r) === z; }, ZIEL[name]).catch(async () => A.equal(await wo(), ZIEL[name], `${t}: ${name}`));
         // Zurück auf die Seite, von der man kam
         if (['level', 'food', 'plates', 'settings', 'push', 'shares', 'me'].includes(ZIEL[name])) { await p.click('[data-a=back]'); A.equal(await wo(), t, `zurück von ${name}`); }
@@ -30,6 +30,8 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
       }
     };
     await alle(); await frei();
+    // Der Knopf in der Mitte öffnet und schließt, die Leiste bleibt davor bedienbar
+    await p.click('.tabs .mitte'); await p.click('.tabs .mitte'); A.equal(await p.locator('#bd').count(), 0); await p.click('.tabs .mitte'); await p.click('.tabs [data-v=friends]'); A.equal(await wo(), 'friends'); await frei();
     // Startseite: Level und Kalorien stehen ohne Suchen da
     A.equal(await p.locator('.stand .lvz').count(), 1); A.match(await p.textContent('.stand'), /Kalorien.*einrichten/s); A.equal(await p.getAttribute('.hero .lvm .lvs', 'aria-label'), 'Level 1, Neuling, Roheisen');
     A(await p.evaluate(() => document.querySelector('.stand').getBoundingClientRect().bottom + scrollY) < 1.3 * height);
@@ -37,7 +39,7 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
     await p.evaluate(() => { EISEN.V; const s = JSON.parse(__eisenExport()); s.diet = { ...s.diet, on: true, kcal: 2200, prot: 150 }; s.updatedAt = Date.now() + 1000; localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; });
     await p.reload(); await p.waitForSelector('.stand'); A.match(await p.textContent('.stand'), /0 kcal/); await alle();
     // Unterseite einer Unterseite: Mitteilungen aus den Einstellungen führen dorthin zurück
-    await frei(); await p.click('.tabs [data-v=tools]'); await p.click('main [data-v=settings]'); await p.click('main [data-v=push]'); await p.click('[data-a=back]'); A.equal(await wo(), 'settings');
+    await frei(); await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-v=settings]'); await p.click('main [data-v=push]'); await p.click('[data-a=back]'); A.equal(await wo(), 'settings');
     // Aus einer Unterseite heraus geht es ebenso
     await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Level' }).click(); await p.waitForFunction(() => EISEN.UI.r === 'level'); await p.click('[data-a=back]'); A.equal(await wo(), 'tools');
     // Ungespeichertes in „Meine Daten“ bleibt erhalten

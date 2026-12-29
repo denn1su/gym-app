@@ -45,7 +45,7 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     // Als Medaille am Profilbild: ohne Angabe die eigene mit Ring, ohne freigegebenes Level leer
     A.deepEqual(await p.evaluate(() => [window.EISEN.lvMedaille(0), window.EISEN.lvMedaille(212).includes('>12<'), window.EISEN.lvMedaille(212).includes('class="ri"'), window.EISEN.lvMedaille().includes('class="ri"')]), ['', true, false, true]);
     await p.click('[data-a=back]'); await p.click('.lvm'); A.equal(await oben(), eigene, 'öffnet immer mit der eigenen'); await p.click('[data-a=back]'); A.equal(await p.textContent('.lvm .lvs > text'), String(s[0])); await p.click('.lvm'); A.equal(await p.textContent('.top h1'), 'Level'); await p.click('[data-a=back]'); await passt('start');
-    await p.click('[data-a=tab][data-v=tools]'); A.equal(await p.textContent('.prof .marke .lvs > text'), String(s[0])); await passt('profil');
+    await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); A.equal(await p.textContent('.prof .marke .lvs > text'), String(s[0])); await passt('profil');
     await p.click('.prof .marke[data-a=level]'); await p.click('[data-a=back]'); A.equal(await p.evaluate(() => window.EISEN.UI.r), 'tools');
     // Nach Level 100 kommt der nächste Rang mit Level 1, nach dem zehnten Mythos 2 und so weiter
     const txt = g => p.evaluate(g => window.EISEN.levelTxt(g), g);

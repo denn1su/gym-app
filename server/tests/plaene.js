@@ -10,7 +10,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const c = await b.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'de-DE' }), p = await c.newPage(), errs = [];
     p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
     const lade = async x => { await p.route(URL, r => r.fulfill({ contentType: 'text/html', body: '' }), { times: 1 }); await p.goto(URL); await p.evaluate(x => localStorage.setItem('eisen.v1', JSON.stringify({ v: 1, updatedAt: 1, workouts: [], ...x })), x); await p.goto(URL); };
-    const S = () => p.evaluate(() => JSON.parse(window.__eisenExport())), tab = v => p.click(`[data-a=tab][data-v=${v}]`), text = async s => (await p.textContent(s)).replace(/\s+/g, ' ');
+    const S = () => p.evaluate(() => JSON.parse(window.__eisenExport())), tab = async v => { if (v === 'tools') await p.click('.tabs .mitte'); await p.click(`[data-a=tab][data-v=${v}]`); }, text = async s => (await p.textContent(s)).replace(/\s+/g, ' ');
     const aktiv = async () => { const s = await S(); return [s.activePlanId, s.plans.filter(x => x.aktiv).map(x => x.id).join('')]; };
     const breit = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf ' + n); if (process.env.SHOTS) { await p.waitForTimeout(2300); await p.screenshot({ path: `${process.env.SHOTS}/${n}-${width}.png` }); } };
     // Nach dem Update: derselbe Plan aktiv, an den Daten ändert sich nichts

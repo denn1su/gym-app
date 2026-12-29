@@ -68,6 +68,21 @@ main{padding:18px 20px calc(110px + var(--sb));max-width:640px;margin:0 auto}
 .tabs .stg{position:absolute;top:0;left:var(--rand);width:calc((100% - 2*var(--rand))/var(--n));height:3px;background:var(--acc);transform:translateX(calc(var(--i)*100%));transition:transform .34s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
 .tabs .stg::before,.tabs .stg::after{content:"";position:absolute;top:-5px;width:8px;height:13px;background:linear-gradient(var(--acc),var(--acc)) 0 50%/3px 7px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 0/3px 13px no-repeat}
 .tabs .stg::before{left:4px}.tabs .stg::after{right:4px;transform:scaleX(-1)}
+.tabs .mitte i{position:absolute;top:-21px;left:calc(50% - 26px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:0 0 0 5px var(--s1);z-index:1}
+.tabs .mitte{justify-content:flex-end;padding-bottom:7px}
+.tabs .mitte svg.i{width:30px;height:30px;stroke-width:3;transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+body:has(.bd.auf) .tabs .mitte svg.i{transform:rotate(45deg)}
+/* Offen: Das Wichtigste geht aus dem Knopf nach oben auf. Die Leiste bleibt davor stehen, noch ein Tipp schließt. */
+.bd.auf{z-index:29;padding-bottom:calc(64px + var(--sb))}
+.bd.auf .sheet{max-height:min(490px,70vh);padding:44px 20px 38px;border-radius:20px 20px 0 0;overscroll-behavior:contain}
+.bd.auf .sh-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 8px;margin-bottom:26px}
+.fach>*{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;font-weight:700;min-width:0}
+.fach i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--s2);color:var(--acc)}
+.fach svg.i{width:28px;height:28px}
+.fach .kilo{width:88px;margin:-14px 0 -6px}
+@media (prefers-reduced-motion:no-preference){.fach button{animation:fachauf .3s calc(var(--v)*35ms) cubic-bezier(.2,1.2,.4,1) backwards}}
+@keyframes fachauf{from{opacity:0;transform:translate(calc(var(--x)*70%),110px) scale(.4)}}
 /* Tab-Wechsel: Inhalt kommt aus der Richtung des Tabs herein. Glocke und Leiste bewegen sich nie, deshalb wird nie main oder .hero als Ganzes bewegt. */
 #app.tw{overflow-x:clip}
 @media (prefers-reduced-motion:no-preference){
@@ -1371,7 +1386,9 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
-const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
+const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal']];
+// Leiste: zwei Felder, der runde Knopf, zwei Felder. Was kein eigenes Feld hat (Profil), gehört zum Knopf in der Mitte.
+const platz=t=>{const i=TABS.findIndex(x=>x[0]===t);return i<0?2:i<2?i:i+1};
 const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximalkraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',kilo:'Dein Kilo',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
 const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',kilo:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
@@ -1389,8 +1406,9 @@ function tabWechsel(app){
 }
 function leiste(nav,ix){
   nav.dataset.i=ix;nav.style.setProperty('--i',ix);
-  nav.querySelectorAll('[data-a=tab]').forEach((b,i)=>{
-    b.classList.toggle('on',i===ix);if(i===ix)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  $('.mitte',nav).classList.toggle('on',ix===2);
+  nav.querySelectorAll('[data-a=tab]').forEach(b=>{
+    const da=platz(b.dataset.v)===ix;b.classList.toggle('on',da);if(da)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     const z=b.querySelector('.nz');if(z)z.remove();
     if(b.dataset.v==='friends'&&window.EISEN.ungelesen)b.insertAdjacentHTML('beforeend',window.EISEN.neuZahl(window.EISEN.ungelesen()));
   });
@@ -1423,10 +1441,10 @@ function render(){
   else if(r==='stats')top=`<div class="act">${glo}</div>${head('h1',{mus:'Muskeln',body:'Körper'}[UI.statTab]||'Übungen',72,90)}`;
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
-  const html=`${top?`<header class="top${SUB[r]?'':' haupt'}">${top}</header>`:''}<main>${body}</main>${pill}`,ix=TABS.findIndex(t=>t[0]===tab);
+  const html=`${top?`<header class="top${SUB[r]?'':' haupt'}">${top}</header>`:''}<main>${body}</main>${pill}`,ix=platz(tab);
   // Die Leiste unten bleibt beim Neuaufbau stehen, sonst flackert sie und die Markierung springt
   const nav=app.querySelector(':scope>.tabs');
-  if(!nav||nav.querySelectorAll('[data-a=tab]').length!==TABS.length)app.innerHTML=html+`<nav class="tabs" aria-label="Hauptmenü" style="--n:${TABS.length+1}">${TABS.map(([k,l,i])=>`<button data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}<button data-a="alles" aria-haspopup="dialog">${ic('mehr')}Mehr</button><i class="stg"></i></nav>`;
+  if(!nav||nav.querySelectorAll('[data-a=tab]').length!==TABS.length)app.innerHTML=html+`<nav class="tabs" aria-label="Hauptmenü" style="--n:${TABS.length+1}">${TABS.map(([k,l,i],n)=>(n===2?`<button class="mitte" data-a="alles" aria-haspopup="dialog"><i>${ic('plus')}</i>Mehr</button>`:'')+`<button data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}<i class="stg"></i></nav>`;
   else{
     const alt=+nav.dataset.i;
     if(ix!==alt&&!SUB[r]&&!app.classList.contains('wz')){tabZeit=performance.now();document.body.style.setProperty('--rd',Math.sign(ix-alt));app.classList.toggle('pu',!app.querySelector(':scope>.pill'))}
@@ -2264,7 +2282,7 @@ A.instWeg=()=>{instMerk();render();toast('Du findest es weiter unter „Mehr“'
 A.instJa=async()=>{const e=instEv;if(!e)return;instEv=null;try{await e.prompt();await e.userChoice}catch(x){}instMal()};
 A.instLink=()=>copy(location.origin+location.pathname);
 A.motiv=nextMotiv;
-A.tab=d=>{if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d)}});if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
+A.tab=d=>{if($('#bd.auf'))closeSheet(true);if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d)}});if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>['me','account'].includes(UI.r)&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
@@ -2300,20 +2318,28 @@ A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
 // Zurück führt auf die Hauptseite, von der man kam, sonst auf die übliche Seite darüber.
 const SUBSTD={};
 A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.includes(UI.r)?UI.r:SUBSTD[d.v];go(d.v)};
-/* ---- „Mehr“ in der Leiste: alles, was EISEN kann, von jeder Seite mit zwei Tipps. Neue Funktion: hier eine Zeile ergänzen. ----
+/* ---- „Mehr“, der runde Knopf in der Leiste: alles, was EISEN kann, von jeder Seite mit zwei Tipps. Neue Funktion: hier eine Zeile ergänzen. ----
    Je Zeile Symbol, Text, was passiert. Vorher geht es auf die Hauptseite des Reiters, dabei wird nach Ungespeichertem gefragt. */
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
     ['Training',[S.current?['play','Weiter trainieren',()=>go('workout')]:['play','Jetzt trainieren',()=>A.chooseDay()],['cal','Training planen',()=>A.tpNew({})],['edit','Nachtragen',()=>A.ntNeu({})],['plans','Neuer Plan',()=>A.addMenu()]]],
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
-    ['Fortschritt',[['star','Level',()=>A.level()],['smile','Kilo anziehen',()=>A.kiloSeh()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
+    ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
     ['Du und EISEN',[...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(kp.einr?[['check','Einrichtung',()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
-A.alles=()=>sheet('Alles in EISEN',alles().map(([t,l],g)=>`<h4 class="lbl">${t}</h4><div class="alles">${l.map(([i,n],z)=>`<button data-a="alGo" data-v="${g}.${z}" data-n="${n}">${ic(i)}<span>${n}</span></button>`).join('')}</div>`).join(''));
+// Der runde Knopf in der Mitte: Das Wichtigste geht als runde Felder nach oben auf, alles Übrige steht darunter in der Liste.
+const WICHTIG=[['Dein Kilo','Dein Kilo'],['Level','Level'],['Jetzt trainieren','Trainieren'],['Weiter trainieren','Trainieren'],['Kalorien heute','Kalorien'],['Kalorien zählen','Kalorien'],['Gewicht eintragen','Gewicht']];
+A.alles=()=>{
+  if($('#bd.auf'))return closeSheet();
+  const l=alles().map(([t,l],g)=>[t,l.map(([i,n],z)=>({i,n,v:g+'.'+z}))]),oben=WICHTIG.map(([n,k])=>{const x=l.flatMap(q=>q[1]).find(q=>q.n===n);return x&&{...x,k}}).filter(Boolean);
+  const feld=(at,bild,k,i)=>`<button ${at} style="--x:${1-i%3};--v:${(i%3===1?0:1)+(i<3?2:0)}">${bild}<span>${k}</span></button>`;
+  sheet('Alles in EISEN',`<div class="fach">${feld('data-a="tab" data-v="tools"',`<i>${ic('me')}</i>`,'Profil',0)}${oben.map((x,i)=>feld(`data-a="alGo" data-v="${x.v}" data-n="${x.n}"`,x.n==='Dein Kilo'?kiloStark(meinLook()):`<i>${ic(x.i)}</i>`,x.k,i+1)).join('')}</div>`
+    +l.map(([t,q])=>[t,q.filter(x=>!oben.some(o=>o.v===x.v))]).filter(q=>q[1].length).map(([t,q])=>`<h4 class="lbl">${t}</h4><div class="alles">${q.map(x=>`<button data-a="alGo" data-v="${x.v}" data-n="${x.n}">${ic(x.i)}<span>${x.n}</span></button>`).join('')}</div>`).join('')).classList.add('auf');
+};
 A.alGo=async d=>{
   const[g,z]=d.v.split('.').map(Number),x=alles()[g][1][z],r=tabVon(UI.r);closeSheet(true);if(!x||x[1]!==d.n)return;
   if(UI.r!==r&&UI.r!=='stats'){await A.tab({v:r});if(UI.r!==r)return}
@@ -3505,8 +3531,8 @@ const TOUR=[
   {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich in der Pause und wenn du etwas schaffst.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
-  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Einstellungen, Konto und deine Daten: im Profil oben rechts am Zahnrad.'],
-    b:()=>`<div class="alles">${[['play','Jetzt trainieren'],['cal','Training planen'],['star','Level'],['food','Kalorien zählen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`,
+  {id:'alles',t:'Alles finden',x:['Tipp unten auf den runden Knopf in der Mitte.','Oben stehen Profil, Kilo, Level und das Wichtigste für jeden Tag.','Schieb nach oben, darunter findest du alles andere.'],
+    b:()=>`<div class="fach">${[['me','Profil'],['smile','Dein Kilo'],['star','Level']].map(([i,t])=>`<div>${t==='Dein Kilo'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
     b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
@@ -4136,7 +4162,7 @@ P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
 TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'settings'; TITLES.admin = 'Admin'; SUB.admin = 'settings';
 TITLES.friend = 'Freund'; SUB.friend = 'friends'; TITLES.ftrain = 'Training'; SUB.ftrain = 'friend';
-TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
+TABS.push(['friends', 'Freunde', 'users']);
 
 const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24px;margin-top:12px;font-weight:700"></p>';
 const fld = (l, id, attrs, v = '') => `<label class="field"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
@@ -5571,7 +5597,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-36';
+const NEU = '2026-12-29-37';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
