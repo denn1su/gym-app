@@ -33,7 +33,7 @@ await p.evaluate(()=>{const s=JSON.parse(EISEN.daten.text());s.current={id:'w1',
 await p.reload();await p.evaluate(()=>{window.ERF=[];EISEN.pushErfolg=y=>ERF.push(y)});await p.click('[data-a=finish]');await p.waitForFunction(()=>EISEN.ton('chat'));await n();
 await p.locator('.sheet .btn',{hasText:'Beenden'}).click();await p.waitForFunction(()=>EISEN.UI.r==='summary');
 const e=await p.evaluate(()=>ERF[0]);const hoch=await p.evaluate(()=>[...K]);console.log('     ',e&&e.title,e&&e.body,hoch);
-const auf=/Level \d+ erreicht/.test(JSON.stringify(e));ok('Level-Aufstieg: vier Schläge aufwärts, Mitteilung still',auf?hoch.length===4&&hoch[3]>hoch[0]&&e.leise===true:false);
+const auf=/Level \d+ erreicht/.test(await p.textContent('.lvk'));ok('Level-Aufstieg: vier Schläge aufwärts, Mitteilung still',auf?hoch.length===4&&hoch[3]>hoch[0]&&e.leise===true:false);
 /* ---- Seite „Mitteilungen“ ---- */
 await p.evaluate(()=>{EISEN.uid=()=>'x';EISEN.server=async()=>({key:'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM'});EISEN.A.sub({v:'push'})});
 await p.waitForSelector('text=Mitteilungen klingen mit dem Ton deines Handys');ok('Hinweis zum Ton, nichts zum Selbsteinstellen',await p.locator('a[download]').count()===0);
