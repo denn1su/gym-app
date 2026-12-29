@@ -44,7 +44,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.evaluate(() => window.EISEN.A.tpNew({})); A.equal(await p.inputValue('#tpT'), '21:00'); await p.click('#bd [data-a=close]');
   await p.evaluate(() => window.EISEN.A.tpNew({ t: new Date('2026-12-24T00:00:00+01:00').getTime() })); A.equal(await p.inputValue('#tpT'), '18:00'); await p.click('#bd [data-a=close]');
   // Essen führt dorthin zurück, wo man herkam
-  await T('tools'); await p.click('main [data-v=food]'); A.equal(await p.locator('.tabs .on').getAttribute('data-v'), 'tools'); await p.click('[data-a=back]'); A.match(await p.textContent('main'), /Werkzeug/);
+  await T('tools'); await p.evaluate(() => window.EISEN.A.sub({ v: 'food' })); A.equal(await p.locator('.tabs .on').getAttribute('data-v'), 'tools'); await p.click('[data-a=back]'); A.match(await p.textContent('main'), /Meine Entwicklung/);
   // „Meine Daten“ merkt sich Änderungen auch ohne „Speichern“, Falsches hält an
   await p.click('main [data-v=me]'); await p.fill('#meH', '184'); await p.click('[data-a=back]'); A.equal(await toast(p), 'Gespeichert'); A.equal((await S(p)).me.h, 184);
   await p.click('main [data-v=me]'); await p.fill('#meH', '9'); await p.click('[data-a=back]'); A.match(await toast(p), /Größe/); A.equal(await p.locator('#meH').count(), 1);

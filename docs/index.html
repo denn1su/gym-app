@@ -512,7 +512,8 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft h1{position:absolute;z-index:1;left:var(--rand);right:var(--rand);bottom:10px;line-height:1.1;pointer-events:none}
 .ft .ib{position:absolute;z-index:2;top:var(--kn);color:#fff;filter:drop-shadow(0 0 5px #000A)}
 .ft .back,.ft .glo{left:calc(var(--rand) - 10px)}
-.ft .cam{right:calc(var(--rand) - 12px)}.ft .cam+.ib{right:calc(var(--rand) + 40px)}
+.ft .kn{position:absolute;z-index:2;top:var(--kn);right:calc(var(--rand) - 12px);display:flex;gap:4px}.ft .kn .ib{position:static}
+.ft .marke{position:absolute;z-index:2;right:var(--rand);bottom:64px;width:min(104px,27vw)}.marke .med{width:100%}
 .ft.leer{height:calc(var(--st) + min(72vw,38vh,340px))}
 .ft.leer .mot{position:absolute;left:50%;bottom:0;height:88%;width:auto;max-width:none;transform:translateX(-50%)}
 .ft.klein{height:calc(var(--st) + min(72vw,38vh,340px))}
@@ -520,6 +521,12 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft.klein .gr{inset:auto auto 76px var(--rand);width:112px;height:112px}.ft.klein .ava{border-radius:4px}
 .pi{padding:0 var(--rand);color:var(--mu);overflow-wrap:anywhere}.pi+.pi{margin-top:2px}
 .pzl{margin-top:14px}
+/* Die wichtigsten Werte nebeneinander, ohne Kästen und Symbole */
+.werte{display:flex;gap:14px;margin:22px 0 10px}
+.werte>*{display:block;align-self:flex-start;flex:1 1 0;min-width:0;text-align:left}
+.werte .d{display:block;line-height:1.1;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.werte b{display:block;margin-top:4px;font-size:16px;line-height:1.25}
+.werte small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.25;color:var(--mu);overflow-wrap:anywhere}
 .pz{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:9px 0;border-bottom:1px solid var(--line);text-align:left}
 .pz>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .pz small{display:block;font-size:15px;color:var(--mu)}
@@ -544,9 +551,11 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .lvs{display:block;flex:none;width:100%;height:auto;overflow:visible}.lvs text{font:900 74px/1 var(--fd);text-anchor:middle;text-transform:uppercase;letter-spacing:0}.lvs .um{font-size:17px;letter-spacing:.09em}
 .lvs .ri{fill:none;stroke-width:9;transform:rotate(-90deg);transform-origin:50% 50%}
 .lvm{flex:none;width:56px;margin:-8px 0;filter:drop-shadow(0 2px 6px #0008)}.hero.bild .wann{line-height:1.25}.hero.bild .wann span{display:block}
-.lvg{width:min(74%,290px);margin:14px auto 22px}.lvt{text-align:center}.lvt .d{font-size:min(34px,8.6vw);white-space:nowrap}.lvt p{margin-top:6px}
-.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 12px}.rge>div{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(92px,86%);margin:0 auto 8px}
-.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu .lvs{opacity:.42}.rge .jetzt small{color:var(--acc);font-weight:700}
+.lvg{width:min(74%,290px);margin:14px auto 22px}.lvb{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 22px}.lvb .lvg{margin:0}.lvb .ib:disabled{opacity:.25}.lvt .link{margin-top:2px}.lvt .link.aus{visibility:hidden}.rge>button.an .lvs{outline:3px solid var(--tx);outline-offset:4px;border-radius:50%}
+/* Das Level als Medaille, zum Beispiel am Profilbild. Größe und Platz bestimmt, wer sie einsetzt. */
+.med{display:block;width:64px;filter:drop-shadow(0 3px 8px #000A)}.med .lvs{width:100%}.lvt{text-align:center}.lvt .d{font-size:min(34px,8.6vw);white-space:nowrap}.lvt p{margin-top:6px}
+.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 12px}.rge>button{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(92px,86%);margin:0 auto 8px}
+.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu:not(.an) .lvs{opacity:.42}.rge .jetzt small{color:var(--acc);font-weight:700}
 .lvk{display:flex;align-items:center;gap:18px;margin-top:26px}.lvk .lvs{width:128px}.lvk .d{font-size:min(44px,11.5vw)}.lvk p{margin-top:8px}
 .mehr summary{display:flex;align-items:center;gap:14px;min-height:60px;margin-top:30px;font-weight:700;font-size:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;cursor:pointer}.mehr summary::-webkit-details-marker{display:none}.mehr summary svg{margin-left:auto;color:var(--mu)}.mehr[open] summary svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:no-preference){.lvk .ri.an{animation:lvr 1s .35s cubic-bezier(.2,.8,.3,1) backwards}.lvk.auf .lvs{animation:lvs .4s ease-in backwards}}
@@ -589,6 +598,7 @@ const P={
  stats:'<path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-5 3 3 5-7"/>',
  tools:'<path d="M2 9v6M5 6v12M5 12h14M19 6v12M22 9v6"/>',
  mehr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+ zahnrad:'<path d="M10.4 5.0L10.6 2.3L13.4 2.3L13.6 5.0L15.8 5.9L17.8 4.1L19.9 6.2L18.1 8.2L19.0 10.4L21.7 10.6L21.7 13.4L19.0 13.6L18.1 15.8L19.9 17.8L17.8 19.9L15.8 18.1L13.6 19.0L13.4 21.7L10.6 21.7L10.4 19.0L8.2 18.1L6.2 19.9L4.1 17.8L5.9 15.8L5.0 13.6L2.3 13.4L2.3 10.6L5.0 10.4L5.9 8.2L4.1 6.2L6.2 4.1L8.2 5.9z"/><circle cx="12" cy="12" r="3"/>',
  sliders:'<path d="M3 7h10M19 7h2M3 17h2M11 17h10M16 4v6M8 14v6"/>',
  me:'<path d="M12 2.500 16 4.800v4.500l-4 2.300-4-2.300V4.800zM4 21v-4.500l4-2.500h8l4 2.500V21"/>',
  bell:'<path d="M6 17V10a6 6 0 0 1 12 0v7M3 17h18M10 21h4"/>',
@@ -1011,17 +1021,19 @@ function levelAus(p){let g=1;for(;;){const n=lvZahl(g),von=100+n;if(p<von)return
 function levelPlus(w){const a=punkte(S.workouts.filter(x=>x!==w)),b=punkte();return{plus:b-a,a:levelAus(a),b:levelAus(b)}}
 // Das nächste Ziel: der nächste Zwischenschritt, danach der nächste Rang
 const lvZiel=({g,n})=>{const z=STUFE.find(x=>x[0]>n);return[`Noch ${plural(z?z[0]-n:101-n,'Level','Level')}`,z?`bis ${z[1]}`:`bis zum Rang ${lvRang(g+100)[1]}`]};
-/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, von: hier beginnt der Ring zu laufen */
+/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, mini: gut lesbar ab etwa 36 Pixeln, große Zahl ohne feine Linien, von: hier beginnt der Ring zu laufen */
 let lvNr=0;
-function lvScheibe(g,{ring=null,gross=false,von=null,zahl=lvZahl(g)}={}){
+function lvScheibe(g,{ring=null,gross=false,mini=false,von=null,zahl=lvZahl(g)}={}){
   const[,name,rand]=lvRang(g),[ab,stufe,k]=lvStufe(g),id='lv'+ ++lvNr,hell=ab===85,t=hell?'#0C0D0F':'#fff',l=Math.min(4,String(zahl).length);
   return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="${zahl===''?name:`Level ${zahl}, ${name}, ${stufe}`}"><defs><radialGradient id="${id}" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>${gross?`<path id="${id}o" d="M37 100a63 63 0 0 1 126 0"/><path id="${id}u" d="M24.500 100a75.500 75.500 0 0 0 151 0"/>`:''}</defs>`
-    +(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
-    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/><circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/><circle cx="100" cy="100" r="${gross?54:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="3"/><circle cx="100" cy="100" r="82" fill="none" stroke="${rand}" stroke-width="6"/>`
+    +(mini?'<circle cx="100" cy="100" r="100" fill="#0C0D0F"/>':'')+(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
+    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/>${mini?'':`<circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/>`}<circle cx="100" cy="100" r="${gross?54:mini?70:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="${mini?0:3}"/><circle cx="100" cy="100" r="${mini?79:82}" fill="none" stroke="${rand}" stroke-width="${mini?12:6}"/>`
     +(gross?`<g fill="${t}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">${stufe}</textPath></text></g>`:'')
-    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${gross?[126,126,120,115][l-1]:[131,131,123,117][l-1]}" fill="${t}" style="font-size:${gross?[74,74,56,42][l-1]:[88,88,66,50][l-1]}px">${zahl}</text>`)+'</svg>';
+    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${(gross?[126,126,120,115]:mini?[137,137,128,121]:[131,131,123,117])[l-1]}" fill="${t}" style="font-size:${(gross?[74,74,56,42]:mini?[104,104,80,60]:[88,88,66,50])[l-1]}px">${zahl}</text>`)+'</svg>';
 }
 const lvProz=l=>Math.round(l.hat/l.von*100);
+// Das Level als Medaille: ohne Angabe das eigene mit Ring, sonst das eines Freundes (g aus readTraining). Ohne Level leer.
+const lvMedaille=g=>{if(g==null&&!S.workouts.length||g===0)return '';const l=g==null?levelAus(punkte()):{g};return `<span class="med">${lvScheibe(l.g,{mini:true,ring:g==null?lvProz(l):null})}</span>`};
 // Oben rechts im Bild der Startseite, wie in Spielen: nur Zahl und Ring, alles Weitere nach einem Tipp
 const lvMarke=()=>{if(!S.workouts.length&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
 // Am Ende eines Trainings: Der Ring läuft vom alten zum neuen Stand, nach einem Aufstieg fällt die neue Scheibe herein und er beginnt von vorn.
@@ -1131,7 +1143,7 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
 const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'tools',me:'tools',inst:'tools',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'tools',inst:'settings',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
 const tabVon=r=>{while(SUB[r])r=SUB[r];return r==='stats'?'history':r};
@@ -1685,6 +1697,7 @@ function statEx(){
   h+=`<div class="row" style="align-items:flex-end;margin:22px 0 24px"><div class="grow"><div class="sm b">${noW?'Meiste Wiederholungen':'Geschätztes Maximum'}</div><div class="d num" style="font-size:min(68px,17vw);white-space:nowrap">${fw(Math.round(best*10)/10)} ${noW?'Wdh.':'kg'}</div></div>${ses.length>1?diff(y(ses[0]),y(ses[ses.length-1]),ses[0].t,noW?'Wdh.':'kg'):''}</div>${chart(ses.map(s=>({x:s.t,y:y(s)})))}`;
   if(!noW)h+=`<div class="li" style="margin-top:14px"><span class="grow">Höchstes Gewicht</span><b>${fw(heavy)} kg</b></div>`;
   h+=`<h2 class="lbl">Letzte Trainings</h2><div class="list">${ses.slice(-8).reverse().map(s=>`<div class="li" style="min-height:52px"><span class="grow b">${dDE(s.t,{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'})}</span><span class="sm">${plural(s.n,'Satz','Sätze')}</span><b class="num">${s.bs.w?fw(s.bs.w)+' kg × '+s.bs.r:s.bs.r+' Wdh.'}</b></div>`).join('')}</div>`;
+  h+=zuwachs(S.workouts,i=>`data-a="exStat" data-v="${esc(i)}"`);
   const rs=records(5);
   if(rs.length)h+=`<h2 class="lbl">Neueste Rekorde</h2><div class="list">${rs.map(r=>`<div class="li"><span class="grow"><b>${esc(exById(r.exId).name)}</b><small>${dDE(r.t,{day:'2-digit',month:'2-digit',year:'2-digit'})}, ${r.kind==='1RM'?'geschätztes Maximum':'höchstes Gewicht'}</small></span><b style="white-space:nowrap">${esc(r.txt.split('→').pop().trim())}</b></div>`).join('')}</div>`;
   return h;
@@ -1840,14 +1853,20 @@ const breite=t=>{try{const f='900 100px "Big Shoulders Display"';if(document.fon
 // Name immer in einer Zeile und so groß, wie die Breite erlaubt. rest ist der Platz, den alles andere braucht.
 const nameFit=(t,mx,rest,sp=1)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02*sp).toFixed(3)}))`;
 // Kopf: Foto über die ganze Breite, unten darauf der Name. Liegt nur die kleine Fassung vor, steht sie klein vor unscharfem Grund. Ohne Bild gibt es Hanteln.
-// bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
-const profKopf=({bild='',klein='',name,oben='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
+// marke: das Level als Medaille, bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
+const profKopf=({bild='',klein='',name,oben='',marke='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}${marke}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
 // Eine Zeile der Liste: links worum es geht, rechts der Wert. at macht sie antippbar.
 const pz=(titel,info,wert,at)=>`<${at?'button':'div'} class="pz" ${at||''}><span><b>${esc(titel)}</b>${info?`<small>${esc(info)}</small>`:''}</span><span class="d num">${esc(wert)}</span></${at?'button':'div'}>`;
 // Zahl in einer Zeile, so groß wie der Platz erlaubt
 const gross=(t,mx)=>`font-size:min(${mx}px,calc((min(100vw,640px) - 40px)/${em(t).toFixed(2)}))`;
 // klein: für mitten im Satz
 const vor=(t,klein)=>{const d=Math.round((sod(Date.now())-sod(t))/DAY);const x=d<1?'Heute':d<2?'Gestern':d<14?`Vor ${d} Tagen`:dDE(t,{day:'numeric',month:'long'});return klein?x[0].toLowerCase()+x.slice(1):x};
+// Wenige Werte nebeneinander, alle in derselben Schriftgröße. Je Wert Zahl, Name, Zusatz und wohin ein Tipp führt.
+const werte=l=>{
+  l=l.filter(Boolean);if(!l.length)return '';
+  const g=`font-size:clamp(17px,calc((min(100vw,640px) - ${40+14*(l.length-1)}px)/${(l.length*Math.max(...l.map(x=>breite(String(x[0]).toUpperCase())))*1.04).toFixed(2)}),36px)`;
+  return `<div class="werte">${l.map(([v,t,x,at])=>{const e=at?'button':'div';return `<${e} ${at||''}><span class="d num" style="${g}">${esc(v)}</span><b>${esc(t)}</b>${x?`<small>${esc(x)}</small>`:''}</${e}>`}).join('')}</div>`;
+};
 // Bewegtes Gewicht der Woche. Wer nur ohne Gewicht trainiert, sieht Sätze.
 // Hat die neue Woche noch kein Training, steht die letzte vorn. Die laufende wird mit demselben Stand der Vorwoche verglichen.
 function profWoche(l,at){
@@ -1855,8 +1874,7 @@ function profWoche(l,at){
   const kg=wo.some(w=>w.l.some(x=>vol(x))),sum=l=>l.reduce((a,w)=>a+(kg?vol(w):nSets(w)),0),txt=v=>kg?fk(v):plural(v,'Satz','Sätze');
   const ix=!wo[7].l.length&&wo[6].l.length?6:7,w=wo[ix],v=sum(w.l),bis=wo[ix-1].s+(jetzt-ws);
   const a=sum(ix===7?wo[6].l.filter(x=>x.start<=bis):wo[5].l),d=v-a;
-  const info=a&&w.l.length?(txt(Math.abs(d))===txt(0)?'Genauso viel wie ':`${txt(Math.abs(d))} ${d>0?'mehr':'weniger'} als `)+(ix===7?'letzte Woche um diese Zeit':'in der Woche davor'):kg?'Bewegtes Gewicht':'';
-  return pz(ix===7?'Diese Woche':'Letzte Woche',info,txt(v),at);
+  return[txt(v),ix===7?'Diese Woche':'Letzte Woche',a&&w.l.length?(txt(Math.abs(d))===txt(0)?'wie in der Woche davor':`${txt(Math.abs(d))} ${d>0?'mehr':'weniger'}`):'',at];
 }
 // Bester Satz je Übung in den letzten vier Wochen gegen den besten aus den acht Wochen davor
 function staerker(l){
@@ -1864,21 +1882,18 @@ function staerker(l){
   l.forEach(w=>{const o=w.start>t-28*DAY?neu:w.start>t-84*DAY?alt:null;if(o)w.entries.forEach(e=>{const k=e.exId||e.name;doneParts(e).forEach(x=>{const v=e1(x.w,x.r);if(v>(o[k]?o[k].v:0))o[k]={v,x}})})});
   return Object.keys(neu).filter(i=>alt[i]).map(i=>({i,a:alt[i].x,b:neu[i].x,p:(neu[i].v/alt[i].v-1)*100})).filter(x=>x.p>=.5).sort((a,b)=>b.p-a.p)[0];
 }
-// Die Liste steht auf der eigenen Seite und bei Freunden. Eigene Zeilen führen weiter, bei Freunden nur das letzte Training.
-const rekZeile=(n,t,txt,at)=>pz('Neuester Rekord',`${n}, ${vor(t,1)}`,txt,at);
+// Rekord als Wert für werte(). Aus „80 kg × 8 → 100 kg“ wird „80 kg“ und „8-mal Bankdrücken“.
+const rekWert=(n,txt,at)=>{const[v,w]=txt.split('→')[0].split('×').map(x=>x.trim());return[v,'Rekord',(/^\d{1,4}$/.test(w||'')?w+'-mal ':'')+n.replace(/ \([^)]*\)$/,''),at]};
 const letztes=(w,at)=>pz('Letztes Training',`${w.name}, ${vor(w.start,1)}`,vol(w)?fk(vol(w)):plural(nSets(w),'Satz','Sätze'),at);
 const zuwachs=(l,at)=>{const x=staerker(l);return x?pz('Am stärksten verbessert',`${at?exById(x.i).name:x.i}, in 4 Wochen`,sgn(x.p,'%'),at&&at(x.i)):''};
+const einstKnopf=()=>`<button class="ib" data-a="sub" data-v="settings" aria-label="Einstellungen">${ic('zahnrad')}</button>`;
+// Das eigene Level als Medaille auf dem Foto
+const profMarke=()=>{const m=lvMedaille();return m&&`<button class="marke" data-a="level">${m}</button>`};
+// Das eigene Profil zeigt nur das Wichtigste. Letztes Training steht unter Verlauf, der größte Zuwachs unter „Übungen“, das Gewicht oben beim Namen.
 function profAktuell(){
-  const w=S.workouts[S.workouts.length-1],r=records(1)[0],b=sorted(S.body),l=b[b.length-1],stat=i=>`data-a="exStat" data-v="${esc(i)}"`;let h='';
-  if(w){const v=levelAus(punkte());h+=pz('Level',`${lvRang(v.g)[1]}, noch ${plural(v.von-v.hat,'Punkt','Punkte')} bis Level ${v.n+1}`,v.n,'data-a="level"')}
-  if(w)h+=profWoche(S.workouts,'data-a="stTab" data-v="mus"');
-  if(r)h+=rekZeile(exById(r.exId).name,r.t,r.txt.split('→')[0].trim(),stat(r.exId));
-  if(w)h+=letztes(w,`data-a="hOpen" data-v="${w.id}"`)+zuwachs(S.workouts,stat);
-  if(l){
-    const a=b.find(x=>x.t>l.t-90*DAY),d=Math.round((l.w-a.w)*10)/10;
-    h+=pz('Gewicht',a===l?vor(l.t):`${d?`${fw(Math.abs(d))} kg ${d>0?'mehr':'weniger'}`:'Unverändert'} seit ${dDE(a.t,{day:'numeric',month:'long'})}`,fw(l.w)+' kg','data-a="stTab" data-v="body"');
-  }
-  return h&&`<div class="pzl">${h}</div>`;
+  if(!S.workouts.length)return '';
+  const r=records(1)[0];
+  return werte([profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
 }
 const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
 /* ================= Als App installieren =================
@@ -1891,7 +1906,7 @@ const instOffen=()=>!instNeu&&(!!instEv||((ANDROID||IOS)&&!alsApp()));
 const instWeg=()=>{try{return localStorage.getItem(INKEY)==='weg'}catch(e){return false}},instMerk=()=>{try{localStorage.setItem(INKEY,'weg')}catch(e){}};
 const instZeile=()=>instOffen()&&!instWeg()?`<div class="toz"><button class="tool" data-a="sub" data-v="inst"><div class="grow"><b>Als App installieren</b><small>Ohne Browser, mit eigenem Symbol</small></div></button><button class="ib" data-a="instWeg" aria-label="Hinweis ausblenden">${ic('x')}</button></div>`:'';
 // Nur neu zeichnen, wo es zu sehen ist, und nie unter einem offenen Fenster.
-const instMal=()=>{if(['home','tools','inst','setup'].includes(UI.r)&&!$('#bd')&&!document.activeElement.matches('input,textarea,select'))render()};
+const instMal=()=>{if(['home','settings','inst','setup'].includes(UI.r)&&!$('#bd')&&!document.activeElement.matches('input,textarea,select'))render()};
 if(ANDROID){
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instNeu=false;instMal()});
   addEventListener('appinstalled',()=>{instEv=null;instNeu=true;instMerk();instMal()});
@@ -1912,7 +1927,7 @@ V.inst=()=>{
       'Öffne EISEN ab jetzt über das neue Symbol.'+b('<img src="icons/icon-192.png" alt="" width="44" height="44"><span>EISEN</span>')]);
   }
   const warum='<p>EISEN öffnet sich dann ohne Adressleiste, und Mitteilungen tragen das Zeichen von EISEN statt das des Browsers.</p>';
-  if(!instEv&&(/Firefox|EdgA|OPR|; wv\)/.test(u)||navigator.brave))return warum+liste(['Sichere hier deine Daten, wenn du schon etwas eingetragen hast.','Kopier den Link und öffne ihn in Chrome.','Hol dort deine Daten zurück und tipp im Profil auf „Als App installieren“.'])+`<button class="btn pri full" type="button" data-a="instLink">${ic('copy')}Link kopieren</button>`+mit+'<p class="mu sm" style="margin-top:18px">Dieser Browser legt nur eine Verknüpfung an. Chrome hat einen eigenen Speicher, deshalb kommen deine Daten nicht von selbst mit.</p>';
+  if(!instEv&&(/Firefox|EdgA|OPR|; wv\)/.test(u)||navigator.brave))return warum+liste(['Sichere hier deine Daten, wenn du schon etwas eingetragen hast.','Kopier den Link und öffne ihn in Chrome.','Hol dort deine Daten zurück und tipp unter „Mehr“ auf „Als App installieren“.'])+`<button class="btn pri full" type="button" data-a="instLink">${ic('copy')}Link kopieren</button>`+mit+'<p class="mu sm" style="margin-top:18px">Dieser Browser legt nur eine Verknüpfung an. Chrome hat einen eigenen Speicher, deshalb kommen deine Daten nicht von selbst mit.</p>';
   return warum+(instEv?`<button class="btn pri full" type="button" style="margin-top:18px;margin-bottom:18px" data-a="instJa">${ic('app')}Installieren</button>`
     :liste(['Öffne das Menü des Browsers, in Chrome die drei Punkte oben rechts.','Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“, dann „Installieren“.','Öffne EISEN danach über das neue Symbol.'])+'<p class="sm" style="margin-bottom:14px">Liegt EISEN schon bei deinen Apps? Dann öffne es dort statt im Browser.</p>')
     +'<p class="mu sm">Deine Daten bleiben erhalten. Lösch dafür nicht die Browserdaten, die App nutzt denselben Speicher. Fragt EISEN danach noch einmal nach Mitteilungen, erlaube sie. Ein altes Symbol mit kleinem Browser-Zeichen kannst du vom Startbildschirm entfernen.</p>';
@@ -1920,15 +1935,21 @@ V.inst=()=>{
 // Kopf, Kontozeilen und Fußzeile kommen vom Konto-Block weiter unten, sobald jemand angemeldet ist.
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
-  const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<button class="ib cam" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>`,zeilen:[meInfo()]});
-  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche, deine Rekorde und wo du stärker wirst.</p>'+kilo('heben','kilo kl')}${profAktuell()}
-<h2 class="lbl">Ich</h2><div class="list">${[['sub','me','me','Meine Daten'],['stTab','body','stats','Meine Entwicklung'],['sub','food','food','Essen und Kalorien']].map(zeile).join('')}</div><h2 class="lbl">Werkzeug</h2><div class="list">${[['plates','plate','Scheibenrechner'],['orm','calc','Maximalkraft'],...(S.settings.timer?[['timer','timer','Pausentimer']]:[])].map(x=>zeile(['sub',...x])).join('')}</div><h2 class="lbl">Konto und App</h2><div class="list">${[...k.zeilen,...(A.shOpen?[['shOpen','','users','Was Freunde sehen']]:[]),...(V.push?[['sub','push','bell','Mitteilungen']]:[]),['sub','settings','sliders','Einstellungen'],['sub','backup','box','Daten sichern'],...(instOffen()?[['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']]:[]),['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen']].map(zeile).join('')}</div><p class="mu sm" style="margin-top:20px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p>`;
+  const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<div class="kn"><button class="ib" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>${einstKnopf()}</div>`,marke:profMarke(),zeilen:[meInfo()]});
+  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}
+<div class="list">${[...(window.EISEN.uid&&window.EISEN.uid()?[]:k.zeilen.slice(0,1)),['stTab','body','stats','Meine Entwicklung'],['sub','me','me','Meine Daten']].map(zeile).join('')}</div>`;
 };
+// UI.lvx: die gerade angesehene Scheibe, gezählt ab der ersten im ersten Rang, null ist die eigene. Blättern geht mit Pfeilen, Wischen und Tippen auf jede Scheibe.
+const lvNrVon=g=>Math.floor((g-1)/100)*STUFE.length+STUFE.indexOf(lvStufe(g));
+const lvVon=x=>Math.floor(x/STUFE.length)*100+STUFE[x%STUFE.length][0];
 V.level=()=>{
-  const l=levelAus(punkte()),[ab]=lvRang(l.g),st=lvStufe(l.g),[z,bis]=lvZiel(l),jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i);
-  return `<div class="lvg">${lvScheibe(l.g,{ring:lvProz(l),gross:true})}</div><div class="lvt"><div class="d">${z}</div><p class="mu">${bis}</p></div>
-<h2 class="lbl" style="margin-bottom:20px">Deine Scheiben</h2><div class="rge">${STUFE.map(x=>`<div class="${x[0]>l.n?'zu':x===st?'jetzt':''}">${lvScheibe(ab+x[0]-1)}${x[1]}<small>${x===st?'Jetzt':x[0]>l.n?`Ab Level ${x[0]}`:'Geschafft'}</small></div>`).join('')}</div>
-<h2 class="lbl" style="margin-bottom:6px">Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand.</p><div class="rge">${R.map(i=>`<div class="${i>jetzt?'zu':i===jetzt?'jetzt':''}">${lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100})}${lvRang(i*100+1)[1]}<small>${i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft'}</small></div>`).join('')}</div>
+  const l=levelAus(punkte()),mein=lvNrVon(l.g),x=UI.lvx==null?mein:UI.lvx,g=x===mein?l.g:lvVon(x),k=Math.floor(x/STUFE.length),ab=k*100+1,jetzt=Math.floor((l.g-1)/100),R=Array.from({length:Math.max(RANG.length,jetzt+2)},(_,i)=>i),name=lvRang(g)[1],st=lvStufe(g)[1];
+  const[z,bis]=x===mein?lvZiel(l):x<mein?['Geschafft',`${st}, ${name} ab Level ${lvZahl(g)}`]:[`Noch ${plural(g-l.g,'Level','Level')}`,`bis ${st} im Rang ${name}`];
+  const pf=(d,i,t)=>`<button class="ib" data-a="lvSeh" data-r="${d}" data-v="${x+d}" aria-label="${t}" ${x+d<0||x+d>=R.length*STUFE.length?'disabled':''}>${ic(i)}</button>`;
+  const knopf=(v,c,b,n,t)=>`<button class="${c}" data-a="lvSeh" data-v="${v}" data-o="1">${b}${n}<small>${t}</small></button>`;
+  return `<div class="lvb">${pf(-1,'left','Vorherige Scheibe')}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right','Nächste Scheibe')}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>
+<h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?'Jetzt':v>mein?`Ab Level ${q[0]}`:'Geschafft')}).join('')}</div>
+<h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft')).join('')}</div>
 <details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
 };
 let plateTarget=null;
@@ -1947,15 +1968,17 @@ V.timer=()=>`<div id="bigT" class="big num">0:00</div><p id="ofT" class="b" styl
 const tg=(k,l)=>`<button class="toggle" type="button" data-a="setTog" data-v="${k}">${l}<span class="sw ${S.settings[k]?'on':''}"></span></button>`;
 const pauseWahl=(s=S.settings)=>`<div class="field">${tg('timer','Pausentimer')}</div>${s.timer?`<div class="field"><span>Standard-Pause</span><div class="chips">${[60,90,120,150,180].map(v=>`<button class="chip ${s.rest===v?'on':''}" data-a="setVal" data-k="rest" data-v="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}`;
 const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</span><div class="chips">${[1,1.25,2.5,5].map(v=>`<button class="chip ${s.step===v?'on':''}" data-a="setVal" data-k="step" data-v="${v}">${fw(v)} kg</button>`).join('')}</div></div>`;
+// Zeilen der Einstellungen, die von weiter unten kommen: Freigaben und Einrichtung aus dem Konto, Mitteilungen
+const EINST={frei:()=>'',push:()=>''};
 V.settings=()=>{
-  const s=S.settings;
-  return `<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',`<span class="grow">EISEN-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
+  const s=S.settings,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},l=x=>x.map(zeile).join('');
+  return `<div class="list">${EINST.push()}${EINST.frei()}${l([['sub','backup','box','Daten sichern'],...k.zeilen,...(instOffen()?[['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']]:[]),['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen']])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p><h2 class="lbl">Training</h2><label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',`<span class="grow">EISEN-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
 /* ================= Aktionen ================= */
 const A={};
-A.instWeg=()=>{instMerk();render();toast('Du findest es weiter im Profil')};
+A.instWeg=()=>{instMerk();render();toast('Du findest es weiter unter „Mehr“')};
 A.instJa=async()=>{const e=instEv;if(!e)return;instEv=null;try{await e.prompt();await e.userChoice}catch(x){}instMal()};
 A.instLink=()=>copy(location.origin+location.pathname);
 A.motiv=nextMotiv;
@@ -1963,7 +1986,8 @@ A.tab=d=>{if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
 const meNeu=()=>UI.r==='me'&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
-A.level=()=>A.sub({v:'level'});
+A.lvSeh=d=>{UI.lvx=+d.v;render();if(d.o)scrollTo({top:0,behavior:RUHIG.matches?'auto':'smooth'})};
+A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
 // Zurück führt auf die Hauptseite, von der man kam, sonst auf die übliche Seite darüber.
 const SUBSTD={};
 A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.includes(UI.r)?UI.r:SUBSTD[d.v];go(d.v)};
@@ -1976,7 +2000,7 @@ const alles=()=>{
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
     ['Fortschritt',[['star','Level',()=>A.level()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
-    ['Du und EISEN',[['me','Meine Daten',sub('me')],...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['sliders','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
+    ['Du und EISEN',[['me','Meine Daten',sub('me')],...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
@@ -2527,8 +2551,8 @@ const koerperTxt=i=>[i.age!=null?i.age+' Jahre':'',i.h?fw(i.h)+' cm':'',i.kg?fw(
 const freundKopf=t=>{
   if(!t)return '';
   const w=t.w||[],n=w.length-1,r=t.e&&t.e.l[0];
-  const h=(t.i&&t.i.level?pz('Level',lvRang(t.i.level)[1],lvZahl(t.i.level)):'')+(n<0?'':profWoche(w))+(r?rekZeile(r.name,r.t,r.txt):'')+(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
-  return h&&`<div class="pzl">${h}</div>`;
+  const h=(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
+  return werte([n>=0&&profWoche(w),r&&rekWert(r.name,r.txt)])+(h&&`<div class="pzl">${h}</div>`);
 };
 const freundTraining=(t,mon,gem=[])=>{
   t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
@@ -2978,7 +3002,7 @@ A.fZiel=()=>{
   }
   S.diet=neu;UI.fa=undefined;save();toast('Gespeichert');go('food');
 };
-A.fAus=()=>{kamEnde(ruht);ruht=null;S.diet.on=false;save();toast('Ausgeschaltet, dein Tagebuch bleibt erhalten');go('tools')};
+A.fAus=()=>{kamEnde(ruht);ruht=null;S.diet.on=false;save();toast('Ausgeschaltet, dein Tagebuch bleibt erhalten');go('home')};
 A.fDishes=()=>go('dishes');
 A.fDish=d=>{UI.fi=d.v;go('dish')};
 A.fDishNeu=async()=>{const n=await input('Neues Gericht','','z. B. Hähnchen mit Reis');if(!n)return;const g={id:uid(),name:n,port:1,items:[],t:Date.now()};S.dishes.push(g);save();UI.fi=g.id;go('dish')};
@@ -3123,7 +3147,7 @@ const TOUR=[
   {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich in der Pause und wenn du etwas schaffst.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
-  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Level und Kalorien siehst du direkt auf der Startseite.'],
+  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Einstellungen öffnest du im Profil oben rechts am Zahnrad.'],
     b:()=>`<div class="alles">${[['play','Jetzt trainieren'],['cal','Training planen'],['star','Level'],['food','Kalorien zählen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
@@ -3138,7 +3162,7 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
-  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Dein Level steht oben auf der Startseite. Der Ring zeigt, wie weit es noch ist.'],
+  {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Tipp auf die Kachel fürs Profil oder darunter auf „Chat“.','Sie sehen nur, was du in den Einstellungen freigibst.'],
@@ -3156,11 +3180,11 @@ const TOUR=[
   {id:'glocke',t:'Die Glocke',x:['Oben links steht, was dich betrifft und was neu ist.','Ist EISEN offen, klingen Nachrichten nach Hantelscheiben.'],
     b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[['Max lädt dich ein','Push, Freitag um 18:00 Uhr'],['Neu in EISEN','Sieh dir an, wie es geht']].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
     k:'Glocke öffnen',geh:()=>{go('home');if(A.glocke)A.glocke()}},
-  {id:'app',t:'Als App',x:['Installiert öffnet sich EISEN ohne Browser und mit eigenem Symbol.','Tipp im Profil auf „Als App installieren“.','Auf dem iPhone geht das über „Teilen“ in Safari. EISEN zeigt dir, wo.'],
+  {id:'app',t:'Als App',x:['Installiert öffnet sich EISEN ohne Browser und mit eigenem Symbol.','Tipp unter „Mehr“ auf „Als App installieren“.','Auf dem iPhone geht das über „Teilen“ in Safari. EISEN zeigt dir, wo.'],
     b:()=>`<div class="card row" style="gap:14px"><img src="icons/icon-192.png" alt="" width="56" height="56" style="border-radius:14px"><div class="grow"><b>EISEN</b><br>Push um 18:00 Uhr</div></div>`,
     k:'So geht’s',geh:()=>A.sub({v:'inst'})},
-  {id:'wischen',t:'Schneller mit Wischen',lesen:1,x:['Diese Tour findest du jederzeit im Profil unter „So geht EISEN“.'],
-    b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen und im Training'],['trash','Zeile nach links: Vorlagen und Benachrichtigungen löschen'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
+  {id:'wischen',t:'Schneller mit Wischen',lesen:1,x:['Diese Tour findest du jederzeit unter „Mehr“ bei „So geht EISEN“.'],
+    b:()=>`<div class="wi">${[['right','Nach rechts: eine Seite zurück'],['left','Links und rechts: blättern im Kalender, beim Essen, bei den Leveln und im Training'],['trash','Zeile nach links: Vorlagen und Benachrichtigungen löschen'],['down','Nach unten: Fenster schließen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`},
 ];
 // Stand auf diesem Gerät: ok = erledigt, sonst i = Seite. p = Pause, weil gerade etwas ausprobiert wird, dann geht es über die Startseite weiter.
 const TOKEY='eisen.tour';let TO=null;
@@ -3198,7 +3222,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,UI,lvScheibe,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3498,7 +3522,7 @@ async function loadNow(quiet) {
   if (X.state === 'ok') { nachziehen(); await siStart(); }
   geraete().catch(() => {}); leseWeg(); puls(); glockeLaden();
   if (setupStart()) return;
-  zeigNeu();
+  zeigNeu(); shFragen();
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
 }
 // Ohne Benutzernamen findet einen niemand. Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen.
@@ -3747,7 +3771,7 @@ P.swap = '<path d="M4 8h15l-4-4M20 16H5l4 4"/>';
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
-TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; TITLES.admin = 'Admin'; SUB.admin = 'tools';
+TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; TITLES.admin = 'Admin'; SUB.admin = 'settings';
 TITLES.friend = 'Freund'; SUB.friend = 'friends'; TITLES.ftrain = 'Training'; SUB.ftrain = 'friend';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
 
@@ -3808,7 +3832,7 @@ const PRIVACY = [
   ['Mit Konto', 'Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.'],
   ['Verschlüsselt', 'Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.'],
   ['Sicherung im Konto', 'Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.'],
-  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Am Anfang ist alles aus. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
+  ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Bei der Einrichtung und beim ersten Hinweis ist alles vorausgewählt. Deine Freunde sehen es erst, wenn du es bestätigt hast. Kommt später eine Angabe dazu, fragt dich die App vorher. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
@@ -3818,7 +3842,7 @@ const PRIVACY = [
   ['Wie lange?', 'Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.'],
   ['Deine Rechte', 'Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du Freigaben ausschaltest oder dein Konto löschst. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten. Du kannst dich außerdem bei einer Datenschutzbehörde beschweren.'],
 ];
-A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 24. Dezember 2026</p>');
+A.privacy = () => sheet('Datenschutz', PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + '<p class="sm mu" style="margin-top:20px">Stand: 29. Dezember 2026</p>');
 const danger = () => `<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
 P.lupe = '<path d="M7 3.500h6l4 4v6l-4 4H7l-4-4v-6zM16 16l5.500 5.500"/>';
@@ -3862,7 +3886,7 @@ V.friend = () => {
   if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   TITLES.friend = f.username;
   const i = f.tr ? f.tr.i : {}, more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username)), liste = f.neu ? '' : E.freundKopf(f.tr);
-  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`,
+  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvMedaille(i.level)}</div>` : '',
     zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` + liste +
     (X.chat && f.key ? `<button class="btn full" style="margin-top:18px" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : '') +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
@@ -3880,30 +3904,57 @@ A.frMon = d => { X.fmon = Math.min(24, X.fmon + +d.v); render(); };
 A.frTr = d => { X.ftr = +d.v; go('ftrain'); };
 /* ---- Freigaben ---- */
 TITLES.shares = 'Freigaben'; SUB.shares = 'settings';
-const settings = V.settings;
-V.settings = () => `<div class="list" style="margin-bottom:22px">${shareRow()}${ses && me && me.username ? `<button class="tool" data-a="suAll"><div class="ic">${ic('check')}</div><div class="grow"><b>Einrichtung</b><small>Alles Wichtige nacheinander durchgehen</small></div>${ic('right')}</button>` : ''}</div>` + settings();
+E.EINST.frei = () => `${shareRow()}${ses && me && me.username ? `<button class="tool" data-a="suAll"><div class="ic">${ic('check')}</div><div class="grow"><b>Einrichtung</b><small>Alles Wichtige nacheinander durchgehen</small></div>${ic('right')}</button>` : ''}`;
 A.shOpen = () => { X.err = ''; A.sub({ v: 'shares' }); };
 let want = null, takeOver = false, saving = false;
+// Alles, was Freunde sehen können. Kommt etwas dazu: hier und in shareRows() eintragen. Wer das Neue noch nicht kennt, wird beim nächsten Öffnen danach gefragt.
+const ALLES = ['erfolge', 'level', 'train', 'termine', 'plan', 'pic', 'bio', 'goal', 'exp', 'age', 'h', 'kg'];
+// share_known im verschlüsselten Profil: worüber schon entschieden ist. Alles andere ist vorausgewählt, geht aber erst nach der Bestätigung hinaus.
+const unbekannt = () => ALLES.filter(k => !(Array.isArray(X.prof.share_known) ? X.prof.share_known : []).includes(k));
+// Auswahl in der Einrichtung und im Fenster. Gespeichert wird sie erst mit dem Knopf darunter.
+let shWahl = null;
+const shAuswahl = neu => { if (neu || !shWahl || shWahl.uid !== ses.uid) shWahl = { uid: ses.uid, set: new Set([...granted(), ...unbekannt()]) }; return shWahl.set; };
+const gefragt = v => { try { if (v) sessionStorage.setItem('eisen.freigabefrage', '1'); return sessionStorage.getItem('eisen.freigabefrage') === '1'; } catch (e) { return !!v; } };
+let shWarten = 0;
+// Fragt beim Öffnen, bis entschieden ist, aber höchstens einmal je Öffnen. Nicht im Training, in der Einrichtung, beim Tippen oder über einem anderen Fenster.
+function shFragen() {
+  clearTimeout(shWarten); shWarten = 0;
+  if (!ses || X.state !== 'ok' || !X.prof || X.prof.lost || !X.pub || !unbekannt().length || gefragt()) return;
+  if (document.visibilityState !== 'visible' || saving || (E.tourDran && E.tourDran()) || D.laeuft() || store.get(SETUP) || !['home', 'plans', 'history', 'friends', 'tools'].includes(UI.r) || $('#bd') || document.activeElement.matches('input,textarea,select')) { shWarten = setTimeout(shFragen, 1500); return; }
+  gefragt(1);
+  const neu = unbekannt(), alle = neu.length === ALLES.length; shAuswahl(true); shWahl.neu = neu;
+  sheet(alle ? 'Was Freunde sehen' : 'Neu für Freunde', `<p>${alle ? 'Alles ist vorausgewählt.' : 'Das können deine Freunde jetzt auch sehen. Es ist vorausgewählt.'} Schalte aus, was sie nicht sehen sollen. Bis du bestätigst, ändert sich nichts.</p>${shareRows(shWahl.set, neu)}<p class="sm mu" style="margin-top:18px">Das gilt auch für Freunde, die später dazukommen. Alles wird verschlüsselt, nur deine Freunde können es lesen. Ändern kannst du es jederzeit in den Einstellungen.</p><button class="btn pri full" style="margin-top:18px" data-a="shJa">So freigeben</button><button class="btn ghost full" style="margin-top:8px" data-a="shNein">${alle ? 'So lassen wie bisher' : 'Nicht freigeben'}</button>`);
+}
+A.shJa = () => {
+  if (!X.prof || X.prof.lost || !shWahl || shWahl.uid !== ses.uid) { closeSheet(true); return; }
+  // Nur was im Fenster stand, wird geändert. Alles andere bleibt, wie es gerade ist, auch nach einer Änderung auf einem anderen Gerät.
+  want = want || granted(); for (const k of shWahl.neu || []) shWahl.set.has(k) ? want.add(k) : want.delete(k);
+  shWahl = null; closeSheet(true); saveShares();
+};
+A.shNein = () => { closeSheet(true); shWahl = null; if (!X.prof || X.prof.lost) return; want = want || granted(); saveShares(); };
 V.shares = () => {
   if (!ses || X.prof === null || (X.prof && X.prof.lost)) return '<div class="empty">Dafür brauchst du ein Konto mit Profil.</div><button class="btn pri full" style="margin-top:12px" data-a="sub" data-v="account">Zum Konto</button>';
   if (X.prof === undefined) { if (!X.err) load(); return spin(); }
-  return '<p>Deine Freunde sehen nur, was du hier einschaltest. Das gilt auch für Freunde, die später dazukommen.</p>' + shareRows() +
+  return '<p>Deine Freunde sehen nur, was du hier einschaltest. Das gilt auch für Freunde, die später dazukommen.</p>' + shareRows(want || granted()) +
     '<p class="sm mu" style="margin-top:18px">Alles wird auf deinem Handy verschlüsselt, nur deine Freunde können es lesen. Schaltest du etwas aus, wird es vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie, Messwerte nur, wenn du sie im Chat verschickst.</p>';
 };
-function shareRows() {
-  const on = want || granted(), i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
-  const sec = (t, l) => `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" type="button" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
+// nur: zeigt allein diese Angaben
+function shareRows(on, nur) {
+  const i = E.shareInfo(), other = X.prof.shares.length && X.prof.share_dev !== device(), no = 'Noch nicht eingetragen', dev = v => other ? 'Vom anderen Gerät' : v || no;
+  const sec = (t, alle, l = alle.filter(x => !nur || nur.includes(x[0]))) => !l.length ? '' : `<h2 class="lbl">${t}</h2>${l.map(([k, n, d]) => `<button class="toggle" type="button" role="switch" aria-checked="${on.has(k)}" data-a="shTog" data-v="${k}"><span class="grow">${n}<small>${esc(d)}</small></span><span class="sw ${on.has(k) ? 'on' : ''}"></span></button>`).join('')}`;
   return (other ? '<div class="empty" style="margin-top:18px">Trainings, Erfolge und Körperdaten kommen von einem anderen Gerät. Hier kannst du sie nur aus- und einschalten.</div><button class="btn full" type="button" style="margin-top:10px" data-a="shDev">Dieses Gerät nehmen</button>' : '') +
-    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['level', 'Level', dev(i.level && E.levelTxt(i.level))], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
+    sec('Training', [['erfolge', 'Erfolge', 'Zahl der Trainings, Wochen am Stück, Rekorde'], ['level', 'Level', dev(i.level ? E.levelTxt(i.level) : 'Ab deinem ersten Training')], ['train', 'Trainings', 'Tage, Uhrzeit, Dauer, Übungen und Gewichte des letzten Jahres'], ['termine', 'Geplante Trainings', 'Tag, Uhrzeit und Name kommender Trainings'], ['plan', 'Aktive Pläne', dev(i.plan)]]) +
     sec('Über dich', [['pic', 'Profilbild', X.prof.pic ? 'Eingetragen' : no], ['bio', 'Bio', X.prof.bio || no], ['goal', 'Ziel', nameOf(GOALS, X.prof.goal) || no], ['exp', 'Erfahrung', nameOf(LEVELS, X.prof.experience) || no]]) +
     sec('Körper', [['age', 'Alter', dev(E.koerperTxt({ age: i.age }))], ['h', 'Größe', dev(E.koerperTxt({ h: i.h }))], ['kg', 'Gewicht', dev(E.koerperTxt({ kg: i.kg }))]]);
 }
 A.shTog = (d, b) => {
   if (!X.prof || X.prof.lost) return;
-  want = new Set(want || granted()); const on = !want.has(d.v); on ? want.add(d.v) : want.delete(d.v);
+  // Auf der Seite „Freigaben“ gilt jeder Tipp sofort, im Fenster und in der Einrichtung erst mit dem Knopf.
+  const spaeter = b.closest('#bd,[data-form=setup]'), w = spaeter ? shAuswahl() : want = new Set(want || granted());
+  const on = !w.has(d.v); on ? w.add(d.v) : w.delete(d.v);
   // Nur den Schalter umlegen, nicht neu zeichnen: so geht auch schnelles Tippen.
   b.setAttribute('aria-checked', on); b.querySelector('.sw').classList.toggle('on', on);
-  saveShares();
+  if (!spaeter) saveShares();
 };
 A.shDev = async () => { if (await ask('Freunde sehen dann die Trainings und Körperdaten von diesem Gerät statt vom anderen.', 'Umstellen')) { takeOver = true; want = want || granted(); saveShares(); } };
 // Speichert sofort. Wird währenddessen weiter getippt, folgt der neueste Stand direkt danach.
@@ -3916,7 +3967,7 @@ async function saveShares() {
       if (running) await running;
       if (!ses || ses.uid !== id || !X.prof || X.prof.lost) fail('error');
       const shares = [...w].filter(k => k !== 'pic' && k !== 'bio'), { pic, consentAt, birth_year, ...o } = X.prof;
-      Object.assign(o, { share_pic: w.has('pic'), share_bio: w.has('bio'), shares, share_dev: !shares.length ? '' : take ? device() : o.share_dev || device() });
+      Object.assign(o, { share_pic: w.has('pic'), share_bio: w.has('bio'), shares, share_known: ALLES, share_dev: !shares.length ? '' : take ? device() : o.share_dev || device() });
       await commit(await profDoc(o, pic));
       if (!ses || ses.uid !== id) fail('error');
       X.prof = { ...o, pic, consentAt }; keepMe(); store.set(PENDING, 1);
@@ -4059,7 +4110,6 @@ V.backup = () => siSeite() + '<h2 class="lbl">Ohne Konto kopieren</h2>' + backup
 // damit es nach dem Schließen der App dort weitergeht. Ein neuer Schritt braucht einen Eintrag in SCHRITT und in offen().
 let SU = null;
 const chips = (id, l, v, o) => `<div class="field"><span>${l}</span><input type="hidden" id="${id}" value="${esc(v || '')}"><div class="chips" role="group" aria-label="${l}">${o.map(([k, t]) => `<button class="chip ${v === k ? 'on' : ''}" type="button" aria-pressed="${v === k}" data-a="suPick" data-v="${k}">${t}</button>`).join('')}</div></div>`;
-const ALLES = ['erfolge', 'level', 'train', 'termine', 'plan', 'pic', 'bio', 'goal', 'exp', 'age', 'h', 'kg'];
 const SCHRITT = {
   name: { t: 'Benutzername', h: () => `<p>${X.prof && X.prof.lost ? 'Du hast ein neues Passwort. Deine verschlüsselten Angaben sind damit nicht mehr lesbar, bitte trag sie neu ein.' : 'So heißt du in EISEN.'}</p>` + nameFld(X.pub ? X.pub.username : wunsch()),
     save: () => saveProfile(typedName()) },
@@ -4072,14 +4122,14 @@ const SCHRITT = {
   plan: { t: 'Dein Plan', h: () => `<p>Such dir einen aus. Du kannst danach alles ändern.</p>${E.tplList('suTpl')}` },
   app: { t: 'Als App', h: () => V.inst(), save: () => {} },
   push: { t: 'Mitteilungen', h: () => { E.pushGefragt(); return '<p>Tippe auf „Alles einschalten“ und erlaube Mitteilungen. Was du nicht möchtest, schaltest du danach einzeln aus.</p><div style="height:16px"></div>' + V.push(); }, save: () => {} },
-  freigaben: { t: 'Was Freunde sehen', h: () => `<p>Am Anfang ist alles aus. Schalte ein, was deine Freunde sehen dürfen, auch die, die später dazukommen.</p><div class="two" style="margin-top:16px"><button class="btn sm" type="button" data-a="suShare" data-v="1">Alles an</button><button class="btn sm" type="button" data-a="suShare" data-v="">Alles aus</button></div>` + shareRows() + '<p class="sm mu" style="margin-top:18px">Verschlüsselt, nur deine Freunde können es lesen. Ändern kannst du es jederzeit in den Einstellungen.</p>',
-    save: () => saved() },
+  freigaben: { t: 'Was Freunde sehen', h: () => `<p>Alles ist vorausgewählt. Schalte aus, was deine Freunde nicht sehen sollen, auch die, die später dazukommen. Überspringst du das, bleibt alles, wie es ist.</p><div class="two" style="margin-top:16px"><button class="btn sm" type="button" data-a="suShare" data-v="1">Alles an</button><button class="btn sm" type="button" data-a="suShare" data-v="">Alles aus</button></div>` + shareRows(shAuswahl()) + '<p class="sm mu" style="margin-top:18px">Verschlüsselt, nur deine Freunde können es lesen. Ändern kannst du es jederzeit in den Einstellungen.</p>',
+    save: async () => { want = new Set(shAuswahl()); saveShares(); await saved(); if (unbekannt().length) fail('error'); shWahl = null; } },
 };
 const ohneName = () => nameless() || !!(X.prof && X.prof.lost);
 const nameFehlt = () => '<p>Dir fehlt noch ein Benutzername. Ohne ihn finden dich deine Freunde nicht.</p><button class="btn pri full" style="margin-top:16px" data-a="suGo">Einrichtung starten</button>';
 function offen() {
   const p = ohneName() ? null : X.prof, s = E.stand();
-  return [!p && 'name', !(p && p.pic && p.bio) && 'bild', !(p && p.goal && p.experience) && 'ziel', !s.koerper && 'koerper', !s.trainiert && 'training', !s.plan && 'plan', E.instApp() && 'app', E.pushFrei && E.pushFrei() && 'push', !(p && granted().size) && 'freigaben'].filter(Boolean);
+  return [!p && 'name', !(p && p.pic && p.bio) && 'bild', !(p && p.goal && p.experience) && 'ziel', !s.koerper && 'koerper', !s.trainiert && 'training', !s.plan && 'plan', E.instApp() && 'app', E.pushFrei && E.pushFrei() && 'push', !(p && !unbekannt().length) && 'freigaben'].filter(Boolean);
 }
 // Startet nach dem Laden des Kontos, wenn etwas offen ist. Ein laufendes Training, ein Fenster oder eine Eingabe wird nicht unterbrochen.
 function setupStart() {
@@ -4096,21 +4146,21 @@ function setupStart() {
   if (SU.list[SU.i] !== 'push' && entfaellt()) weiter(); else zeig();
   return true;
 }
-function zeig() { crop = null; store.set(SETUP, SU); go('setup'); }
+function zeig() { crop = null; shWahl = null; store.set(SETUP, SU); go('setup'); }
 // Der Plan ist inzwischen ausgesucht, oder das Mail-Skript bei Google kennt noch keine Erinnerungen.
 const entfaellt = () => { const k = SU.list[SU.i]; return (k === 'plan' && E.stand().plan) || (k === 'app' && !E.instApp()) || (k === 'push' && !(E.pushBereit && E.pushBereit())); };
 function weiter() {
   do SU.i++; while (entfaellt());
   if (SU.i < SU.list.length) zeig(); else { ende(); toast('Alles eingerichtet', 'jubel'); }
 }
-function ende() { const r = SU && SU.alle ? 'settings' : 'home'; store.set(SETUP, null); SU = null; crop = null; go(r); if (ses) syncQuiet(); siFragen(); }
+function ende() { const r = SU && SU.alle ? 'settings' : 'home'; store.set(SETUP, null); SU = null; crop = null; shWahl = null; gefragt(1); go(r); if (ses) syncQuiet(); siFragen(); }
 V.setup = () => {
   const { list, i } = SU, k = list[i], s = SCHRITT[k], pflicht = ohneName();
   return `<header class="top"><div class="act">${i ? `<button class="ib" data-a="suBack" aria-label="Zurück">${ic('left')}</button>` : ''}${pflicht ? '' : `<button class="ib" data-a="suEnd" aria-label="Einrichtung beenden">${ic('x')}</button>`}</div>${E.kopf(s.t)}</header><main><div class="fort" role="img" aria-label="Schritt ${i + 1} von ${list.length}" style="margin-bottom:18px">${list.map((_, n) => `<i class="${n < i ? 'on' : n === i ? 'cur' : ''}"></i>`).join('')}</div>` +
     form('setup', s.h() + errBox + (s.save ? pri(i + 1 < list.length ? 'Weiter' : 'Fertig') : '') + (pflicht ? '<button class="btn full" type="button" style="margin-top:8px" data-a="acOut">Abmelden</button>' : k === 'name' ? '' : '<button class="btn full" type="button" style="margin-top:8px" data-a="suSkip">Überspringen</button>')) + '</main>';
 };
 A.suPick = (d, b) => { const i = b.closest('.field').querySelector('input'); i.value = i.value === d.v ? '' : d.v; b.parentNode.querySelectorAll('.chip').forEach(c => { const on = c.dataset.v === i.value; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); };
-A.suShare = d => { if (!X.prof || X.prof.lost) return; want = new Set(d.v ? ALLES : []); render(); saveShares(); };
+A.suShare = d => { if (!X.prof || X.prof.lost) return; shWahl = { uid: ses.uid, set: new Set(d.v ? ALLES : []) }; render(); };
 A.suTpl = d => { E.tplPlan(d.v); weiter(); };
 A.suSkip = () => weiter();
 A.suBack = () => { if (!SU || !SU.i) return; const i = SU.i; do SU.i--; while (SU.i > 0 && entfaellt()); if (entfaellt()) SU.i = i; zeig(); };
@@ -4137,9 +4187,9 @@ async function rights() {
   if (!ses || !claims().approved || (rightsOf === ses.uid && Date.now() - rightsAt < 60e3)) return;
   rightsOf = ses.uid; rightsAt = Date.now(); const was = isAdmin();
   try { await refresh(true); } catch (e) { return; }
-  if (isAdmin() !== was && UI.r === 'tools' && !$('#bd')) render();
+  if (isAdmin() !== was && ['tools', 'settings'].includes(UI.r) && !$('#bd') && !document.activeElement.matches('input')) render();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && UI.r === 'tools') rights(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ['tools', 'settings'].includes(UI.r)) rights(); });
 async function loadAdmin() {
   if (X.admLoad) return;
   X.admLoad = true; X.admErr = ''; const id = ses.uid;
@@ -4182,7 +4232,7 @@ async function saveProfile(name, neu = {}, pic) {
   const old = X.pub && X.pub.username, me = ses.uid, was = X.prof && !X.prof.lost ? X.prof : {}, consentAt = X.prof ? X.prof.consentAt : Date.now();
   if (pic === undefined) pic = was.pic || '';
   const pair = was.priv && X.pub ? { priv: was.priv, pub: X.pub.pub } : await newPair();
-  const o = { bio: was.bio || '', share_bio: !!was.share_bio, goal: was.goal || '', experience: was.experience || '', share_pic: !!was.share_pic, shares: was.shares || [], share_dev: was.share_dev || '', ...neu, priv: pair.priv };
+  const o = { bio: was.bio || '', share_bio: !!was.share_bio, goal: was.goal || '', experience: was.experience || '', share_pic: !!was.share_pic, shares: was.shares || [], ...(was.share_known ? { share_known: was.share_known } : {}), share_dev: was.share_dev || '', ...neu, priv: pair.priv };
   const w = [await profDoc(o, pic), put('public/' + me, { username: name, pub: pair.pub })];
   if (name !== old) { w.push(put('usernames/' + name, { uid: me }, NEW)); if (old) w.push(del('usernames/' + old)); }
   try { await commit(...w); }
@@ -5066,8 +5116,8 @@ E.profil = () => {
   };
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', ');
-    o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
-      oben: (E.glocke ? E.glocke() : '') + `<button class="ib cam" data-a="picOpen" aria-label="${me.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}">${ic('cam')}</button><button class="ib" data-a="sub" data-v="account" aria-label="Profil bearbeiten">${ic('edit')}</button>` }) +
+    o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, marke: E.profMarke(), zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
+      oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}<button class="ib" data-a="sub" data-v="account" aria-label="Profil bearbeiten">${ic('edit')}</button>${E.einstKnopf()}</div>` }) +
       (me.pic && !me.big ? '<div style="padding:16px var(--rand) 0"><button class="btn full" data-a="picOpen">' + ic('cam') + 'Bild neu auswählen</button><p class="sm" style="margin-top:8px">Dein Bild liegt hier nur klein vor. Neu ausgewählt ist es scharf.</p></div>' : '');
   }
   return o;
@@ -5110,7 +5160,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-9';
+const NEU = '2026-12-29-12';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5334,8 +5384,7 @@ A.puTest = async () => {
     await E.server('pushTest', { sub: sub.endpoint }); toast('Test ist unterwegs');
   } catch (e) { toast(E.msg(e.code)); } finally { busy = false; }
 };
-const settings = V.settings;
-V.settings = () => `<div class="list"><button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Mitteilungen</b><small>${an() ? [c.vor && 'Training', c.woche && 'Woche planen', c.chat && 'Nachrichten', c.erfolge && 'Erfolge', c.freunde && 'Freundschaften', c.konto && 'Konto', c.admin && 'Anmeldungen', c.neu && 'Updates'].filter(Boolean).join(', ') : 'Aus'}</small></div>${ic('right')}</button></div>` + settings();
+E.EINST.push = () => `<button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Mitteilungen</b><small>${an() ? [c.vor && 'Training', c.woche && 'Woche planen', c.chat && 'Nachrichten', c.erfolge && 'Erfolge', c.freunde && 'Freundschaften', c.konto && 'Konto', c.admin && 'Anmeldungen', c.neu && 'Updates'].filter(Boolean).join(', ') : 'Aus'}</small></div>${ic('right')}</button>`;
 // Beim Abmelden enden die Erinnerungen auf diesem Gerät. Meldet sich dasselbe Konto wieder an, gehen sie weiter.
 const abmelden = A.acOut;
 A.acOut = async d => { if (an()) { clearTimeout(zeit); await Promise.race([kette, new Promise(ok => setTimeout(ok, 4000))]); await ruhen(E.uid()).catch(() => {}); } abmelden(d); };
@@ -5350,7 +5399,7 @@ if (geht) {
     if (tag.startsWith('chat-')) return id ? r === 'chat' && E.chatMit() === id : r === 'friends' || r === 'chat';
     if (tag === 'art-a') return r === 'admin';
     if (tag === 'art-f' || tag === 'art-g') return r === 'friends';
-    if (tag === 'art-r' || tag === 'art-p') return r === 'tools';
+    if (tag === 'art-r' || tag === 'art-p') return r === 'tools' || r === 'settings';
     return tag === 'woche' ? r === 'history' : r === 'home' && ['eisen', 'test', 'art-u'].includes(tag) || r === 'glocke' && tag === 'art-u';
   };
   E.gesehen = async tag => {
@@ -5421,7 +5470,7 @@ E.glockeNeu = () => {
   if (l) {
     const z = lies(), adm = E.istAdmin();
     if (z.aus) l.freunde.filter(f => z.aus.includes(f[0])).forEach(([id, n]) => E.melde({ k: 'ja:' + id, i: 'users', x: `${n} hat deine Anfrage angenommen`, b: 'Ihr seid jetzt befreundet', g: 'freund:' + id }));
-    if (typeof z.adm === 'boolean' && z.adm !== adm) E.melde({ k: 'adm', i: 'me', x: adm ? 'Du bist jetzt Admin' : 'Du bist kein Admin mehr', b: adm ? 'Den Admin-Bereich findest du im Profil' : '', g: adm ? 'admin' : '' });
+    if (typeof z.adm === 'boolean' && z.adm !== adm) E.melde({ k: 'adm', i: 'me', x: adm ? 'Du bist jetzt Admin' : 'Du bist kein Admin mehr', b: adm ? 'Den Admin-Bereich findest du unter „Mehr“' : '', g: adm ? 'admin' : '' });
     merk({ aus: l.angefragt, adm });
   }
   mal(); if (l && E.pushFragen) E.pushFragen();
@@ -5496,7 +5545,7 @@ los();
 </script>
 <script>
 /* ================= Wischen =================
-   Nach rechts: zurück, wo oben ein Zurück-Pfeil ist. Seiten zum Blättern (Kalender, Essen, Tage im Plan, Übungen im Training)
+   Nach rechts: zurück, wo oben ein Zurück-Pfeil ist. Seiten zum Blättern (Kalender, Essen, Level, Tage im Plan, Übungen im Training)
    blättern stattdessen, dort geht es vom linken Rand aus zurück. Nach unten: Fenster schließen.
    Zeilen mit .wr (wegZeile()): nach links kommt „Löschen“ hervor, weit durchgezogen wird gleich gelöscht. Nach rechts geht es auch dort zurück.
    Alles läuft über die Knöpfe, die ohnehin auf der Seite stehen. Fehlt der Knopf, passiert nichts. */
@@ -5510,6 +5559,7 @@ const blatt = d => ({
   food: () => $(`#app [data-a=fTag][data-v="${d > 0 ? -1 : 1}"]`),
   plan: () => nachbar($('#app [data-a=dayTab].on'), d),
   workout: () => nachbar($('#app [data-a=toEx][aria-current]'), d),
+  level: () => $(`#app [data-a=lvSeh][data-r="${d > 0 ? -1 : 1}"]:not(:disabled)`),
   tour: () => $(d > 0 ? '#app [data-a=toBack]' : '#app [data-a=toNext]'),
 }[UI.r] || (() => null))();
 const zurueck = () => $('#app [data-a=back],#app [data-a=suBack]');
