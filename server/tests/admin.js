@@ -39,7 +39,7 @@ ok('unbestätigte Betreiberadresse hat keine Sonderrolle',(await S('adminList',{
 // In der App
 const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
-const nav=async(p,v)=>{await p.click('[data-a=tab][data-v=tools]');if(v==='admin')await p.click('main [data-a=sub][data-v=settings]');await p.click(`[data-a=sub][data-v=${v}]`)};
+const nav=async(p,v)=>{await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click(`[data-a=sub][data-v=${v}]`)};
 const reg=async(p,m)=>{await nav(p,'account');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');await p.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);
  for(let i=0;i<20&&!await last(m);i++)await p.waitForTimeout(200);await p.fill('#acCode',await codeOf(m));await p.click('[type=submit]')};
 const bitte=async(p,m,n)=>{await reg(p,m);await p.waitForSelector('#inMsg');await p.fill('#pfName',n);await p.fill('#inMsg','<b>Hi</b> aus dem Gym');await p.click('[type=submit]');await p.waitForSelector('text=Warte auf Freigabe')};

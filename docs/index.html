@@ -502,7 +502,7 @@ main.to{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:calc
 /* Profil, eigenes und bei Freunden: Foto über die ganze Breite, darauf der Name, darunter eine Liste mit immer gleichen Zeilen */
 body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .hero.prof{--rand:max(20px,calc(50vw - 300px));background:var(--bg);padding:0 0 4px}
-.ft{position:relative;overflow:hidden;height:calc(var(--st) + min(107vw,52vh,460px));background:radial-gradient(120% 90% at 20% 10%,#5A6068,#1B1D20 60%,var(--bg))}
+.ft{position:relative;overflow:hidden;height:calc(var(--st) + min(107vw,46vh,460px));background:radial-gradient(120% 90% at 20% 10%,#5A6068,#1B1D20 60%,var(--bg))}
 .ft::after{content:"";position:absolute;inset:auto 0 0;height:180px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .ft::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--st) + 96px);background:linear-gradient(#000A,transparent);pointer-events:none}
 .ft>.gr{position:absolute;inset:0;width:100%}
@@ -519,6 +519,9 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft.klein .gr{inset:auto auto 76px var(--rand);width:112px;height:112px}.ft.klein .ava{border-radius:4px}
 .pi{padding:0 var(--rand);color:var(--mu);overflow-wrap:anywhere}.pi+.pi{margin-top:2px}
 .pzl{margin-top:14px}
+/* Entwicklung im Profil: eine Kurve ohne Raster, die ganze Fläche führt zu den Einzelheiten */
+.entw{display:block;width:100%;margin-top:26px;text-align:left}.entw svg{display:block;width:100%;height:auto;margin:10px 0 8px;overflow:visible}
+.entw p+p{margin-top:2px}.entw p span{color:var(--mu)}
 /* Die wichtigsten Werte nebeneinander, ohne Kästen und Symbole */
 .werte{display:flex;gap:14px;margin:22px 0 10px}
 .werte>*{display:block;align-self:flex-start;flex:1 1 0;min-width:0;text-align:left}
@@ -1141,7 +1144,7 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
 const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'tools',inst:'settings',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
 const tabVon=r=>{while(SUB[r])r=SUB[r];return r==='stats'?'history':r};
@@ -1748,14 +1751,16 @@ function ageOf(bday){
 }
 const meInfo=()=>koerperTxt(shareInfo());
 const ageTxt=v=>{const a=ageOf(v);return a!=null?`Du bist ${a} Jahre alt.`:v?'Bitte prüfe das Datum.':'Dein Alter rechnet die App selbst aus.'};
-const pick=(k,o,v)=>`<div class="chips" role="group">${o.map(([x,l])=>`<button class="chip ${v===x?'on':''}" aria-pressed="${v===x}" data-a="mePick" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
+const pick=(k,o,v)=>`<div class="chips" role="group">${o.map(([x,l])=>`<button type="button" class="chip ${v===x?'on':''}" aria-pressed="${v===x}" data-a="mePick" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
 // Die Felder stehen in „Meine Daten“ und in der Einrichtung nach dem Login
 // ohneZiel: „Abnehmen“ steht schon als Ziel fest, die Frage nach dem Gewicht entfällt.
 function meForm(ohneZiel){
   const m=S.me,w=lastW(),n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
   return `<label class="field" style="margin-top:0"><span>Geburtstag</span><input id="meB" type="date" min="1900-01-01" max="${day}" value="${esc(m.bday)}"></label><p id="meAge" class="sm mu" aria-live="polite" style="margin-top:8px">${ageTxt(m.bday)}</p><div class="field"><span>Geschlecht</span>${pick('sex',SEX,m.sex)}</div><div class="two"><label class="field"><span>Größe in cm</span><input id="meH" inputmode="decimal" class="num" placeholder="z. B. 180" value="${m.h?fw(m.h):''}"></label><label class="field"><span>Gewicht in kg</span><input id="meW" inputmode="decimal" class="num" placeholder="z. B. 82,4" value="${w?fw(w):''}"></label></div>${ohneZiel?'':`<div class="field"><span>Was soll dein Gewicht machen?</span>${pick('aim',AIM,m.aim)}</div>`}`;
 }
-V.me=()=>meForm()+`<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button><h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}<div id="meFett">${fettZeile()}</div></div>`:'<p>Körperfett, Bauch, Hals, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button><p class="sm mu" style="margin-top:20px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst oder im Chat verschickst. Messwerte sehen sie nur, wenn du sie im Chat verschickst.</p>`;
+const meMess=()=>`<h2 class="lbl">Messwerte</h2>${MEAS.some(([k])=>lastM(k))?`<div>${MEAS.filter(([k])=>lastM(k)).map(([k,l,u])=>`<div class="li"><span class="grow">${l}<small>${dDE(lastM(k).t,{day:'numeric',month:'long'})}</small></span><b>${fw(lastM(k)[k])} ${u}</b></div>`).join('')}<div id="meFett">${fettZeile()}</div></div>`:'<p>Körperfett, Bauch, Hals, Brust, Arm und Bein. Trag nur ein, was du misst.</p>'}<button class="btn full" style="margin-top:14px" data-a="msOpen">Messwerte eintragen</button>`;
+// Ohne Konto eine eigene Seite, mit Konto ein Teil von „Mein Konto“ (kontoSeite() weiter unten)
+V.me=()=>meForm()+`<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button>${meMess()}<p class="sm mu" style="margin-top:20px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie in den Einstellungen freigibst oder im Chat verschickst. Messwerte sehen sie nur, wenn du sie im Chat verschickst.</p>`;
 
 /* Ein Kalendermonat, zusammengefasst. k = Jahr * 12 + Monat */
 const monKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
@@ -1893,6 +1898,29 @@ function profAktuell(){
   const r=records(1)[0];
   return werte([profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
 }
+// Entwicklung auf einen Blick: das Gewicht der letzten sechs Monate. Wer sich nicht wiegt, sieht das bewegte Gewicht je Woche. Dazu die Kraft gegenüber dem Vormonat.
+function profEntw(){
+  const jetzt=Date.now(),b=sorted(S.body).filter(x=>x.t>jetzt-183*DAY),ks=monate(),f=ks.length>1?kraft(monat(ks[1]),monat(ks[0])):null,tx=[];let p=[],was='Gewicht';
+  if(b.length>1){
+    const a=b[0],l=b[b.length-1],d=Math.round((l.w-a.w)*10)/10;p=b.map(x=>[x.t,x.w]);
+    tx.push(['Gewicht',`${fw(l.w)} kg, ${d?`${fw(Math.abs(d))} kg ${d>0?'mehr':'weniger'}`:'unverändert'} seit ${dDE(a.t,l.t-a.t>45*DAY?{month:'long'}:{day:'numeric',month:'long'})}`]);
+  }else if(S.workouts.length){
+    const w=new Map();S.workouts.filter(x=>x.start>jetzt-84*DAY).forEach(x=>{const k=wkStart(x.start);w.set(k,(w.get(k)||0)+vol(x))});
+    p=[...w].sort((x,y)=>x[0]-y[0]);was='Bewegtes Gewicht';
+    // Die laufende Woche ist noch nicht vergleichbar
+    if(p.length>2&&p[p.length-1][0]===wkStart(jetzt))p.pop();
+    if(p.length<2||!p.some(x=>x[1]))p=[];else tx.push(['Je Woche bewegt',`zuletzt ${fk(p[p.length-1][1])}`]);
+  }
+  if(f)tx.push(['Kraft',Math.abs(f.p)<1?`wie im ${monName(ks[1])}`:`${fw(Math.round(Math.abs(f.p)))} % ${f.p>0?'mehr':'weniger'} als im ${monName(ks[1])}`]);
+  if(!p.length&&!S.workouts.length&&!S.body.length)return '';
+  let k='';
+  if(p.length){
+    const W=350,H=88,x0=p[0][0],xr=p[p.length-1][0]-x0||1,ys=p.map(q=>q[1]),y0=Math.min(...ys),yr=Math.max(...ys)-y0;
+    const l=p.map(([x,y])=>[7+(x-x0)/xr*(W-14),yr?H-10-(y-y0)/yr*(H-20):H/2].map(v=>v.toFixed(1)).join(' ')),e=l[l.length-1].split(' ');
+    k=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${was} im Verlauf"><defs><linearGradient id="ewf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93A5FF" stop-opacity=".28"/><stop offset="1" stop-color="#93A5FF" stop-opacity="0"/></linearGradient></defs><path d="M${l.join('L')}L${e[0]} ${H}L7 ${H}z" fill="url(#ewf)"/><path d="M${l.join('L')}" fill="none" stroke="#93A5FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="6" fill="#93A5FF"/></svg>`;
+  }else tx.push(['Noch keine Kurve','Sie kommt mit deinem zweiten Gewicht oder deiner zweiten Trainingswoche.']);
+  return `<button class="entw" data-a="stTab" data-v="body"><h2 class="lbl" style="margin:0">Entwicklung</h2>${k}${tx.map(([a,z])=>`<p><b>${a}</b> <span>${z}</span></p>`).join('')}</button>`;
+}
 const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
 /* ================= Als App installieren =================
    Auf Android zeigt der Browser Adressleiste und Browser-Symbol an Mitteilungen, solange EISEN nicht richtig installiert ist.
@@ -1934,8 +1962,7 @@ V.inst=()=>{
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
   const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<div class="kn"><button class="ib" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>${einstKnopf()}</div>`,marke:profMarke(),zeilen:[meInfo()]});
-  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}
-<div class="list">${[...(window.EISEN.uid&&window.EISEN.uid()?[]:k.zeilen.slice(0,1)),['stTab','body','stats','Meine Entwicklung'],['sub','me','me','Meine Daten']].map(zeile).join('')}</div>`;
+  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}${profEntw()}${window.EISEN.uid&&window.EISEN.uid()?'':`<div class="list" style="margin-top:20px">${k.zeilen.slice(0,1).map(zeile).join('')}</div>`}`;
 };
 // UI.lvx: die gerade angesehene Scheibe, gezählt ab der ersten im ersten Rang, null ist die eigene. Blättern geht mit Pfeilen, Wischen und Tippen auf jede Scheibe.
 const lvNrVon=g=>Math.floor((g-1)/100)*STUFE.length+STUFE.indexOf(lvStufe(g));
@@ -1970,7 +1997,7 @@ const schrittWahl=(s=S.settings)=>`<div class="field"><span>Gewichtsschritte</sp
 const EINST={frei:()=>'',push:()=>''};
 V.settings=()=>{
   const s=S.settings,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},l=x=>x.map(zeile).join('');
-  return `<div class="list">${EINST.push()}${EINST.frei()}${l([['sub','backup','box','Daten sichern'],...k.zeilen,...(instOffen()?[['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']]:[]),['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen']])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p><h2 class="lbl">Training</h2><label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',`<span class="grow">EISEN-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
+  return `<div class="list">${l([...k.zeilen.slice(0,1),...(k.eins?[]:[['sub','me','me','Meine Daten']])])}${EINST.push()}${EINST.frei()}${l([['sub','backup','box','Daten sichern'],...k.zeilen.slice(1),...(instOffen()?[['sub','inst','app','Als App installieren','Ohne Browser, mit eigenem Symbol']]:[]),['tour','','hilfe','So geht EISEN','Kurze Tour durch alle Funktionen']])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||'Alle Daten bleiben auf deinem Handy.'}</p><h2 class="lbl">Training</h2><label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet EISEN, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',`<span class="grow">EISEN-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate','Vibration (Android)')}${window.EISEN.uid()?tg('gelesen','<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>')+tg('online','<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'):''}</div>`;
 };
 V.backup=()=>`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,'Training','Trainings')}, ${plural(S.plans.length,'Plan','Pläne')}, ${plural(S.exercises.filter(e=>e.custom).length,'eigene Übung','eigene Übungen')}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -1982,7 +2009,7 @@ A.instLink=()=>copy(location.origin+location.pathname);
 A.motiv=nextMotiv;
 A.tab=d=>{if(weOffen())return weWeg().then(ok=>{if(ok){UI.we=null;return A.tab(d)}});if(meNeu()&&meStore())toast('Gespeichert');UI.mon=0;UI.r=d.v;render();window.scrollTo(0,0)};
 // Geändertes unter „Meine Daten“ geht beim Verlassen nicht verloren. Stimmt etwas nicht, sagt meStore() es und die Seite bleibt.
-const meNeu=()=>UI.r==='me'&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
+const meNeu=()=>['me','account'].includes(UI.r)&&['#meB','#meH','#meW'].some(i=>$(i)&&$(i).value!==$(i).defaultValue);
 A.back=()=>{if(weOffen()){weWeg().then(ok=>{if(ok){UI.we=null;go(SUB.wedit)}});return}if(meNeu()){if(!meStore())return;toast('Gespeichert')}go(SUB[UI.r]||'home')};
 A.lvSeh=d=>{UI.lvx=+d.v;render();if(d.o)scrollTo({top:0,behavior:RUHIG.matches?'auto':'smooth'})};
 A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
@@ -1992,13 +2019,13 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 /* ---- „Mehr“ in der Leiste: alles, was EISEN kann, von jeder Seite mit zwei Tipps. Neue Funktion: hier eine Zeile ergänzen. ----
    Je Zeile Symbol, Text, was passiert. Vorher geht es auf die Hauptseite des Reiters, dabei wird nach Ungespeichertem gefragt. */
 const alles=()=>{
-  const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),k=window.EISEN.profil?window.EISEN.profil().zeilen:[];
+  const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
     ['Training',[S.current?['play','Weiter trainieren',()=>go('workout')]:['play','Jetzt trainieren',()=>A.chooseDay()],['cal','Training planen',()=>A.tpNew({})],['edit','Nachtragen',()=>A.ntNeu({})],['plans','Neuer Plan',()=>A.addMenu()]]],
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
     ['Fortschritt',[['star','Level',()=>A.level()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
-    ['Du und EISEN',[['me','Meine Daten',sub('me')],...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
+    ['Du und EISEN',[...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
@@ -2612,13 +2639,18 @@ function msFett(){
   if(x.jung)return '<p class="sm mu">Dein Körperfett schätzt die App erst ab 18, weil die Formel nur für Erwachsene gilt.</p>';
   if(x.v)return `<p class="b">Körperfett geschätzt: <span style="color:var(--acc);white-space:nowrap">${fettTxt(x.v)}</span></p><p class="sm mu" style="margin-top:4px">${fettVon()} Dein selbst eingetragener Wert bleibt, wie er ist.</p>`;
   if(x.falsch)return '<p class="sm">Die Umfänge passen nicht zusammen. Bitte miss noch einmal nach.</p>';
-  return `<p class="sm mu">Die App schätzt dein Körperfett aus deinen Umfängen. Es fehlt noch: ${und([...x.fehlt,...x.me])}.${x.me.length?` ${und(x.me)} trägst du unter „Meine Daten“ ein.`:''}</p>`;
+  return `<p class="sm mu">Die App schätzt dein Körperfett aus deinen Umfängen. Es fehlt noch: ${und([...x.fehlt,...x.me])}.${x.me.length?` ${und(x.me)} trägst du bei deinen Körperdaten ein.`:''}</p>`;
 }
 A.msOpen=()=>{
   const w=S.me.sex==='w',hip=w||S.me.sex==='d',tip={waist:w?'An der schmalsten Stelle':'Auf Höhe des Bauchnabels, locker ausgeatmet',neck:'Direkt unter dem Kehlkopf',hip:'An der breitesten Stelle'},feld=([k,l,u])=>`<label class="field"><span>${l} in ${u==='%'?'Prozent':u}</span><input id="ms_${k}" inputmode="decimal" class="num" placeholder="${lastM(k)?'zuletzt '+fw(lastM(k)[k]):''}"${tip[k]?` aria-describedby="mt_${k}"`:''}></label>${tip[k]?`<p id="mt_${k}" class="sm mu" style="margin-top:6px">${tip[k]}</p>`:''}`;
   const l=MEAS.filter(([k])=>k!=='hip'||hip),n=l.findIndex(([k])=>k===(hip?'hip':'neck'))+1;
   sheet('Messwerte eintragen',`<p>Leere Felder werden nicht gespeichert.</p>${l.slice(0,n).map(feld).join('')}<div id="msFett" aria-live="polite" style="margin-top:16px">${msFett()}</div>${l.slice(n).map(feld).join('')}<button class="btn pri full" style="margin-top:20px" data-a="msSave">Speichern</button>`);
 };
+// Neu zeichnen, ohne dass Getipptes auf der Seite verloren geht
+function meBehalten(f){
+  const k=['meB','meH','meW','pfName','pfBio','pfGoal','pfExp'].filter(i=>$('main #'+i)).map(i=>[i,$('#'+i).value]);
+  f();k.forEach(([i,v])=>{if($('main #'+i))$('#'+i).value=v});if($('#meAge'))$('#meAge').textContent=ageTxt($('#meB').value);
+}
 A.msSave=()=>{
   const o={};
   for(const [k,l,,lo,hi] of MEAS){const x=$('#ms_'+k)?$('#ms_'+k).value.trim():'';if(!x)continue;const v=pn(x);if(!(v>=lo&&v<=hi)){toast(`Bitte prüfe: ${l}`);return}o[k]=v}
@@ -2627,8 +2659,7 @@ A.msSave=()=>{
   const t=Date.now(),alt=S.meas.find(x=>sod(x.t)===sod(t));
   S.meas=S.meas.filter(x=>x!==alt);S.meas.push({...alt,...o,t});
   // Getippte Werte in „Meine Daten“ über das Neuzeichnen retten
-  const keep=['meB','meH','meW'].map(i=>[i,$('#'+i)&&$('#'+i).value]);
-  save();closeSheet(true);render();keep.forEach(([i,v])=>{if(v!=null&&$('#'+i))$('#'+i).value=v});if($('#meAge'))$('#meAge').textContent=ageTxt($('#meB').value);toast('Gespeichert');
+  save();closeSheet(true);meBehalten(render);toast('Gespeichert');
 };
 A.msDel=d=>{S.meas=S.meas.filter(x=>x.t!==+d.v);save();render()};
 document.addEventListener('input',e=>{if(e.target.id==='meB')$('#meAge').textContent=ageTxt(e.target.value);if(/^ms_/.test(e.target.id))$('#msFett').innerHTML=msFett()});
@@ -3145,7 +3176,7 @@ const TOUR=[
   {id:'start',t:'Willkommen',x:['Ich bin Kilo und zeig dir kurz, wie EISEN funktioniert.','Nur ein paar Seiten, jederzeit abbrechen.','Danach triffst du mich in der Pause und wenn du etwas schaffst.'],
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
-  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Einstellungen öffnest du im Profil oben rechts am Zahnrad.'],
+  {id:'alles',t:'Alles finden',x:['Tipp unten rechts auf „Mehr“.','Dort steht alles, was EISEN kann, von jeder Seite aus.','Einstellungen, Konto und deine Daten: im Profil oben rechts am Zahnrad.'],
     b:()=>`<div class="alles">${[['play','Jetzt trainieren'],['cal','Training planen'],['star','Level'],['food','Kalorien zählen']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
@@ -3220,7 +3251,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3491,7 +3522,7 @@ const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inb
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
 function signedOut() { store.set(SETUP, null); setSes(null); setMe(null); clear(); X.step = 'login'; if (UI.r === 'setup') UI.r = 'account'; if (here()) render(); }
-const here = () => ['account', 'friends', 'friend', 'ftrain', 'chat', 'shares', 'tools', 'admin'].includes(UI.r);
+const here = () => ['account', 'me', 'friends', 'friend', 'ftrain', 'chat', 'shares', 'tools', 'admin'].includes(UI.r);
 // Im Hintergrund wird nur neu gezeichnet, wenn die Seite gerade darauf wartet. Sonst gingen Eingaben verloren.
 const waiting = () => !!$('main .lade');
 let running = null, geladen = false;
@@ -3499,7 +3530,7 @@ let running = null, geladen = false;
 E.kontoLaedt = () => !!ses && !geladen;
 function load(quiet) {
   // Wer während des Ladens auf „Freunde“ tippt, verwirft die Liste. Wartet die Seite danach noch, lädt das Zeichnen sie neu.
-  if (!running && ses) running = loadNow(quiet).finally(() => { running = null; geladen = true; if (waiting()) render(); E.tourStart(); });
+  if (!running && ses) running = loadNow(quiet).finally(() => { running = null; geladen = true; if (waiting()) E.meBehalten(render); E.tourStart(); });
   return running;
 }
 async function loadNow(quiet) {
@@ -3521,7 +3552,7 @@ async function loadNow(quiet) {
   geraete().catch(() => {}); leseWeg(); puls(); glockeLaden();
   if (setupStart()) return;
   zeigNeu(); shFragen();
-  if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) render();
+  if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) E.meBehalten(render);
 }
 // Ohne Benutzernamen findet einen niemand. Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen.
 // Klappt das nicht, etwa weil er vergeben ist, fragt die Einrichtung bei jedem Öffnen danach, nur nicht mitten im Training.
@@ -3769,7 +3800,7 @@ P.swap = '<path d="M4 8h15l-4-4M20 16H5l4 4"/>';
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
-TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'tools'; TITLES.admin = 'Admin'; SUB.admin = 'settings';
+TITLES.account = 'Konto'; TITLES.friends = 'Freunde'; SUB.account = 'settings'; TITLES.admin = 'Admin'; SUB.admin = 'settings';
 TITLES.friend = 'Freund'; SUB.friend = 'friends'; TITLES.ftrain = 'Training'; SUB.ftrain = 'friend';
 TABS.splice(-1, 0, ['friends', 'Freunde', 'users']);
 
@@ -3803,25 +3834,34 @@ const GOALS = [['muskelaufbau', 'Muskelaufbau'], ['kraft', 'Kraft'], ['abnehmen'
 const LEVELS = [['einsteiger', 'Einsteiger'], ['fortgeschritten', 'Fortgeschritten'], ['profi', 'Profi']];
 const nameOf = (l, v) => (l.find(x => x[0] === v) || [])[1];
 const face = (name, pic, c = '') => `<span class="ava${c}" aria-hidden="true">${pic ? `<img src="data:image/jpeg;base64,${esc(pic)}" alt="">` : esc((name || 'E').charAt(0).toUpperCase())}</span>`;
-function profForm(p) {
-  return form('profile', head('Profil', 'Freunde sehen deinen Benutzernamen. Alles andere sehen sie nur, wenn du es in den Einstellungen freigibst. Außer dem Benutzernamen wird alles verschlüsselt gespeichert.') +
-    nameFld(X.pub ? X.pub.username : wunsch()) +
-    `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label>` +
-    sel('pfGoal', 'Ziel', p.goal, GOALS) +
-    sel('pfExp', 'Erfahrung', p.experience, LEVELS) +
-    errBox + pri('Speichern')) +
-    '<p class="sm mu" style="margin-top:18px">Geburtstag, Größe, Gewicht und Messwerte stehen unter „Meine Daten“.</p><button class="link" data-a="sub" data-v="me">Meine Daten öffnen</button>';
-}
+// Name, Bio, Ziel und Erfahrung. Gespeichert wird zusammen mit den Körperdaten darunter.
+const profFelder = p => '<h2 class="lbl" style="margin-top:0">Profil</h2><p class="mu">Freunde sehen immer deinen Benutzernamen, alles andere nur, wenn du es in den Einstellungen freigibst.</p>' +
+  nameFld(X.pub ? X.pub.username : wunsch()) +
+  `<label class="field"><span>Bio</span><textarea id="pfBio" maxlength="200" rows="3">${esc(p.bio)}</textarea></label><div class="two">` +
+  sel('pfGoal', 'Ziel', p.goal, GOALS) + sel('pfExp', 'Erfahrung', p.experience, LEVELS) + '</div>';
 const spin = () => X.err ? `<div class="empty">${esc(X.err)}</div><button class="btn full" style="margin-top:12px" data-a="acReload">Erneut versuchen</button>${E.kilo('platt', 'kilo kl')}` : '<div class="empty lade">Lädt …</div>' + E.kilo('warte', 'kilo kl spaet');
 
+// Angemeldet und zugelassen: Profil, Körperdaten und Anmeldung stehen auf einer Seite, egal ob man über „Mein Konto“ oder „Meine Daten“ kommt.
+// Solange das Konto noch lädt oder kein Netz da ist, gehen die Körperdaten trotzdem. Sie liegen nur auf dem Gerät.
+const eins = () => !!ses && (!X.state || X.state === 'ok') && !(X.prof === null || (X.prof && X.prof.lost));
+const raus = () => `<button class="btn full" style="margin-top:12px" data-a="koOpen">Konto wechseln</button><button class="btn full" style="margin-top:12px" data-a="acOut">Abmelden</button>` + danger();
+function kontoSeite() {
+  TITLES[UI.r] = 'Mein Konto';
+  const da = X.state === 'ok' && !!X.prof && !X.err;
+  if (!da && !X.err) load();
+  const koerper = `<h2 class="lbl" id="meKo">Körper</h2><p class="mu" style="margin-bottom:18px">Bleibt auf deinem Handy, solange du es nicht freigibst, im Konto sicherst oder im Chat verschickst.</p>` + E.meForm();
+  return (da ? form('profile', profFelder(X.prof) + koerper + errBox + pri('Speichern')) :
+    spin() + koerper + '<button class="btn pri full" style="margin-top:24px" data-a="meSave">Speichern</button>') +
+    E.meMess() + '<p class="sm mu" style="margin-top:14px">Messwerte sehen Freunde nur, wenn du sie im Chat verschickst.</p>' +
+    `<h2 class="lbl">Anmeldung</h2><p>Angemeldet als <b style="overflow-wrap:anywhere">${esc(ses.email)}</b></p>` + raus();
+}
+const nurDaten = V.me;
+V.me = () => { TITLES.me = 'Meine Daten'; return eins() ? kontoSeite() : nurDaten(); };
 V.account = () => {
   TITLES.account = 'Konto';
   if (!ses || X.add) return STEP[X.step]();
-  if (!X.state || X.err || (X.state === 'ok' && X.prof === undefined)) { if (!X.err) load(); return spin(); }
-  const out = `<button class="btn full" style="margin-top:12px" data-a="koOpen">Konto wechseln</button><button class="btn full" style="margin-top:12px" data-a="acOut">Abmelden</button>` + danger();
-  if (GATE[X.state]) return GATE[X.state]() + out;
-  if (!X.prof || X.prof.lost) return nameFehlt() + out;
-  return profForm(X.prof) + `<h2 class="lbl">Angemeldet als</h2><p style="overflow-wrap:anywhere">${esc(ses.email)}</p>` + out;
+  if (eins()) return kontoSeite();
+  return (GATE[X.state] ? GATE[X.state]() : nameFehlt()) + raus();
 };
 const O = window.EISEN_OWNER;
 const PRIVACY = [
@@ -4271,6 +4311,8 @@ const F = {
     X.oob = null; await signIn(X.email, d); clear(); toast('Passwort geändert'); go('account'); fragen();
   },
   async profile() {
+    if (!E.meStore()) return;
+    if (!profNeu() && X.pub) { toast('Gespeichert'); go('tools'); return; }
     await saveProfile(typedName(), { bio: val('pfBio').trim().slice(0, 200), goal: val('pfGoal'), experience: val('pfExp') });
     clear(); await load(); toast('Gespeichert'); go('tools');
   },
@@ -4785,7 +4827,7 @@ function malWahl() {
 }
 A.daAuf = () => run(null, async () => {
   eigene(); const f = frBy(X.fid), d = E.datenStand(); if (!f) return;
-  if (!d.e && !d.k.length) { sheet('Meine Daten senden', '<p>Hier ist noch nichts eingetragen. Trainiere oder trag Gewicht und Umfänge unter „Meine Daten“ ein.</p><button class="btn pri full" style="margin-top:16px" data-a="daMe">Meine Daten öffnen</button>'); return; }
+  if (!d.e && !d.k.length) { sheet('Meine Daten senden', '<p>Hier ist noch nichts eingetragen. Trainiere oder trag Gewicht und Umfänge unter „Mein Konto“ ein.</p><button class="btn pri full" style="margin-top:16px" data-a="daMe">Meine Daten öffnen</button>'); return; }
   wahl = { f: f.id, uid: ses.uid, d, an: new Set(d.e ? ['e'] : []), diff: false };
   const fehlt = E.KARTE.filter(([k]) => ['kg', 'fat', 'arm', 'chest', 'waist', 'leg'].includes(k) && !d.k.some(x => x[0] === k)).map(x => x[1]);
   sheet('Meine Daten senden', `<div id="daW"></div><button class="btn pri full" id="daLos" style="margin-top:16px" data-a="daSend">An ${esc(f.username)} senden</button><p class="sm mu" style="margin-top:12px">${esc(f.username)} sieht nur diesen Stand. Deine Freigaben bleiben, wie sie sind. Die Karte kannst du später für beide löschen.</p>${fehlt.length ? `<button class="link" data-a="daMe">Noch nicht eingetragen: ${fehlt.join(', ')}</button>` : ''}`);
@@ -5066,7 +5108,8 @@ E.profil = () => {
   if (ses && !X.state && !X.err) load();
   rights();
   const o = {
-    zeilen: [['sub', 'account', 'lock', ses ? 'Mein Konto' : 'Anmelden oder registrieren'],
+    eins: eins(),
+    zeilen: [['sub', 'account', ses ? 'me' : 'lock', ses ? 'Mein Konto' : 'Anmelden oder registrieren', eins() ? 'Profil, Körper und Anmeldung' : ''],
       ...(ses || konten().length ? [['koOpen', '', 'swap', 'Konto wechseln', ses ? esc((me && me.username) || ses.email) : '']] : []),
       ...(isAdmin() ? [['sub', 'admin', 'users', 'Admin-Bereich']] : []), ['privacy', '', 'plans', 'Datenschutz']],
     fuss: siAn() ? 'Deine Trainings sind verschlüsselt in deinem Konto gesichert.' : me && me.share ? 'Was du freigegeben hast, sehen nur deine Freunde. Alles andere bleibt auf deinem Handy.' : 'Deine Trainings und deine Körperdaten bleiben auf deinem Handy.',
@@ -5074,7 +5117,7 @@ E.profil = () => {
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', ');
     o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, marke: E.profMarke(), zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
-      oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}<button class="ib" data-a="sub" data-v="account" aria-label="Profil bearbeiten">${ic('edit')}</button>${E.einstKnopf()}</div>` }) +
+      oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}${E.einstKnopf()}</div>` }) +
       (me.pic && !me.big ? '<div style="padding:16px var(--rand) 0"><button class="btn full" data-a="picOpen">' + ic('cam') + 'Bild neu auswählen</button><p class="sm" style="margin-top:8px">Dein Bild liegt hier nur klein vor. Neu ausgewählt ist es scharf.</p></div>' : '');
   }
   return o;
@@ -5083,15 +5126,15 @@ E.profil = () => {
 const profNeu = () => !!$('[data-form=profile]') && ['pfName', 'pfBio', 'pfGoal', 'pfExp'].some(i => { const e = $('#' + i); return e && (e.options ? Math.max(0, [...e.options].findIndex(o => o.defaultSelected)) !== e.selectedIndex : e.value !== e.defaultValue); });
 const verlassen = async () => !profNeu() || ask('Deine Änderungen am Profil sind noch nicht gespeichert.', 'Verwerfen');
 const openBack = A.back;
-A.back = async () => { if (UI.r !== 'account' || !profNeu() || await verlassen()) openBack(); };
+A.back = async () => { if (!['account', 'me'].includes(UI.r) || !profNeu() || await verlassen()) openBack(); };
 const openTab = A.tab;
 // Freunde bei jedem Öffnen frisch laden.
-A.tab = async d => { if (UI.r === 'account' && profNeu() && !await verlassen()) return; if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; X.add = false; await openTab(d); nachziehen(); };
+A.tab = async d => { if (['account', 'me'].includes(UI.r) && profNeu() && !await verlassen()) return; if (d.v === 'friends') X.fr = null; if (d.v === 'tools') X.err = ''; X.add = false; await openTab(d); nachziehen(); };
 const home = V.home;
 V.home = () => { const s = herrenlos(); return (s ? `<button class="tool" style="margin-bottom:18px" data-a="zuFrag"><div class="ic">${ic('users')}</div><div class="grow"><b>${menge(s)} ohne Konto</b><small>Tippe, um sie zuzuordnen</small></div>${ic('right')}</button>` : '') + home(); };
 // Den Admin-Bereich auch.
 const openSub = A.sub;
-A.sub = d => { X.add = false; if (d.v === 'admin') { X.adm = null; X.admErr = ''; } openSub(d); };
+A.sub = d => { X.add = false; if (d.v === 'admin') { X.adm = null; X.admErr = ''; } openSub(d); if (d.v === 'me' && $('#meKo')) $('#meKo').scrollIntoView(); };
 let neu = null;
 try { neu = sessionStorage.getItem(WECHSEL); sessionStorage.removeItem(WECHSEL); } catch (e) {}
 setTimeout(siStart, 1500);

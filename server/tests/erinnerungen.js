@@ -42,7 +42,7 @@ const seite=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data
 const p1=await mk();
 const cdp=await p1.context().newCDPSession(p1);let sw='';cdp.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(r=>sw=r.registrationId));await cdp.send('ServiceWorker.enable');
 await p1.evaluate(()=>navigator.serviceWorker.ready.then(()=>1));
-await seite(p1);ok('ohne Konto: Hinweis',/brauchst du ein Konto/.test(await p1.textContent('main')));await p1.click('main [data-v=account]');
+await seite(p1);ok('ohne Konto: Hinweis',/brauchst du ein Konto/.test(await p1.textContent('main')));await p1.click('main [data-a=sub][data-v=settings]');await p1.click('main [data-v=account]');
 await p1.click('[data-v=signup]');await p1.fill('#acMail','anna@test.de');await p1.fill('#acPw',PW);await p1.fill('#acPw2',PW);await p1.check('#acOk');await p1.click('[type=submit]');await p1.waitForSelector('#acCode');
 await adm({localId:(await ls(p1,'eisen.session')).uid,emailVerified:true,customAttributes:'{"approved":true}'});
 await tab(p1,'tools');await p1.reload();await p1.waitForSelector('[data-form=setup] #pfName');await p1.fill('#pfName','anna');await p1.click('[type=submit]');await p1.click('[data-a=suEnd]');
@@ -72,6 +72,6 @@ await tab(p1,'home');await p1.click('[data-a=chooseDay]');await p1.click('.sheet
 await p1.fill('.win','90');await p1.press('.win','Enter');await p1.click('[data-a=done]');await p1.click('[data-a=finish]');await p1.click('#askOk');await p1.waitForSelector('.hero.ende');await shot(p1,'ende');
 const e=(await wart(n=>/^erfolg/.test(n.tag))).find(n=>/^erfolg/.test(n.tag));ok('Rekord gemeldet',e&&e.t==='Neuer Rekord: Bankdrücken'&&/^90 kg/.test(e.b));console.log('     ',e&&e.t,'|',e&&e.b);
 // Abmelden trägt aus
-await tab(p1,'tools').catch(async()=>{await p1.goto(B);await tab(p1,'tools')});await p1.click('main [data-a=sub][data-v=account]');await p1.click('[data-a=acOut]');await p1.waitForSelector('#acMail');ok('Abmelden löscht alles',(await liste()).length===0&&await p1.evaluate(async()=>!localStorage.getItem('test.sub')&&!(await caches.has('push-eisen'))));
+await tab(p1,'tools').catch(async()=>{await p1.goto(B);await tab(p1,'tools')});await p1.click('main [data-a=sub][data-v=settings]');await p1.click('main [data-a=sub][data-v=account]');await p1.click('[data-a=acOut]');await p1.waitForSelector('#acMail');ok('Abmelden löscht alles',(await liste()).length===0&&await p1.evaluate(async()=>!localStorage.getItem('test.sub')&&!(await caches.has('push-eisen'))));
 await p1.setViewportSize({width:320,height:640});await seite(p1);ok('320 px ohne Überlauf',await p1.evaluate(()=>document.documentElement.scrollWidth<=320));
 ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.message.slice(0,700));process.exit(1)});

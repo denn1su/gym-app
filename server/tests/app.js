@@ -3,7 +3,7 @@ const {chromium}=require('./pw');const B='http://localhost:8099/';
 const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));p.on('response',async r=>{if(r.status()>=400&&!r.url().includes('favicon'))errs.push(r.status()+' '+r.url().slice(0,90)+(await r.text().catch(()=>'')).slice(0,300))});await p.goto(B);return p};
 const J=async u=>(await fetch(B+u)).json(),mails=()=>J('mails'),last=async to=>(await mails()).filter(m=>m.to===to).pop();
 const codeOf=async m=>/Code: (\d+)/.exec((await last(m)).body)[1];
-const nav=async(p,v)=>{if(v==='friends')return p.click('[data-a=tab][data-v=friends]');await p.click('[data-a=tab][data-v=tools]');await p.click(`[data-a=sub][data-v=${v}]`)};
+const nav=async(p,v)=>{if(v==='friends')return p.click('[data-a=tab][data-v=friends]');await p.click('[data-a=tab][data-v=tools]');if(v!=='settings')await p.click('main [data-a=sub][data-v=settings]');await p.click(`main [data-a=sub][data-v=${v}]`)};
 const ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1};
 const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/${n}.png`});
 const err=async(p,re)=>{await p.waitForFunction(r=>new RegExp(r).test([...document.querySelectorAll('#acErr')].map(x=>x.textContent).join()),re)};
@@ -21,7 +21,7 @@ const frei=async(p,...k)=>{await p.click('[data-a=tab][data-v=tools]');await p.c
 // Einrichtung nach dem Login beenden, die prüft einrichtung.js
 const zuEnde=async p=>{await p.click('[data-a=suEnd]');await p.waitForSelector('.tabs')};
 const prof=async(p,u,bio)=>{await p.click('[data-a=acReload]');await zuEnde(p);await nav(p,'account');await p.waitForSelector('#pfBio');ok('Name vorausgefüllt',await p.inputValue('#pfName')===u);await p.fill('#pfBio',bio);ok('Konto fragt kein Geburtsjahr ab',!await p.locator('#pfYear').count());if(u==='anna')await shot(p,'profil');await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=shOpen]');await p.waitForSelector('[data-a=shTog]');ok('am Anfang ist nichts freigegeben',await p.locator('[aria-checked=true]').count()===0);await frei(p,'bio');await p.click('[data-a=tab][data-v=tools]');const h=await p.textContent('.hero');ok('Profil oben: Name, Bio '+u,h.includes(u)&&h.includes(bio));
- await p.click('[data-a=sub][data-v=me]');await p.fill('#meB','1995-01-01');await p.fill('#meH','182');await p.click('[data-a=meSave]');ok('Körperdaten oben im Profil '+u,/Jahre, 182 cm/.test(await p.textContent('.hero')))};
+ await nav(p,'account');ok('Körperdaten stehen auf derselben Seite, „Meine Daten“ gibt es nicht doppelt',await p.locator('#pfBio').count()===1&&await p.locator('main [type=submit]').count()===1);await p.fill('#meB','1995-01-01');await p.fill('#meH','182');await p.click('main [type=submit]');await p.waitForSelector('.hero.prof');ok('Körperdaten oben im Profil '+u,/Jahre, 182 cm/.test(await p.textContent('.hero')))};
 const bis=async f=>{for(let i=0;i<40;i++){if(await f())return true;await new Promise(r=>setTimeout(r,150))}return false};
 const px=p=>p.locator('.ava img').count();
 const FOTO=process.env.FOTO;

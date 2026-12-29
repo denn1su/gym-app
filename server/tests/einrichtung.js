@@ -11,7 +11,7 @@ const ls=(p,k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
 const titel=(p,t)=>p.waitForFunction(t=>document.querySelector('.top h1')?.textContent===t,t);
 const breit=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const vor=p=>p.click('[data-form=setup] [type=submit]'),skip=p=>p.click('[data-a=suSkip]');
-const konto=async p=>{await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=account]')};
+const konto=async p=>{await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]')};
 const reg=async(p,m)=>{await konto(p);await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:(await ls(p,'eisen.session')).uid,emailVerified:true,customAttributes:'{"approved":true}'})};
 const login=async(p,m)=>{await konto(p);await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.click('[type=submit]')};
