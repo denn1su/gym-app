@@ -19,7 +19,7 @@ const fill=async(p,m,n)=>{
  await tab(p,'tools');await p.reload();await p.waitForSelector('[data-form=setup] #pfName');await p.fill('#pfName',n);await p.click('[type=submit]');await p.click('[data-a=suEnd]');
  await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
 const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]')};
-const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
+const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
 const [a,b]=await Promise.all([mk(),mk()]);
 await konto(a);await konto(b);const [ua,ub]=await Promise.all([fill(a,'anna@test.de','anna'),fill(b,'bob@test.de','bob')]);
 await tab(a,'friends');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
@@ -29,7 +29,7 @@ const frei=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-
 await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelector('.toast:has-text("Gespeichert")');
 const slot=async()=>((await plans()).find(p=>p.id===`${ua}_${ub}_9`)||{}).enc,s1=await slot();
 // Zweites Konto dazu
-await tab(a,'tools');await a.click('main [data-a=koOpen]');ok('aktives Konto steht im Fenster',/anna.*Aktiv/.test(await a.textContent('.sheet')));await a.click('[data-a=koNeu]');await a.waitForSelector('#acPw');
+await tab(a,'tools');await a.click('main [data-a=sub][data-v=settings]');await a.click('main [data-a=koOpen]');ok('aktives Konto steht im Fenster',/anna.*Aktiv/.test(await a.textContent('.sheet')));await a.click('[data-a=koNeu]');await a.waitForSelector('#acPw');
 ok('beim Hinzufügen bleibt das alte angemeldet',await uid(a)===ua);await shot(a,'hinzufuegen');await a.click('[data-a=koZu]');await a.waitForSelector('h2:has-text("Angemeldet als")');ok('Abbrechen führt zurück',await uid(a)===ua);
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await tab(a,'plans');await konto(a);await a.waitForSelector('h2:has-text("Angemeldet als")');ok('nach Verlassen der Seite wieder das eigene Konto',true);
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','anna@test.de');await a.fill('#acPw','falsches-passwort');await a.click('[type=submit]');await a.waitForFunction(()=>/stimmt nicht/.test(document.querySelector('#acErr').textContent));ok('falsches Passwort lässt das alte Konto in Ruhe',await uid(a)===ua);
@@ -67,9 +67,9 @@ await a.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eisen.session'));
 await konto(a);await a.click('[data-a=acOut]');await a.waitForSelector('[data-a=koTo]');ok('nach dem Abmelden steht das andere zur Wahl',!await uid(a)&&/anna/.test(await a.textContent('main')));await shot(a,'abgemeldet');
 await a.click('[data-a=koTo]');await a.waitForSelector('.hero:has-text("anna")');ok('ein Tipp genügt',await uid(a)===ua&&!(await ls(a,'eisen.konten')).length);
 // Gelöschtes Konto
-await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','chef@test.de');await a.fill('#acPw',PW);await a.click('[type=submit]');await a.click('[data-a=suEnd]');await zu(a,'anna');
+await tab(a,'tools');await a.click('main [data-a=sub][data-v=settings]');await a.click('main [data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','chef@test.de');await a.fill('#acPw',PW);await a.click('[type=submit]');await a.click('[data-a=suEnd]');await zu(a,'anna');
 await adm('delete',{localId:uc});await a.evaluate(()=>{const k=JSON.parse(localStorage.getItem('eisen.konten'));k[0].ses.exp=0;localStorage.setItem('eisen.konten',JSON.stringify(k))});
-await tab(a,'tools');await a.click('main [data-a=koOpen]');await a.click('.sheet [data-a=koTo]');await a.waitForFunction(()=>!localStorage.getItem('eisen.session'));await konto(a);await a.waitForSelector('#acMail');
+await tab(a,'tools');await a.click('main [data-a=sub][data-v=settings]');await a.click('main [data-a=koOpen]');await a.click('.sheet [data-a=koTo]');await a.waitForFunction(()=>!localStorage.getItem('eisen.session'));await konto(a);await a.waitForSelector('#acMail');
 ok('nicht mehr gültiges Konto: neu anmelden, Adresse steht da, anderes bleibt',await a.inputValue('#acMail')==='chef@test.de'&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);
 // Vom Gerät nehmen
 await a.click('[data-a=koWeg]');await a.click('#askOk');await a.waitForSelector('[data-a=koWeg]',{state:'detached'});ok('Konto vom Gerät abgemeldet, Trainings bleiben',!(await ls(a,'eisen.konten')).length&&(await v1(a,ua)).workouts.length===1);

@@ -32,8 +32,8 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     const viel = Array.from({ length: 60 }, (_, i) => wo(i * 2 + 1, 16, i % 3 ? 0 : 1)).reverse(), s = await stand(viel); A(s[0] > 15 && s[0] < 30, 'Level ' + s[0]);
     A.equal(await p.locator('.rang').count(), 7); A.equal(await p.locator('.rang.jetzt').count(), 1); await passt('seite');
     await p.click('[data-a=back]'); await p.click('.lvz'); A.equal(await p.textContent('.top h1'), 'Level'); await p.click('[data-a=back]'); await passt('start');
-    await p.click('[data-a=tab][data-v=tools]'); A.match(await text(), new RegExp(`Level[^ ]+, noch ${s[1]} Punkte bis Level ${s[2]}${s[0]}`)); await passt('profil');
-    await p.click('.pz[data-a=level]'); await p.click('[data-a=back]'); A.equal(await p.evaluate(() => window.EISEN.UI.r), 'tools');
+    await p.click('[data-a=tab][data-v=tools]'); A.match(await text(), new RegExp(`${s[0]}Level[A-Z]`)); await passt('profil');
+    await p.click('.drei [data-a=level]'); await p.click('[data-a=back]'); A.equal(await p.evaluate(() => window.EISEN.UI.r), 'tools');
     // Der längste Rang steht neben dem Level in einer Zeile
     A.equal((await stand(viel.slice(-25)))[0] >= 10, true); A.match(await text(), /Schmiedeeisen/); A(await p.evaluate(() => { const [a, b] = document.querySelectorAll('.lvk .d'); return a.offsetHeight < 60 && b.offsetHeight < 40 && a.offsetTop + a.offsetHeight > b.offsetTop; })); await passt('lang');
     // Training beenden: Punkte, Aufstieg und Rang
@@ -48,7 +48,7 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     for (const h of [[], ['erfolge', 'train', 'plan', 'termine', 'age', 'h', 'kg']]) A.equal('level' in (await teil(h)).i, false);
     A.deepEqual(await p.evaluate(() => window.EISEN.shareOnly({ v: 1, x: [], i: { level: 5, age: 30 } }, new Set(['age'])).i), { age: 30 }, 'zurückgenommen heißt gelöscht');
     const lies = v => p.evaluate(v => { const t = window.EISEN.readTraining({ v: 1, i: { level: v } }); return [t.i.level, window.EISEN.freundKopf(t)]; }, v);
-    A.match((await lies(12))[1], /Schmiedeeisen.*12/);
+    A.match((await lies(12))[1], /12.*Schmiedeeisen/);
     for (const v of ['<img src=x>', -3, 0, null, {}, [7], 1e300, '9']) { const [n, h] = await lies(v); A(n === 0 || (Number.isInteger(n) && n >= 1 && n <= 999), String(v)); A.doesNotMatch(h, /<img|undefined|NaN/); }
     A.deepEqual(errs, []); await c.close();
   }

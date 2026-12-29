@@ -36,7 +36,7 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
     };
   };
   const login = async (p, m) => { await konto(p); await p.fill('#acMail', m); await p.fill('#acPw', PW); await p.click('[type=submit]'); await p.waitForSelector('text=Angemeldet als'); };
-  const wechsel = async (p, name) => { await p.evaluate(() => window.EISEN.go('home')); await tab(p, 'tools'); await p.click('main [data-a=koOpen]'); await p.click(`.sheet [data-a=koTo]:has-text("${name}")`); await p.waitForSelector(`.toast:has-text("Angemeldet als ${name}")`); };
+  const wechsel = async (p, name) => { await p.evaluate(() => window.EISEN.go('home')); await tab(p, 'tools'); await p.click('main [data-a=sub][data-v=settings]'); await p.click('main [data-a=koOpen]'); await p.click(`.sheet [data-a=koTo]:has-text("${name}")`); await p.waitForSelector(`.toast:has-text("Angemeldet als ${name}")`); };
 
   await Promise.all([(async () => {
     const a = await mk(), b = await mk();
@@ -81,7 +81,7 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
     await konto(a); await a.click('[data-a=koOpen]'); await a.click('[data-a=koNeu]'); await a.fill('#acMail', 'anna@test.de'); await a.fill('#acPw', PW); await a.click('[type=submit]'); await a.waitForFunction(() => JSON.parse(window.__eisenExport()).workouts.length); ok('nach dem Anmelden sind sie wieder da', (await zeigt(a)).split(',').length === 5);
     // Ohne Konto lassen
     await setze(a, { 'eisen.v1': seed(['z']) }); await a.click('.sheet [data-a=zuFrei]'); await a.reload(); await a.waitForTimeout(400); ok('„Keinem Konto zuordnen“ fragt nicht noch einmal und behält alles', !(await a.locator('#bd').count()) && await n(a) === 'z');
-    await a.evaluate(() => window.EISEN.go('tools')); await a.click('main [data-a=koOpen]'); await a.click('[data-a=zuFrag]'); ok('lässt sich später nachholen', await a.locator('.sheet [data-a=zuTo]').count() === 2); await a.click('.sheet [data-a=zuTo]:has-text("anna")'); await a.waitForSelector('.toast:has-text("anna")');
+    await a.evaluate(() => window.EISEN.go('settings')); await a.click('main [data-a=koOpen]'); await a.click('[data-a=zuFrag]'); ok('lässt sich später nachholen', await a.locator('.sheet [data-a=zuTo]').count() === 2); await a.click('.sheet [data-a=zuTo]:has-text("anna")'); await a.waitForSelector('.toast:has-text("anna")');
     // Konto löschen
     await konto(a); await a.evaluate(() => { const u = JSON.parse(localStorage.getItem('eisen.session')).uid; localStorage.setItem('eisen.zurueckgezogen', JSON.stringify({ [u]: ['x'], andere: ['y'] })); }); await a.click('[data-a=acDel]'); await a.fill('#delPw', PW); await a.click('.sheet [type=submit]'); await a.waitForSelector('text=Konto gelöscht'); ok('Konto gelöscht: zurückgezogene Anfragen sind weg', await a.evaluate(() => localStorage.getItem('eisen.zurueckgezogen')) === '{"andere":["y"]}'); ok('Konto gelöscht: Trainings bleiben ohne Konto', (await zeigt(a)).split(',').length === 6 && await v1(a, ua) === null && !await ls(a, 'eisen.daten'));
   })(), (async () => {
