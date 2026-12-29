@@ -12,7 +12,7 @@ const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(600);await 
 const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`);
 // Konto mit bestätigter Adresse und Freigabe, aber noch ohne Benutzernamen
 const neu=async(p,m,wunsch)=>{
- await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
+ await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:await p.evaluate(()=>JSON.parse(localStorage['eisen.session']).uid),emailVerified:true,customAttributes:'{"approved":true}'});
  if(wunsch)await p.evaluate(w=>localStorage.setItem('eisen.wish',JSON.stringify(w)),wunsch);
  await p.reload()};

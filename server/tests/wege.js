@@ -41,7 +41,7 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
     // Aus einer Unterseite heraus geht es ebenso
     await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Level' }).click(); await p.waitForFunction(() => EISEN.UI.r === 'level'); await p.click('[data-a=back]'); A.equal(await wo(), 'tools');
     // Ungespeichertes in „Meine Daten“ bleibt erhalten
-    await p.click('main [data-v=me]'); await p.fill('#meH', '181'); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Scheibenrechner' }).click(); await p.waitForFunction(() => EISEN.UI.r === 'plates'); A.equal(JSON.parse(await p.evaluate(() => __eisenExport())).me.h, 181);
+    await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-v=me]'); await p.fill('#meH', '181'); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Scheibenrechner' }).click(); await p.waitForFunction(() => EISEN.UI.r === 'plates'); A.equal(JSON.parse(await p.evaluate(() => __eisenExport())).me.h, 181);
     // Plan: Aktionen stehen offen auf der Seite
     await p.click('.tabs [data-v=plans]'); await p.click('.kach button'); A.equal(await p.locator('main .menu [data-a=sharePlan]').count(), 1); A.equal(await p.locator('main .menu [data-a=delPlan]').count(), 1); await p.click('main [data-a=sharePlan]'); A.equal(await wo(), 'Plan teilen');
     A.deepEqual(errs, []); await c.close(); console.log(`ok   ${width} px: ${n} Wege mit zwei Tipps`);

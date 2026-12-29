@@ -13,7 +13,7 @@ const tab=(p,v)=>p.click(`[data-a=tab][data-v=${v}]`),ls=(p,k)=>p.evaluate(k=>JS
 const n=p=>p.evaluate(()=>{const e=document.querySelector('[data-a=glocke] .nz');return e?+e.textContent:0}),auf=async p=>{await tab(p,'home');await p.click('[data-a=glocke]');await p.waitForSelector('main .neu,main .empty')};
 const rechte=(p,attr)=>js(A+'projects/demo-eisen/accounts:update',{localId:p.uid,emailVerified:true,customAttributes:JSON.stringify({approved:true,...attr})},own);
 const neu=async(p,u,attr)=>{
- await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',u+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
+ await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',u+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  p.uid=(await ls(p,'eisen.session')).uid;await rechte(p,attr);
  await p.evaluate(w=>localStorage.setItem('eisen.wish',JSON.stringify(w)),u);await p.reload();await p.waitForFunction(()=>(JSON.parse(localStorage.getItem('eisen.me')||'null')||{}).username);await p.click('[data-a=suEnd]')};
 const [a,b]=await Promise.all([mk(),mk()]);
@@ -74,5 +74,5 @@ await b.evaluate(async u=>{const c=await caches.open('push-eisen');await c.put('
 /* ---- Unsinn im Speicher, Abmelden ---- */
 await auf(b);await b.click('.nl:has-text("Mitteilungen") [data-a=glDel]').catch(()=>{});await tab(b,'home');await b.click('[data-a=glocke]');ok('Tipp bleibt ausgeblendet',!/Alles einschalten/.test(await text(b)));
 for(const s of['kein json','[]','{"'+b.uid+'":{"l":5,"ges":"x","aus":null}}','{"'+b.uid+'":{"l":[null,{"x":5},{"k":"a","t":9e15,"x":"<img src=x onerror=alert(1)>","g":"\\"><b>"}]}}']){await b.evaluate(s=>localStorage.setItem('eisen.glocke',s),s);await b.reload();await auf(b)}ok('Unsinn im Speicher bleibt harmlos',!await b.locator('main img').count());
-await tab(b,'tools');await b.click('main [data-a=sub][data-v=account]');await b.click('[data-a=acOut]');await b.click('#askOk',{timeout:1500}).catch(()=>{});await bis(async()=>!await ls(b,'eisen.session'));await auf(b);ok('abgemeldet: nichts vom Konto zu sehen',!/anna|Passwort|Admin/.test(await text(b)));
+await tab(b,'tools');await b.click('main [data-a=sub][data-v=settings]');await b.click('main [data-a=sub][data-v=account]');await b.click('[data-a=acOut]');await b.click('#askOk',{timeout:1500}).catch(()=>{});await bis(async()=>!await ls(b,'eisen.session'));await auf(b);ok('abgemeldet: nichts vom Konto zu sehen',!/anna|Passwort|Admin/.test(await text(b)));
 ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});

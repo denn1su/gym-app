@@ -17,7 +17,7 @@ const seite=async c=>{const p=await c.newPage();p.setDefaultTimeout(9000);p.on('
 const auf=async p=>{const n=await seite(p.context());await p.close();await n.goto(B);return n};
 const titel=(p,t)=>p.waitForFunction(t=>document.querySelector('.top h1')?.textContent===t,t),fenster=p=>p.waitForSelector('.sheet [data-a=shJa]');
 const an=(p,w)=>p.locator(w+' [data-a=shTog][aria-checked=true]').count(),bis=async f=>{for(let i=0;i<50;i++){if(await f())return true;await new Promise(r=>setTimeout(r,150))}return false};
-const reg=async(p,n)=>{await p.goto(B);await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',n+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
+const reg=async(p,n)=>{await p.goto(B);await p.click('[data-a=tab][data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]');await p.click('[data-v=signup]');await p.fill('#acMail',n+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:await p.evaluate(()=>JSON.parse(localStorage['eisen.session']).uid),emailVerified:true,customAttributes:'{"approved":true}'});await p.reload();await titel(p,'Benutzername');await p.fill('#pfName',n);await p.click('[data-form=setup] [type=submit]');await titel(p,'Bild und Bio')};
 let [a,b]=await Promise.all([mk(),mk()]);
 // Alte Fassung: kennt weder die Vorauswahl noch das Level

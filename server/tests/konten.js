@@ -17,8 +17,8 @@ const fill=async(p,m,n)=>{
  await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  await adm('update',{localId:await uid(p),emailVerified:true,customAttributes:'{"approved":true}'});
  await tab(p,'tools');await p.reload();await p.waitForSelector('[data-form=setup] #pfName');await p.fill('#pfName',n);await p.click('[type=submit]');await p.click('[data-a=suEnd]');
- await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
-const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=account]')};
+ await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]');await p.waitForSelector('#pfBio');await p.fill('#pfBio','Bio von '+n);await p.click('[type=submit]');await p.waitForSelector('[data-a=picOpen]');return uid(p)};
+const konto=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]')};
 const zu=async(p,n)=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=koOpen]');await p.click(`.sheet [data-a=koTo]:has-text("${n}")`);await p.waitForSelector(`.toast:has-text("Angemeldet als ${n}")`);await p.waitForSelector(`.hero:has-text("${n}")`)};
 const [a,b]=await Promise.all([mk(),mk()]);
 await konto(a);await konto(b);const [ua,ub]=await Promise.all([fill(a,'anna@test.de','anna'),fill(b,'bob@test.de','bob')]);
@@ -30,10 +30,10 @@ await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelec
 const slot=async()=>((await plans()).find(p=>p.id===`${ua}_${ub}_9`)||{}).enc,s1=await slot();
 // Zweites Konto dazu
 await tab(a,'tools');await a.click('main [data-a=sub][data-v=settings]');await a.click('main [data-a=koOpen]');ok('aktives Konto steht im Fenster',/anna.*Aktiv/.test(await a.textContent('.sheet')));await a.click('[data-a=koNeu]');await a.waitForSelector('#acPw');
-ok('beim Hinzufügen bleibt das alte angemeldet',await uid(a)===ua);await shot(a,'hinzufuegen');await a.click('[data-a=koZu]');await a.waitForSelector('h2:has-text("Angemeldet als")');ok('Abbrechen führt zurück',await uid(a)===ua);
-await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await tab(a,'plans');await konto(a);await a.waitForSelector('h2:has-text("Angemeldet als")');ok('nach Verlassen der Seite wieder das eigene Konto',true);
+ok('beim Hinzufügen bleibt das alte angemeldet',await uid(a)===ua);await shot(a,'hinzufuegen');await a.click('[data-a=koZu]');await a.waitForSelector('main p:has-text("Angemeldet als")');ok('Abbrechen führt zurück',await uid(a)===ua);
+await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await tab(a,'plans');await konto(a);await a.waitForSelector('main p:has-text("Angemeldet als")');ok('nach Verlassen der Seite wieder das eigene Konto',true);
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');await a.fill('#acMail','anna@test.de');await a.fill('#acPw','falsches-passwort');await a.click('[type=submit]');await a.waitForFunction(()=>/stimmt nicht/.test(document.querySelector('#acErr').textContent));ok('falsches Passwort lässt das alte Konto in Ruhe',await uid(a)===ua);
-await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector('h2:has-text("Angemeldet als")');ok('dasselbe Konto wird nicht doppelt geführt',!(await ls(a,'eisen.konten')||[]).length);
+await a.fill('#acPw',PW);await a.click('[type=submit]');await a.waitForSelector('main p:has-text("Angemeldet als")');ok('dasselbe Konto wird nicht doppelt geführt',!(await ls(a,'eisen.konten')||[]).length);
 await a.click('[data-a=koOpen]');await a.click('[data-a=koNeu]');const uc=await fill(a,'chef@test.de','chef');
 ok('zweites Konto aktiv, erstes wartet',uc!==ua&&await uid(a)===uc&&(await ls(a,'eisen.konten')).map(k=>k.ses.uid).join()===ua);
 ok('neues Konto erbt keine Freigabe und keine Bio',(await ls(a,'eisen.me')).shares===0&&!/Bio von anna/.test(await a.textContent('main')));

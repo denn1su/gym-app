@@ -12,7 +12,7 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
   const ls = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
   const tab = (p, v) => p.click(`[data-a=tab][data-v=${v}]`);
   const auf = async (p, m) => {
-    await tab(p, 'tools'); await p.click('main [data-a=sub][data-v=account]'); await p.click('[data-v=signup]'); await p.fill('#acMail', m); await p.fill('#acPw', PW); await p.fill('#acPw2', PW); await p.check('#acOk'); await p.click('[type=submit]'); await p.waitForSelector('#acCode');
+    await tab(p, 'tools'); await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]'); await p.click('[data-v=signup]'); await p.fill('#acMail', m); await p.fill('#acPw', PW); await p.fill('#acPw2', PW); await p.check('#acOk'); await p.click('[type=submit]'); await p.waitForSelector('#acCode');
     return (await ls(p, 'eisen.session')).uid;
   };
   const frei = async (p, uid, x = { approved: true }) => { await adm('update', { localId: uid, emailVerified: true, customAttributes: JSON.stringify(x) }); await tab(p, 'tools'); await p.reload(); };
@@ -37,7 +37,7 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
 
   // Wunschname
   const h = await mk(), ue = await auf(h, 'emil@test.de'); await frei(h, ue, {});
-  await tab(h, 'tools'); await h.click('main [data-a=sub][data-v=account]'); await h.waitForSelector('#inMsg'); await h.fill('#pfName', 'emil_geheim'); await h.fill('#inMsg', 'Hallo'); await h.click('main [type=submit]'); await h.waitForSelector('#inMsg', { state: 'detached' });
+  await tab(h, 'tools'); await h.click('main [data-a=sub][data-v=settings]');await h.click('main [data-a=sub][data-v=account]'); await h.waitForSelector('#inMsg'); await h.fill('#pfName', 'emil_geheim'); await h.fill('#inMsg', 'Hallo'); await h.click('main [type=submit]'); await h.waitForSelector('#inMsg', { state: 'detached' });
   const w = await ls(h, 'eisen.wish'); ok('Wunschname ist an das Konto gebunden', w && w.uid === ue && w.name === 'emil_geheim');
   // Die Anmeldung ist weg, jemand anderes legt auf demselben Gerät ein Konto an.
   await h.evaluate(() => localStorage.removeItem('eisen.session')); await h.reload();

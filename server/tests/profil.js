@@ -21,14 +21,14 @@ const URL = process.env.APP || 'http://localhost:8098/';
     // Verglichen wird mit demselben Stand der Vorwoche: Das Training vom letzten Freitag (vor 5 Tagen) zählt noch nicht.
     const ws = [wo(40, 80), wo(8, 90), wo(5, 95), wo(1, 100, [{ exId: 'bank', kind: '1RM', v: 100, txt: '100 kg × 8 → 126,7 kg' }])], body = [{ t: MI - 30 * D, w: 84 }, { t: MI - D, w: 82.5 }];
     let t = await zeige({ workouts: ws, body });
-    A.match(t, /82,5 kg1\.000 kgDiese Woche100 kg mehr100 kgRekord8-mal Bankdrücken Anmelden oder registrierenMeine EntwicklungMeine Daten$/);
-    // Nur das Wichtigste: zwei Werte, das Level als Medaille auf dem Foto, drei Zeilen, Einstellungen hinter dem Zahnrad, keine Gruppen
-    A.deepEqual(await p.evaluate(() => [document.querySelectorAll('.werte>*').length, document.querySelectorAll('main .tool').length, document.querySelectorAll('main .lbl, main .pz').length]), [2, 3, 0]);
+    A.match(t, /82,5 kg1\.000 kgDiese Woche100 kg mehr100 kgRekord8-mal BankdrückenEntwicklungGewicht 82,5 kg, 1,5 kg weniger seit 23\. NovemberKraft \d+ % mehr als im NovemberAnmelden oder registrieren$/);
+    // Nur das Wichtigste: zwei Werte, das Level als Medaille auf dem Foto, die Entwicklung als Kurve, abgemeldet eine Zeile. Alles andere hinter dem Zahnrad, keine Gruppen
+    A.deepEqual(await p.evaluate(() => [document.querySelectorAll('.werte>*').length, document.querySelectorAll('main .tool').length, document.querySelectorAll('main .pz').length, document.querySelectorAll('.entw svg').length]), [2, 1, 0, 1]);
     // Ruhig: Das Foto beginnt ganz oben und geht über die ganze Breite, alle Werte haben dieselbe Größe und stehen auf einer Höhe
     A.deepEqual(await p.evaluate(() => { const q = document.querySelector('.ft').getBoundingClientRect(), d = [...document.querySelectorAll('.werte .d')]; return [q.top, q.left, q.width === innerWidth, new Set(d.map(x => getComputedStyle(x).fontSize)).size, new Set(d.map(x => Math.round(x.getBoundingClientRect().top))).size]; }), [0, 0, true, 1, 1]);
-    for (const v of ['me', 'account', 'settings']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v);
+    for (const v of ['account', 'settings']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v);
     await p.click('.werte [data-a=exStat]'); A.equal(await p.inputValue('#stSel'), 'bank'); A.match((await p.textContent('main')).replace(/\s+/g, ' '), /Am stärksten verbessert[^+]*in 4 Wochen\+25 %/);
-    await p.click('.tabs [data-v=tools]'); await p.click('main [data-v=settings]'); for (const v of ['backup', 'push']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v); for (const v of ['shOpen', 'tour', 'privacy']) A(await p.locator(`main [data-a=${v}]`).count(), v);
+    await p.click('.tabs [data-v=tools]'); await p.click('main [data-v=settings]'); for (const v of ['me', 'account', 'backup', 'push']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v); for (const v of ['shOpen', 'tour', 'privacy']) A(await p.locator(`main [data-a=${v}]`).count(), v);
     // Montag ohne Training: die letzte Woche steht vorn
     t = await zeige({ workouts: ws, body }, MI + 5 * D); A.match(t, /1\.000 kgLetzte Woche850 kg weniger/);
     // Nur Körpergewicht: Sätze statt Kilo

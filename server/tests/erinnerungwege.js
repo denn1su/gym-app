@@ -16,7 +16,7 @@ const stub=()=>{let s=JSON.parse(localStorage.getItem('test.sub')||'null');const
 const c=await br.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Berlin',locale:'de-DE',permissions:['notifications']});await c.addInitScript(stub);await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));
 const auf=async()=>{p=await c.newPage();await p.addLocatorHandler(p.locator('#puJa'),()=>p.click('.sheet .ghost[data-a=close]'));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B)};await auf();
 const ls=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k),tab=v=>p.click(`[data-a=tab][data-v=${v}]`);
-const konto=async()=>{await p.waitForTimeout(1500);if(await p.locator('[data-a=suEnd]').count())await p.click('[data-a=suEnd]');await tab('tools');await p.waitForLoadState('networkidle');await p.click('main [data-a=sub][data-v=account]')};
+const konto=async()=>{await p.waitForTimeout(1500);if(await p.locator('[data-a=suEnd]').count())await p.click('[data-a=suEnd]');await tab('tools');await p.waitForLoadState('networkidle');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]')};
 const seite=async()=>{await tab('tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=push]')};
 const neu=async n=>{await p.click('[data-v=signup]');await p.fill('#acMail',n+'@test.de');await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');
  ids[n]=(await ls('eisen.session')).uid;await js(A+'projects/demo-eisen/accounts:update',{localId:ids[n],emailVerified:true,customAttributes:'{"approved":true}'},own);
