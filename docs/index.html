@@ -174,13 +174,16 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 /* ---- Fläche oben ---- */
 .hero{position:relative;overflow:hidden;background:var(--a);margin:-18px calc(50% - 50vw) 0;padding:max(var(--st) + 30px,var(--ob)) max(20px,calc(50vw - 300px)) 30px}
 .hero.bild{--o:var(--kn);height:calc(var(--o) - 18px + clamp(340px,47vh,440px));padding-top:var(--o);margin-bottom:18px}
-.hero.bild>img{--bb:min(560px,131vw);position:absolute;width:var(--bb);max-width:none;left:calc(50% - .539*var(--bb));top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
+.hero.bild{--bb:min(560px,131vw)}
+/* Zwei Zeilen Angaben unten rechts: Das Bild ist dann so hoch, dass Kilo (tiefster Punkt bei .555 der Breite) darüber Platz hat */
+.hero.bild:has(.strips br){min-height:calc(var(--o) + 114px + .555*var(--bb))}
+.hero.bild>img{position:absolute;width:var(--bb);max-width:none;left:calc(50% - .539*var(--bb));top:calc(var(--o) + 26px);-webkit-mask:linear-gradient(#000 72%,transparent 96%);mask:linear-gradient(#000 72%,transparent 96%)}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
 .hero.bild .strips{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
 .hero .card{background:#0C0D0F8C}
 .hero.ende{min-height:300px}
-.ek{margin-top:52px}.ek h1{position:relative}.ek .kilo{position:absolute;width:min(48%,230px);right:-18px;bottom:-20px}
+.ek{margin-top:52px}.ek h1{position:relative}.ek .kilo{position:absolute;width:min(40%,230px);right:-14px;bottom:-14px}
 .hero.ende>*{position:relative}
 .kilo{display:block;aspect-ratio:1;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
 .empty+.kilo,.btn+.kilo{width:min(68%,270px);margin:28px auto 0}
@@ -586,7 +589,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .sw.on{background:var(--c)}.sw.on::after{left:30px;background:#fff}
 .dunkel .big{font-size:min(46vw,220px);text-align:center;margin:9vh 0 8px;color:var(--acc)}
 @media (max-width:379px){.cell.tp>svg{width:15px;height:15px;top:5px;right:2px;stroke-width:2.8}.cell.tp>small{left:4px}.st2>div{padding-left:4px;padding-right:4px}.st2 .stepper{grid-template-columns:38px minmax(0,1fr) 38px}.st2 .stepper input{font-size:29px}.sets .kopf,.set{grid-template-columns:52px minmax(0,1fr) minmax(0,1.15fr) 22px;gap:4px;padding-left:8px;padding-right:8px}.set .jetzt{font-size:23px}.set .alt{font-size:15px}.count b{font-size:104px}}
-@media (max-width:359px){.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.rest .kilo{width:50px;margin-top:0}.tabs button{font-size:13px}}
+@media (max-width:359px){.ft .marke{width:22vw}.sub button{padding:0 7px}.rest .l.k{display:none}.rest .t{margin-left:0;font-size:40px}.rest .kilo{width:50px;margin-top:0}.tabs button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.btn.halt i{transition:clip-path 1s linear!important}}
 </style>
 </head>
@@ -1215,7 +1218,7 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
 const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Verlauf','cal'],['tools','Profil','me']];
-const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximal-kraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
+const TITLES={home:'Start',plans:'Pläne',history:'Verlauf',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheiben',orm:'Maximalkraft',timer:'Pause',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',food:'Essen',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
 const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
@@ -2100,7 +2103,7 @@ const alles=()=>{
     ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
     ['Du und EISEN',[...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
-      ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
+      ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(kp.einr?[['check','Einrichtung',()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
 A.alles=()=>sheet('Alles in EISEN',alles().map(([t,l],g)=>`<h4 class="lbl">${t}</h4><div class="alles">${l.map(([i,n],z)=>`<button data-a="alGo" data-v="${g}.${z}" data-n="${n}">${ic(i)}<span>${n}</span></button>`).join('')}</div>`).join(''));
@@ -3285,7 +3288,7 @@ const TOUR=[
   {id:'sticker',t:'Sticker',x:['Tipp im Chat auf das Gesicht neben dem Plus und such einen aus.','Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.'],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
-  {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Deine Kalorien stehen auf der Startseite neben deinem Level.'],
+  {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Deine Kalorien stehen auf der Startseite.'],
     b:()=>`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:'Essen öffnen',geh:()=>{go('home');A.sub({v:'food'})}},
   {id:'glocke',t:'Die Glocke',x:['Oben links steht, was dich betrifft und was neu ist.','Ist EISEN offen, klingen Nachrichten nach Hantelscheiben.'],
@@ -5233,7 +5236,7 @@ E.profil = () => {
   if (ses && !X.state && !X.err) load();
   rights();
   const o = {
-    eins: eins(),
+    eins: eins(), einr: !!(ses && me && me.username),
     zeilen: [['sub', 'account', ses ? 'me' : 'lock', ses ? 'Mein Konto' : 'Anmelden oder registrieren', eins() ? 'Profil, Körper und Anmeldung' : ''],
       ...(ses || konten().length ? [['koOpen', '', 'swap', 'Konto wechseln', ses ? esc((me && me.username) || ses.email) : '']] : []),
       ...(isAdmin() ? [['sub', 'admin', 'users', 'Admin-Bereich']] : []), ['privacy', '', 'plans', 'Datenschutz']],
@@ -5285,7 +5288,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-17';
+const NEU = '2026-12-29-18';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

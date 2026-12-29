@@ -257,6 +257,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: Durchgang durch die ganze App: Kilo hat auf der Startseite bei geplantem Training und auf „Training beendet“ mehr Platz (`.hero.bild`, `.ek .kilo`), Medaille im Profil auf kleinen Handys kleiner, Überschrift „Maximalkraft“ ohne Trennung, Tour-Text zu Kalorien stimmt wieder. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo bekommt Muskeln: Das Level bestimmt, wie stark er wird, die Trainings, an welchen Muskelgruppen. Neuer Test `server/tests/muskeln.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Der Stift im Profil neben dem Zahnrad öffnet wieder direkt „Mein Konto“. Keine Änderung bei Google nötig
 - 29.12.2026: Entwicklung als Kurve direkt im Profil. „Mein Konto“ und „Meine Daten“ sind eine Seite (`kontoSeite()`) mit einem Speichern-Knopf, zu finden hinter dem Zahnrad. Was nur auf dem Gerät bleibt und was Freunde sehen, ist unverändert. Keine Änderung bei Google nötig
