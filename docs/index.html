@@ -3106,7 +3106,7 @@ const TOUR=[
   {id:'essen',t:'Essen',x:['Such ein Lebensmittel oder scann den Barcode der Packung.','EISEN zählt Kalorien und Eiweiß für dich zusammen.','Deine Kalorien stehen auf der Startseite neben deinem Level.'],
     b:()=>`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:'Essen öffnen',geh:()=>{go('home');A.sub({v:'food'})}},
-  {id:'glocke',t:'Die Glocke',x:['Oben links siehst du alles, was dich betrifft. Tipp auf eine neue Funktion, und du siehst, wie es geht.','Schreibt dir ein Freund, hörst du in EISEN Hantelscheiben.'],
+  {id:'glocke',t:'Die Glocke',x:['Oben links steht, was dich betrifft und was neu ist.','Schreibt ein Freund, hörst du Hantelscheiben.'],
     b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[['Max lädt dich ein','Push, Freitag um 18:00 Uhr'],['Neu in EISEN','Sieh dir an, wie es geht']].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
     k:'Glocke öffnen',geh:()=>{go('home');if(A.glocke)A.glocke()}},
   {id:'app',t:'Als App',x:['Installiert öffnet sich EISEN ohne Browser und mit eigenem Symbol.','Tipp im Profil auf „Als App installieren“.','Auf dem iPhone geht das über „Teilen“ in Safari. EISEN zeigt dir, wo.'],
