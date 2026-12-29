@@ -18,8 +18,10 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const rot = await mal('333333|rot|tank.gelb'); A(rot.kopf[0] > rot.kopf[2] + 50, 'rot: ' + rot.kopf); A(rot.brust[0] > 90 && rot.brust[2] < rot.brust[0] - 40, 'gelb: ' + rot.brust);
   const stark = await mal('555555|blau|'); A(Math.abs(stark.voll - blau.voll) > .004, 'Muskeln ändern den Umriss');
   if (SHOTS) await p.screenshot({ path: SHOTS + '/k3-probe.png' });
+  await p.close();
   // Fehlen die Dateien, kommt das fertige Bild
   const q = await seite(); await q.route('**/img/kilo/3d/**', r => r.abort()); await q.goto(URL); await q.waitForSelector('.tabs'); await q.evaluate(() => window.EISEN.A.kiloSeh()); await q.waitForFunction(() => document.querySelector('canvas.mu')?.dataset.da); A.equal(await q.evaluate(() => document.querySelector('canvas.mu').dataset.k3 || ''), '');
+  await q.close();
   // Ruhige Bewegungen: ein Bild, das steht
   const r = await seite({ reducedMotion: 'reduce' }); await r.goto(URL); await r.waitForSelector('.tabs'); await r.evaluate(() => window.EISEN.A.kiloSeh()); await r.waitForFunction(() => document.querySelector('canvas.mu')?.dataset.da); const bild = () => r.evaluate(() => document.querySelector('canvas.mu').toDataURL()), eins = await bild(); await r.waitForTimeout(500); A.equal(await bild(), eins);
   A.deepEqual(errs, []); await b.close(); console.log('OK');
