@@ -1,6 +1,6 @@
 # Übergabe: EISEN (Gym-App)
 
-**Stand: 28.12.2026**
+**Stand: 29.12.2026**
 
 Mit dieser Datei kann jemand die App weiterführen, der sie noch nicht kennt: du selbst, eine andere Person oder Claude in einem anderen Konto. Sie wird bei jeder größeren Änderung mitgepflegt (Regel in `CLAUDE.md`).
 
@@ -110,6 +110,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Kilo, das blaue Maskottchen: läuft mit Stirnband und ernstem Blick in den fünf Bildern der Startseite herum (`MOTIVE`, mit demselben Licht gerendert wie die Hanteln). Zuerst steht das stille Bild da (`docs/img/kilo/start-….webp`), sobald die Bewegung geladen ist, übernimmt `start-…-lauf.webp` (`laufen()`), nicht bei „Bewegung reduzieren“ oder im Datensparmodus. Sonst kommt er dort vor, wo etwas passiert: in der Satzpause und beim Pausentimer, bei einem neuen Rekord (`rekJetzt()`), nach einer fertigen Übung und dem letzten Satz, nach dem Training, wenn ein Training geplant oder ein Plan angelegt ist, beim Eiweißziel, beim Laden, im Update-Fenster, in der Tour und auf leeren Seiten. Kurze Meldungen mit Kilo: `toast(text, bild)`, nie bei Fehlern. Nicht als Schmuck neben Überschriften oder Zahlen, das wirkte unruhig. `kilo(name)` baut das Bild, bei „Bewegung reduzieren“ oder wenn das bewegte Bild offline fehlt, kommt die stille Fassung.
 - „Jetzt online“, „schreibt gerade …“ und „zuletzt online“ im Kopf des Chats, in den Einstellungen abschaltbar, dann sieht man es auch bei Freunden nicht.
 - Mitteilungen verschwinden, sobald man das Zugehörige in der App geöffnet hat (`E.gesehen()`).
+- Level (`punkte()`, `levelAus()`, Werte in `LV` und `RANG`): 100 Punkte für einen Trainingstag, 5 je Arbeitssatz (bis 30 am Tag), 25 je Rekord (bis 5 am Tag), 50 für jede weitere Trainingswoche in Folge. Level 2 braucht 100 Punkte, jedes weitere 50 mehr als das davor. Sieben Ränge von Roheisen bis Wolfram, mit jedem liegt mehr auf der Stange. Gewicht zählt nicht, eine Pause kostet nichts. Nichts davon wird gespeichert, alles ergibt sich aus den Trainings, auch aus früheren. Wer `LV` oder die Stufen ändert, verschiebt deshalb die Level aller Nutzer. Zu sehen auf der Startseite, im Profil, auf der eigenen Seite (`V.level`), am Ende des Trainings (`lvEnde()`) und bei einem Aufstieg in der Mitteilung „Erfolge“. Freunde sehen nur die Zahl und den Rang, mit eigener Freigabe „Level“. Sie steht in `i`, damit auch ältere Fassungen sie beim Zurücknehmen löschen. Prüft `server/tests/level.js`.
 - Glocke oben auf den Hauptseiten mit der Seite „Neues“ (`V.glocke`): oben, was wartet (Anfragen, Einladungen, Nachrichten, für Admins neue Anmeldungen), darunter, was passiert ist (Zu- und Absagen, angenommene Anfragen, geänderte Rechte, angefordertes Passwort, Updates). Ein Tipp öffnet das Zugehörige. Die Zahl verschwindet, sobald man die Seite geöffnet hat. Einträge lassen sich einzeln oder alle löschen (`loesche()`), offene Anfragen und Einladungen bleiben dabei unter „Freunde“.
 - Erinnerungen als Push-Mitteilung auf Android und iPhone. Die App fragt einmal beim Öffnen oder in der Einrichtung, mit der Erlaubnis ist alles an. Einzeln ausschalten unter **Profil > Einstellungen > Mitteilungen**, bewusst Ausgeschaltetes bleibt aus. „Vor dem Training“ (30 Minuten bis 3 Stunden), „Woche planen“ (Freitag bis Sonntag, nur wenn die nächste Woche leer ist) und „Erfolge“ gleich nach dem Training. Braucht ein Konto. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen (ab iOS 16.4), Bild und Knopf zeigt nur Android.
 - Essen (`V.food`, Abschnitt „Essen“ im Skript): Tagebuch nach vier Mahlzeiten und Getränken mit Tagesziel, Eiweiß, Kohlenhydraten, Fett und den letzten sieben Tagen. Zu finden unter **Profil > Essen und Kalorien**, nach dem Einschalten auch auf der Startseite. Abschaltbar, das Tagebuch bleibt dann erhalten.
@@ -248,6 +249,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: Level mit Punkten und Rängen, eigene Freigabe für Freunde, Seite in der Tour, Datenschutztext ergänzt. Neuer Test `server/tests/level.js`. Keine Änderung bei Google nötig
 - 28.12.2026: Kilo an mehr Stellen, an denen etwas passiert (Pause, Rekord, Übung geschafft, Planen, Eiweißziel, Laden, Update, leere Seiten). Keine Änderung bei Google nötig
 - 28.12.2026: Kilo läuft in den Bildern der Startseite herum. Keine Änderung bei Google nötig
 - 28.12.2026: Kilo auf der Startseite in die Hantelbilder gerendert statt davorgestellt, mit ernstem Blick und Stirnband. Keine Änderung bei Google nötig

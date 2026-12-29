@@ -31,7 +31,7 @@ await a.fill('#meB','1995-01-01');await a.click('.chip:has-text("Männlich")');a
 await a.click('.chip:has-text("2:00")');await shot(a,'5-training');await vor(a);await titel(a,'Dein Plan');await shot(a,'6-plan');
 await a.click('[data-a=suBack]');await titel(a,'Dein Training');await vor(a);await a.click('[data-a=suTpl] >> nth=0');await titel(a,'Was Freunde sehen');
 ok('am Anfang ist nichts freigegeben',!await a.locator('[aria-checked=true]').count());await shot(a,'7-freigaben');
-await a.click('[data-a=suShare][data-v="1"]');ok('Alles an',await a.locator('[aria-checked=true]').count()===11);await a.click('[data-a=suShare][data-v=""]');await a.click('[data-a=shTog][data-v=train]');await a.click('[data-a=shTog][data-v=pic]');await vor(a);
+await a.click('[data-a=suShare][data-v="1"]');ok('Alles an',await a.locator('[aria-checked=true]').count()===12);await a.click('[data-a=suShare][data-v=""]');await a.click('[data-a=shTog][data-v=train]');await a.click('[data-a=shTog][data-v=pic]');await vor(a);
 await a.waitForSelector('.tabs');const S=await a.evaluate(()=>JSON.parse(window.__eisenExport())),M=await ls(a,'eisen.me');
 ok('alles gespeichert',S.me.h===182&&S.me.sex==='m'&&S.body[0].w===82.5&&S.settings.rest===120&&S.plans.length===1&&M.username==='anna'&&M.goal==='kraft'&&M.experience==='profi'&&M.bio==='Montag ist Brusttag'&&M.pic.length>100&&M.big.length>M.pic.length&&M.shares===2);
 ok('Einrichtung ist abgeschlossen',await ls(a,'eisen.einrichtung')===null);await a.reload();await a.waitForTimeout(1200);ok('kommt danach nicht wieder',await a.locator('.tabs').count()===1);
