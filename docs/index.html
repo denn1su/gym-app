@@ -3803,6 +3803,7 @@ const MSG = {
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Zu viele Versuche. Bitte warte kurz.',
   otp_expired: 'Der Code ist falsch oder abgelaufen.',
   wait: 'Ein Code ist schon unterwegs. Bitte warte eine Minute.',
+  wait_err: 'Bitte warte eine Minute und versuch es dann noch einmal.',
   over_email_send_rate_limit: 'Zu viele E-Mails. Bitte versuch es in einer Stunde.',
   mail_limit: 'Heute können keine E-Mails mehr verschickt werden. Bitte versuch es morgen.',
   weak_password: 'Das Passwort braucht mindestens 10 Zeichen.',
@@ -3831,8 +3832,8 @@ const MSG = {
 const msg = c => MSG[c] || 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
 
 /* ================= Zustand ================= */
-const X = { step: 'login', email: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', fid: '', fmon: 0, ftr: 0, synced: null, add: false, chat: false, draft: {}, pend: [], bezug: {} };
-const clear = () => Object.assign(X, { prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', add: false, chat: false, draft: {}, pend: [], bezug: {} });
+const X = { step: 'login', email: '', mailErr: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', fid: '', fmon: 0, ftr: 0, synced: null, add: false, chat: false, draft: {}, pend: [], bezug: {} };
+const clear = () => Object.assign(X, { mailErr: '', prof: undefined, pub: null, fr: null, inbox: [], adm: null, admErr: '', state: '', err: '', add: false, chat: false, draft: {}, pend: [], bezug: {} });
 // Was oben im Profil steht. Liegt auf dem Gerät, damit es sofort und offline da ist.
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); }
@@ -4138,7 +4139,8 @@ const STEP = {
   reset: () => form('reset', head('Neues Passwort', `Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + codeFld(8) + pw('Neues Passwort (mindestens 10 Zeichen)', 'acPw', 'new-password') + pw('Passwort wiederholen', 'acPw2', 'new-password') + errBox + pri('Passwort speichern') + link('login', 'Zurück')),
 };
 const GATE = {
-  code: () => form('code', head('Code eingeben', `Wir haben einen Code an <b style="overflow-wrap:anywhere">${esc(ses.email)}</b> geschickt. Schau auch im Spam-Ordner nach.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button>`),
+  // Ging die Mail nicht hinaus, sagt die Seite das, statt einen Code anzukündigen.
+  code: () => { const an = `<b style="overflow-wrap:anywhere">${esc(ses.email)}</b>`; return form('code', head('Code eingeben', X.mailErr ? `Der Code an ${an} ging nicht hinaus. ${MSG[X.mailErr] || 'Tippe in einer Minute auf „Code neu senden“.'}` : `Wir haben einen Code an ${an} geschickt. Er kommt meist in einer Minute an. Schau auch im Spam-Ordner nach und prüf, ob die Adresse stimmt.`) + codeFld() + errBox + pri('Bestätigen') + `<button class="btn full" type="button" style="margin-top:8px" data-a="acResend">Code neu senden</button><button class="btn full" type="button" style="margin-top:8px" data-a="acAdr">Adresse ist falsch</button>`); },
   intro: () => form('intro', head('Stell dich vor', 'Schreib kurz, woher wir uns kennen.') + KNOW + nameFld(wunsch()) + `<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri('Anfrage senden')),
   wait: () => `<div>${head('Freigabe', '<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.')}${E.kilo('warte', 'kilo kl')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
@@ -4604,7 +4606,7 @@ const F = {
     // Neues Konto nach einer abgelaufenen Anmeldung: Es könnte jemand anderes sein. Deshalb wird nach der Freigabe gefragt, wohin die Trainings gehören.
     const alt = !ses && D.offen(); if (alt) loesen(alt);
     await signIn(X.email, d, !alt); clear();
-    try { await script('sendCode', { token: ses.at }); } catch (e) { toast(msg(e.code)); }
+    try { await script('sendCode', { token: ses.at }); } catch (e) { X.mailErr = e.code; }
     X.state = 'code'; go('account');
   },
   async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
@@ -5268,7 +5270,13 @@ A.picDel = (d, b) => run(b, async () => {
 });
 A.acStep = d => { X.oob = null; const m = $('#acMail'); if (m) X.email = m.value.trim(); step(d.v); };
 A.acReload = () => { X.err = ''; X.state = ''; render(); };
-A.acResend = (d, b) => run(b, async () => { await script('sendCode', { token: await token() }); toast('Code gesendet'); });
+A.acResend = (d, b) => run(b, async () => {
+  // Auch nach einem gescheiterten Versand gilt die Wartezeit, dann ist aber kein Code unterwegs.
+  try { await script('sendCode', { token: await token() }); } catch (e) { fail(X.mailErr && e.code === 'wait' ? 'wait_err' : e.code); }
+  toast('Code gesendet'); if (X.mailErr) { X.mailErr = ''; render(); }
+});
+// Neu anfangen mit der richtigen Adresse. Das unbestätigte Konto löscht das Mail-Skript nach 7 Tagen, Trainings liegen bis zur Freigabe ohne Konto auf dem Gerät.
+A.acAdr = async () => { await A.acOut({}); X.email = ''; step('signup'); toast('Gib jetzt die richtige Adresse ein.'); };
 A.acOut = () => { D.oeffne(''); signedOut(); go('account'); toast('Abgemeldet. Deine Trainings sind nach dem Anmelden wieder da.'); };
 // Konten wechseln
 const kontoLi = k => {
@@ -5522,7 +5530,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-27';
+const NEU = '2026-12-29-28';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

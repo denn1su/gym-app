@@ -266,6 +266,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: Registrieren: Geht die Mail mit dem Code nicht hinaus, sagt die Seite das. Neuer Knopf „Adresse ist falsch“. Neuer Test `server/tests/code.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Sticker zeigen den Kilo vom Absender mit Farbe und Kleidung, der eigene Kilo steht auch in der Pause und auf leeren Seiten. Text zum Datenschutz ergänzt. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo in 3D auf „Dein Kilo“, bei Freunden, auf der Level-Seite und nach dem Training: kurzes Fell, klare Muskeln, echte Stoffe. 10 neue Kleidungsstücke. Neuer Test `server/tests/kilo3d.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Jedes Level bringt 10 Münzen, auch rückwirkend, damit kauft man Kilos Kleidung. Schon Freigeschaltetes bleibt. Neue Liste `kaeufe` in den Daten, neuer Test `server/tests/muenzen.js`. Keine Änderung bei Google nötig
