@@ -49,7 +49,7 @@ service cloud.firestore {
     // Jeder Name genau einmal, jedes Konto genau ein Name.
     match /usernames/{name} {
       allow get: if ok();
-      allow create: if ok() && name.matches('^[a-z0-9_]{3,20}$')
+      allow create: if ok() && name.size() >= 3 && name.size() <= 20 && name.matches('^[a-z0-9_]+([.][a-z0-9_]+)*$')
         && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
         && getAfter(/databases/$(db)/documents/public/$(me())).data.username == name;
       allow delete: if ok() && resource.data.uid == me()
