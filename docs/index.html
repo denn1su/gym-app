@@ -220,6 +220,9 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .kachel:active{opacity:.8}
 .kachel svg.i{width:52px;height:52px;stroke-width:2}
 .kachel .d{max-width:100%;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-top:.22em;margin-top:-.22em}
+.rk2{display:flex;flex-direction:column;min-width:0;padding:14px 14px 15px;background:var(--s1);border-radius:4px}
+.rk2 .d{line-height:1.1;color:var(--acc)}.rk2 b{margin-top:6px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}.rk2 small{margin-top:3px;font-size:15px;color:var(--mu)}
+.frk{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:18px}.frk .btn{padding-left:8px;padding-right:8px}
 .kachel.aus{background:var(--s2);color:var(--mu);box-shadow:inset 0 4px 0 var(--k)}
 .pic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pic button{height:52px;display:flex;align-items:center;justify-content:center;background:var(--s2);border-radius:4px}
@@ -382,6 +385,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .fk .un .d{display:block;line-height:1.1}
 .fk .un small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:3px;font-size:min(15px,4vw);font-weight:600;line-height:1.25}
 .fk .on{position:absolute;z-index:1;top:12px;right:12px;width:14px;height:14px;border-radius:50%;background:#6BE39A;box-shadow:0 0 0 3px #0C0D0F}
+.fk .med{position:absolute;z-index:1;top:10px;left:10px;width:46px;height:auto;margin:0}.fk .hg~.med{top:72px;left:72px;width:40px}
 .zuchat{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;font-weight:700}
 .zuchat svg.i{width:22px;height:22px}.zuchat:active{background:var(--s3)}
 .zuchat.neu{background:var(--c);color:var(--on)}
@@ -2583,16 +2587,24 @@ const freundTraining=(t,mon,gem=[])=>{
   t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
   return (t.w||t.t||pl.length?freundTage(t.w,pl,mon):'')+(t.e?freundErfolge(t.e):'')+(t.p?freundPlan(t.p):'');
 };
-const freundZahlen=e=>pz('Trainings','insgesamt',e.n)+pz('Rekorde','insgesamt',e.r)+(e.s>1?pz('Am Stück','jede Woche trainiert',plural(e.s,'Woche','Wochen')):'');
-// Der neueste Rekord steht schon oben.
-const freundErfolge=e=>{const l=e.l.slice(1);return l.length?`<h2 class="lbl">Weitere Rekorde</h2>${l.map(q=>pz(q.name,`Am ${dDE(q.t,{day:'2-digit',month:'2-digit',year:'numeric'})}`,q.txt)).join('')}`:''};
-const freundPlan=l=>`<h2 class="lbl">${l.length>1?'Aktuelle Pläne':'Aktueller Plan'}</h2>`+l.map((p,n)=>`<p class="b" style="overflow-wrap:anywhere${n?';margin-top:26px':''}">${esc(p.name)}</p>${p.days.map(t=>`<div class="li"><div class="grow" style="overflow-wrap:anywhere"><b>${esc(t.name)}</b>${t.items.map(i=>`<small>${esc(i.name)}, ${i.sets} × ${rng(i)}</small>`).join('')||'<small>Noch leer</small>'}</div></div>`).join('')}`).join('');
+const freundZahlen=e=>e.s>1?pz('Am Stück',`${plural(e.n,'Training','Trainings')} insgesamt`,plural(e.s,'Woche','Wochen')):pz('Trainings','insgesamt',e.n);
+// Rekorde und Pläne als Kacheln. Mehr als vier Rekorde und die Übungen eines Plans öffnen sich in einem Fenster.
+const rekKachel=q=>`<div class="rk2"><span class="d num" style="${nameFit(q.txt,34,106,2)};text-transform:none">${esc(q.txt)}</span><b>${esc(q.name)}</b><small>${esc(vor(q.t))}</small></div>`;
+const freundErfolge=e=>e.l.length?`<h2 class="lbl">Rekorde<span class="r">${e.r} insgesamt</span></h2><div class="kach">${e.l.slice(0,4).map(rekKachel).join('')}</div>${e.l.length>4?`<button class="btn full" style="margin-top:10px" data-a="frRek">Alle ${e.l.length} ansehen</button>`:''}`:'';
+// Übungen von Freunden haben nur Namen. Farbe und Zeichen kommen deshalb vom Namen des Plans oder von gleichnamigen eigenen Übungen.
+const freundPlan=l=>`<h2 class="lbl">${l.length>1?'Aktuelle Pläne':'Aktueller Plan'}</h2><div class="kach">${l.map((p,n)=>kachel({name:p.name,days:p.days.map(d=>({name:d.name,items:d.items.map(i=>({...i,exId:(S.exercises.find(x=>x.name===i.name)||{}).id})).filter(i=>i.exId)}))},true,'button',`data-a="frPlan" data-v="${n}"`)).join('')}</div>`;
+const freundFenster={
+  plan:p=>sheet(esc(p.name),p.days.map(t=>`<h4 class="lbl">${esc(t.name)}</h4>${t.items.map(i=>`<div class="li"><span class="grow" style="overflow-wrap:anywhere">${esc(i.name)}</span><b class="num" style="white-space:nowrap">${i.sets} × ${rng(i)}</b></div>`).join('')||'<p class="mu">Noch leer</p>'}`).join('')),
+  rek:e=>sheet('Rekorde',e.l.map(q=>pz(q.name,vor(q.t),q.txt)).join('')),
+};
 function freundTage(w0,pl,mon){
   const w=w0||[];
   let h='';
   const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+mon);
   const y=d.getFullYear(),mo=d.getMonth(),heute=sod(Date.now()),m=new Map(),li=[],ende=new Date(y,mo+1,1).getTime(),bald=pl.filter(x=>x.t>=d.getTime()&&x.t<ende);
-  w.forEach((x,i)=>{const q=new Date(x.start);if(q.getFullYear()===y&&q.getMonth()===mo){m.set(sod(x.start),i);li.unshift([x,i])}});
+  w.forEach((x,i)=>{const q=new Date(x.start);if(q.getFullYear()===y&&q.getMonth()===mo){m.set(sod(x.start),i);li.push([x,i])}});
+  // Das Nächste steht immer oben, auch wenn es erst im nächsten Monat ist. Alles Weitere zeigt der Kalender.
+  if(pl.length)h+=`<h2 class="lbl">Geplant</h2>${pl.slice(0,3).map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.txt||''))).join('')}`;
   h+=`<div class="row" style="margin:30px 0 10px"><h2 class="lbl grow" style="margin:0">${dDE(d,y===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'})}</h2><button class="ib" data-a="frMon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button><button class="ib" data-a="frMon" data-v="1" aria-label="Nächster Monat" ${mon<0||pl.some(x=>x.t>=ende)?'':'disabled style="opacity:.3"'}>${ic('right')}</button></div>`;
   h+=WD+`<div class="cal">${'<span></span>'.repeat((d.getDay()+6)%7)}${Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{
     const t=new Date(y,mo,i+1).getTime(),k=m.get(t),z=`<small>${String(i+1).padStart(2,'0')}</small>`;
@@ -2600,10 +2612,10 @@ function freundTage(w0,pl,mon){
     if(x)return `<div class="cell tp ${x.gem===1?'off':''} ${t===heute?'now':''}" style="--k:${farbe(x)}" role="img" aria-label="${dDE(t,{day:'numeric',month:'long'})}, geplant: ${esc(x.name)}${x.gem===1?', noch keine Antwort':''}">${z}${tpIc(x)}${hm(x.t)}</div>`;
     return k==null?`<div class="cell ${t===heute?'now':''}">${z}</div>`:`<button class="cell on" style="--k:${fertig(w[k]).k}" data-a="frTr" data-v="${k}" aria-label="${dDE(t,{day:'numeric',month:'long'})}, ${esc(w[k].name)}">${z}${fertig(w[k]).i}</button>`;
   }).join('')}</div>`;
-  // Im laufenden Monat steht alles Kommende in der Liste, damit auch Termine im nächsten Monat auffallen.
-  const liste=mon?bald:pl;
-  if(liste.length)h+=`<h2 class="lbl">Geplant</h2>${liste.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.txt||''))).join('')}`;
-  if(w0)h+=`<div style="margin-top:22px">${li.map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><span class="sm num">${mins(x)}</span><b class="num" style="white-space:nowrap">${fk(vol(x))}</b></button>`).join('')||(liste.length?'':'<div class="empty">Kein Training in diesem Monat.</div>')}</div>`;
+  const rest=mon?bald.filter(x=>!pl.slice(0,3).includes(x)):[];
+  if(rest.length)h+=`<div style="margin-top:10px">${rest.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(x.txt||''))).join('')}</div>`;
+  // Zwei Trainings an einem Tag: Der Kalender öffnet das spätere, das andere steht darunter.
+  h+=li.filter(([x,i])=>m.get(sod(x.start))!==i).map(([x,i])=>`<button class="li" data-a="frTr" data-v="${i}"><span class="sm b" style="width:74px;flex:none">${dDE(x.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b>${ic('right')}</button>`).join('');
   return h;
 }
 const freundDetail=w=>`<p class="b" style="margin-bottom:10px;overflow-wrap:anywhere">${tpWhen(w.start)}${w.planName&&w.planName!==w.name?`<br>Plan: ${esc(w.planName)}`:''}</p>${[['Dauer',mins],['Sätze',nSets],['Bewegt',x=>fk(vol(x))]].map(([a,f])=>`<div class="li"><span class="grow">${a}</span><b class="num">${f(w)}</b></div>`).join('')}<div style="height:28px"></div>${detailTable(w)}`;
@@ -3194,7 +3206,7 @@ const TOUR=[
   {id:'level',t:'Level',x:['Für jedes Training, jeden Satz und jeden Rekord gibt es Punkte.','Jeder Rang hat 100 Level. Danach startest du im nächsten bei Level 1.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
-  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Tipp auf die Kachel fürs Profil oder darunter auf „Chat“.','Sie sehen nur, was du in den Einstellungen freigibst.'],
+  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Ein Tipp auf die Kachel zeigt Trainings und Rekorde.','Sie sehen nur, was du in den Einstellungen freigibst.'],
     b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max','Heute trainiert'],['Lena','Zusammen Fr, 18:00']].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
   {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
@@ -3251,7 +3263,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3897,7 +3909,7 @@ const friendCard = (f, breit) => {
   const u = ungelesen(f), da = zeigtOnline() && istDa(f), n = esc(f.username);
   const unten = f.neu ? `<button class="zuchat neu" data-a="frPin" data-v="${esc(f.id)}">${ic('lock')}Prüfen</button>` :
     X.chat && f.key ? `<button class="zuchat${u ? ' neu' : ''}" data-a="chOpen" data-v="${esc(f.id)}" aria-label="Chat mit ${n}${u ? ', ' + u + ' neu' : ''}">${ic('chat')}Chat${zahl(u)}</button>` : '';
-  return `<div class="fk"><button class="freund ${f.pic ? 'mitbild' : 'oh'}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${n}, befreundet${da ? ', jetzt online' : ''}. ${esc(freundStand(f))}">${f.pic && !f.big ? `<span class="hg" style="background-image:url(data:image/jpeg;base64,${esc(f.pic)})"></span>` : ''}${face(f.username, f.big || f.pic)}${da ? '<i class="on"></i>' : ''}<span class="un"><span class="d" style="${E.nameFit(f.username, breit ? 44 : 30, breit ? 64 : 98, breit ? 1 : 2)}">${n}</span><small>${esc(freundStand(f))}</small></span></button>${unten}</div>`;
+  return `<div class="fk"><button class="freund ${f.pic ? 'mitbild' : 'oh'}" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${n}, befreundet${da ? ', jetzt online' : ''}. ${esc(freundStand(f))}">${f.pic && !f.big ? `<span class="hg" style="background-image:url(data:image/jpeg;base64,${esc(f.pic)})"></span>` : ''}${face(f.username, f.big || f.pic)}${E.lvMedaille(f.tr && f.tr.i.level || 0)}${da ? '<i class="on"></i>' : ''}<span class="un"><span class="d" style="${E.nameFit(f.username, breit ? 44 : 30, breit ? 64 : 98, breit ? 1 : 2)}">${n}</span><small>${esc(freundStand(f))}</small></span></button>${unten}</div>`;
 };
 const freundeKacheln = l => `<div class="fkn">${l.map((f, i) => friendCard(f, !i && l.length % 2)).join('')}</div>`;
 // Einladung, Plan oder andere Uhrzeit von einem Freund
@@ -3925,8 +3937,8 @@ V.friend = () => {
   TITLES.friend = f.username;
   const i = f.tr ? f.tr.i : {}, more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username)), liste = f.neu ? '' : E.freundKopf(f.tr);
   return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvMedaille(i.level)}</div>` : '',
-    zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` + liste +
-    (X.chat && f.key ? `<button class="btn full" style="margin-top:18px" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : '') +
+    zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` +
+    (f.key && !f.neu ? `<div class="frk">${X.chat ? `<button class="btn pri" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : ''}<button class="btn" data-a="tpNew" data-an="${esc(f.id)}" aria-label="Training mit ${esc(f.username)} planen">${ic('cal')}Planen</button></div>` : '') + liste +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
       more || (liste ? '' : `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>${E.kilo('warte', 'kilo kl')}`)) +
     `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`;
@@ -3938,6 +3950,8 @@ V.ftrain = () => {
   return E.freundDetail(w);
 };
 A.frOpen = d => { X.fid = d.v; X.fmon = 0; go('friend'); };
+A.frPlan = d => { const f = friend(), p = f && f.tr && f.tr.p && f.tr.p[+d.v]; if (p) E.freundFenster.plan(p); };
+A.frRek = () => { const f = friend(); if (f && f.tr && f.tr.e) E.freundFenster.rek(f.tr.e); };
 A.frMon = d => { X.fmon = Math.min(24, X.fmon + +d.v); render(); };
 A.frTr = d => { X.ftr = +d.v; go('ftrain'); };
 /* ---- Freigaben ---- */
@@ -5160,7 +5174,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-11';
+const NEU = '2026-12-29-13';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
