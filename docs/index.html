@@ -563,14 +563,14 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .lvz{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;text-align:left}.lvz .kb{margin:8px 0 6px;background:var(--s2)}.lvz .kb i{background:var(--c)}.lvz .d{white-space:nowrap}
 .lvz .d,.lvk .d{font-size:30px}.lvz small{font-size:15px;color:var(--mu)}
 /* Level als Hantelscheibe: Die Farbe zeigt den Rang, der Ring außen den Weg zum nächsten Level */
-.lvs{display:block;flex:none;width:100%;height:auto;overflow:visible}.lvs text{font:900 74px/1 var(--fd);text-anchor:middle;text-transform:uppercase;letter-spacing:0}.lvs .um{font-size:17px;letter-spacing:.09em}
-.lvs .ri{fill:none;stroke-width:9;transform:rotate(-90deg);transform-origin:50% 50%}
+.lvs{display:block;flex:none;width:100%;height:auto;overflow:visible}.lvs text{font:900 74px/1 var(--fd);text-anchor:middle;text-transform:uppercase;letter-spacing:0}.lvs .um{font-size:15.500px;letter-spacing:.08em}
+.lvs .ri{fill:none;stroke-width:6.500;transform:rotate(-90deg);transform-origin:50% 50%}
 .lvm{flex:none;width:56px;margin:-8px 0;filter:drop-shadow(0 2px 6px #0008)}.hero.bild .wann{line-height:1.25}.hero.bild .wann span{display:block}
-.lvg{width:min(74%,290px);margin:14px auto 22px}.lvb{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 22px}.lvb .lvg{margin:0}.lvb .ib:disabled{opacity:.25}.lvt .link{margin-top:2px}.lvt .link.aus{visibility:hidden}.rge>button.an .lvs{outline:3px solid var(--tx);outline-offset:4px;border-radius:50%}
+.lvg{width:min(74%,290px);margin:14px auto 22px}.lvb{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 22px}.lvb .lvg{width:min(68%,280px);margin:18px 0 12px}.lvb .ib:disabled{opacity:.25}.lvt .link{margin-top:2px}.lvt .link.aus{visibility:hidden}.rge>button.an .lvs{outline:3px solid var(--tx);outline-offset:9px;border-radius:50%}
 /* Das Level als Medaille, zum Beispiel am Profilbild. Größe und Platz bestimmt, wer sie einsetzt. */
 .med{display:block;width:64px;filter:drop-shadow(0 3px 8px #000A)}.med .lvs{width:100%}.lvt{text-align:center}.lvt .d{font-size:min(34px,8.6vw);white-space:nowrap}.lvt p{margin-top:6px}
-.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 12px}.rge>button{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(92px,86%);margin:0 auto 8px}
-.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu:not(.an) .lvs{opacity:.42}.rge .jetzt small{color:var(--acc);font-weight:700}
+.rge{display:flex;flex-wrap:wrap;justify-content:center;gap:26px 12px}.rge>button{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(88px,80%);margin:8px auto 18px}
+.rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu:not(.an) .lvs{opacity:.55}.rge.ra .zu .lvs{opacity:1}.rge .jetzt small{color:var(--acc);font-weight:700}
 .lvk{display:flex;align-items:center;gap:18px;margin-top:26px}.lvk .lvs{width:128px}.lvk .d{font-size:min(44px,11.5vw)}.lvk p{margin-top:8px}
 .mehr summary{display:flex;align-items:center;gap:14px;min-height:60px;margin-top:30px;font-weight:700;font-size:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;cursor:pointer}.mehr summary::-webkit-details-marker{display:none}.mehr summary svg{margin-left:auto;color:var(--mu)}.mehr[open] summary svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:no-preference){.lvk .ri.an{animation:lvr 1s .35s cubic-bezier(.2,.8,.3,1) backwards}.lvk.auf .lvs{animation:lvs .4s ease-in backwards}}
@@ -1044,7 +1044,7 @@ function vergleich(w){
    Gewicht zählt nicht, sonst wären Anfänger im Nachteil. Je Tag gibt es eine Obergrenze, damit sich zu viel Training nicht lohnt. Eine Pause kostet nichts. */
 const LV={tag:100,satz:5,saetze:30,rekord:25,rekorde:5,woche:50};
 /* Jeder Rang hat 100 Level. Danach geht es im nächsten wieder bei Level 1 los. Nach dem zehnten heißt es Mythos 2, Mythos 3 und so weiter, ein Ende gibt es nicht.
-   Die Farbe am Rang ist der Rand der Scheibe. In jedem Rang gibt es dieselben Zwischenschritte: ab diesem Level eine neue Scheibe in eigener Farbe. */
+   Jeder Rang hat einen eigenen Rahmen in seiner Farbe, höhere sind aufwendiger. In jedem Rang gibt es dieselben Zwischenschritte: ab diesem Level eine neue Scheibe in eigener Farbe. */
 const RANG=[['Neuling','#8B93A0'],['Athlet','#B98A62'],['Kraftpaket','#E8ECF2'],['Maschine','#E2BE55'],['Gladiator','#3FBF7F'],['Champion','#5B8CFF'],['Koloss','#A873F0'],['Gigant','#F0596A'],['Legende','#5FE0E6'],['Mythos','#FFE9A8']];
 const STUFE=[[1,'Roheisen','#363B43'],[10,'Gusseisen','#646D7B'],[25,'Schmiedeeisen','#1C7544'],[40,'Stahl','#3A50D9'],[55,'Edelstahl','#7439BD'],[70,'Titan','#B0242C'],[85,'Wolfram','#D5DBE4']];
 function punkte(l=S.workouts){
@@ -1065,15 +1065,20 @@ function levelAus(p){let g=1;for(;;){const n=lvZahl(g),von=100+n;if(p<von)return
 function levelPlus(w){const a=punkte(S.workouts.filter(x=>x!==w)),b=punkte();return{plus:b-a,a:levelAus(a),b:levelAus(b)}}
 // Das nächste Ziel: der nächste Zwischenschritt, danach der nächste Rang
 const lvZiel=({g,n})=>{const z=STUFE.find(x=>x[0]>n);return[`Noch ${plural(z?z[0]-n:101-n,'Level','Level')}`,z?`bis ${z[1]}`:`bis zum Rang ${lvRang(g+100)[1]}`]};
-/* Die Hantelscheibe. g: Level insgesamt, daraus folgen Farbe, Rand und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, mini: gut lesbar ab etwa 36 Pixeln, große Zahl ohne feine Linien, von: hier beginnt der Ring zu laufen */
+/* Die Hantelscheibe als Medaille: ein gerenderter Rahmen je Rang (r groß, m klein), darin die Scheibe des Zwischenschritts (s groß, k klein), Zahl und Schrift als Text darüber.
+   Der Rahmen misst 240 statt 200 Einheiten, Zacken, Lorbeer und Krone ragen also über das Feld hinaus. Unter den Bildern liegen Kreise in denselben Farben, falls eines fehlt.
+   g: Level insgesamt, daraus folgen Rahmen, Scheibe und Zahl, zahl: andere Zahl in der Mitte, '' für ein Loch, ring: Weg zum nächsten Level in Prozent (null: ohne Ring), gross: mit Rang und Zwischenschritt im Gummi, mini: noch größere Zahl, gut lesbar ab etwa 36 Pixeln, von: hier beginnt der Ring zu laufen */
 let lvNr=0;
 function lvScheibe(g,{ring=null,gross=false,mini=false,von=null,zahl=lvZahl(g)}={}){
-  const[,name,rand]=lvRang(g),[ab,stufe,k]=lvStufe(g),id='lv'+ ++lvNr,hell=ab===85,t=hell?'#0C0D0F':'#fff',l=Math.min(4,String(zahl).length);
-  return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="${zahl===''?name:`Level ${zahl}, ${name}, ${stufe}`}"><defs><radialGradient id="${id}" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>${gross?`<path id="${id}o" d="M37 100a63 63 0 0 1 126 0"/><path id="${id}u" d="M24.500 100a75.500 75.500 0 0 0 151 0"/>`:''}</defs>`
-    +(mini?'<circle cx="100" cy="100" r="100" fill="#0C0D0F"/>':'')+(ring==null?'':`<circle class="ri" cx="100" cy="100" r="95" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="95" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
-    +`<circle cx="100" cy="100" r="85" fill="${k}"/><circle cx="100" cy="100" r="85" fill="url(#${id})"/>${mini?'':`<circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.500"/>`}<circle cx="100" cy="100" r="${gross?54:mini?70:62}" fill="#000" fill-opacity="${hell?.08:.3}" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="${mini?0:3}"/><circle cx="100" cy="100" r="${mini?79:82}" fill="none" stroke="${rand}" stroke-width="${mini?12:6}"/>`
-    +(gross?`<g fill="${t}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">${stufe}</textPath></text></g>`:'')
-    +(zahl===''?`<circle cx="100" cy="100" r="24" fill="#0C0D0F" stroke="${hell?'#6B7480':'#C9D0DA'}" stroke-width="4"/>`:`<text x="100" y="${(gross?[126,126,120,115]:mini?[137,137,128,121]:[131,131,123,117])[l-1]}" fill="${t}" style="font-size:${(gross?[74,74,56,42]:mini?[104,104,80,60]:[88,88,66,50])[l-1]}px">${zahl}</text>`)+'</svg>';
+  const[ab0,name,rand]=lvRang(g),[ab,stufe,k]=lvStufe(g),id='lv'+ ++lvNr,hell=ab===85,l=Math.min(4,String(zahl).length),nr=Math.min(RANG.length,(ab0-1)/100+1),st=STUFE.findIndex(x=>x[0]===ab)+1;
+  const bild=(n,w)=>`<image href="img/level/${n}.webp" x="${100-w/2}" y="${100-w/2}" width="${w}" height="${w}"/>`;
+  const gr=(gross?[70,70,52,40]:mini?[104,104,78,58]:[96,96,72,54])[l-1],y=100+gr*.352,za=(dy,f)=>`<text x="100" y="${(y+dy).toFixed(1)}" fill="${f}" style="font-size:${gr}px">${zahl}</text>`;
+  return `<svg class="lvs" viewBox="0 0 200 200" role="img" aria-label="${zahl===''?name:`Level ${zahl}, ${name}, ${stufe}`}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${hell?'#2B313A':'#fff'}"/><stop offset="1" stop-color="${hell?'#0C0D0F':'#C3CAD6'}"/></linearGradient>${gross?`<path id="${id}o" d="M47.500 100a52.500 52.500 0 0 1 105 0"/><path id="${id}u" d="M36.500 100a63.500 63.500 0 0 0 127 0"/>`:''}</defs>`
+    +`<circle cx="100" cy="100" r="85" fill="#0A0B0D" stroke="${rand}" stroke-width="13"/>${bild('m'+nr,240)}${gross?bild('r'+nr,240):''}`
+    +(ring==null?'':`<circle class="ri" cx="100" cy="100" r="74.700" stroke="#363B43"/><circle class="ri an" cx="100" cy="100" r="74.700" pathLength="100" stroke="#93A5FF" stroke-dasharray="${Math.max(0,Math.min(100,ring))} 100"${von==null?'':` style="--von:${von}"`}/>`)
+    +`<circle cx="100" cy="100" r="70" fill="${k}"/>${bild(zahl===''?'loch':(gross?'s':'k')+st,148)}`
+    +(gross?`<g fill="${hell?'#0C0D0F':'#fff'}"><text class="um"><textPath href="#${id}o" startOffset="50%">${name}</textPath></text><text class="um"><textPath href="#${id}u" startOffset="50%">${stufe}</textPath></text></g>`:'')
+    +(zahl===''?'':`<g aria-hidden="true">${za(gross?2:3,hell?'#FFFFFFB0':'#000000A0')}</g>`+za(0,`url(#${id})`))+'</svg>';
 }
 const lvProz=l=>Math.round(l.hat/l.von*100);
 // Das Level als Medaille: ohne Angabe das eigene mit Ring, sonst das eines Freundes (g aus readTraining). Ohne Level leer.
@@ -2174,7 +2179,7 @@ V.level=()=>{
   const knopf=(v,c,b,n,t)=>`<button class="${c}" data-a="lvSeh" data-v="${v}" data-o="1">${b}${n}<small>${t}</small></button>`;
   return `<div class="lvb">${pf(-1,'left','Vorherige Scheibe')}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right','Nächste Scheibe')}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>${muSeite()}
 <h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?'Jetzt':v>mein?`Ab Level ${q[0]}`:'Geschafft')}).join('')}</div>
-<h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rand. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft')).join('')}</div>
+<h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rahmen. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge ra">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?'Dein Rang':i>jetzt?`Rang ${i+1}`:'Geschafft')).join('')}</div>
 <details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz('Training','einmal am Tag','+'+LV.tag)}${pz('Satz',`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz('Neuer Rekord',`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Dranbleiben','jede weitere Woche in Folge','+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,'Punkt','Punkte')}.</p></details>`;
 };
 let plateTarget=null;
@@ -3457,12 +3462,12 @@ const TOUR=[
   {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Verlauf“ findest du jede Übung, deine Muskeln und deinen Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
+  {id:'level',t:'Level',x:['Für Trainings, Sätze und Rekorde gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
+    b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
+    k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
   {id:'kilo',t:'Kilo anziehen',x:['Mit jedem Level gibt es Farben und Kleidung für Kilo, nach 100 Leveln Gold.','Seine Muskeln wachsen da, wo du trainierst.','Freunde sehen ihn, wenn du das freigibst.'],
     b:()=>kiloStark({st:[3,2,3,3,2,2],f:'gold',k:['cap.schwarz','kette']}),
     k:'Kilo ansehen',geh:()=>{go('home');A.kiloSeh()}},
-  {id:'level',t:'Level',x:['Für Trainings, Sätze und Rekorde gibt es Punkte. Nach 100 Leveln kommt der nächste Rang.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
-    b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
-    k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
   {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Ein Tipp auf die Kachel zeigt Trainings und Rekorde.','Sie sehen nur, was du in den Einstellungen freigibst.'],
     b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max','Heute trainiert'],['Lena','Zusammen Fr, 18:00']].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
@@ -5472,7 +5477,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-21';
+const NEU = '2026-12-29-22';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
