@@ -195,7 +195,7 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 - Andere Meldungen löst das Mail-Skript aus (`melde_()`): neue Anmeldung wartet (nur Admins), Freundschaftsanfrage und Zusage, Admin-Rechte geändert, neues Passwort angefordert, Update. Für jede eingeschaltete Art verschlüsselt das Gerät vorher eine Nachricht für sich selbst und hinterlegt sie (`fernListe()`). Das Skript reicht sie nur weiter, die Texte stehen in `sw.js` unter `ART`. Zu- oder Absage der eigenen Anmeldung kommt weiter als Mail.
 - **Bei jeder Veröffentlichung von `docs/`** eine neue Kennung in `docs/neu.json` und in `NEU` in `index.html` eintragen (Datum und laufende Nummer) und in `neu.json` in einem Satz schreiben, was neu ist, höchstens 160 Zeichen. `remind()` sieht alle 5 Minuten nach und meldet jede neue Kennung sofort allen Geräten, die sie noch nicht haben. `node server/tests/neu.js` prüft das vor dem Veröffentlichen.
 - Einschalten (`pushFragen()`, `fehlt()`, Entscheidungen je Konto in `eisen.push` unter `je`): Wer zugestimmt hat (`alles`), bekommt auch später dazugekommene Arten von selbst. Was unter `aus` steht, schaltet die App nie selbst ein. Ohne ein Antippen gibt kein Handy die Erlaubnis.
-- Ton: Den Ton einer Mitteilung bestimmt das Handy, eine Web-App kann keinen mitschicken. Auf Android sucht man ihn in den Einstellungen der installierten App selbst aus, Datei und Anleitung stehen auf der Seite „Mitteilungen“ (`tonTeil()`). Ist EISEN offen, fragt `sw.js` bei einer Nachricht die App (`klingt()`): Spielt sie den EISEN-Ton (`chatTon()`, höchstens alle 20 Sekunden je Freund), bleibt die Mitteilung still, sonst klingt sie wie immer. `silent` und `vibrate` zusammen lehnt der Browser ab.
+- Ton: Den Ton einer Mitteilung bestimmt das Handy, eine Web-App kann keinen mitschicken. Das steht so beim Schalter „EISEN-Ton“ und auf der Seite „Mitteilungen“. Dass jeder selbst etwas am Handy einstellen muss, ist nicht gewünscht, deshalb gibt es dafür keine Anleitung. Ist EISEN offen, fragt `sw.js` bei einer Nachricht die App (`klingt()`): Spielt sie den EISEN-Ton (`chatTon()`, höchstens alle 20 Sekunden je Freund), bleibt die Mitteilung still, sonst klingt sie wie immer. `silent` und `vibrate` zusammen lehnt der Browser ab.
 - Glocke: Einträge liegen je Konto nur auf dem Gerät (`eisen.glocke`, höchstens 40 aus 30 Tagen), nicht in Sicherungen. Neue Ereignisse mit `EISEN.melde()` eintragen, Wartendes gehört in `EISEN.lage()`. Alle Texte dort sind roh und werden erst beim Anzeigen mit `esc()` behandelt.
 - Optional nennt `docs/neu.json` unter `tour` eine Seite der Tour (a-z, 0-9, Bindestrich). Ein Tipp auf den Update-Eintrag öffnet sie mit `EISEN.tourAuf()`, wenn `EISEN.tourHat()` sie kennt.
 - Kennt das eingefügte Mail-Skript die anderen Meldungen noch nicht, fehlen nur deren Schalter.
@@ -238,8 +238,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
-- EISEN-Ton auf einem echten iPhone und Android-Handy anhören, dabei die Schritte für Android mit denen auf dem Handy vergleichen
-- iPhone ab iOS 27: ausprobieren, ob eine Automation in „Kurzbefehle“ (Auslöser „Mitteilung“) EISEN als Web-App anbietet und den EISEN-Ton abspielt. Klappt es, die Schritte in `tonTeil()` ergänzen
+- EISEN-Ton auf einem echten iPhone und Android-Handy anhören
 - Bebilderte Installationsanleitung auf einem echten iPhone in Safari mit den Schritten dort vergleichen
 - „Als App installieren“ auf einem echten Android-Handy ausprobieren, auch ob Mitteilungen danach das Zeichen von EISEN tragen
 - Tour auf einem echten iPhone und Android-Handy ausprobieren
@@ -256,6 +255,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: Einstellungen sagen klar, dass der EISEN-Ton nur bei offener App automatisch kommt. Anleitung für den Mitteilungston auf Android entfernt. Keine Änderung bei Google nötig
 - 29.12.2026: Vorlagen und Benachrichtigungen nach links wegwischen. Neuer Test `server/tests/wegwischen.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Zehn Ränge mit je 100 Leveln und sieben Zwischenschritten, Levels brauchen weniger Punkte. Bisherige Trainings zählen weiter, die Levelzahl steigt dadurch einmal. Keine Änderung bei Google nötig
 - 29.12.2026: Freunde-Seite neu: große Kacheln mit Bild und Chat, Wartendes gesammelt darüber, Suche in einer Zeile. Neuer Test `server/tests/freunde.js`. Keine Änderung bei Google nötig
