@@ -1,7 +1,7 @@
 /* Kilo in 3D. Zeichnet die Figur mit WebGL 2 auf dem Gerät: Fell in Schichten, Muskeln, Kleidung, Farben und die Bewegung und Gegenstände aller Sticker.
    Eine gemeinsame unsichtbare Leinwand für alle, das Bild wird in die Leinwände der Seite kopiert. index.html lädt die Datei erst, wenn ein Kilo zu sehen ist.
    Ohne WebGL 2 oder ohne die Dateien bleibt es bei den fertigen Bildern. Woher die Dateien kommen, steht in UEBERGABE.md unter „Kilo in 3D“. */
-const ORT=new URL('img/kilo/3d/',import.meta.url).href,STAND='2';
+const ORT=new URL('img/kilo/3d/',import.meta.url).href,STAND='3';
 // Bewegung der Figur: Körper, Kopf und Arme werden im Vertex-Shader gebogen. Die Regler heißen wie in den Bewegungsdateien.
 const VERF=`
 uniform float q,vor,twist,lean,fl,fr,hub,X,tief,yaw,roll,salto,kn,ks,kz,fyl,fyr;uniform vec4 al,ar;uniform float hol,hor;uniform int teil;
@@ -109,7 +109,7 @@ void main(){
   if(hose>.5&&vR.z<.9){float bu=vR.z-.05*vR.y;if(bu>.675){N=normalize(N+vec3(sin(vR.x*120.)*.22,0,0)*(1.-abs(N.x)));c*=.86;}c*=1.-.45*smoothstep(.012,.0,abs(bu-.675));if(bu<.67)c=mix(c,pow(fs2,vec3(1.18))*.7,smoothstep(.11,.09,abs(vR.y+.08))*step(.45,abs(vR.x)));c*=1.-.3*smoothstep(.010,.0,abs(vR.x))*step(vRn.y,0.);
    vec2 k=vec2(abs(vR.x)-.36,bu-.60);c*=1.-.4*step(vRn.y,-.1)*step(0.,-k.y)*step(-.2,k.y)*smoothstep(.012,.0,abs(k.x-.55*(-k.y)-.10));if(kordel(vR))c=fs2*.63;}
   if(druck>2.5&&vRn.y<-.2){float x=abs(vR.x);if(x<.030){c=mix(vec3(.05),vec3(.62,.64,.68),smoothstep(.024,.020,x)*(.35+.65*step(.4,fract(vR.z*26.+step(0.,vR.x)*.5))));rau=.35;spi=1.;}else c*=1.-.35*smoothstep(.048,.030,x);}
-  else if(druck>1.5&&vRn.y<-.3){vec2 e=vec2(vR.x,vR.z-3.44),b=abs(e);float r=max(b.y*.866+b.x*.5,b.x)-.135,w=.004+fwidth(r),k=min(max(abs(e.x+.040)-.020,b.y-.078),min(max(abs(e.x-.005)-.062,abs(b.y-.061)-.018),max(abs(e.x+.004)-.052,b.y-.016)));c=mix(c,fs2*.62,smoothstep(w,-w,r)*(1.-smoothstep(w,-w,k)));if(r<.02)c*=1.-.35*smoothstep(.010,.0,abs(r));}
+  else if(druck>1.5&&vRn.y<-.2){vec2 e=vec2(vR.x,(vR.z-3.50)*1.25),b=abs(e);float r=max(b.y*.866+b.x*.5,b.x)-.135,w=.004+fwidth(r),k=min(max(abs(e.x+.040)-.020,b.y-.078),min(max(abs(e.x-.005)-.062,abs(b.y-.061)-.018),max(abs(e.x+.004)-.052,b.y-.016)));c=mix(c,fs2*.62,smoothstep(w,-w,r)*(1.-smoothstep(w,-w,k)));if(r<.02)c*=1.-.35*smoothstep(.010,.0,abs(r));}
   if(druck>.5&&druck<1.5&&vRn.y<-.1){vec2 e=vec2((vR.x-mitte.x)/.98+.5,(1.60-vR.z)/.98);if(abs(e.x-.5)<.5&&abs(e.y-.5)<.5)c=mix(c,fs2*.7,texture(gesicht,e).a);}
  }
  c*=vM>0.?1.-.5*vM:1.-.10*vM;
@@ -263,10 +263,12 @@ function dinge(j,x){
 const szenen=new Map;let heimSeit=0,heimBild='';
 function szeneVon(n){if(!szenen.has(n)){const p=(async()=>{const d=await(await hol('start/'+n+'.json')).json(),b=new Image();b.src=ORT+'start/'+n+'-tiefe.webp?'+STAND;await b.decode();const g=Z.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,b);g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL);Z.para(g.TEXTURE_2D,g.LINEAR,g.LINEAR);return{...d,tiefe:t}})();p.catch(()=>szenen.delete(n));szenen.set(n,p)}return szenen.get(n)}
 function aufDemWeg(s,zeit){// Ort, Blick und Schritt zur Zeit: weich zwischen den Stützstellen
- const t=zeit%s.T,p=t/s.T*128,i=Math.floor(p),f=p-i,w=(k,um=0)=>{const a=s[k],g=j=>a[(j+128)%128]+um*Math.floor(j/128);return cr(g(i-1),g(i),g(i+1),g(i+2),f)};
+ const M=s.X.length,t=zeit%s.T,p=t/s.T*M,i=Math.floor(p),f=p-i,w=(k,um=0)=>{const a=s[k],g=j=>a[(j+M)%M]+um*Math.floor(j/M);return cr(g(i-1),g(i),g(i+1),g(i+2),f)};
  const X=w('X'),Y=w('Y'),h=w('h',s.um),ph=w('ph',s.n*2*Math.PI),a=Math.max(0,Math.min(1,w('a'))),sin=Math.sin,cos=Math.cos,r=180/Math.PI,at=sin(2*Math.PI*t/s.T*Math.round(s.T/2.1)),ru=1-a,H={...RUHE};
- H.yaw=h*r;H.q=1+.012*ru*at+.03*a*Math.abs(sin(ph));H.vor=5*a;H.twist=7*a*cos(ph);H.lean=.075*a*sin(ph);H.fyl=.40*a*cos(ph);H.fyr=-.40*a*cos(ph);H.fl=.30*a*Math.max(0,sin(ph));H.fr=.30*a*Math.max(0,-sin(ph));
- H.kn=2+3*a*cos(2*ph+.6)+1.5*ru*at;H.ks=-4*a*sin(ph-.5)+(1-a)*2*sin(zeit*.9);H.hebl=H.hebr=6*ru+2*ru*at+4*a;H.vornl=-(30*cos(ph)+4)*a+6*ru;H.vornr=-(-30*cos(ph)+4)*a+6*ru;H.elll=H.ellr=22*a;
+ // Ein Schritt je Bein: 60 % steht der Fuß am Boden und wandert so schnell nach hinten, wie der Körper nach vorn kommt, dann schwingt er vor. Darum rutscht nichts.
+ const bein=q=>{q-=Math.floor(q);if(q<.6)return[q/.6*2-1,0];const u=(q-.6)/.4;return[cos(Math.PI*u),sin(Math.PI*u)**1.5]},z=ph/(2*Math.PI),[yl,hl]=bein(z),[yr,hr]=bein(z+.5),last=sin(ph-.35); // last: Gewicht wandert über den stehenden Fuß
+ H.yaw=h*r;H.q=1+.010*ru*at+.007*a*cos(2*ph-.7);H.vor=2.2*a;H.twist=-3*a*cos(ph-.3);H.lean=-.011*a*last;H.X=0;H.fyl=.42*a*yl;H.fyr=.42*a*yr;H.fl=.17*a*hl;H.fr=.17*a*hr;
+ H.kn=1.5+.8*a*cos(2*ph-.9)+1.2*ru*at;H.ks=1.2*a*last+ru*1.6*sin(zeit*.7);H.hebl=H.hebr=6*ru+1.6*ru*at+5*a;H.vornl=-(-17*cos(ph-.45)+3)*a+6*ru;H.vornr=-(17*cos(ph-.45)+3)*a+6*ru;H.elll=H.ellr=14*a;
  return{h:H,ort:s.ort.map((x,k)=>(x-[X,Y,s.z][k])/s.g),geht:a>.05,zu:s.blinz.some(b=>t>=b&&t<b+.15)}}
 /* ---- Aussehen ---- */
 let Z=null,O=null,koerper=null,start=null;
@@ -283,7 +285,7 @@ function look(nr){// nr: Stufen|Farbe|Kleidung
   const an=(k?k.split(','):[]).map(e=>e.split('.')),T=await Promise.all(an.map(([n])=>stueck(n))),kleider=[],kn=[];
   const lang=koerper.map(q=>new Float32Array(q.v.length/3).fill(1));T.flat().forEach(q=>{if(q.frei){const l=lang[TEILE.indexOf(q.e)];q.frei.forEach((v,i)=>{l[i]=Math.min(l[i],v/255)})}});
   for(const[i,q]of koerper.entries()){kn.push(Z.netz(q,st,T.length?lang[i]:null));await warte()}
-  for(const[i,[n,c]]of an.entries())for(let q of T[i]){if(n.endsWith('guertel')){const s=1-.16*(st[1]+st[5])/2;q={...q,v:q.v.map((x,i)=>i%3?x:x*s)}} // die Taille wird mit den Stufen schmaler
+  for(const[i,[n,c]]of an.entries())for(let q of T[i]){if(n.endsWith('guertel')&&an.some(e=>(O.zeug.find(z=>z[0]===e[0])||[])[2]==='oben'))q={...q,v:q.v.map((x,i)=>i%3===2?x:x*1.075)}; // über einem Oberteil etwas weiter
    const w=(O.stoffe.find(x=>x[0]===(c||(O.zeug.find(z=>z[0]===n)||[])[6]))||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3}[n]||0,hose:HOSE.includes(n)});await warte()}
   return{hut:Math.max(0,...T.flat().filter(q=>q.e==='kopf').map(q=>q.v.reduce((m,x,i)=>i%3===2&&x>m?x:m,0))),koerper:kn,kleider,farbe:{f0,f1,f2,art:ARTEN[F[4]]||0}}})();
  looks.set(s,p);p.catch(()=>looks.delete(s));
