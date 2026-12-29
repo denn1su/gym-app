@@ -139,6 +139,8 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - `docs/index.html`: die ganze App in einer Datei und zugleich die Quelle. Es gibt keinen Build-Schritt.
 - `docs/sw.js`: Offline-Betrieb. Neue oder geänderte Dateien in `FILES` eintragen und den Namen in `CACHE` hochzählen.
 - **Kilo in 3D** (`docs/kilo3d.js`): zeichnet Kilo mit WebGL 2 auf dem Gerät, deshalb passt jede Farbe, Kleidung und Muskelstufe zu jeder Bewegung. Das Fell sind Schichten über dem Körper, die Bewegung ist eine Formel im Shader, Muskeln werden je Punkt in die Form gerechnet. Eine unsichtbare Leinwand zeichnet für alle, das Bild wird in die `<canvas>` der Seite kopiert, nur solange sie zu sehen sind. Kommt das Handy nicht mit, nimmt es weniger Schichten und weniger Bilder. `k3Da()` lädt die Datei erst, wenn ein Kilo zu sehen ist. Ohne WebGL 2, ohne `DecompressionStream` oder ohne die Dateien zeichnet `muAlt()` aus den fertigen Bögen.
+  - Überall steht der eigene Kilo: `kilo(n)` zeichnet eine Bewegung mit `meinLook()`, `kiloBew()` eine mit beliebigem Aussehen. Ein Sticker trägt sein Aussehen in der verschlüsselten Nachricht mit (`l`: Farbe `f`, Kleidung `k`, Stufen `st`), beim Lesen prüfen es `kiloLook()` und `kiloStufen()`. Muskeln gehen nur mit der Freigabe „Dein Kilo“ mit. Fehlt `l` (ältere Nachricht), zählt der freigegebene Kilo des Freundes, sonst der blaue.
+  - Hat ein Sticker selbst etwas auf dem Kopf oder vor den Augen, lässt `OHNE` in `kilo3d.js` das passende Kleidungsstück weg.
   - Dateien in `docs/img/kilo/3d/`: `koerper.bin` (Körper, Kopf, Arme), `z-<Teil>.bin` (Kleidung), `st/<Sticker>.bin` (Bewegung und Gegenstände), `g/` (Gesichter). Alle sind mit gzip gepackt: Länge des Kopfs, Kopf als JSON, dann die Zahlen.
   - Der Service Worker legt sie in einen eigenen Speicher (`DREI` in `sw.js`), damit Updates der App sie nicht neu laden. **Ändert sich eine dieser Dateien, die Zahl in `STAND` (`kilo3d.js`) erhöhen. Ändert sich `kilo3d.js`, die Zahl hinter `kilo3d.js?` in `index.html` und `sw.js`.**
   - Die Quellen (Netze, Export aus Blender) liegen in den Projektdateien, nicht im Repository. Test: `server/tests/kilo3d.js`. In den anderen Tests ist 3D aus, weil es in Software zu langsam ist.
@@ -264,6 +266,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: Sticker zeigen den Kilo vom Absender mit Farbe und Kleidung, der eigene Kilo steht auch in der Pause und auf leeren Seiten. Text zum Datenschutz ergänzt. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo in 3D auf „Dein Kilo“, bei Freunden, auf der Level-Seite und nach dem Training: kurzes Fell, klare Muskeln, echte Stoffe. 10 neue Kleidungsstücke. Neuer Test `server/tests/kilo3d.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Jedes Level bringt 10 Münzen, auch rückwirkend, damit kauft man Kilos Kleidung. Schon Freigeschaltetes bleibt. Neue Liste `kaeufe` in den Daten, neuer Test `server/tests/muenzen.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Kilos Kleidung sitzt besser: Hose, Gürtel und Armbänder liegen an, die Cap lässt die Augen frei. Keine Änderung bei Google nötig

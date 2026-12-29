@@ -193,7 +193,7 @@ class Zeichner{
   an(this.PF);g.bindTexture(g.TEXTURE_2D,o.gesicht);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const f=o.farbe;g.uniform1f(u.lagen,o.lagen);g.uniform1f(u.fein,2.9);g.uniform1f(u.laenge,.045);g.uniform1f(u.zeit,o.zeit);g.uniform1i(u.art,f.art);g.uniform3fv(u.f0,f.f0);g.uniform3fv(u.f1,f.f1);g.uniform3fv(u.f2,f.f2);g.uniform3fv(u.bauch,rgb('#F1F3FA'));g.uniform4f(u.fleck,.46,.80,.42,.37);
   if(!o.nur)TEILE.forEach((_,i)=>{g.uniform1i(u.teil,i);g.uniform3f(u.mitte,0,0,i===1?1.62:0);g.bindVertexArray(o.koerper[i].va);g.drawElementsInstanced(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0,o.lagen)});
   if(o.dinge.some(d=>d.klar)){an(this.PD);g.uniform1f(u.klar,1);g.depthMask(false);this.dinge(u,{kleider:[],dinge:o.dinge.filter(d=>d.klar)});g.depthMask(true)}
-  g.bindFramebuffer(g.READ_FRAMEBUFFER,this.fm);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,this.ft);g.blitFramebuffer(0,0,n,n,0,0,n,n,g.COLOR_BUFFER_BIT,g.NEAREST);
+  g.bindFramebuffer(g.READ_FRAMEBUFFER,this.fm);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,this.ft);const e=Math.min(this.gr,n+Math.ceil((o.rand||0)*n)+2);g.blitFramebuffer(0,0,e,e,0,0,e,e,g.COLOR_BUFFER_BIT,g.NEAREST);
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.gr,this.gr);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT);g.useProgram(this.PE.p);g.bindVertexArray(this.leer);g.bindTexture(g.TEXTURE_2D,this.bt);g.uniform1i(this.PE.u.bild,2);g.uniform2f(this.PE.u.px,1/this.gr,1/this.gr);g.uniform1f(this.PE.u.rand,(o.rand||0)*n);g.drawArrays(g.TRIANGLES,0,3);g.bindVertexArray(null);return n}
 }
 /* ---- Bewegungen ---- */
@@ -208,7 +208,7 @@ const atem={D:4,z:1.09,sy:-.020,c:{hebl:8,vornl:8,hebr:8,vornr:8,q:[],kn:[],ks:[
 for(let i=0;i<32;i++){const s=Math.sin(i/16*Math.PI),t=Math.sin(i/16*Math.PI-.7);atem.c.q.push(1+.010*s);atem.c.kn.push(1.6*t);atem.c.ks.push(1.6*Math.sin(i/16*Math.PI+.9));atem.c.lean.push(.008*Math.sin(i/16*Math.PI+.4));atem.c.hochl.push(1.5*t);atem.c.hochr.push(1.5*t)}
 const bewegungen=new Map([['stand',atem]]);
 // Was ein Sticker selbst auf dem Kopf, vor den Augen oder am Körper hat, trägt Kilo dort nicht doppelt. Lebt ein Sticker von den Augen, bleibt die Brille weg
-const OHNE={kopf:'bumm cowboy detektiv frier geist koch krank krone kuerbis lauf musik ostern party pirat schlaf silvester sommer torte turm weihnacht zauber',augen:'augenroll cool detektiv geist lachtraen muede pirat skepsis verliebt weinen zwinker',arme:'boxen',guertel:'guertel sommer',ruecken:'held geist',hals:'held geist medaille schwitz'};
+const OHNE={kopf:'hampel bumm cowboy detektiv frier geist koch krank krone kuerbis lauf musik ostern party pirat schlaf silvester sommer torte turm weihnacht zauber',augen:'augenroll cool detektiv geist lachtraen muede pirat skepsis verliebt weinen zwinker',arme:'boxen',guertel:'guertel sommer',ruecken:'held geist',hals:'held geist medaille schwitz'};
 for(const k in OHNE)OHNE[k]=OHNE[k].split(' ');
 async function bewegung(id){// Datei eines Stickers: Regler, Gesichter, Gegenstände und wie sie sich bewegen
  if(bewegungen.has(id))return bewegungen.get(id);
@@ -264,17 +264,17 @@ function look(nr){// nr: Stufen|Farbe|Kleidung
 const B=new Set;let laeuft=false,guete=3,mittel=16,letzte=0,ruhe=0;
 const inBenutzung=id=>[...B].some(b=>b.bew===id);
 // Nimmt das Handy der Seite die Grafik weg (etwa im Hintergrund), wird alles neu aufgebaut
-function verloren(){const l=[...B];B.clear();laeuft=false;Z=null;start=null;looks.clear();gesichter.clear();for(const k of[...bewegungen.keys()])if(k!=='stand')bewegungen.delete(k);const neu=()=>l.filter(b=>b.c.isConnected).forEach(b=>zeig(b.c,{...b,von:null,l2:null,da:false,fertig:false,gleich:false}));document.hidden?document.addEventListener('visibilitychange',neu,{once:true}):setTimeout(neu,400)}
+function verloren(){const l=[...B];B.clear();laeuft=false;Z=null;start=null;looks.clear();gesichter.clear();for(const k of[...bewegungen.keys()])if(k!=='stand')bewegungen.delete(k);const neu=()=>l.filter(b=>b.c.isConnected).forEach(b=>zeig(b.c,{...b,von:null,l2:null,an:false,da:false,fertig:false,gleich:false}));document.hidden?document.addEventListener('visibilitychange',neu,{once:true}):setTimeout(neu,400)}
 export function bereit(o){// einmal: Grafik, Fell und Körper laden. Schlägt es fehl, bleibt die App bei den Bildern
  O=O||o;return start||=(async()=>{const z=Z=new Zeichner();z.dann=verloren;koerper||=await teile('koerper');await Z.faser();const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');try{await document.fonts.load('900 190px "Big Shoulders Display"')}catch(e){}x.font='900 210px "Big Shoulders Display",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('EISEN',256,256,440);Z.druck=Z.bildTex(c);return true})().catch(e=>{start=null;throw e})}
 const KAM={ort:[0,-9.6,2.45],ziel:[0,0,2.08]};
-function linseVon(j,rand){let mm=74*j.z,sy=j.sy??.472*(1-j.z);if(rand){mm*=330/360;sy=sy*330/360-.0639}return{...KAM,mm,sy}}
+function linseVon(j,rand){let mm=74*j.z,sy=j.sy??.472*(1-j.z);if(rand){mm*=330/360;sy=sy*330/360-.0639}else if(j!==atem)sy-=.05;return{...KAM,mm,sy}}
 async function lade(b){b.lk=lookFuer(b.look,b.bew);b.lv=b.von&&lookFuer(b.von,b.bew);const[j,l,l2]=await Promise.all([bewegung(b.bew),look(b.lk),b.lv&&look(b.lv)]);b.l2=l2;b.g=await Promise.all(j.f.map(gesicht));b.j=j;b.l=l}
 function zeichne(b,x,zeit,lagen){
  const c=b.c,n=c.width,j=b.j,alt=b.l2&&zeit-b.ab<1.5,l=alt?b.l2:b.l;if(b.l2&&!alt&&!b.um){b.um=true;b.wechsel&&b.wechsel()}if(l.weg)return false;
  const h=werte(j.c,x),gi=Math.floor(x*32)%32;Object.assign(h,b.haltung||{});
  Z.mal({gr:n,haltung:h,koerper:l.koerper,kleider:l.kleider,dinge:dinge(j,x),farbe:l.farbe,gesicht:b.g[+j.g[gi]]||b.g[0],kam:b.kam||linseVon(j,b.rand),lagen,nur:b.nur,zeit,rand:b.rand?.0125:0});
- const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-n,n,n,0,0,n,n);if(b.bew==='stand')zuletzt=c;return true}
+ const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-n,n,n,0,0,n,n);if(b.bew==='stand')zuletzt=c;if(b.s){vorher.delete(b.s);vorher.set(b.s,c);if(vorher.size>30)vorher.delete(vorher.keys().next().value)}return true}
 const LAGEN=[9,13,18,24];
 function takt(t){
  for(const b of B)if(!b.c.isConnected){B.delete(b);auge&&auge.unobserve(b.c)}
@@ -285,13 +285,17 @@ function takt(t){
  if(d<200){mittel+=(d-mittel)*.06;if(mittel>30&&t-ruhe>900&&guete>0){guete--;ruhe=t;mittel=20}}
  for(const b of faellig.slice(0,guete>1?4:2)){
   const s=b.c.width<420?Math.min(guete,2):guete,zeit=t/1000,x=O.ruhig()?b.still:(zeit/b.j.D)%1;if(!b.fertig)b.ab=O.ruhig()?-9:zeit;
-  try{if(zeichne(b,x,O.ruhig()?0:zeit,LAGEN[s])){b.zul=t;if(!b.fertig){b.fertig=true;b.dann&&b.dann()}}}catch(e){B.delete(b);b.schief&&b.schief(e)}}}
+  try{if(zeichne(b,x,O.ruhig()?0:zeit,LAGEN[s])){b.zul=t;if(!b.fertig){b.fertig=true;b.dann&&b.dann()}if(b.einmal){B.delete(b);auge&&auge.unobserve(b.c)}}}catch(e){B.delete(b);b.schief&&b.schief(e)}}}
 let auge=null,zuletzt=null;
-// Einen Kilo in eine Leinwand setzen: {bew: Sticker oder 'stand', look, rand: weißer Rand, takt: ms je Bild, dann, schief}
+const vorher=new Map; // letzte Leinwand je Bild, damit ein Neuaufbau der Seite nicht blinkt
+function starte(b){// laden, sobald die Leinwand in die Nähe kommt
+ if(b.an)return;b.an=true;bereit().then(()=>lade(b)).then(()=>{b.da=true;if(!laeuft){laeuft=true;letzte=performance.now();requestAnimationFrame(takt)}}).catch(e=>{B.delete(b);b.schief&&b.schief(e)})}
+const gross=(b,n)=>{if(b.c.width!==n)b.c.width=b.c.height=n};
+// Einen Kilo in eine Leinwand setzen: {bew: Sticker oder 'stand', look, gr: Bildpunkte, von: Aussehen davor, rand: weißer Rand, takt: ms je Bild, einmal: nur ein Bild, gleich: letztes Bild als Anfang, dann, wechsel, schief}
 export function zeig(c,o){
- const b={c,takt:33,still:.1,sicht:true,...o};for(const a of B)if(a.c===c)B.delete(a)
- B.add(b);if(o.gleich&&zuletzt&&zuletzt!==c){c.width=c.height=zuletzt.width;c.getContext('2d').drawImage(zuletzt,0,0)}
- if(!auge&&window.IntersectionObserver)auge=new IntersectionObserver(l=>l.forEach(e=>{for(const b of B)if(b.c===e.target)b.sicht=e.isIntersecting}),{rootMargin:'60px'});if(auge)auge.observe(c);
- bereit().then(()=>lade(b)).then(()=>{b.da=true;if(!laeuft){laeuft=true;letzte=performance.now();requestAnimationFrame(takt)}}).catch(e=>{B.delete(b);b.schief&&b.schief(e)});return b}
+ const b={c,takt:33,still:.1,sicht:!window.IntersectionObserver,gr:300,...o};for(const a of B)if(a.c===c)B.delete(a);b.s=[b.bew,b.look,b.rand?1:0].join();
+ B.add(b);gross(b,b.gr);const v=o.gleich?zuletzt:vorher.get(b.s);if(v&&v!==c&&v.width>1)c.getContext('2d').drawImage(v,0,0,v.width,v.height,0,0,b.gr,b.gr);
+ if(!auge&&window.IntersectionObserver)auge=new IntersectionObserver(l=>l.forEach(e=>{for(const b of B)if(b.c===e.target){b.sicht=e.isIntersecting;if(b.sicht){gross(b,b.gr);starte(b)}else if(b.fertig&&b.rand&&!b.einmal){gross(b,1);b.fertig=false}}}),{rootMargin:'120px'});
+ if(auge)auge.observe(c);else starte(b);return b}
 // Ein einzelnes Bild, etwa für die Kacheln der Kleidung
 export async function bild(c,o){await bereit();const b={c,still:.1,...o};B.add(b);try{await lade(b);if(!zeichne(b,b.still,0,b.lagen||16))throw Error('weg')}finally{B.delete(b)}return c}
