@@ -25,10 +25,10 @@ function kamera(code) {
   const nw = (k, e, c, f) => ({ 'energy-kcal_100g': k, proteins_100g: e, carbohydrates_100g: c, fat_100g: f });
   await p.goto(B);
   ok('Startseite ohne Tracker unverändert', !/kcal/.test(await p.textContent('main')));
-  await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-v=food]'); await shot('1-einstieg');
+  await p.click('[data-a=tab][data-v=home]'); await p.evaluate(() => window.EISEN.A.sub({ v: 'food' })); await shot('1-einstieg');
   await p.click('[data-v=diet]'); ok('ohne Körperdaten kein Vorschlag', /fehlen Geburtstag/.test(await p.textContent('main')));
   const setz = (me, w) => p.evaluate(([me, w]) => { const s = JSON.parse(window.__eisenExport()); Object.assign(s.me, me); s.body = [{ t: Date.now(), w }]; s.updatedAt = Date.now() + 1e6; localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => { }; }, [me, w]);
-  const ziel = async () => { await p.click('[data-a=tab][data-v=tools]'); await p.click('[data-v=food]'); const b = p.locator('main [data-v=diet]').first(); await b.click() };
+  const ziel = async () => { await p.click('[data-a=tab][data-v=home]'); await p.evaluate(() => window.EISEN.A.sub({ v: 'food' })); const b = p.locator('main [data-v=diet]').first(); await b.click() };
   // Unter 18: kein Ziel
   const J = new Date().getFullYear();
   await setz({ bday: `${J - 16}-01-01`, sex: 'm', h: 178, aim: 'down' }, 70); await p.reload(); await ziel(); ok('unter 18 kein Kalorienziel', /Unter 18/.test(await p.textContent('main')) && await p.locator('#fK').count() === 0);
