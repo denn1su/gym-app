@@ -42,7 +42,7 @@ const seite=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data
 const p1=await mk();
 const cdp=await p1.context().newCDPSession(p1);let sw='';cdp.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(r=>sw=r.registrationId));await cdp.send('ServiceWorker.enable');
 await p1.evaluate(()=>navigator.serviceWorker.ready.then(()=>1));
-await seite(p1);ok('ohne Konto: Hinweis',/brauchst du ein Konto/.test(await p1.textContent('main')));await p1.click('main [data-a=sub][data-v=settings]');await p1.click('main [data-v=account]');
+await seite(p1);ok('ohne Konto: Hinweis',/brauchst du ein Konto/.test(await p1.textContent('main')));await p1.click('main [data-v=account]');
 await p1.click('[data-v=signup]');await p1.fill('#acMail','anna@test.de');await p1.fill('#acPw',PW);await p1.fill('#acPw2',PW);await p1.check('#acOk');await p1.click('[type=submit]');await p1.waitForSelector('#acCode');
 await adm({localId:(await ls(p1,'eisen.session')).uid,emailVerified:true,customAttributes:'{"approved":true}'});
 await tab(p1,'tools');await p1.reload();await p1.waitForSelector('[data-form=setup] #pfName');await p1.fill('#pfName','anna');await p1.click('[type=submit]');await p1.click('[data-a=suEnd]');
