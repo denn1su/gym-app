@@ -16,8 +16,8 @@ const neu = n => Array.from({ length: n }, (_, i) => wo('n' + i, i * 2 + 1)).rev
     const level = () => p.evaluate(() => { const g = window.EISEN.trainingPayload(1e6, new Set(['level'])).i.level; return g; });
     const zeug = async () => { await p.evaluate(() => window.EISEN.A.kiloSeh({ v: 'zeug' })); await p.waitForSelector('.kze'); }, tipp = v => p.click(`[data-a=kiloZeug][data-v=${v}]`);
     const passt = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'zu breit: ' + n); if (SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/muenzen-${n}-${width}.png` }); } };
-    // Ohne Training nichts, danach 10 je Level, auch für alle bisherigen
-    A.equal(await geld(), 0); await setz({ workouts: neu(14) }); const g = await level(), voll = (g - 1) * 10; A(g > 15); A.equal(await geld(), voll);
+    // Ohne Training nichts, danach 30 je Level, auch für alle bisherigen
+    A.equal(await geld(), 0); await setz({ workouts: neu(14) }); const g = await level(), voll = (g - 1) * 30; A(g > 15); A.equal(await geld(), voll);
     // Neue Trainings schalten keine Kleidung mehr frei. Zu teuer: nur anprobieren
     for (const k of ['stirnband', 'tank', 'krone']) A.equal(await hat(k), false, k);
     await zeug(); await tipp('krone'); A.match(await p.textContent('.kib'), new RegExp(`Für Krone fehlen dir noch ${1000 - voll} Münzen`)); A.equal(await p.locator('[data-a=kiloKauf]').count(), 0); await passt('fehlt');
@@ -33,7 +33,7 @@ const neu = n => Array.from({ length: n }, (_, i) => wo('n' + i, i * 2 + 1)).rev
     // Trainings gelöscht: Teil bleibt, nichts unter 0. Wieder da: gleicher Stand wie vorher, nichts doppelt
     const vor = await da(); await setz({ ...vor, workouts: [] }); A.equal(await geld(), 0); A.equal(await hat('cap'), true); await setz(vor); A.equal(await geld(), voll - 80);
     // Vor den Münzen Freigeschaltetes bleibt und kostet nichts
-    await setz({ workouts: alt(30), settings: { ...leer.settings, kilo: { f: 'blau', k: ['cap.rot', 'krone'] } } }); const ga = await level(); A(ga > 42 && ga < 95); A.equal(await geld(), (ga - 1) * 10);
+    await setz({ workouts: alt(30), settings: { ...leer.settings, kilo: { f: 'blau', k: ['cap.rot', 'krone'] } } }); const ga = await level(); A(ga > 42 && ga < 95); A.equal(await geld(), (ga - 1) * 30);
     for (const [k, x] of [['stirnband', true], ['cap', true], ['hose', true], ['kopfhoerer', false], ['krone', false]]) A.equal(await hat(k), x, k);
     await zeug(); A.equal(await p.getAttribute('[data-v=cap]', 'aria-pressed'), 'true'); A.equal(await p.getAttribute('[data-v=krone]', 'aria-pressed'), 'false'); A.match(await p.textContent('[data-v=cap]'), /Gehört dir/); await passt('alt');
     // Zwei Geräte kaufen getrennt: beides bleibt, dasselbe Teil zählt einmal
@@ -48,7 +48,7 @@ const neu = n => Array.from({ length: n }, (_, i) => wo('n' + i, i * 2 + 1)).rev
     A.equal(/kaeufe|muenz/.test(JSON.stringify(await p.evaluate(() => window.EISEN.trainingPayload(1e6, new Set(['kilo', 'level', 'erfolge', 'train']))))), false);
     // Nach dem Training stehen die Münzen da
     await setz({}); await p.evaluate(() => { window.EISEN.tplPlan(0); const s = JSON.parse(window.__eisenExport()); window.EISEN.A.startDay({ p: s.plans[0].id, d: s.plans[0].days[0].id }); }); await p.fill('.win', '40'); await p.fill('.rin', '8'); await p.click('.fertig'); await p.click('.wtop [data-a=finish]'); await p.click('#bd .btn:not(.ghost)'); await p.waitForSelector('.hero.ende');
-    A.match(await p.textContent('main'), /10 Münzen für Kilo/); await passt('ende'); await p.click('.muj[data-v=zeug]'); await p.waitForSelector('.kze'); A.equal(await geld(), 10);
+    A.match(await p.textContent('main'), /30 Münzen für Kilo/); await passt('ende'); await p.click('.muj[data-v=zeug]'); await p.waitForSelector('.kze'); A.equal(await geld(), 30);
     await c.close(); console.log(`ok   ${width} px`);
   }));
   A.deepEqual(errs, []); await b.close(); console.log('OK');
