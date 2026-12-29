@@ -34,8 +34,8 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     const viel = n => Array.from({ length: n }, (_, i) => wo(i * 2 + 1, 16)).reverse(), s = await stand(viel(30)); A.deepEqual(s.slice(2), ['Neuling', 'Stahl']);
     A.equal(await p.locator('.rge').count(), 2); A.equal(await p.locator('.rge').first().locator('> div').count(), 7); A.equal(await p.locator('.rge').last().locator('> div').count(), 10); A.equal(await p.locator('.rge .jetzt').count(), 2); A.match(await text(), /Noch \d+ Level ?bis Edelstahl/); await passt('seite');
     await p.click('[data-a=back]'); A.equal(await p.textContent('.lvm .lvs > text'), String(s[0])); await p.click('.lvm'); A.equal(await p.textContent('.top h1'), 'Level'); await p.click('[data-a=back]'); await passt('start');
-    await p.click('[data-a=tab][data-v=tools]'); A.match(await text(), new RegExp(`${s[0]}LevelNeuling`)); await passt('profil');
-    await p.click('.drei [data-a=level]'); await p.click('[data-a=back]'); A.equal(await p.evaluate(() => window.EISEN.UI.r), 'tools');
+    await p.click('[data-a=tab][data-v=tools]'); A.equal(await p.textContent('.prof .marke .lvs > text'), String(s[0])); await passt('profil');
+    await p.click('.prof .marke[data-a=level]'); await p.click('[data-a=back]'); A.equal(await p.evaluate(() => window.EISEN.UI.r), 'tools');
     // Nach Level 100 kommt der nächste Rang mit Level 1, nach dem zehnten Mythos 2 und so weiter
     const txt = g => p.evaluate(g => window.EISEN.levelTxt(g), g);
     for (const [g, t] of [[1, 'Neuling, Level 1'], [100, 'Neuling, Level 100'], [101, 'Athlet, Level 1'], [1000, 'Mythos, Level 100'], [1001, 'Mythos 2, Level 1'], [9999, 'Mythos 91, Level 99']]) A.equal(await txt(g), t);
@@ -59,8 +59,8 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     A.deepEqual((await teil(['level'])).i, { level: 101 }); A.equal(JSON.stringify(await teil(['level'])).includes('"w"'), false);
     for (const h of [[], ['erfolge', 'train', 'plan', 'termine', 'age', 'h', 'kg']]) A.equal('level' in (await teil(h)).i, false);
     A.deepEqual(await p.evaluate(() => window.EISEN.shareOnly({ v: 1, x: [], i: { level: 5, age: 30 } }, new Set(['age'])).i), { age: 30 }, 'zurückgenommen heißt gelöscht');
-    const lies = v => p.evaluate(v => { const t = window.EISEN.readTraining({ v: 1, i: { level: v } }); return [t.i.level, window.EISEN.freundKopf(t)]; }, v);
-    A.match((await lies(12))[1], />12<.*Neuling/); A.match((await lies(312))[1], />12<.*Maschine/);
+    const lies = v => p.evaluate(v => { const t = window.EISEN.readTraining({ v: 1, i: { level: v } }); return [t.i.level, t.i.level ? window.EISEN.lvScheibe(t.i.level) : window.EISEN.freundKopf(t)]; }, v);
+    A.match((await lies(12))[1], /Neuling.*>12</); A.match((await lies(312))[1], /Maschine.*>12</);
     for (const v of ['<img src=x>', -3, 0, null, {}, [7], 1e300, '9']) { const [n, h] = await lies(v); A(n === 0 || (Number.isInteger(n) && n >= 1 && n <= 9999), String(v)); A.doesNotMatch(h, /<img|undefined|NaN/); }
     A.deepEqual(errs, []); await c.close();
   }

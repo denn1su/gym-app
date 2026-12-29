@@ -21,13 +21,13 @@ const URL = process.env.APP || 'http://localhost:8098/';
     // Verglichen wird mit demselben Stand der Vorwoche: Das Training vom letzten Freitag (vor 5 Tagen) zählt noch nicht.
     const ws = [wo(40, 80), wo(8, 90), wo(5, 95), wo(1, 100, [{ exId: 'bank', kind: '1RM', v: 100, txt: '100 kg × 8 → 126,7 kg' }])], body = [{ t: MI - 30 * D, w: 84 }, { t: MI - D, w: 82.5 }];
     let t = await zeige({ workouts: ws, body });
-    A.match(t, /82,5 kg.*\d+LevelRoheisen1\.000 kgDiese Woche100 kg mehr100 kgRekord8-mal Bankdrücken Anmelden oder registrierenMeine EntwicklungMeine Daten$/);
-    // Nur das Wichtigste: drei Werte, drei Zeilen, Einstellungen hinter dem Zahnrad, keine Gruppen
-    A.deepEqual(await p.evaluate(() => [document.querySelectorAll('.drei>*').length, document.querySelectorAll('main .tool').length, document.querySelectorAll('main .lbl, main .pz').length]), [3, 3, 0]);
+    A.match(t, /82,5 kg1\.000 kgDiese Woche100 kg mehr100 kgRekord8-mal Bankdrücken Anmelden oder registrierenMeine EntwicklungMeine Daten$/);
+    // Nur das Wichtigste: zwei Werte, das Level als Medaille auf dem Foto, drei Zeilen, Einstellungen hinter dem Zahnrad, keine Gruppen
+    A.deepEqual(await p.evaluate(() => [document.querySelectorAll('.werte>*').length, document.querySelectorAll('main .tool').length, document.querySelectorAll('main .lbl, main .pz').length]), [2, 3, 0]);
     // Ruhig: Das Foto beginnt ganz oben und geht über die ganze Breite, alle Werte haben dieselbe Größe und stehen auf einer Höhe
-    A.deepEqual(await p.evaluate(() => { const q = document.querySelector('.ft').getBoundingClientRect(), d = [...document.querySelectorAll('.drei .d')]; return [q.top, q.left, q.width === innerWidth, new Set(d.map(x => getComputedStyle(x).fontSize)).size, new Set(d.map(x => Math.round(x.getBoundingClientRect().top))).size]; }), [0, 0, true, 1, 1]);
+    A.deepEqual(await p.evaluate(() => { const q = document.querySelector('.ft').getBoundingClientRect(), d = [...document.querySelectorAll('.werte .d')]; return [q.top, q.left, q.width === innerWidth, new Set(d.map(x => getComputedStyle(x).fontSize)).size, new Set(d.map(x => Math.round(x.getBoundingClientRect().top))).size]; }), [0, 0, true, 1, 1]);
     for (const v of ['me', 'account', 'settings']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v);
-    await p.click('.drei [data-a=exStat]'); A.equal(await p.inputValue('#stSel'), 'bank'); A.match((await p.textContent('main')).replace(/\s+/g, ' '), /Am stärksten verbessert[^+]*in 4 Wochen\+25 %/);
+    await p.click('.werte [data-a=exStat]'); A.equal(await p.inputValue('#stSel'), 'bank'); A.match((await p.textContent('main')).replace(/\s+/g, ' '), /Am stärksten verbessert[^+]*in 4 Wochen\+25 %/);
     await p.click('.tabs [data-v=tools]'); await p.click('main [data-v=settings]'); for (const v of ['backup', 'push']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v); for (const v of ['shOpen', 'tour', 'privacy']) A(await p.locator(`main [data-a=${v}]`).count(), v);
     // Montag ohne Training: die letzte Woche steht vorn
     t = await zeige({ workouts: ws, body }, MI + 5 * D); A.match(t, /1\.000 kgLetzte Woche850 kg weniger/);
@@ -35,7 +35,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     t = await zeige({ workouts: [wo(8, 0, [], 'klimmzug'), wo(1, 0, [], 'klimmzug')], body: [] }); A.match(t, /1 SatzDiese Wochewie in der Woche davor/);
     // Profil eines Freundes: gleicher Aufbau, aber nur mit dem, was freigegeben ist
     await p.route(URL, async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/\nconst X = \{ step/, '\nconst X = window.__X = { step').replace('\nfunction jpegOk(', '\nwindow.__jpegOk = jpegOk;\nfunction jpegOk(') }); });
-    const alles = ['train', 'plan', 'erfolge', 'termine', 'age', 'h', 'kg'], kopf = () => p.locator('.drei>:has-text("Woche")').count();
+    const alles = ['train', 'plan', 'erfolge', 'termine', 'age', 'h', 'kg'], kopf = () => p.locator('.werte>:has-text("Woche")').count();
     await zeige({ workouts: ws, body, me: { bday: '1996-05-12', sex: 'm', h: 182, aim: '' }, plans: [{ id: 'p', name: 'Winterplan', days: [{ id: 'd', name: 'Push', items: [{ id: 'i', exId: 'bank', sets: 3, repMin: 8, repMax: 10 }] }] }] });
     const freund = async (has, x = {}) => {
       await p.evaluate(([has, x]) => { const E = window.EISEN; window.__X.fr = { friends: [{ id: 'f', username: 'bob_mit_langem_namen', bio: '', pic: '', tr: has.length ? E.readTraining(JSON.parse(JSON.stringify(E.trainingPayload(1e6, new Set(has))))) : null, ...x }], incoming: [], outgoing: [] }; E.A.frOpen({ v: 'f' }); }, [has, x]);

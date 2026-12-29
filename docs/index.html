@@ -502,6 +502,7 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft .ib{position:absolute;z-index:2;top:var(--kn);color:#fff;filter:drop-shadow(0 0 5px #000A)}
 .ft .back,.ft .glo{left:calc(var(--rand) - 10px)}
 .ft .kn{position:absolute;z-index:2;top:var(--kn);right:calc(var(--rand) - 12px);display:flex;gap:4px}.ft .kn .ib{position:static}
+.ft .marke{position:absolute;z-index:2;right:var(--rand);bottom:64px;width:min(104px,27vw);filter:drop-shadow(0 4px 14px #000C)}.ft .marke svg{display:block;width:100%;height:auto}
 .ft.leer{height:calc(var(--st) + min(72vw,38vh,340px))}
 .ft.leer .mot{position:absolute;left:50%;bottom:0;height:88%;width:auto;max-width:none;transform:translateX(-50%)}
 .ft.klein{height:calc(var(--st) + min(72vw,38vh,340px))}
@@ -509,12 +510,12 @@ body.oben{--strip:linear-gradient(#0C0D0FD9,#0C0D0F80 70%,transparent)}
 .ft.klein .gr{inset:auto auto 76px var(--rand);width:112px;height:112px}.ft.klein .ava{border-radius:4px}
 .pi{padding:0 var(--rand);color:var(--mu);overflow-wrap:anywhere}.pi+.pi{margin-top:2px}
 .pzl{margin-top:14px}
-/* Die drei wichtigsten Werte nebeneinander, ohne Kästen und Symbole */
-.drei{display:flex;gap:14px;margin:22px 0 10px}
-.drei>*{display:block;align-self:flex-start;flex:1 1 0;min-width:0;text-align:left}
-.drei .d{display:block;line-height:1.1;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.drei b{display:block;margin-top:4px;font-size:16px;line-height:1.25}
-.drei small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.25;color:var(--mu);overflow-wrap:anywhere}
+/* Die wichtigsten Werte nebeneinander, ohne Kästen und Symbole */
+.werte{display:flex;gap:14px;margin:22px 0 10px}
+.werte>*{display:block;align-self:flex-start;flex:1 1 0;min-width:0;text-align:left}
+.werte .d{display:block;line-height:1.1;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.werte b{display:block;margin-top:4px;font-size:16px;line-height:1.25}
+.werte small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.25;color:var(--mu);overflow-wrap:anywhere}
 .pz{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:9px 0;border-bottom:1px solid var(--line);text-align:left}
 .pz>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .pz small{display:block;font-size:15px;color:var(--mu)}
@@ -1829,19 +1830,19 @@ const breite=t=>{try{const f='900 100px "Big Shoulders Display"';if(document.fon
 // Name immer in einer Zeile und so groß, wie die Breite erlaubt. rest ist der Platz, den alles andere braucht.
 const nameFit=(t,mx,rest,sp=1)=>`text-transform:none;white-space:nowrap;font-size:min(${mx}px,calc((min(100vw,640px) - ${rest}px)/${(breite(t)*1.02*sp).toFixed(3)}))`;
 // Kopf: Foto über die ganze Breite, unten darauf der Name. Liegt nur die kleine Fassung vor, steht sie klein vor unscharfem Grund. Ohne Bild gibt es Hanteln.
-// bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
-const profKopf=({bild='',klein='',name,oben='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
+// marke: das Level als Medaille, bild: das Bild als Element, klein: nur die kleine Fassung (Base64), zeilen: kurze Angaben darunter
+const profKopf=({bild='',klein='',name,oben='',marke='',zeilen=[]})=>`<div class="ft${!bild?' leer':klein?' klein':''}">${klein?`<div class="hg" style="background-image:url(data:image/jpeg;base64,${esc(klein)})"></div>`:''}${bild||'<img class="mot" src="img/start-stapel.webp" alt="">'}${oben}${marke}<h1 class="d" style="${nameFit(name,48,40)}">${esc(name)}</h1></div>${zeilen.filter(Boolean).map(z=>`<p class="pi">${esc(z)}</p>`).join('')}`;
 // Eine Zeile der Liste: links worum es geht, rechts der Wert. at macht sie antippbar.
 const pz=(titel,info,wert,at)=>`<${at?'button':'div'} class="pz" ${at||''}><span><b>${esc(titel)}</b>${info?`<small>${esc(info)}</small>`:''}</span><span class="d num">${esc(wert)}</span></${at?'button':'div'}>`;
 // Zahl in einer Zeile, so groß wie der Platz erlaubt
 const gross=(t,mx)=>`font-size:min(${mx}px,calc((min(100vw,640px) - 40px)/${em(t).toFixed(2)}))`;
 // klein: für mitten im Satz
 const vor=(t,klein)=>{const d=Math.round((sod(Date.now())-sod(t))/DAY);const x=d<1?'Heute':d<2?'Gestern':d<14?`Vor ${d} Tagen`:dDE(t,{day:'numeric',month:'long'});return klein?x[0].toLowerCase()+x.slice(1):x};
-// Bis zu drei Werte nebeneinander, alle in derselben Schriftgröße. Je Wert Zahl, Name, Zusatz und wohin ein Tipp führt.
-const drei=l=>{
+// Wenige Werte nebeneinander, alle in derselben Schriftgröße. Je Wert Zahl, Name, Zusatz und wohin ein Tipp führt.
+const werte=l=>{
   l=l.filter(Boolean);if(!l.length)return '';
   const g=`font-size:clamp(17px,calc((min(100vw,640px) - ${40+14*(l.length-1)}px)/${(l.length*Math.max(...l.map(x=>breite(String(x[0]).toUpperCase())))*1.04).toFixed(2)}),36px)`;
-  return `<div class="drei">${l.map(([v,t,x,at])=>{const e=at?'button':'div';return `<${e} ${at||''}><span class="d num" style="${g}">${esc(v)}</span><b>${esc(t)}</b>${x?`<small>${esc(x)}</small>`:''}</${e}>`}).join('')}</div>`;
+  return `<div class="werte">${l.map(([v,t,x,at])=>{const e=at?'button':'div';return `<${e} ${at||''}><span class="d num" style="${g}">${esc(v)}</span><b>${esc(t)}</b>${x?`<small>${esc(x)}</small>`:''}</${e}>`}).join('')}</div>`;
 };
 // Bewegtes Gewicht der Woche. Wer nur ohne Gewicht trainiert, sieht Sätze.
 // Hat die neue Woche noch kein Training, steht die letzte vorn. Die laufende wird mit demselben Stand der Vorwoche verglichen.
@@ -1858,16 +1859,18 @@ function staerker(l){
   l.forEach(w=>{const o=w.start>t-28*DAY?neu:w.start>t-84*DAY?alt:null;if(o)w.entries.forEach(e=>{const k=e.exId||e.name;doneParts(e).forEach(x=>{const v=e1(x.w,x.r);if(v>(o[k]?o[k].v:0))o[k]={v,x}})})});
   return Object.keys(neu).filter(i=>alt[i]).map(i=>({i,a:alt[i].x,b:neu[i].x,p:(neu[i].v/alt[i].v-1)*100})).filter(x=>x.p>=.5).sort((a,b)=>b.p-a.p)[0];
 }
-// Rekord als Wert für drei(). Aus „80 kg × 8 → 100 kg“ wird „80 kg“ und „8-mal Bankdrücken“.
+// Rekord als Wert für werte(). Aus „80 kg × 8 → 100 kg“ wird „80 kg“ und „8-mal Bankdrücken“.
 const rekWert=(n,txt,at)=>{const[v,w]=txt.split('→')[0].split('×').map(x=>x.trim());return[v,'Rekord',(/^\d{1,4}$/.test(w||'')?w+'-mal ':'')+n.replace(/ \([^)]*\)$/,''),at]};
 const letztes=(w,at)=>pz('Letztes Training',`${w.name}, ${vor(w.start,1)}`,vol(w)?fk(vol(w)):plural(nSets(w),'Satz','Sätze'),at);
 const zuwachs=(l,at)=>{const x=staerker(l);return x?pz('Am stärksten verbessert',`${at?exById(x.i).name:x.i}, in 4 Wochen`,sgn(x.p,'%'),at&&at(x.i)):''};
 const einstKnopf=()=>`<button class="ib" data-a="sub" data-v="settings" aria-label="Einstellungen">${ic('zahnrad')}</button>`;
+// Das eigene Level als Medaille auf dem Foto
+const profMarke=()=>{const l=levelAus(punkte());return `<button class="marke" data-a="level" aria-label="${esc(`${lvRang(l.g)[1]}, Level ${l.n}`)}">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
 // Das eigene Profil zeigt nur das Wichtigste. Letztes Training steht unter Verlauf, der größte Zuwachs unter „Übungen“, das Gewicht oben beim Namen.
 function profAktuell(){
   if(!S.workouts.length)return '';
-  const r=records(1)[0],v=levelAus(punkte());
-  return drei([[v.n,'Level',lvRang(v.g)[1],'data-a="level"'],profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
+  const r=records(1)[0];
+  return werte([profWoche(S.workouts,'data-a="stTab" data-v="mus"'),r&&rekWert(exById(r.exId).name,r.txt,`data-a="exStat" data-v="${esc(r.exId)}"`)]);
 }
 const zeile=([a,v,i,t,x])=>`<button class="tool" data-a="${a}" data-v="${v}"><div class="ic">${ic(i)}</div><div class="grow"><b>${t}</b>${x?`<small style="overflow-wrap:anywhere">${x}</small>`:''}</div>${ic('right')}</button>`;
 /* ================= Als App installieren =================
@@ -1909,8 +1912,8 @@ V.inst=()=>{
 // Kopf, Kontozeilen und Fußzeile kommen vom Konto-Block weiter unten, sobald jemand angemeldet ist.
 V.tools=()=>{
   const n=S.settings.name,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},ges=S.workouts.length;
-  const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<div class="kn"><button class="ib" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>${einstKnopf()}</div>`,zeilen:[meInfo()]});
-  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier dein Level, deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}
+  const kopf=k.kopf||profKopf({name:n||'Dein Profil',oben:glocke()+`<div class="kn"><button class="ib" data-a="myName" aria-label="${n?'Name ändern':'Name eintragen'}">${ic('edit')}</button>${einstKnopf()}</div>`,marke:profMarke(),zeilen:[meInfo()]});
+  return `<section class="hero prof">${kopf}</section>${ges?'':'<p style="margin-top:20px">Nach deinem ersten Training siehst du hier deine Woche und deinen neuesten Rekord.</p>'+kilo('heben','kilo kl')}${profAktuell()}
 <div class="list">${[...(window.EISEN.uid&&window.EISEN.uid()?[]:k.zeilen.slice(0,1)),['stTab','body','stats','Meine Entwicklung'],['sub','me','me','Meine Daten']].map(zeile).join('')}</div>`;
 };
 V.level=()=>{
@@ -2515,7 +2518,7 @@ const freundKopf=t=>{
   if(!t)return '';
   const w=t.w||[],n=w.length-1,r=t.e&&t.e.l[0];
   const h=(n<0?'':letztes(w[n],`data-a="frTr" data-v="${n}"`)+zuwachs(w))+(t.e?freundZahlen(t.e):'');
-  return drei([t.i&&t.i.level&&[lvZahl(t.i.level),'Level',lvRang(t.i.level)[1]],n>=0&&profWoche(w),r&&rekWert(r.name,r.txt)])+(h&&`<div class="pzl">${h}</div>`);
+  return werte([n>=0&&profWoche(w),r&&rekWert(r.name,r.txt)])+(h&&`<div class="pzl">${h}</div>`);
 };
 const freundTraining=(t,mon,gem=[])=>{
   t=t||{};const pl=[...gem,...(t.t||[]).filter(x=>x.t>=sod(Date.now())&&!gem.some(g=>g.t===x.t))].sort((a,b)=>a.t-b.t);
@@ -3185,7 +3188,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,EINST,einstKnopf,UI,lvScheibe,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,EINST,einstKnopf,profMarke,UI,lvScheibe,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -3849,7 +3852,7 @@ V.friend = () => {
   if (!f) { if (!X.fr && ses) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   TITLES.friend = f.username;
   const i = f.tr ? f.tr.i : {}, more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username)), liste = f.neu ? '' : E.freundKopf(f.tr);
-  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`,
+  return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: `<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvScheibe(i.level)}</div>` : '',
     zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` + liste +
     (X.chat && f.key ? `<button class="btn full" style="margin-top:18px" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : '') +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
@@ -5011,7 +5014,7 @@ E.profil = () => {
   };
   if (ses && me && me.username) {
     const info = [nameOf(GOALS, me.goal), nameOf(LEVELS, me.experience)].filter(Boolean).join(', ');
-    o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
+    o.kopf = E.profKopf({ ...foto(me.username, me, ''), name: me.username, marke: E.profMarke(), zeilen: [me.bio, [E.meInfo(), info].filter(Boolean).join(', ')],
       oben: (E.glocke ? E.glocke() : '') + `<div class="kn">${me.pic ? '' : `<button class="ib" data-a="picOpen" aria-label="Profilbild hinzufügen">${ic('cam')}</button>`}<button class="ib" data-a="sub" data-v="account" aria-label="Profil bearbeiten">${ic('edit')}</button>${E.einstKnopf()}</div>` }) +
       (me.pic && !me.big ? '<div style="padding:16px var(--rand) 0"><button class="btn full" data-a="picOpen">' + ic('cam') + 'Bild neu auswählen</button><p class="sm" style="margin-top:8px">Dein Bild liegt hier nur klein vor. Neu ausgewählt ist es scharf.</p></div>' : '');
   }
