@@ -43,6 +43,10 @@ const URL = process.env.APP || 'http://localhost:8098/';
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/freund-${has.join('_') || 'nichts'}-${width}.png`, fullPage: true });
       return (await p.textContent('main')).replace(/\s+/g, ' ');
     };
+    // Kilo des Freundes, angezogen und gefärbt, nur mit Freigabe
+    await freund(['level', 'kilo']); await p.waitForFunction(() => (document.querySelector('.muk canvas.mu')?.dataset.da || '').endsWith('|blau|')); A.equal(await p.textContent('.muk .lbl'), 'Kilo'); await freund(['level']); A.equal(await p.locator('.muk').count(), 0);
+    await p.evaluate(() => { const E = window.EISEN; window.__X.fr.friends[0].tr = E.readTraining({ v: 1, i: { level: 214, kilo: { st: [3, 2, 4, 3, 2, 2], f: 'gold', k: ['krone', 'kette', 'bandagen.rot', '<b>'] } } }); E.A.frOpen({ v: 'f' }); });
+    await p.waitForFunction(() => (document.querySelector('.muk canvas.mu')?.dataset.da || '').includes('|gold|bandagen.rot,kette,krone')); if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/freundkilo-${width}.png` }); }
     t = await freund(alles);
     A.match(t, /30 Jahre, 182 cm, 82,5 kg.*1\.000 kgDiese Woche100 kg mehr.*100 kgRekord8-mal Bankdrücken.*Letztes TrainingPush, gestern1\.000 kg.*verbessert.*Bankdrücken.*\+25 %.*Trainings?.*insgesamt.*Dezember.*Rekorde1 insgesamt.*Aktueller PlanWinterplan/i);
     A.equal(await kopf(), 1); A.equal(await p.locator('main [data-a=stTab], main [data-a=exStat], main [data-a=hOpen]').count(), 0);

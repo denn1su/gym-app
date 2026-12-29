@@ -25,16 +25,16 @@ const L="const ALLES = ['erfolge', 'level', ",ohneLevel=[L,"const ALLES = ['erfo
 await fassung(a,...ALT);await Promise.all([reg(a,'anna'),reg(b,'bob')]);
 // Einrichtung: alles vorausgewählt, gespeichert erst mit dem Knopf
 for(const t of ['Bild und Bio','Dein Ziel','Dein Körper','Dein Training','Dein Plan']){await titel(b,t);await b.click('[data-a=suSkip]')}await titel(b,'Was Freunde sehen');
-ok('Einrichtung: alles ist vorausgewählt',await an(b,'main')===12);ok('vor der Bestätigung ist nichts gespeichert',(await me(b)).shares===0);
-await b.click('[data-a=shTog][data-v=kg]');await b.waitForTimeout(500);ok('Abwählen speichert noch nichts',(await me(b)).shares===0&&await an(b,'main')===11);await b.click('[data-form=setup] [type=submit]');await b.waitForSelector('.tabs');ok('mit „Fertig“ gilt die Auswahl',(await me(b)).shares===11);
+ok('Einrichtung: alles ist vorausgewählt',await an(b,'main')===13);ok('vor der Bestätigung ist nichts gespeichert',(await me(b)).shares===0);
+await b.click('[data-a=shTog][data-v=kg]');await b.waitForTimeout(500);ok('Abwählen speichert noch nichts',(await me(b)).shares===0&&await an(b,'main')===12);await b.click('[data-form=setup] [type=submit]');await b.waitForSelector('.tabs');ok('mit „Fertig“ gilt die Auswahl',(await me(b)).shares===12);
 b=await auf(b);await b.waitForTimeout(3000);ok('danach fragt kein Fenster mehr',!await b.locator('#bd').count());
 // Anna ist ein bestehendes Konto mit wenigen Freigaben und einem Freund
 await a.click('[data-a=suEnd]');await a.waitForSelector('.tabs');await a.evaluate(()=>EISEN.A.shOpen());await a.click('main [data-a=shTog][data-v=age]');await a.waitForSelector('.toast:has-text("Gespeichert")');ok('bestehendes Konto mit einer Freigabe',(await me(a)).shares===1);
 await a.click('[data-a=tab][data-v=friends]');await a.fill('#frName','bob');await a.click('main [type=submit]');await a.waitForSelector('text=Wartet auf Antwort');await b.click('[data-a=tab][data-v=friends]');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('[data-a=frOpen]');
 await fassung(a);a=await auf(a);await fenster(a);await a.waitForTimeout(400);
-ok('nach dem Update kommt einmal das Fenster mit allem an',await an(a,'.sheet')===12&&/Was Freunde sehen/.test(await a.textContent('.sheet h3')));ok('ohne Bestätigung ändert sich nichts',(await me(a)).shares===1);await shot(a,'freigaben-fenster');await a.locator('[data-a=shJa]').scrollIntoViewIfNeeded();await shot(a,'freigaben-fenster-unten');
+ok('nach dem Update kommt einmal das Fenster mit allem an',await an(a,'.sheet')===13&&/Was Freunde sehen/.test(await a.textContent('.sheet h3')));ok('ohne Bestätigung ändert sich nichts',(await me(a)).shares===1);await shot(a,'freigaben-fenster');await a.locator('[data-a=shJa]').scrollIntoViewIfNeeded();await shot(a,'freigaben-fenster-unten');
 await a.click('.sh-h .ib');await a.reload();await a.waitForTimeout(3000);ok('geschlossen: nichts freigegeben, im selben Öffnen keine zweite Frage',(await me(a)).shares===1&&!await a.locator('#bd').count());
-a=await auf(a);await fenster(a);ok('beim nächsten Öffnen wieder',true);await a.click('.sheet [data-a=shTog][data-v=kg]');await a.click('[data-a=shJa]');ok('bestätigt: alles bis auf das Abgewählte',await bis(async()=>(await me(a)).shares===11));ok('Freund bekommt es verschlüsselt',await bis(async()=>await geteilt()===2));
+a=await auf(a);await fenster(a);ok('beim nächsten Öffnen wieder',true);await a.click('.sheet [data-a=shTog][data-v=kg]');await a.click('[data-a=shJa]');ok('bestätigt: alles bis auf das Abgewählte',await bis(async()=>(await me(a)).shares===12));ok('Freund bekommt es verschlüsselt',await bis(async()=>await geteilt()===2));
 await a.waitForSelector('.toast:has-text("Gespeichert")');a=await auf(a);await a.waitForTimeout(3000);ok('danach nicht mehr',!await a.locator('#bd').count());
 await a.evaluate(()=>EISEN.A.shOpen());await a.waitForSelector('main [data-a=shTog]');ok('Gewicht ist aus geblieben',await a.getAttribute('main [data-v=kg]','aria-checked')==='false');
 // Neue Angabe: Das Fenster zeigt nur sie
