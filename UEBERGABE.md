@@ -259,6 +259,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 29.12.2026: „Dein Kilo“ durchgesehen: Abstände auf der Level-Seite und nach dem Training. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo anziehen und umfärben: 19 Farben und 12 Kleidungsstücke, die mit dem Level frei werden, eigene Seite, Seite in der Tour, eigene Freigabe, damit Freunde ihn sehen, Datenschutztext ergänzt. Neuer Test `server/tests/kleidung.js`. Keine Änderung bei Google nötig
 - 29.12.2026: Neue Medaillen für die Level, in 3D gerendert, mit eigenem Rahmen je Rang. Punkte, Namen und Farben unverändert. Keine Änderung bei Google nötig
 - 29.12.2026: Kilo mit Muskeln neu geformt: weicher Plüsch mit freundlichem Gesicht statt harter Muskeln. Keine Änderung bei Google nötig

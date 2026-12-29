@@ -40,7 +40,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     // Ein Tipp öffnet den Chat, ein Tipp das Profil
     await p.click('[data-a=chOpen][data-v=max]'); A.equal(await p.locator('#chTx').count(), 1); await p.click('[data-a=back]'); await p.click('[data-a=frOpen][data-v=lena]'); A.equal(await p.locator('[data-a=frDel]').count(), 1);
     // Seite eines Freundes: Chat und Planen oben, dann Geplantes, Kalender, Rekorde und Pläne als Kacheln
-    const satz = q => [q, 10], alles = { v: 1, x: ['Bankdrücken (Langhantel)', 'Kniebeuge'], i: { level: 127, age: 29, h: 182, kg: 82.5, goal: 'kraft' },
+    const satz = q => [q, 10], alles = { v: 1, x: ['Bankdrücken (Langhantel)', 'Kniebeuge'], i: { level: 127, kilo: { st: [3, 2, 1, 2, 0, 3], f: 'gold', k: ['cap.rot'] }, age: 29, h: 182, kg: 82.5, goal: 'kraft' },
       w: [0, 2, 4, 7, 9, 15, 20].map(n => [Math.round((JETZT - n * D - 36e5) / 6e4), 62, n % 4 ? 'Beine' : 'Push', '', [[n % 4 ? 1 : 0, [['N', ...satz(90 - n)], ['N', ...satz(85 - n)]]]]]).concat([[Math.round((JETZT - 2 * D - 8 * 36e5) / 6e4), 20, 'Frühsport', '', [[0, [['N', 20, 10]]]]]]),
       e: [58, 21, 9, [['Bankdrücken (Langhantel)', '100 kg'], ['Kniebeuge', '140 kg'], ['Klimmzüge mit Zusatzgewicht', '12 Wdh.'], ['Kreuzheben', '162,5 kg'], ['Schulterdrücken', '60 kg'], ['Rudern', '80 kg']].map(([n, t], i) => [n, t, Math.round((JETZT - i * 5 * D) / 6e4)])],
       t: [1, 3, 5, 6, 12].map(n => [Math.round((JETZT + n * D) / 6e4), 60, n % 2 ? 'Push' : 'Beine', n % 3, n % 2 ? 'brust' : 'beine']),
@@ -48,7 +48,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const profil = async (x, name, o) => { await p.evaluate(([x, o]) => { const X = window.__X; X.fr = { friends: [{ ...x, tr: o ? EISEN.readTraining(o) : null }], incoming: [], outgoing: [] }; EISEN.A.frOpen({ v: x.id }); scrollTo(0, 0); }, [x, o]);
       A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf ' + name); if (process.env.SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true }); } return (await p.textContent('main')).replace(/\s+/g, ' '); };
     t = await profil(f('lena', { pic: foto, big: foto, bio: 'Montag ist Brusttag' }), 'profil', alles);
-    A.match(t, /Chat.*Planen.*Geplant/); A.deepEqual(await p.locator('main h2.lbl').allTextContents(), ['Geplant', 'Dezember', 'Rekorde21 insgesamt', 'Aktuelle Pläne']);
+    A.match(t, /Chat.*Planen.*Geplant/); A.deepEqual(await p.locator('main h2.lbl').allTextContents(), ['Kilo', 'Geplant', 'Dezember', 'Rekorde21 insgesamt', 'Aktuelle Pläne']);
     A.equal(await p.locator('.rk2').count(), 4); A.equal(await p.locator('main .kachel').count(), 2); A.equal(await p.locator('main .li[data-a=frTr]').count(), 1, 'zweites Training am selben Tag');
     await p.click('[data-a=frRek]'); A.equal(await p.locator('.sheet .pz').count(), 6); await p.click('.sh-h .ib'); await p.click('[data-a=frPlan][data-v="0"]'); A.match(await p.textContent('.sheet'), /Tag A.*Bankdrücken.*4 × 6.*Tag B.*Noch leer/); await p.click('.sh-h .ib');
     await p.click('main [data-a=tpNew]'); await p.waitForSelector('#tpT'); A.equal(await p.locator('#tpB .chip.on').textContent(), 'lena', 'Freund ist beim Planen schon gewählt'); await p.click('.sh-h .ib');
