@@ -339,6 +339,10 @@ h4.lbl{margin:18px 0 2px;font-size:22px}.sh-h+h4.lbl{margin-top:2px}
 .menu .ini{width:24px;text-align:center}
 body:has(.pill) .toast{bottom:calc(var(--sb) + 130px)}
 body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px,var(--ob))}
+.ps{display:grid;grid-template-columns:18px minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;align-items:center;margin-top:8px}
+.ps.k{font-size:15px;font-weight:600;color:var(--mu);margin-top:14px}.ps.k span+span+span{text-align:center}
+.ps input{text-align:center;font-weight:700;padding-left:4px;padding-right:4px}.ps select{padding-left:10px;padding-right:4px}
+@media(max-width:360px){.ps select{background-image:none}#ieb .two .stepper{grid-template-columns:46px minmax(0,1fr) 46px;gap:0}}
 .we{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}
 .we.k{font-size:15px;font-weight:600;color:var(--mu)}
 .we input{text-align:center;font-weight:700}
@@ -723,7 +727,7 @@ const tag=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth
 const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
 // Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
 // Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
-const FREITEXT=new Set(['name','planName','note','mit','marke']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr']);
+const FREITEXT=new Set(['name','planName','note','mit','marke']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr','saetzeT','edT']);
 function clean(v,k){
   if(Array.isArray(v))return v.map(x=>clean(x,k));
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
@@ -757,7 +761,7 @@ function migrate(s){
   const alt=set.setMin===undefined;
   s.settings=Object.assign(f.settings,set);s.settings.setMin=Math.max(1,Math.min(15,s.settings.setMin));s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);s.settings.tplWeg=s.settings.tplWeg.filter(x=>typeof x==='string').slice(0,50);
   s.exercises=s.exercises.filter(e=>e.id&&e.name);
-  s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3))})})});
+  s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3));if(i.saetze){i.saetze=objs(i.saetze).slice(0,50);i.saetze.forEach(x=>{if(!'NWDF'.includes(x.type||'-'))x.type='N';if(x.drops)x.drops=objs(x.drops)})}})})});
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
@@ -901,11 +905,20 @@ function lastEntry(exId,itemId){
 // next: Sätze samt denen, die beim letzten Mal offen geblieben sind
 const setsOf=en=>en.next||en.sets;
 const even=l=>{const ws=l.filter(isWork);return ws.every(s=>s.w===ws[0].w&&!(s.drops||[]).some(d=>d.w>s.w))};
-// T: letztes Mal an genau dieser Stelle im Plan, sonst irgendwo. Danach richten sich Sätze, Gewichte und Notiz.
-// B: Grundlage für die Steigerung. Wurde die Übung mit gleichem Ziel oder ohne Plan zuletzt woanders trainiert, zählt das.
+const planItem=id=>{for(const p of S.plans)for(const d of p.days){const i=d.items.find(x=>x.id===id);if(i)return i}return null};
+// T: letztes Mal an genau dieser Stelle im Plan, sonst irgendwo.
+// B: letztes Mal zum Vergleichen. Wurde die Übung mit gleichem Ziel oder ohne Plan zuletzt woanders trainiert, zählt das.
+// P: Die Sätze stehen im Plan (saetze) und sind neuer als T, weil dort oder an einer nicht trainierten Übung etwas geändert wurde.
+// src: Sätze, die beim nächsten Mal gelten, aus P oder T. fremd: sie kommen nicht von dieser Stelle im Plan.
+// G: Grundlage für die Steigerung, null heißt Gewichte genau wie in src.
 function vorlage(exId,it){
-  const L=lastEntry(exId),T=(it&&it.id&&lastEntry(exId,it.id))||L;
-  return{T,B:T&&T.w!==L.w&&(!L.en.repMax||(L.en.repMin===it.repMin&&L.en.repMax===it.repMax))&&even(setsOf(T.en))&&even(setsOf(L.en))?L:T};
+  const L=lastEntry(exId),own=it&&it.id&&lastEntry(exId,it.id),T=own||L,ziel=L&&it&&(!L.en.repMax||(L.en.repMin===it.repMin&&L.en.repMax===it.repMax));
+  let i=it&&it.id&&planItem(it.id);if(i&&i.exId!==exId)i=null;
+  // saetzeW: Training, aus dem saetze stammt. Ist es gelöscht, zählt wieder der Verlauf.
+  const P=!!(i&&i.saetze&&i.saetze.length&&!(own&&own.w.start>=i.saetzeT)&&!(T&&i.saetzeW&&!S.workouts.some(w=>w.id===i.saetzeW)));
+  const src=P?i.saetze:T?setsOf(T.en):[],gl=even(src)&&(!L||even(setsOf(L.en)));
+  const B=T&&T.w!==L.w&&ziel&&even(setsOf(T.en))&&gl?L:T;
+  return{T,B,P,src,fremd:!P&&!own,G:P?(L&&L.w.start>=i.saetzeT&&ziel&&gl?L:null):even(src)?B:null,note:(i&&i.note!=null?i.note:T&&T.en.note)||''};
 }
 function suggest(B,it){
   if(!B)return null;
@@ -916,22 +929,32 @@ function suggest(B,it){
   return{w:top,up:false};
 }
 function mkEntry(exId,it){
-  const{T,B}=vorlage(exId,it),sg=suggest(B,it);
-  let t=T?setsOf(T.en):[];const n=it?Math.max(1,Math.min(12,it.sets||3)):t.length||3,gleich=even(t);
-  if(t.length>n){const ws=t.filter(isWork);t=(ws.length>=n?ws:t).slice(0,n)}
-  const sets=t.map(s=>({w:gleich&&sg&&isWork(s)?sg.w:s.w,r:null,type:s.type||'N',rpe:null,done:false,...(s.drops&&s.drops.length?{drops:s.drops.map(d=>({w:d.w,r:null}))}:{})}));
-  while(sets.length<n)sets.push(nextSet(sets[sets.length-1]||{w:it&&it.weight!=null?it.weight:null,type:'N'}));
-  return{id:uid(),itemId:(it&&it.id)||null,exId,repMin:it?it.repMin:null,repMax:it?it.repMax:null,rest:(it&&it.rest)||S.settings.rest,note:(T&&T.en.note)||'',sets};
+  const{src,fremd,P,T,G,note}=vorlage(exId,it),sg=suggest(G,it);
+  // Steht im Plan kein Gewicht, gilt das vom letzten Mal, sonst das Startgewicht
+  const leer=P&&T?(suggest(T,it)||{}).w:it&&it.weight,w0=leer==null?null:leer;
+  let t=src;const n=it?Math.max(1,Math.min(12,it.sets||3)):t.length||3;
+  if(t.length>n){const ws=t.filter(isWork);t=(fremd&&ws.length>=n?ws:t).slice(0,n)}
+  const sets=t.map(s=>({w:!isWork(s)?s.w:sg?sg.w:P&&s.w==null?w0:s.w,r:null,type:s.type||'N',rpe:null,done:false,...(s.drops&&s.drops.length?{drops:s.drops.map(d=>({w:d.w,r:null}))}:{})}));
+  while(sets.length<n)sets.push(nextSet(sets[sets.length-1]||{w:w0,type:'N'}));
+  return{id:uid(),itemId:(it&&it.id)||null,exId,repMin:it?it.repMin:null,repMax:it?it.repMax:null,rest:(it&&it.rest)||S.settings.rest,note,sets};
 }
+// Gemerkte Wiederholungen für diesen Satz, solange das Gewicht dasselbe ist
+function merkR(en,k,p=0,v=vorlage(en.exId,{id:en.itemId})){
+  const x=parts(en.sets[k])[p],a=v.src[k],l=a&&parts(a)[p];
+  return l&&l.r&&((v.P&&l.w==null)||(l.w||0)===(x.w||0))?l.r:null;
+}
+// Sätze eines Eintrags so, wie sie im Plan stehen: Art, Gewicht, Wiederholungen
+const fuerPlan=en=>{const v=vorlage(en.exId,{id:en.itemId}),z=(x,k,p)=>({w:x.w,r:x.r!=null?x.r:merkR(en,k,p,v)});return en.sets.slice(0,12).map((x,k)=>({...z(x,k,0),type:x.type,...(x.drops&&x.drops.length?{drops:x.drops.map((y,p)=>z(y,k,p+1))}:{})}))};
 const nextSet=l=>({w:l.w,r:null,type:l.type==='W'?'N':l.type,rpe:null,done:false});
 const dayOf=c=>{const p=planById(c.planId);return p&&p.days.find(x=>x.id===c.dayId)};
 // Trainings von vor der Umstellung kennen ihre Stelle im Plan nicht, dort entscheidet die Übung
 const itemIdOf=en=>{if(en.itemId)return en.itemId;const d=dayOf(S.current),i=d&&en.repMax&&d.items.find(x=>x.exId===en.exId);return i?i.id:null};
-// Übernimmt am Ende des Trainings, was gegenüber dem Plan geändert wurde: Übungen, Reihenfolge, Zahl der Sätze, Pause.
-// Gewichte und Wiederholungen stehen im Training selbst, von dort holt sie mkEntry beim nächsten Mal.
-function syncPlan(c){
+// Übernimmt am Ende des Trainings, was gegenüber dem Plan geändert wurde: Übungen, Reihenfolge, Pause, Notiz und die Sätze mit Art,
+// Gewicht und Wiederholungen. Bei trainierten Übungen holt mkEntry die Sätze danach aus dem Training, sonst aus dem Plan (saetze).
+// ohne: Das Training wird verworfen, nur der Plan soll die Änderungen behalten.
+function syncPlan(c,ohne){
   const d=dayOf(c),weg=c.weg||[];delete c.weg;if(!d)return null;
-  const alt=JSON.parse(JSON.stringify(d.items)),log=[],nm=id=>exById(id).name,used=new Map();
+  const alt=JSON.parse(JSON.stringify(d.items)),vor0={},log=[],nm=id=>exById(id).name,used=new Map();
   const take=(en,i)=>{if(i&&![...used.values()].includes(i))used.set(en,i)};
   c.entries.forEach(en=>{if(en.itemId)take(en,d.items.find(i=>i.id===en.itemId))});
   c.entries.forEach(en=>{if(!used.has(en))take(en,d.items.find(i=>i.exId===en.exId&&![...used.values()].includes(i)))});
@@ -942,18 +965,28 @@ function syncPlan(c){
   if(d.items.map(i=>i.id).join()!==vor)log.push('Neue Reihenfolge');
   let pos=0;
   c.entries.forEach(en=>{
-    const sets=Math.min(12,en.sets.length);let i=used.get(en);
+    const sets=Math.min(12,en.sets.length),n=nm(en.exId),war=en.sets.some(s=>s.done);let i=used.get(en);
+    // Im Plan selbst wurde während des Trainings noch etwas geändert: Das ist neuer und bleibt.
+    if(i&&i.edT>c.start&&i.exId===en.exId){en.itemId=i.id;pos=d.items.indexOf(i)+1;return}
+    const saetze=fuerPlan(en);
     if(i){
-      if(i.exId!==en.exId){log.push(`${nm(en.exId)} statt ${nm(i.exId)}`);i.exId=en.exId;i.weight=null}
-      if(i.sets!==sets){log.push(`${nm(en.exId)}: ${plural(sets,'Satz','Sätze')} statt ${i.sets}`);i.sets=sets}
-      if((i.rest||S.settings.rest)!==en.rest){log.push(`${nm(en.exId)}: Pause ${mmss(en.rest)}`);i.rest=en.rest}
+      if(i.exId!==en.exId){log.push(`${n} statt ${nm(i.exId)}`);i.exId=en.exId;i.weight=null}
+      else{
+        const a=mkEntry(i.exId,i),as=fuerPlan(a),v=vor0[i.id]={art:as.map(x=>x.type),note:a.note};
+        if(saetze.some((x,k)=>as[k]?as[k].type!==x.type:x.type!=='N')){v.neu=1;log.push(n+': '+saetze.map((x,k)=>(as[k]?as[k].type:'N')!==x.type?`Satz ${k+1} ${TYPE[x.type]||TYPE.N}`:'').filter(Boolean).join(', '))}
+        if(a.note!==(en.note||''))log.push(`${n}: ${en.note?'Notiz „'+en.note+'“':'Notiz entfernt'}`);
+        const zahl=l=>JSON.stringify(l.map(x=>parts(x).map(y=>[y.w,y.r])));
+        if(!war&&saetze.length===as.length&&zahl(saetze)!==zahl(as))log.push(n+': Gewicht oder Wiederholungen');
+      }
+      if(i.sets!==sets){log.push(`${n}: ${plural(sets,'Satz','Sätze')} statt ${i.sets}`);i.sets=sets}
+      if((i.rest||S.settings.rest)!==en.rest){log.push(`${n}: Pause ${mmss(en.rest)}`);i.rest=en.rest}
     }else{
-      if(!en.sets.some(s=>s.done))return;
-      i={id:uid(),exId:en.exId,sets,repMin:8,repMax:12,weight:null,rest:en.rest};d.items.splice(pos,0,i);log.push(nm(en.exId)+' neu dabei');
+      i={id:uid(),exId:en.exId,sets,repMin:8,repMax:12,weight:null,rest:en.rest};d.items.splice(pos,0,i);log.push(n+' neu dabei');
     }
+    i.note=en.note||'';i.saetze=saetze;i.saetzeT=ohne?Date.now():c.start;if(war&&!ohne)i.saetzeW=c.id;else delete i.saetzeW;
     en.itemId=i.id;pos=d.items.indexOf(i)+1;
   });
-  return log.length?{w:c.id,p:c.planId,d:c.dayId,alt,log}:null;
+  return log.length?{w:c.id,p:c.planId,d:c.dayId,alt,vor:vor0,log}:null;
 }
 function nextDay(plan){
   if(!plan||!plan.days.length)return null;
@@ -1309,9 +1342,9 @@ function sheet(title,body,onClose){
   return d;
 }
 function closeSheet(silent){const d=$('#bd');if(d)d.remove();const cb=sheetCb;sheetCb=null;if(cb&&!silent)cb()}
-function ask(text,ok='OK',bad){return new Promise(res=>{
-  const no='<button class="btn ghost" data-a="close">Abbrechen</button>';
-  sheet('Sicher?',`<p class="mu" style="margin:4px 0 18px">${text}</p>`+(bad?`<div style="display:grid;gap:10px"><button class="btn bad halt" id="askOk"><i></i>Halten zum ${ok}</button>${no}</div>`:`<div class="two">${no}<button class="btn pri" id="askOk">${ok}</button></div>`),()=>res(false));
+function ask(text,ok='OK',bad,nein='Abbrechen',titel='Sicher?'){return new Promise(res=>{
+  const no='<button class="btn ghost" data-a="close">'+nein+'</button>';
+  sheet(titel,`<p class="mu" style="margin:4px 0 18px">${text}</p>`+(bad?`<div style="display:grid;gap:10px"><button class="btn bad halt" id="askOk"><i></i>Halten zum ${ok}</button>${no}</div>`:`<div class="two">${no}<button class="btn pri" id="askOk">${ok}</button></div>`),()=>res(false));
   const yes=()=>{sheetCb=null;closeSheet(true);res(true)};if(bad)halten($('#askOk'),yes);else $('#askOk').onclick=yes;
 })}
 // Erst nach einer Sekunde Gedrückthalten auslösen, loslassen bricht ab
@@ -1525,12 +1558,14 @@ V.plan=()=>{
   if(!ein)h+=`<div class="chips">${p.days.map((x,i)=>`<button class="chip ${i===di?'on':''}" data-a="dayTab" data-v="${i}">${esc(x.name)}</button>`).join('')}<button class="ib" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus')}</button></div>`;
   if(!d)return h+`<div class="empty" style="margin-top:16px">Leg mit dem Plus den ersten Trainingstag an.</div>${kilo('kettle')}`;
   h+=`<div class="row" style="margin-top:18px"><div class="grow sm b">${plural(d.items.length,'Übung','Übungen')}${d.items.length?`, ca. ${dayMin(d)} Min.`:''}</div>${ein?'':`${d.items.length?`<button class="ib" data-a="shareDay" data-v="${p.id}" data-d="${d.id}" aria-label="Nur diesen Tag teilen">${ic('share')}</button>`:''}<button class="ib" style="margin-right:-10px" data-a="dayMenu" data-v="${di}" aria-label="Tag-Optionen">${ic('more')}</button>`}</div>`;
-  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null?'Start mit '+fw(it.weight)+' kg':''].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">${ein?'Noch keine Übungen.':'Dieser Tag ist noch leer.'}</div>${kilo('kettle','kilo kl')}`;
+  h+=d.items.map((it,ii)=>{const e=exById(it.exId);return `<button class="li" data-a="editItem" data-d="${di}" data-i="${ii}"><span class="grow"><b>${esc(e.name)}</b><small>${[S.settings.timer?'Pause '+mmss(it.rest||S.settings.rest):'',it.weight!=null&&!lastEntry(it.exId)?'Start mit '+fw(it.weight)+' kg':'',artTxt(mkEntry(it.exId,it).sets)].filter(Boolean).join(', ')}</small></span><b style="white-space:nowrap">${it.sets} × ${rng(it)}</b></button>`}).join('')||`<div class="empty">${ein?'Noch keine Übungen.':'Dieser Tag ist noch leer.'}</div>${kilo('kettle','kilo kl')}`;
   h+=`<div class="two" style="margin-top:22px"><button class="btn pri" data-a="addItem" data-v="${di}">${ic('plus')}Übung</button><button class="btn" data-a="startDay" data-p="${p.id}" data-d="${d.id}">Trainieren</button></div>${ein?'<button class="link" style="margin-top:10px" data-a="addDay">Weiterer Trainingstag</button>':''}<div class="menu" style="margin-top:22px">${planTun(p)}</div>`;
   return h;
 };
 
 /* ---- Training: eine Übung nach der anderen ---- */
+// Besondere Satzarten einer Übung, zum Beispiel „1 × Aufwärmen, 1 × Drop“
+const artTxt=l=>['W','D','F'].map(t=>[l.filter(s=>s.type===t).length,TYPE[t]]).filter(x=>x[0]).map(x=>x.join(' × ')).join(', ');
 const TYPE={N:'Normal',W:'Aufwärmen',D:'Drop',F:'Versagen'},TL={W:'A',D:'D',F:'V'};
 // Woher das Gewicht kommt. Steht an der Übung (eq), sonst aus dem Namen geschlossen.
 const GER={lh:'Langhantel',sz:'SZ-Stange',kh:'Kurzhanteln',st:'Gewichtsblock',ma:'Scheiben am Gerät',tb:'T-Bar',kg:'Körpergewicht'};
@@ -1560,10 +1595,9 @@ const partIx=(en,si)=>UI.pi&&UI.pi.e===en.id&&UI.pi.s===si&&UI.pi.p<parts(en.set
 // Vorgeschlagene Wiederholungen: letztes Mal im selben Satz mit gleichem Gewicht, sonst letzter Satz von heute, sonst Ziel
 function planR(en,si,pi=0){
   const s=parts(en.sets[si])[pi];if(s.r!=null)return s.r;
-  const{T}=vorlage(en.exId,{id:en.itemId}),a=T&&setsOf(T.en)[si],l=a&&parts(a)[pi];
-  if(l&&l.r&&(l.w||0)===(s.w||0))return l.r;
+  const m=merkR(en,si,pi);if(m)return m;
   if(en.sets[si].type==='N')for(let j=si-1;j>=0;j--){const x=en.sets[j],y=parts(x)[pi];if(x.done&&x.type==='N'&&y)return y.r}
-  return pi?(l&&l.r)||10:en.repMin||(l&&l.r)||8;
+  const a=vorlage(en.exId,{id:en.itemId}).src[si],l=a&&parts(a)[pi];return pi?(l&&l.r)||10:en.repMin||(l&&l.r)||8;
 }
 function platesOf(w,bar=S.settings.bar,n=2){
   const used=[];let side=(w-bar)/n;
@@ -1659,9 +1693,9 @@ function vWorkout(){
   if(n>1)h+=`<div class="fort" aria-hidden="true">${c.entries.map((x,k)=>`<i class="${k===q.ei?'cur':x.sets.every(y=>y.done)?'on':''}"></i>`).join('')}</div>`;
   if(q&&!S.settings.hintSeen)h+=`<div class="hint row"><span class="grow">Stell Gewicht und Wiederholungen ein, dann tipp auf „Satz fertig“.</span><button class="link" data-a="hintOk">Verstanden</button></div>`;
   if(q){
-    const{en,ei,si,pi,all}=q,s=en.sets[si],ps=parts(s),x=ps[pi],e=exById(en.exId),it={id:en.itemId,repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length},{T,B}=vorlage(en.exId,it),b=B&&topSet(B.en),ds=`data-e="${ei}" data-s="${si}" data-p="${pi}"`;
+    const{en,ei,si,pi,all}=q,s=en.sets[si],ps=parts(s),x=ps[pi],e=exById(en.exId),it={id:en.itemId,repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length},{B,G}=vorlage(en.exId,it),b=B&&topSet(B.en),ds=`data-e="${ei}" data-s="${si}" data-p="${pi}"`;
     const tgt=en.repMax?`Ziel ${en.sets.filter(isWork).length} × ${rng(en)}`:S.settings.timer?`Pause ${mmss(en.rest)}`:'';
-    const sg=T&&even(setsOf(T.en))?suggest(B,it):null;
+    const sg=suggest(G,it);
     h+=`<div class="exh">${head('h1',e.name.replace(/\s*\((Langhantel|Kurzhantel|Maschine|SZ)\)$/i,''),54,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div>`;
     h+=`<div id="rod">${geraet(e,x.w)}</div>`;
     h+=`<div class="satz"><h2 class="d">Satz ${si+1} von ${en.sets.length}</h2><span>${tgt}</span></div>`;
@@ -2136,7 +2170,7 @@ A.ntNeu=d=>{UI.nt=+d.v||sod(Date.now());sheet('Was hast du trainiert?',tagWahl('
 A.ntTag=d=>{
   closeSheet(true);const p=planById(d.p),g=p&&p.days.find(x=>x.id===d.d),min=g&&g.items.length?dayMin(g):60;
   // Vorschlag: die Sätze vom letzten Mal, sonst das Ziel aus dem Plan
-  const entries=g?g.items.map(it=>{const en=mkEntry(it.exId,it),{T}=vorlage(it.exId,it),v=T?T.en.sets.filter(s=>s.done):[];en.sets=v.length?v.map(s=>({w:s.w,r:s.r,type:s.type||'N',rpe:null,done:true,...(s.drops&&s.drops.length?{drops:s.drops.map(x=>({w:x.w,r:x.r}))}:{})})):en.sets.map(s=>({w:s.w,r:it.repMin||null,type:s.type,rpe:null,done:true}));en.note='';return en}):[];
+  const entries=g?g.items.map(it=>{const en=mkEntry(it.exId,it),{T,P}=vorlage(it.exId,it),v=T&&!P?T.en.sets.filter(s=>s.done):[];en.sets=v.length?v.map(s=>({w:s.w,r:s.r,type:s.type||'N',rpe:null,done:true,...(s.drops&&s.drops.length?{drops:s.drops.map(x=>({w:x.w,r:x.r}))}:{})})):fuerPlan(en).map(s=>({...s,r:s.r||it.repMin||null,rpe:null,done:true}));en.note='';return en}):[];
   let t=new Date(UI.nt||Date.now()).setHours(18,0,0,0);if(t+min*6e4>Date.now())t=Date.now()-min*6e4;
   weAuf({id:uid(),name:g?tpName(p,g):'Freies Training',planId:p?p.id:null,dayId:g?g.id:null,planName:p?p.name:'',start:t,end:t+min*6e4,entries},true);
 };
@@ -2219,9 +2253,11 @@ A.sharePlan=d=>{
   $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`${d.d?'Mein Training':'Mein Trainingsplan'} „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
   $('#shc').onclick=e=>e.target.select();
 };
+// Satzarten als Buchstaben, zum Beispiel „WNNF“. Ältere Fassungen der App überlesen sie. Gewichte aus dem Training gehen nie mit.
+const artCode=i=>{const a=mkEntry(i.exId,i).sets.map(s=>s.type).join('');return /[^N]/.test(a)?[a]:[]};
 function planPayload(id,dayId){
   const p=planById(id),days=dayId?p.days.filter(x=>x.id===dayId):p.days;const ex={};days.forEach(x=>x.items.forEach(i=>{const e=exById(i.exId);ex[i.exId]=[e.name,e.muscle]}));
-  return{n:dayId&&days[0]?tpName(p,days[0]):p.name,d:days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight])]),x:ex};
+  return{n:dayId&&days[0]?tpName(p,days[0]):p.name,d:days.map(x=>[x.name,x.items.map(i=>[i.exId,i.sets,i.repMin,i.repMax,i.rest,i.weight,...artCode(i)])]),x:ex};
 }
 // Pläne kommen von anderen Leuten: nur Texte und Zahlen in festen Grenzen übernehmen, sonst nichts.
 const txt=(v,n,d)=>(typeof v==='string'&&v.trim().slice(0,n))||d;
@@ -2236,8 +2272,8 @@ function importPlan(o){
     if(!e){e={id:'c_'+uid(),name:n,muscle:MUSCLES.includes(mu)?mu:'Brust',custom:true};add.push(e)}
     map.set(id,e.id);
   });
-  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),ton:freiTon(),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w])=>{
-    const lo=int(a,1,100,8);return{id:uid(),exId:map.get(x),sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,S.settings.rest),weight:w==null?null:num(w,0,2000,null)}})}))};
+  const p={id:uid(),name:txt(o.n,60,'Importierter Plan'),ton:freiTon(),days:o.d.slice(0,14).map(x=>({id:uid(),name:txt(x[0],60,'Tag'),items:(Array.isArray(x[1])?x[1]:[]).slice(0,40).filter(i=>Array.isArray(i)&&map.has(i[0])).map(([x,s,a,b,r,w,art])=>{
+    const lo=int(a,1,100,8),arten=typeof art==='string'&&/^[NWDF]{1,12}$/.test(art)?[...art]:null;return{id:uid(),exId:map.get(x),sets:int(s,1,12,3),repMin:lo,repMax:Math.max(lo,int(b,1,100,lo)),rest:int(r,0,900,S.settings.rest),weight:w==null?null:num(w,0,2000,null),...(arten?{saetze:arten.map(type=>({w:null,r:null,type})),saetzeT:Date.now()}:{})}})}))};
   S.exercises.push(...add);S.plans.push(p);if(!S.activePlanId)S.activePlanId=p.id;save();return p;
 }
 // Liest jeden EISEN-Code, auch mit Zeilenumbrüchen, Leerzeichen, Text drumherum oder ohne "EISEN1:" davor.
@@ -2265,28 +2301,50 @@ A.importPlan=()=>{
   sheet('Code einfügen',`<textarea class="code" id="imc" placeholder="EISEN1:…" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn pri full" style="margin-top:10px" id="imok">Übernehmen</button>`);
   $('#imok').onclick=()=>useCode($('#imc').value,true);
 };
-A.renamePlan=async()=>{const p=planById(UI.planId);if(!p)return;const n=await planForm('Plan ändern',p);if(!n)return;Object.assign(p,n);save();freigabeNeu();render()};
-A.addDay=async()=>{const p=planById(UI.planId);const n=await input('Neuer Trainingstag','','z. B. Push, Beine, Tag A');if(!n)return;p.days.push({id:uid(),name:n,items:[]});UI.dayIx=p.days.length-1;save();render()};
+A.renamePlan=async()=>{const p=planById(UI.planId);if(!p)return;const n=await planForm('Plan ändern',p);if(!n)return;Object.assign(planById(p.id),n);save();freigabeNeu();render()};
+A.addDay=async()=>{const p=planById(UI.planId);const n=await input('Neuer Trainingstag','','z. B. Push, Beine, Tag A');if(!n)return;const q=planById(p.id);q.days.push({id:uid(),name:n,items:[]});UI.dayIx=q.days.length-1;save();render()};
 A.dayMenu=d=>{const p=planById(UI.planId);const di=+d.v;const day=p.days[di];sheet(esc(day.name),`<div class="menu"><button data-a="dayRen" data-v="${di}">${ic('edit')}Umbenennen</button>${di>0?`<button data-a="dayMove" data-v="${di}" data-d="-1">${ic('left')}Nach vorn</button>`:''}${di<p.days.length-1?`<button data-a="dayMove" data-v="${di}" data-d="1">${ic('right')}Nach hinten</button>`:''}<button data-a="dayDup" data-v="${di}">${ic('copy')}Duplizieren</button><button class="bad" data-a="dayDel" data-v="${di}">${ic('trash')}Tag löschen</button></div>`)};
-A.dayRen=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);const n=await input('Tag umbenennen',day.name);if(!n)return;day.name=n;save();render()};
+A.dayRen=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);const n=await input('Tag umbenennen',day.name);if(!n)return;planById(p.id).days.find(x=>x.id===day.id).name=n;save();render()};
 A.dayMove=d=>{const p=planById(UI.planId);const i=+d.v,j=i+(+d.d);[p.days[i],p.days[j]]=[p.days[j],p.days[i]];UI.dayIx=j;save();closeSheet(true);render()};
 A.dayDup=d=>{const p=planById(UI.planId);const x=JSON.parse(JSON.stringify(p.days[+d.v]));x.id=uid();x.name+=' (Kopie)';x.items.forEach(i=>i.id=uid());p.days.splice(+d.v+1,0,x);UI.dayIx=+d.v+1;save();closeSheet(true);render()};
 A.dayDel=async d=>{const p=planById(UI.planId);const day=p.days[+d.v];closeSheet(true);if(!await ask(`Tag „${esc(day.name)}“ mit ${day.items.length} Übungen löschen?`,'Löschen',true))return;p.days.splice(+d.v,1);save();render()};
 A.addItem=d=>{const p=planById(UI.planId);const day=p.days[+d.v];pickExercise(id=>{day.items.push({id:uid(),exId:id,sets:3,repMin:8,repMax:12,weight:null,rest:BIG.has(id)?150:S.settings.rest});save();render();A.editItem({d:d.v,i:day.items.length-1})})};
+// Jede Änderung ist sofort gespeichert. Die Übung wird jedes Mal frisch geholt, weil ein Abgleich mit dem Konto sie austauschen kann.
 A.editItem=d=>{
-  const p=planById(UI.planId);const day=p.days[+d.d];const ii=+d.i;const it=day.items[ii];const e=exById(it.exId);
-  const draw=()=>`<div class="mu" style="margin:-4px 0 6px">${esc(e.muscle)}</div><div class="field"><span>Sätze</span><div class="stepper"><button data-ie="sets" data-v="-1">−</button><input class="num" readonly value="${it.sets}"><button data-ie="sets" data-v="1">+</button></div></div><div class="two"><div class="field"><span>Wdh. von</span><div class="stepper"><button data-ie="repMin" data-v="-1">−</button><input class="num" readonly value="${it.repMin}"><button data-ie="repMin" data-v="1">+</button></div></div><div class="field"><span>Wdh. bis</span><div class="stepper"><button data-ie="repMax" data-v="-1">−</button><input class="num" readonly value="${it.repMax}"><button data-ie="repMax" data-v="1">+</button></div></div></div>${S.settings.timer?`<div class="field"><span>Pause</span><div class="chips">${[45,60,90,120,150,180,240].map(v=>`<button class="chip ${it.rest===v?'on':''}" data-ir="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<label class="field"><span>Startgewicht (optional, kg)</span><input id="iw" inputmode="decimal" class="num" value="${it.weight==null?'':fw(it.weight)}" placeholder="wie beim letzten Mal"></label><div class="row" style="margin-top:18px;gap:8px">${ii>0?`<button class="btn sm" data-im="-1" aria-label="nach oben">${ic('up')}</button>`:''}${ii<day.items.length-1?`<button class="btn sm" data-im="1" aria-label="nach unten">${ic('down')}</button>`:''}<button class="btn sm bad" data-idel="1">${ic('trash')} Entfernen</button><button class="btn sm pri grow" data-a="close">Fertig</button></div>`;
-  sheet(esc(e.name),`<div id="ieb">${draw()}</div>`,()=>{save();render()});
-  const box=$('#ieb');
-  const keepW=()=>{const el=$('#iw');if(el){it.weight=pn(el.value)}};
+  const p0=planById(UI.planId),i0=p0.days[+d.d].items[+d.i],id=i0.id,pid=p0.id,did=p0.days[+d.d].id,e=exById(i0.exId);
+  const tagJetzt=()=>{const p=planById(pid);return p&&p.days.find(x=>x.id===did)},hol=()=>{const t=tagJetzt();return t&&t.items.find(x=>x.id===id)};
+  const fertig=(it,l)=>{it.edT=Date.now();if(l){it.saetze=l;it.sets=l.length;it.saetzeT=it.edT;delete it.saetzeW}save()};
+  const stand=it=>fuerPlan(mkEntry(it.exId,it));
+  const num=(k,p,f,x,ph)=>`<input class="num" data-z="${k}.${p}.${f}" inputmode="${f==='w'?'decimal':'numeric'}" value="${x[f]==null||(f==='w'&&!x.w)?'':fw(x[f])}" placeholder="${ph}" aria-label="Satz ${k+1}, ${f==='w'?'Gewicht in kg':'Wiederholungen'}">`;
+  const draw=()=>{
+    const it=hol(),t=tagJetzt();if(!it)return '';const ii=t.items.indexOf(it),en=mkEntry(it.exId,it),l=fuerPlan(en);
+    return `<div class="mu" style="margin:-4px 0 6px">${esc(e.muscle)}</div><div class="field"><span>Sätze</span><div class="stepper"><button data-ie="sets" data-v="-1" aria-label="Ein Satz weniger">−</button><input class="num" readonly value="${it.sets}" aria-label="Zahl der Sätze"><button data-ie="sets" data-v="1" aria-label="Ein Satz mehr">+</button></div></div><div class="ps k" aria-hidden="true"><span></span><span>Satzart</span><span>kg</span><span>Wdh.</span></div>${l.map((x,k)=>parts(x).map((y,q)=>`<div class="ps"><span class="b">${q?'+':k+1}</span>${q?'<span class="mu sm">im selben Satz</span>':`<select data-art="${k}" aria-label="Satz ${k+1}, Satzart">${Object.entries(TYPE).map(([v,n])=>`<option value="${v}" ${x.type===v?'selected':''}>${n}</option>`).join('')}</select>`}${num(k,q,'w',y,'–')}${num(k,q,'r',y,planR(en,k,q))}</div>`).join('')).join('')}<div class="two"><div class="field"><span>Wdh. von</span><div class="stepper"><button data-ie="repMin" data-v="-1">−</button><input class="num" readonly value="${it.repMin}"><button data-ie="repMin" data-v="1">+</button></div></div><div class="field"><span>Wdh. bis</span><div class="stepper"><button data-ie="repMax" data-v="-1">−</button><input class="num" readonly value="${it.repMax}"><button data-ie="repMax" data-v="1">+</button></div></div></div>${S.settings.timer?`<div class="field"><span>Pause</span><div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${it.rest===v?'on':''}" data-ir="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<label class="field"><span>Notiz</span><input id="ieN" maxlength="60" value="${esc(en.note)}" placeholder="z. B. Sitzhöhe 4, enger Griff"></label><div class="row" style="margin-top:18px;gap:8px">${ii>0?`<button class="btn sm" data-im="-1" aria-label="nach oben">${ic('up')}</button>`:''}${ii<t.items.length-1?`<button class="btn sm" data-im="1" aria-label="nach unten">${ic('down')}</button>`:''}<button class="btn sm bad" data-idel="1">${ic('trash')} Entfernen</button><button class="btn sm pri grow" data-a="close">Fertig</button></div>`;
+  };
+  sheet(esc(e.name),`<div id="ieb">${draw()}</div>`,()=>render());
+  const box=$('#ieb');let gleich=[];
   box.addEventListener('click',ev=>{
-    const b=ev.target.closest('button');if(!b)return;keepW();
-    if(b.dataset.ie){const k=b.dataset.ie;it[k]=Math.max(1,Math.min(k==='sets'?12:100,it[k]+(+b.dataset.v)));if(k==='repMin'&&it.repMin>it.repMax)it.repMax=it.repMin;if(k==='repMax'&&it.repMax<it.repMin)it.repMin=it.repMax;box.innerHTML=draw()}
-    else if(b.dataset.ir){it.rest=+b.dataset.ir;box.innerHTML=draw()}
-    else if(b.dataset.im){const j=ii+(+b.dataset.im);[day.items[ii],day.items[j]]=[day.items[j],day.items[ii]];closeSheet();}
-    else if(b.dataset.idel){day.items.splice(ii,1);closeSheet()}
+    const b=ev.target.closest('button'),it=hol();if(!b||b.dataset.a)return;if(!it){closeSheet();return}
+    if(b.dataset.ie){
+      const k=b.dataset.ie,v=Math.max(1,Math.min(k==='sets'?12:100,it[k]+(+b.dataset.v)));
+      if(k==='sets'){const l=stand(it);if(v<l.length)l.length=v;while(l.length<v){const y=l[l.length-1];l.push({w:y.type==='W'?null:y.w,r:null,type:y.type==='W'?'N':y.type})}fertig(it,l)}
+      else{it[k]=v;if(k==='repMin'&&it.repMin>it.repMax)it.repMax=it.repMin;if(k==='repMax'&&it.repMax<it.repMin)it.repMin=it.repMax;fertig(it)}
+      box.innerHTML=draw();
+    }
+    else if(b.dataset.ir){it.rest=+b.dataset.ir;fertig(it);box.innerHTML=draw()}
+    else if(b.dataset.im){const l=tagJetzt().items,ii=l.indexOf(it),j=ii+(+b.dataset.im);if(l[j]){[l[ii],l[j]]=[l[j],l[ii]];save()}closeSheet()}
+    else if(b.dataset.idel){const l=tagJetzt().items;l.splice(l.indexOf(it),1);save();closeSheet()}
   });
-  box.addEventListener('change',ev=>{if(ev.target.id==='iw'){it.weight=pn(ev.target.value)}});
+  // Ein neues Gewicht gilt auch für die Sätze danach, die bisher gleich waren
+  box.addEventListener('focusin',ev=>{const z=ev.target.dataset.z,it=hol();if(!z||!it)return;const[k,q,f]=z.split('.'),l=stand(it),x=parts(l[+k])[+q];gleich=f==='w'?l.map((s,j)=>j).filter(j=>{const y=parts(l[j])[+q];return j>+k&&isWork(l[j])===isWork(l[+k])&&y&&y.w===x.w}):[]});
+  box.addEventListener('input',ev=>{
+    const t=ev.target,it=hol();if(!it)return;
+    if(t.id==='ieN'){it.note=t.value.trim();fertig(it);return}
+    if(t.dataset.art){const l=stand(it);l[+t.dataset.art].type=t.value;fertig(it,l);return}
+    if(!t.dataset.z)return;const[k,q,f]=t.dataset.z.split('.'),l=stand(it),n=pn(t.value),v=n==null||!isFinite(n)?null:f==='w'?Math.max(0,Math.min(2000,Math.round(n*100)/100)):Math.max(1,Math.min(999,Math.round(n)));
+    [+k,...gleich].forEach(j=>{const y=l[j]&&parts(l[j])[+q];if(y)y[f]=v;if(j!==+k){const el=box.querySelector(`[data-z="${j}.${q}.${f}"]`);if(el)el.value=v?fw(v):''}});
+    if(f==='w'&&it.weight!=null){const a=l.find(isWork);it.weight=a?a.w:null}
+    fertig(it,l);
+  });
 };
 
 /* --- Training --- */
@@ -2338,7 +2396,7 @@ function markDone(en,s){s.done=true;S.settings.hintSeen=true;if(s.w==null)s.w=0;
 A.exEq=d=>{const e=exById(d.v),g=gerOf(e);sheet('Gerät',`<p class="mu" style="margin-bottom:8px">Womit machst du ${esc(e.name)}? Die App merkt es sich für diese Übung.</p><div class="menu">${Object.entries(GER).map(([k,l])=>`<button data-a="exEqSet" data-v="${esc(e.id)}" data-k="${k}" ${k===g?'aria-current="true"':''}><span class="grow">${l}</span>${k===g?ic('check'):''}</button>`).join('')}</div>`)};
 A.exEqSet=d=>{const e=S.exercises.find(x=>x.id===d.v);if(e&&GER[d.k]){e.eq=d.k;save()}closeSheet(true);render()};
 A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(exById(en.exId).name),`<div class="menu"><button data-a="exNote" data-e="${ei}">${ic('edit')}Notiz${en.note?' bearbeiten':' hinzufügen'}</button>${S.settings.timer?`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>${ei>0?`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
-A.exNote=async d=>{const en=cur(d);closeSheet(true);const v=await input('Notiz',en.note,'z. B. Sitzhöhe 4, enger Griff');if(v===null)return;en.note=v;save();render()};
+A.exNote=async d=>{closeSheet(true);const v=await input('Notiz',cur(d).note,'z. B. Sitzhöhe 4, enger Griff');if(v===null)return;cur(d).note=v;save();render()};
 A.exRest=d=>{const en=cur(d);sheet('Pause',`<div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${en.rest===v?'on':''}" data-a="exRestSet" data-e="${d.e}" data-v="${v}">${mmss(v)}</button>`).join('')}</div>`)};
 A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
 A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.','Tauschen',true))return;pickExercise(id=>{const en=cur(d);const ne=mkEntry(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
@@ -2348,15 +2406,28 @@ A.exHist=d=>{UI.statEx=cur(d).exId;UI.statTab='ex';closeSheet(true);go('stats')}
 A.wAddEx=()=>pickExercise(id=>{S.current.entries.push(mkEntry(id,null));UI.ei=S.current.entries.length-1;UI.si=null;save();go('workout')});
 A.wMenu=()=>sheet('Training',`<div class="menu"><button data-a="wRename">${ic('edit')}Umbenennen</button><button data-a="finish">${ic('flag')}Training beenden</button><button class="bad" data-a="wDiscard">${ic('trash')}Training verwerfen</button></div>`);
 A.wRename=async()=>{closeSheet(true);const n=await input('Training umbenennen',S.current.name);if(!n)return;S.current.name=n;save();render()};
-A.wDiscard=async()=>{closeSheet(true);if(!await ask('Das komplette Training wird gelöscht und nicht gespeichert.','Verwerfen',true))return;S.current=null;timer=null;save();go('home')};
+A.wDiscard=async()=>{closeSheet(true);if(!await ask('Das komplette Training wird gelöscht und nicht gespeichert.','Verwerfen',true))return;await verwerfen()};
 A.finish=async()=>{
   closeSheet(true);const c=S.current;let dn=0,op=0;c.entries.forEach(e=>e.sets.forEach(s=>s.done?dn++:op++));
-  if(!dn){if(await ask('Du hast noch keinen Satz abgehakt. Training verwerfen?','Verwerfen',true)){S.current=null;timer=null;save();go('home')}return}
+  if(!dn){if(await ask('Du hast noch keinen Satz abgehakt. Training verwerfen?','Verwerfen',true))await verwerfen();return}
   if(!await ask(op?`${plural(op,'nicht abgehakter Satz wird','nicht abgehakte Sätze werden')} nicht gespeichert. Training jetzt beenden?`:`${plural(dn,'Satz','Sätze')} geschafft. Training beenden und speichern?`,'Beenden'))return;
   finishWorkout();
 };
 A.sumDone=()=>go('home');
-A.syncUndo=()=>{const y=UI.sync,d=y&&dayOf({planId:y.p,dayId:y.d});UI.sync=null;if(d){d.items=y.alt;save();toast('Der Plan ist wie vorher')}render()};
+A.syncUndo=()=>{const y=UI.sync,d=y&&dayOf({planId:y.p,dayId:y.d});UI.sync=null;if(d){
+  d.items=y.alt;
+  // Satzart und Notiz stehen auch im Training. Damit sie von dort nicht wiederkommen, gelten die alten jetzt im Plan.
+  d.items.forEach(i=>{const v=y.vor[i.id];if(!v)return;i.note=v.note;if(!v.neu)return;
+    i.saetze=fuerPlan(mkEntry(i.exId,i)).map((x,k)=>({...x,type:v.art[k]||'N'}));i.saetzeT=Date.now();delete i.saetzeW});
+  save();toast('Der Plan ist wie vorher')}render()};
+// Verwirft das Training. Was darin am Plan geändert wurde, geht auf Wunsch nicht mit verloren.
+async function verwerfen(){
+  const c=S.current,d=dayOf(c),alt=d&&JSON.stringify(d.items),y=syncPlan(JSON.parse(JSON.stringify(c)),true),neu=d&&JSON.stringify(d.items);
+  if(d)d.items=JSON.parse(alt);
+  S.current=null;timer=null;save();go('home');
+  if(!y||!await ask(`Deine Änderungen aus diesem Training im Plan behalten?<br><br>${y.log.slice(0,6).map(esc).join('<br>')}${y.log.length>6?`<br>und ${y.log.length-6} weitere`:''}`,'Behalten',false,'Nein','Plan ändern?'))return;
+  const e=dayOf(c);if(!e)return;e.items=JSON.parse(neu);save();toast('Im Plan gemerkt');render();
+}
 A.tStart=d=>{unlockAudio();startTimer(+d.v);if(UI.r==='timer')render()};
 A.tAdd=d=>{if(!timer){if(+d.v>0)startTimer(+d.v);return}timer.end+=(+d.v)*1000;timer.total=Math.max(1,timer.total+(+d.v));if(timer.end<=Date.now())timer.end=Date.now()+500;tick()};
 A.tStop=()=>{timer=null;alarmUntil=0;tick();if(UI.r==='timer')render()};
@@ -3279,7 +3350,7 @@ const TOUR=[
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Was du änderst, merkt sich EISEN fürs nächste Mal.'],
     b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:'Training aussuchen',geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
-  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp auf einen Plan, um Übungen, Sätze und Reihenfolge zu ändern.','Eine Vorlage nervt? Wisch sie nach links weg.'],
+  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.','Eine Vorlage nervt? Wisch sie nach links weg.'],
     b:()=>`<div class="kach">${[['Push','brust',3],['Pull','ruecken',0],['Beine','beine',2],['Ganzkörper','koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
     k:'Pläne ansehen',geh:()=>go('plans')},
   {id:'kalender',t:'Kalender',x:['Tipp auf einen Tag, um ein Training zu planen.','Etwas vergessen? Tipp auf einen vergangenen Tag und trag es nach.','Geplantes kannst du in den Kalender deines Handys übernehmen.'],
@@ -5300,7 +5371,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-19';
+const NEU = '2026-12-29-20';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
