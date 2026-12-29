@@ -1,6 +1,6 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v27';
+const CACHE = 'eisen-v28';
 // Kilo in 3D: große Dateien, die sich nur mit der Nummer hinter ? ändern. Sie liegen extra, damit ein Update der App sie nicht neu lädt.
 const DREI = 'eisen3d-3';
 // Die bewegten Bilder und Sticker von Kilo stehen nicht hier, damit Updates klein bleiben: Sie kommen beim ersten Anzeigen in den Cache.

@@ -3823,7 +3823,7 @@ const MSG = {
   weak_password: 'Das Passwort braucht mindestens 10 Zeichen.',
   pw2: 'Die Passwörter sind nicht gleich.',
   consent_missing: 'Bitte bestätige Alter und Datennutzung.',
-  username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9 und _.',
+  username_invalid: 'Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9, _ und Punkt. Kein Punkt am Anfang, am Ende oder doppelt.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
   requests_full: 'Gerade sind zu viele Anfragen offen. Bitte versuch es in ein paar Tagen noch einmal.',
   msg_missing: 'Schreib bitte kurz, wer du bist.',
@@ -4138,7 +4138,7 @@ const errBox = '<p id="acErr" role="alert" style="color:var(--bad);min-height:24
 const fld = (l, id, attrs, v = '') => `<label class="field"><span>${l}</span><input id="${id}" ${attrs} value="${esc(v)}"></label>`;
 const pw = (l, id, ac) => fld(l, id, `type="password" autocomplete="${ac}" maxlength="72"`);
 const mail = () => fld('E-Mail', 'acMail', 'type="email" autocomplete="email" autocapitalize="none" maxlength="254"', X.email);
-const nameFld = v => fld('Benutzername (Pflicht)', 'pfName', 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', v || '') + '<p class="sm mu" style="margin-top:6px">Darüber finden dich deine Freunde. 3 bis 20 Zeichen, nur a–z, 0–9 und _.</p>';
+const nameFld = v => fld('Benutzername (Pflicht)', 'pfName', 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"', v || '') + '<p class="sm mu" style="margin-top:6px">Darüber finden dich deine Freunde. 3 bis 20 Zeichen, nur a–z, 0–9, _ und einzelne Punkte in der Mitte.</p>';
 const pri = l => `<button class="btn pri full" type="submit" style="margin-top:4px">${l}</button>`;
 const link = (s, l) => `<button class="btn full" type="button" style="margin-top:8px" data-a="acStep" data-v="${s}">${l}</button>`;
 const form = (a, h) => `<form data-form="${a}" novalidate>${h}</form>`;
@@ -4605,7 +4605,8 @@ const profDoc = async (o, pic) => {
   const { uid, key } = ses, consentAt = X.prof ? X.prof.consentAt : Date.now(), k = await aes(ub64(key));
   return put('users/' + uid, { enc: await seal(k, o, uid) + (pic ? '|' + await sealRaw(k, ub64(pic), uid + '|bild') : ''), consentAt });
 };
-const NAME = /^[a-z0-9_]{3,20}$/;
+// Punkte nur einzeln und nicht am Rand. Muss zu den Zugriffsregeln passen.
+const NAME = /^(?=.{3,20}$)[a-z0-9_]+(?:\.[a-z0-9_]+)*$/;
 const typedName = () => { const n = val('pfName').trim().toLowerCase(); if (!NAME.test(n)) fail('username_invalid'); return n; };
 async function saveProfile(name, neu = {}, pic) {
   const old = X.pub && X.pub.username, me = ses.uid, was = X.prof && !X.prof.lost ? X.prof : {}, consentAt = X.prof ? X.prof.consentAt : Date.now();
@@ -4635,7 +4636,9 @@ const F = {
   async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
   async intro() {
     const name = typedName();
-    await script('request', { token: await token(), name, msg: val('inMsg') });
+    // Das Mail-Skript kennt den Punkt nicht und braucht den Namen nur für die Mail an den Betreiber. Eingetragen wird später der echte Wunschname.
+    const m = val('inMsg').trim(), punkt = name.includes('.'); if (m.length < 3) fail('msg_missing');
+    await script('request', { token: await token(), name: name.replace(/\./g, '_'), msg: punkt ? `Wunschname mit Punkt: ${name} / ${m}` : m });
     store.set(WISH, { uid: ses.uid, name }); X.state = ''; render();
   },
   async forgot() {
@@ -4677,7 +4680,7 @@ const F = {
   },
   async add() {
     const name = val('frName').trim().toLowerCase();
-    if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('nouser');
+    if (!NAME.test(name)) fail('nouser');
     const n = await get('usernames/' + name); if (!n) fail('nouser');
     if (n.uid === ses.uid) fail('self');
     const id = 'friendships/' + pairId(n.uid), f = await get(id);
@@ -5564,7 +5567,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-29-34';
+const NEU = '2026-12-29-35';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };

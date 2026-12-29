@@ -217,7 +217,7 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 
 ## Änderungen am Server
 
-Eingefügt ist bei Google der Stand vom 24.12.2026 (Mail-Skript Version 6 und Zugriffsregeln). Die Datenbank liegt in `eur3`, also in der EU.
+Eingefügt sind bei Google das Mail-Skript Version 6 vom 24.12.2026 und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Das Mail-Skript kennt den Punkt nicht: Die App schickt ihm bei der Anfrage `_` statt `.` und schreibt den echten Wunschnamen in die Nachricht. Die Datenbank liegt in `eur3`, also in der EU.
 
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
@@ -271,6 +271,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 29.12.2026: Kilo geht ruhiger und ohne zu rutschen. 21 Kleidungsstücke sitzen besser, saubere Kanten, die Augen bleiben frei. Keine Änderung bei Google nötig
+- 29.12.2026: Benutzernamen dürfen einzelne Punkte in der Mitte haben. Dafür sind neue Zugriffsregeln bei Google eingefügt, das Mail-Skript bleibt gleich
 - 29.12.2026: Jedes Level bringt 100 statt 30 Münzen, auch rückwirkend. Preise über 200 erhöht, die Krone kostet 3.000. Wer ein Teil schon hat, behält es zum bezahlten Preis. Keine Änderung bei Google nötig
 - 29.12.2026: Jedes Level bringt 30 statt 10 Münzen, auch rückwirkend. Preise unverändert. Keine Änderung bei Google nötig
 - 29.12.2026: 14 neue Kleidungsstücke für Kilo. Mit hohem Hut rückt er in Stickern etwas weiter weg, damit nichts abgeschnitten wird. Keine Änderung bei Google nötig
