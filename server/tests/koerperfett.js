@@ -8,7 +8,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const c = await b.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' }), p = await c.newPage(), errs = [];
     p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.clock.setFixedTime(T(12, 24));
     const lade = async x => { await p.route(URL, r => r.fulfill({ contentType: 'text/html', body: '' }), { times: 1 }); await p.goto(URL); await p.evaluate(x => localStorage.setItem('eisen.v1', JSON.stringify({ v: 1, updatedAt: 1, workouts: [], body: [{ t: 1, w: 80 }], ...x })), x); await p.goto(URL); await p.click('.pb'); await p.click('main [data-a=sub][data-v=settings]'); await p.click('[data-a=sub][data-v=me]'); };
-    const S = () => p.evaluate(() => JSON.parse(window.__eisenExport())), text = async s => (await p.textContent(s)).replace(/\s+/g, ' '), auf = () => p.click('[data-a=msOpen]'), zu = () => p.evaluate(() => EISEN.closeSheet());
+    const S = () => p.evaluate(() => JSON.parse(window.__eisenExport())), text = async s => (await p.textContent(s)).replace(/\s+/g, ' '), auf = () => p.click('[data-a=msOpen]'), zu = async () => { await p.evaluate(() => EISEN.closeSheet()); if (await p.locator('#askOk').count()) await p.click('#askOk'); A.equal(await p.locator('#bd').count(), 0); };
     const bild = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf ' + n); if (process.env.SHOTS) { await p.waitForTimeout(2300); await p.screenshot({ path: `${process.env.SHOTS}/${n}-${width}.png` }); } };
     const me = { bday: '1996-01-01', sex: 'm', h: 171, aim: '' }, alt = [{ t: T(12, 1), fat: 18, waist: 87, chest: 110 }];
 
