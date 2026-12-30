@@ -19,7 +19,7 @@ await p.context().route('https://calendar.google.com/**',r=>r.fulfill({body:'ok'
 const [g]=await Promise.all([p.context().waitForEvent('page'),p.click('[data-a=tpGoogle]')]);await g.waitForLoadState();const u=new URL(g.url()).searchParams;ok('Google-Link',u.get('dates')==='20261226T173000Z/20261226T184500Z'&&u.get('text')==='🏋️ Gym: '+x.name&&/^Pull\n/.test(u.get('details')));await g.close();
 await p.click('.sheet [data-a=tpNew]');await p.fill('#tpD','2026-12-20');await p.click('#tpOk');ok('Vergangenheit abgelehnt',await p.locator('#tpOk').count()===1);
 await p.fill('#tpD','2027-01-05');await p.click('#tpOk');x=(await S(p)).planned;ok('geändert statt doppelt',x.length===1&&x[0].rev===1&&/Geändert/.test(await p.textContent('.sheet')));await p.click('.sh-h .ib');
-await p.click('[data-a=mon][data-v="1"]');ok('nächster Monat',/Januar/.test(await p.textContent('h1'))&&await p.locator('.cell.tp').count()===1);await shot(p,'januar');
+await p.click('[data-a=mon][data-v="1"]');ok('nächster Monat',/Januar/.test(await p.textContent('.blatt h2'))&&await p.locator('.cell.tp').count()===1);await shot(p,'januar');
 await p.click('.cell.tp');await p.click('[data-a=tpDel]');const h=await p.locator('#askOk').boundingBox();await p.mouse.move(h.x+50,h.y+20);await p.mouse.down();await p.clock.runFor(1200);await p.mouse.up();ok('gelöscht',(await S(p)).planned.length===0);
 // Heute geplant: Startseite zeigt genau dieses Training
 await p.click('[data-a=mon][data-v="-1"]');await p.click('[data-a=tpDay][aria-label^="23."]');await p.click('#tpW .chip:nth-child(3)');await p.click('#tpOk');await p.click('.sh-h .ib');

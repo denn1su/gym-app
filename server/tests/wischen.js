@@ -57,7 +57,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     // Essen: Tage, in die Zukunft geht es nicht
     await p.evaluate(() => { const E = window.EISEN; E.A.sub({ v: 'diet' }); }); await p.locator('main input').first().fill('2500'); await p.click('[data-a=fZiel]');
     if (await seite() === 'food' && await p.locator('[data-a=fTag]').count()) {
-      const t = () => p.textContent('.tagw b'); A.equal(await t(), 'Heute'); await links(); A.equal(await t(), 'Heute');
+      const t = () => p.textContent('.blatt b'); A.equal(await t(), 'Heute'); await links(); A.equal(await t(), 'Heute');
       await rechts(); A.equal(await t(), 'Gestern'); await links(); A.equal(await t(), 'Heute'); await rechts(8); await ist('home', 'Essen, vom Rand');
     } else A.fail('Essen nicht eingeschaltet');
 
