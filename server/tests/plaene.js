@@ -17,7 +17,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     await lade({ plans: drei, activePlanId: 'p' });
     A.deepEqual((await S()).plans, drei); await tab('plans'); A.match(await text('main'), /Winterplan.*Nicht aktivBauch und <b>Rumpf<\/b>Oberkörper/); A.equal(await p.locator('.kachel b').count(), 0);
     const um = async v => { await tab('plans'); await p.click(`main [data-a=editPlan][data-v=${v}]`); await p.click('main .toggle'); }; await um('q'); A.deepEqual(await aktiv(), ['p', 'pq']); await p.click('[data-a=back]');
-    A.match(await text('main'), /^WinterplanBauch und <b>Rumpf<\/b>Nicht aktivOberkörper/); await breit('plaene');
+    A.match(await text('main'), /^WinterplanBauch und <b>Rumpf<\/b>Neuer PlanNicht aktivOberkörper/); await breit('plaene');
     // Jetzt trainieren: Tage aus beiden Plänen, der richtige startet
     await tab('home'); await p.click('[data-a=chooseDay]'); A.equal(await p.locator('.sheet [data-a=startDay]').count(), 4); A.match(await text('.sheet'), /WinterplanPush.*Bauch und <b>Rumpf<\/b>C?Core/); A.equal(await p.locator('.sheet h4 b').count(), 0); await breit('auswahl');
     await p.click('.sheet [data-a=startDay][data-p=q]'); A.deepEqual(await S().then(s => [s.current.planId, s.current.dayId]), ['q', 'q0']);

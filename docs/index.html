@@ -247,7 +247,8 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 /* ---- Pläne ---- */
 .kach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kachel{display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:min(44vw,190px);padding:16px 14px;background:var(--k);color:#fff;border-radius:4px;text-align:left;min-width:0}
-.kachel:active{opacity:.8}
+.kachel:active,.dazu:active{opacity:.8}
+.dazu{display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:min(44vw,190px);padding:16px 14px;border-radius:4px;text-align:left;box-shadow:inset 0 0 0 2px var(--s2)}.dazu svg.i{width:52px;height:52px;stroke-width:2;color:var(--acc);margin-left:-8px}.dazu .d{font-size:32px}
 .kachel svg.i{width:52px;height:52px;stroke-width:2}
 .kachel .d{max-width:100%;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-top:.22em;margin-top:-.22em}
 .rk2{display:flex;flex-direction:column;min-width:0;padding:14px 14px 15px;background:var(--s1);border-radius:4px}
@@ -649,6 +650,7 @@ const P={
  sliders:'<path d="M3 7h10M19 7h2M3 17h2M11 17h10M16 4v6M8 14v6"/>',
  me:'<path d="M12 2.500 16 4.800v4.500l-4 2.300-4-2.300V4.800zM4 21v-4.500l4-2.500h8l4 2.500V21"/>',
  bell:'<path d="M6 17V10a6 6 0 0 1 12 0v7M3 17h18M10 21h4"/>',
+ monat:'<path d="M4 5h16v15H4zM4 10h16M8 2v5M16 2v5M12.5 14h3.5v2.5h-3.5z"/>',
  cal:'<path d="M4 5h16v15H4zM4 10h16M9 5v15M15 5v15M8 2v4M16 2v4"/>',
  push:'<path d="M2 9v6M5.500 6v12M9 6v12M9 12h6M15 6v12M18.500 6v12M22 9v6"/>',
  pull:'<path d="M2 4h20M7 4v7l5 5 5-5V4M12 16v6"/>',
@@ -900,7 +902,7 @@ const stand=o=>{const x=lies(keyOf(o));if(!x||!x.v)return null;const s=migrate(x
 function vereint(a,b){
   const dazu=(k,id)=>{const da=new Set(a[k].map(x=>x[id]));return a[k].concat(b[k].filter(x=>!da.has(x[id])))};
   const w=dazu('workouts','id');
-  // Zwei laufende Trainings gibt es nicht: Das zweite landet mit seinen fertigen Sätzen unter Fortschritt.
+  // Zwei laufende Trainings gibt es nicht: Das zweite landet mit seinen fertigen Sätzen im Kalender.
   if(a.current&&b.current&&a.current.id!==b.current.id){
     const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(e=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
     if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
@@ -1460,10 +1462,10 @@ async function keepAwake(on){try{if(window.AndroidBridge&&AndroidBridge.keepScre
 
 /* ================= UI-Grundgerüst ================= */
 const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statTab:'ex',sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null};
-const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Fortschritt','stats']];
+const TABS=[['home','Start','home'],['plans','Pläne','plans'],['history','Kalender','monat']];
 // Leiste: zwei Felder, der runde Knopf, zwei Felder. Was kein eigenes Feld hat (Profil, oben rechts), bekommt keine Markierung.
 const platz=t=>{const i=TABS.findIndex(x=>x[0]===t);return i<0?2:i<2?i:i+1};
-const TITLES={home:'Start',plans:'Pläne',history:'Fortschritt',stats:'Übungen',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheibenrechner',orm:'Maximalkraft',timer:'Pausentimer',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',kilo:'Dein Kilo',food:'Kalorien',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
+const TITLES={home:'Start',plans:'Pläne',history:'Kalender',stats:'Fortschritt',tools:'Profil',plan:'Plan',hdetail:'Training',wedit:'Ändern',plates:'Scheibenrechner',orm:'Maximalkraft',timer:'Pausentimer',settings:'Einstellungen',backup:'Daten sichern',me:'Meine Daten',inst:'Als App',level:'Level',kilo:'Dein Kilo',food:'Kalorien',fadd:'Eintragen',diet:'Tagesziel',dishes:'Gerichte',dish:'Gericht'};
 const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',kilo:'home',food:'home',fadd:'food',diet:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
@@ -1517,10 +1519,10 @@ function render(){
   const glo=glocke();
   if(body.startsWith('<section class="hero'))top='';
   else if(SUB[r])top=`<div class="act"><button class="ib" data-a="back" aria-label="Zurück zu ${esc(TITLES[SUB[r]])}">${ic('left')}</button>${r==='plan'&&UI.r===r?`<button class="ib" data-a="planMenu" data-v="${UI.planId}" aria-label="Plan-Optionen">${ic('more')}</button>`:''}</div>${head('h1',titleOf(r),r==='shares'?44:64,r==='plan'?192:148)}`;
-  else if(r==='plans')top=`<div class="act">${glo}</div>${head('h1','Pläne',72,192)}<button class="ib" style="margin-right:-6px" data-a="addMenu" aria-label="Plan hinzufügen">${ic('plus')}</button>`;
+  else if(r==='plans')top=`<div class="act">${glo}</div>${head('h1','Pläne',72,148)}`;
   else if(r==='history')top=`<div class="act">${glo}</div>${head('h1','Kalender',72,148)}`;
   else if(r==='friends')top=`<div class="act">${glo}</div>${head('h1','Freunde',72,148)}`;
-  else if(r==='stats')top=`<div class="act">${glo}</div>${head('h1',{mus:'Muskeln',body:'Körper'}[UI.statTab]||'Übungen',72,148)}`;
+  else if(r==='stats')top=`<div class="act">${glo}</div>${head('h1',{mus:'Muskeln',body:'Körper'}[UI.statTab]||'Fortschritt',72,148)}`;
   let pill='';
   if(S.current&&r!=='home')pill=`<button class="pill" data-a="resume">${ic('play')} ${esc(S.current.name)}<span id="pillT" class="num"></span></button>`;
   const html=`${top?`<header class="top${SUB[r]?'':' haupt'}">${top}</header>`:''}<main>${body}</main>${pill}`,ix=platz(tab);
@@ -1769,9 +1771,9 @@ function records(max){
 
 V.plans=()=>{
   const akt=aktivePlaene();
-  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div>${kilo('dabei','kilo kl')}${tplDa().length?`<h2 class="lbl">Vorlagen</h2>${tplList()}`:''}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>`;
+  if(!akt.length)return `<div class="empty">Noch kein Plan. Nimm eine Vorlage oder erstell einen eigenen.</div>${kilo('dabei','kilo kl')}${tplDa().length?`<h2 class="lbl">Vorlagen</h2>${tplList()}`:''}<button class="btn full" style="margin-top:20px" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn full" style="margin-top:10px" data-a="importPlan">Code einfügen</button>${tplDa().length<TPL.length?'<button class="btn full" style="margin-top:10px" data-a="tplMenu">Vorlage aussuchen</button>':''}`;
   const rest=S.plans.filter(x=>!akt.includes(x));
-  const l=(x,an)=>`<div class="kach">${x.map(p=>kachel(p,an,'button',`data-a="editPlan" data-v="${p.id}"`)).join('')}</div>`;
+  const l=(x,an)=>`<div class="kach">${x.map(p=>kachel(p,an,'button',`data-a="editPlan" data-v="${p.id}"`)).join('')}${an?`<button class="dazu" data-a="addMenu">${ic('plus')}<span class="d">Neuer Plan</span></button>`:''}</div>`;
   let h=l(akt,true);
   if(rest.length)h+=`<h2 class="lbl">Nicht aktiv</h2>${l(rest,false)}`;
   if(tplDa().length)h+=`<h2 class="lbl">Vorlagen</h2>${tplList()}`;
@@ -1976,7 +1978,7 @@ function detailTable(w,an){
   return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return `<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${an?`<button class="zukurve" data-a="exStat" data-v="${esc(e.exId)}" data-von="1">${esc(e.name||exById(e.exId).name)}${ic('right')}</button>`:esc(e.name||exById(e.exId).name)}</h3>${pr?'<span class="tag fill">Rekord</span>':''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:'Aufw.',D:'Drop',F:'Versagen'})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
 }
 
-const subNav=()=>`<nav class="sub" aria-label="Fortschritt">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Körper']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
+const subNav=()=>`<nav class="sub" aria-label="Kalender und Fortschritt">${[['cal','Kalender'],['ex','Übungen'],['mus','Muskeln'],['body','Körper']].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
 const monStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+(UI.mon||0));return d};
 V.history=()=>{
   const d=monStart(),y=d.getFullYear(),mo=d.getMonth(),days=new Date(y,mo+1,0).getDate(),pad=(d.getDay()+6)%7,m=byDay();
@@ -2243,7 +2245,7 @@ const zuwachs=(l,at)=>{const x=staerker(l);return x?pz('Am stärksten verbessert
 const einstKnopf=()=>`<button class="ib" data-a="sub" data-v="settings" aria-label="Einstellungen">${ic('zahnrad')}</button>`;
 // Das eigene Level als Medaille auf dem Foto
 const profMarke=()=>{const m=lvMedaille();return m&&`<button class="marke" data-a="level">${m}</button>`};
-// Das eigene Profil zeigt nur das Wichtigste. Letztes Training steht unter Fortschritt, der größte Zuwachs unter „Übungen“, das Gewicht oben beim Namen.
+// Das eigene Profil zeigt nur das Wichtigste. Letztes Training steht im Kalender, der größte Zuwachs unter „Fortschritt“, das Gewicht oben beim Namen.
 function profAktuell(){
   if(!S.workouts.length)return '';
   const r=records(1)[0];
@@ -2428,14 +2430,14 @@ const alles=()=>{
   return[
     ['Training',[S.current?['play','Weiter trainieren',()=>go('workout')]:['play','Jetzt trainieren',()=>A.chooseDay()],['cal','Training planen',()=>A.tpNew({})],['edit','Nachtragen',()=>A.ntNeu({})],['plans','Neuer Plan',()=>A.addMenu()]]],
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
-    ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Übungen',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
+    ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Fortschritt',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['me','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
     ['Du und EISEN',[['me','Profil',()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(kp.einr?[['check','Einrichtung',()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
 // Der runde Knopf in der Mitte: Das Wichtigste geht als runde Felder nach oben auf, alles Übrige steht darunter in der Liste.
-const WICHTIG=[['Training planen','Planen'],['Dein Kilo','Dein Kilo'],['Level','Level'],['Jetzt trainieren','Trainieren'],['Weiter trainieren','Trainieren'],['Kalorien heute','Kalorien'],['Kalorien zählen','Kalorien'],['Gewicht eintragen','Gewicht']];
+const WICHTIG=[['Fortschritt','Fortschritt'],['Dein Kilo','Dein Kilo'],['Level','Level'],['Jetzt trainieren','Trainieren'],['Weiter trainieren','Trainieren'],['Kalorien heute','Kalorien'],['Kalorien zählen','Kalorien'],['Gewicht eintragen','Gewicht']];
 A.alles=()=>{
   if($('#bd.auf'))return closeSheet();
   const l=alles().map(([t,l],g)=>[t,l.map(([i,n],z)=>({i,n,v:g+'.'+z}))]),oben=WICHTIG.map(([n,k])=>{const x=l.flatMap(q=>q[1]).find(q=>q.n===n);return x&&{...x,k}}).filter(Boolean);
@@ -2525,7 +2527,7 @@ A.addMenu=()=>sheet('Neuer Plan',`<div class="menu"><button data-a="newPlan">${i
 const tplInh=()=>(tplDa().length?tplList():'<p class="mu">Du hast alle Vorlagen gelöscht.</p>')+(tplDa().length<TPL.length?`<button class="btn full" style="margin-top:18px" data-a="tplAlle">Gelöschte zurückholen</button>`:'');
 const tplNeu=()=>{save();render();const o=$('#bd #tplL');if(o)o.innerHTML=tplInh()};
 A.tplMenu=()=>sheet('Vorlagen',`<div id="tplL">${tplInh()}</div>`);
-A.tplDel=d=>{if(!TPL.some(t=>t.id===d.v)||S.settings.tplWeg.includes(d.v))return;S.settings.tplWeg.push(d.v);tplNeu();toast($('#bd')?'Vorlage gelöscht':'Vorlage gelöscht. Über das Plus holst du sie zurück.')};
+A.tplDel=d=>{if(!TPL.some(t=>t.id===d.v)||S.settings.tplWeg.includes(d.v))return;S.settings.tplWeg.push(d.v);tplNeu();toast($('#bd')?'Vorlage gelöscht':'Vorlage gelöscht. Über „Neuer Plan“ holst du sie zurück.')};
 A.tplAlle=()=>{S.settings.tplWeg=[];tplNeu()};
 A.myName=async()=>{const n=await input('Dein Name',S.settings.name);if(n===null)return;S.settings.name=n.slice(0,24);save();render()};
 A.activate=d=>{const p=planById(d.v);if(!p)return;setAktiv(p.id,1);save();freigabeNeu();toast(`„${p.name}“ ist jetzt aktiv`);render()};
@@ -2539,7 +2541,7 @@ A.delPlan=async d=>{const p=planById(d.v);closeSheet(true);if(!await ask(`„${e
 A.shareDay=d=>{const p=planById(d.v),x=p.days.find(y=>y.id===d.d);sheet(`„${esc(tpName(p,x))}“ teilen`,`<p class="mu" style="margin-bottom:10px">Nur dieser Tag, der Rest von „${esc(p.name)}“ bleibt bei dir.</p><div class="menu">${window.EISEN.shareMenu?window.EISEN.shareMenu(p.id,x.id):''}<button data-a="sharePlan" data-v="${p.id}" data-d="${x.id}">${ic('share')}Als Code teilen</button></div>`)};
 A.sharePlan=d=>{
   const o=planPayload(d.v,d.d),p={name:o.n},code='EISEN1:'+b64e(JSON.stringify(o));
-  sheet(d.d?`„${esc(p.name)}“ teilen`:'Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne</b> beim Plus unter „Code einfügen“ ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
+  sheet(d.d?`„${esc(p.name)}“ teilen`:'Plan teilen',`<p class="mu" style="margin-bottom:10px">Schick deinem Gym Bro diesen Code (z. B. per WhatsApp). Er fügt ihn unter <b style="color:var(--tx)">Pläne</b> bei „Neuer Plan“ unter „Code einfügen“ ein.</p><textarea class="code" readonly id="shc">${code}</textarea><button class="btn pri full" style="margin-top:10px" id="shcp">${ic('copy')} Code kopieren</button>${navigator.share?`<button class="btn full" style="margin-top:8px" id="shsh">${ic('share')} Teilen …</button>`:''}`);
   $('#shcp').onclick=()=>copy(code);const ss=$('#shsh');if(ss)ss.onclick=()=>navigator.share({text:`${d.d?'Mein Training':'Mein Trainingsplan'} „${p.name}“ für EISEN:\n\n${code}`}).catch(()=>{});
   $('#shc').onclick=e=>e.target.select();
 };
@@ -3648,20 +3650,20 @@ const TOUR=[
     b:()=>kilo('hi'),
     k:'Später',geh:()=>go('home')},
   {id:'alles',t:'Alles finden',x:['Tipp unten auf den runden Knopf in der Mitte, dort steht das Wichtigste.','Schieb nach oben, darunter findest du alles andere.','Dein Profil öffnest du oben rechts mit deinem Bild.'],
-    b:()=>`<div class="fach">${[['cal','Planen'],['smile','Dein Kilo'],['star','Level']].map(([i,t])=>`<div>${t==='Dein Kilo'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
+    b:()=>`<div class="fach">${[['stats','Fortschritt'],['smile','Dein Kilo'],['star','Level']].map(([i,t])=>`<div>${t==='Dein Kilo'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
   {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Neue Übung? Über die drei Punkte siehst du, wie sie geht.'],
     b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:'Training aussuchen',geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
-  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.','Eine Vorlage nervt? Wisch sie nach links weg.'],
+  {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.','„Neuer Plan“ legt noch einen an. Vorlagen wischst du nach links weg.'],
     b:()=>`<div class="kach">${[['Push','brust',3],['Pull','ruecken',0],['Beine','beine',2],['Ganzkörper','koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
     k:'Pläne ansehen',geh:()=>go('plans')},
   {id:'kalender',t:'Kalender',x:['Tipp auf einen Tag, um ein Training zu planen.','Etwas vergessen? Tipp auf einen vergangenen Tag und trag es nach.','Geplantes kannst du in den Kalender deines Handys übernehmen.'],
     b:()=>`<div>${WD}<div class="cal">${['','brust','','ruecken','','','beine','','','','','','',''].map((i,n)=>n===8?tourTag('09',TOENE[3][1],'brust','18:00'):n===10?tourTag('11',TOENE[0][1],'ruecken','18:00'):tourTag(String(n+1).padStart(2,'0'),i&&TOENE[artTon(i)][1],i)).join('')}</div></div>`,
     k:'Kalender öffnen',geh:()=>{UI.mon=0;go('history')}},
-  {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Unter „Fortschritt“ findest du jede Übung, deine Muskeln und deinen Körper.'],
+  {id:'fortschritt',t:'Fortschritt',x:['Nach jedem Training siehst du, wo du stärker geworden bist.','Tipp auf den runden Knopf und dann auf „Fortschritt“. Daneben stehen Muskeln und Körper.'],
     b:()=>`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
-    k:'Übungen ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
+    k:'Fortschritt ansehen',geh:()=>{UI.statTab='ex';go('stats')}},
   {id:'level',t:'Level',x:['Für Trainings, Sätze und Rekorde gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.','Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.'],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:'Mein Level ansehen',geh:()=>{go('home');A.level()}},
@@ -5720,7 +5722,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, chat: false, freunde: false, konto: false, neu: false, admin: false, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-30-3';
+const NEU = '2026-12-30-4';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; return o; };
@@ -5951,7 +5953,7 @@ A.acOut = async d => { if (an()) { clearTimeout(zeit); await Promise.race([kette
 
 /* ---- Tipp auf eine Mitteilung ---- */
 if (geht) {
-  // Was man in der App gesehen hat, verschwindet aus den Mitteilungen: Erinnerungen auf der Startseite, die Wochenplanung im Kalender, Erfolge unter Fortschritt, Nachrichten im Chat.
+  // Was man in der App gesehen hat, verschwindet aus den Mitteilungen: Erinnerungen auf der Startseite, die Wochenplanung im Kalender, Erfolge im Kalender, Nachrichten im Chat.
   const offen = tag => {
     const r = E.UI.r, id = tag.slice(tag.indexOf('-') + 1);
     if (tag.startsWith('vor-')) return r === 'home' || r === 'workout';
