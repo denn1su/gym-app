@@ -38,7 +38,12 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const ohne = await p.evaluate(() => JSON.parse(__eisenExport()).exercises.filter(e => { EISEN.closeSheet(true); EISEN.A.exTech({ v: e.id }); return document.querySelectorAll('#bd .tech p').length !== 3; }).map(e => e.id)); A.deepEqual(ohne, []);
     await p.evaluate(() => { EISEN.closeSheet(true); EISEN.A.exTech({ v: 'constructor' }); }); A.equal(await p.locator('#bd').count(), 0);
     await act('tab', { v: 'plans' }); await p.click('.kach button'); await p.click('[data-a=editItem] >> nth=0'); await p.click('#ieb summary'); await p.click('#ieb [data-ie=sets][data-v="1"]'); A(await p.locator('#ieb details[open]').count(), 'Anleitung bleibt offen'); await p.evaluate(() => EISEN.closeSheet(true));
-    await act('startDay', { p: pl.id, d: d.id }); await p.click('[data-a=exMenu]'); await p.click('[data-a=exTech]'); await p.click('#bd [data-a=close] >> nth=0');
+    // Eine Übung aus dem Plan nehmen und an derselben Stelle zurückholen
+    const it = async () => (await S()).plans[0].days[0].items.map(i => i.exId).join(), vorher = await it(); await p.click('[data-a=editItem] >> nth=1'); await p.click('[data-idel]'); A.notEqual(await it(), vorher); await rueck(); A.equal(await it(), vorher);
+    // Die Seiten der Tour passen auch einzeln in die Breite
+    await p.setViewportSize({ width, height: 568 });
+    for (const id of await p.evaluate(() => EISEN.TOUR.map(x => x.id))) { await p.evaluate(id => EISEN.tourAuf(id), id); await passt('Tour ' + id); await p.click('[data-a=toEnd] >> nth=0'); } await p.setViewportSize({ width, height: 844 });
+    await act('startDay', { p: pl.id, d: d.id }); await p.click('main [data-a=exTech]'); await p.click('#bd [data-a=close] >> nth=0');
     await p.click('main .fertig'); await p.click('[data-a=pick] >> nth=0'); A.match(await p.textContent('main .fertig'), /zurücknehmen/); await passt('Satz zurücknehmen');
     // Passwort zeigen, beim Absenden wieder verdeckt
     await p.evaluate(() => { EISEN.go('home'); EISEN.A.sub({ v: 'account' }); }); await p.fill('#acPw', 'geheim'); await p.click('[data-a=pwAuge]'); A.equal(await p.getAttribute('#acPw', 'type'), 'text'); A.equal(await p.inputValue('#acPw'), 'geheim');
