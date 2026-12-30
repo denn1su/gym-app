@@ -60,7 +60,7 @@ const UEB={
  liegestuetz:{az:66,fest:()=>0,f:h=>{const a=mi(68,83,h);return{hip:[.35,mi(1.02,.62,h)],th:a,fu:[[.3,1.38,.26]],fw:75,kn:[0,-.2,-1],ha:[[.85,-.62,.16]],ae:[.9,.9,.3],kopf:-26}}},
  // Rücken
  kreuzheben:{...lh(),az:48,fest:()=>0,f:h=>({hip:[mi(.62,0,h),mi(.86,1.2,h)],th:mi(58,0,h),fu:steh(.34),ha:[[.62,mi(-.42,-.62,h),mi(.60,1.36,h)]],ae:[.4,1,.2],kopf:mi(-30,0,h)})},
- klimmzug:{az:20,fest:N=>klimm(N),f:h=>({hip:[mi(.35,.84,h),mi(1.55,2.35,h)],th:mi(0,-8,h),fu:[[.22,mi(.7,1.25,h),mi(.72,1.5,h)]],fw:60,kn:[0,-1,0],ha:[[.95,-.12,4.12]],ae:[1,.1,-1],dehn:1.5,kopf:-6*h})},
+ klimmzug:{az:20,fest:N=>klimm(N),f:h=>({hip:[mi(.35,.90,h),mi(1.62,2.62,h)],th:mi(0,-8,h),fu:[[.22,mi(.7,1.3,h),mi(.79,1.77,h)]],fw:60,kn:[0,-1,0],ha:[[.95,-.12,4.12]],ae:[1,.1,-1],dehn:1.5,kopf:-6*h})},
  latzug:{az:74,st:'zug',fest:N=>{sitz(N,.05,.78);turm(N,0,-1.65,4.2);N.q([0,-1.0,4.1],[.14,1.4,.14],ROHR);rolle(N,[0,-.9,4.0]);N.r([-.55,-.62,1.32],[.55,-.62,1.32],.12,POLSTER).q([0,-1.1,1.15],[.1,.9,.1],ROHR)},f:h=>{const H=[1.0,-.88,mi(3.35,2.1,h)];return{hip:[.05,1.2],th:mi(0,-14,h),fu:[[.42,-.78,.2]],ha:[H],ae:[.8,.4,-1],S:()=>[[0,-.9,4.0],[0,H[1],H[2]]],eins:1}}},
  lh_rudern:{...lh(),az:55,fest:()=>0,f:h=>({hip:[.52,1.12],th:58,fu:steh(.34),ha:[[.66,mi(-.52,-.22,h),mi(.86,1.42,h)]],ae:[.35,1,.8],kopf:-30})},
  kh_rudern:{...kh,az:62,seite:1,fest:N=>{bank(N,-1.35,1.15,.80);},f:h=>({hip:[.45,1.42],th:74,ver:-.42,fu:[[.42,.55,.2],[-.30,1.25,.98]],fw:[0,85],kn:[0,-1,-.6],ha:[[.30,mi(-.62,-.05,h),mi(.72,1.42,h)],[-.95,-.85,.92]],ae:[.2,1,.8],kopf:-34,nur:1,quer:90})},
@@ -69,7 +69,7 @@ const UEB={
  pullover:{az:60,griff:.55,fest:N=>{turm(N,0,-2.3,4.2);rolle(N,[0,-1.95,3.9])},f:h=>{const a=mi(38,-72,h)*G,H=[.45,-.35-1.12*Math.cos(a),2.0+1.12*Math.sin(a)];return{hip:[.3,1.15],th:mi(30,14,h),fu:steh(.32,.1),ha:[H],ae:[.8,.6,.1],S:()=>[[0,-1.95,3.9],[0,H[1],H[2]]],eins:1}}},
  hyper:{az:66,fest:N=>{const R=rx(40);N.q([0,.12,1.02],[.95,.24,.7],POLSTER,R).q([0,.55,.55],[.14,.14,1.3],ROHR,rx(20)).q([0,.75,.05],[1.0,1.8,.1],ROHR).q([0,1.05,.42],[.95,.1,.5],ROHR,rx(45))},f:h=>({hip:[.0,1.55],th:mi(98,44,h),fu:[[.3,.98,.72]],fw:46,kn:[0,-1,.5],koerper:[[.28,-.72,1.32]],ae:[1,-.2,-.6],kopf:-14})},
  // Schultern
- sd_lh:{...lh(),az:26,fest:()=>0,f:h=>({hip:[0,1.2],th:mi(-4,0,h),fu:steh(.4),ha:[[.88,mi(-.72,-.45,h),mi(2.08,3.72,h)]],ae:[.6,-.2,-1],dehn:1.7,kopf:mi(-10,0,h)})},
+ sd_lh:{...lh(),az:26,fest:()=>0,f:h=>({hip:[0,1.2],th:mi(-4,0,h),fu:steh(.4),ha:[[.88,-.92+.57*Math.max(0,h-.6)/.4,mi(1.84,3.62,h)]],ae:[.6,-.2,-1],dehn:1.7,kopf:mi(-10,0,h)})},
  sd_kh:{...kh,az:30,fest:N=>sitz(N,.0,.78,4,1.8),f:h=>({hip:[0,1.2],th:-3,fu:[[.45,-.85,.2]],ha:[[mi(1.35,.92,h),-.12,mi(2.25,3.6,h)]],ae:[1,0,-1],dehn:1.7})},
  arnold:{...kh,az:30,fest:N=>sitz(N,.0,.78,4,1.8),f:h=>({hip:[0,1.2],th:-3,fu:[[.45,-.85,.2]],ha:[[mi(.42,.92,h)+.5*Math.sin(Math.PI*h),mi(-.92,-.12,h),mi(2.0,3.6,h)]],ae:mi([.4,-.6,-1],[1,0,-1],h),dehn:1.7})},
  seitheben:{...kh,az:14,quer:90,fest:()=>0,f:h=>({hip:[0,1.2],th:4,fu:steh(),ha:[bogen(h,-62,4,-.12)],ae:[.2,1,-.2]})},
@@ -80,9 +80,9 @@ const UEB={
  curl_lh:{...lh({klein:1}),az:58,fest:()=>0,f:h=>({hip:[0,1.2],th:mi(2,-3,h),fu:steh(),ha:[curl(h,.58)],ae:[.1,1,-.6]})},
  curl_kh:{...kh,az:52,fest:()=>0,f:h=>({hip:[0,1.2],th:0,fu:steh(),ha:[curl(h,.84)],ae:[.1,1,-.6],quer:mi(80,10,Math.min(1,h*1.6))})},
  hammer:{...kh,az:62,fest:()=>0,f:h=>({hip:[0,1.2],th:0,fu:steh(),ha:[curl(h,.84)],ae:[.1,1,-.6],quer:90,kipp:mi(0,75,h)})},
- scott:{...sz,az:58,fest:N=>{sitz(N,.25,.78);const R=rx(38);N.q([0,-.62,1.55],[1.4,.16,.95],POLSTER,R).q([0,-.75,.7],[.16,.16,1.4],ROHR).q([0,-.4,.05],[.8,1.6,.1],ROHR)},f:h=>{const a=mi(-32,98,h)*G,E=[.42,-.78,1.70];return{hip:[.2,1.2],th:14,fu:[[.6,-.35,.2]],ha:[[.42,E[1]-.62*Math.cos(a),E[2]+.62*Math.sin(a)]],ae:[0,-.6,-1]}}},
+ scott:{...sz,az:58,fest:N=>{sitz(N,.25,.78);const R=rx(38);N.q([0,-.62,1.55],[1.4,.16,.95],POLSTER,R).q([0,-.75,.7],[.16,.16,1.4],ROHR).q([0,-.4,.05],[.8,1.6,.1],ROHR)},f:h=>{const a=mi(-32,66,h)*G,E=[.42,-.78,1.66];return{hip:[.2,1.2],th:12,kopf:-10,fu:[[.6,-.35,.2]],ha:[[.42,E[1]-.62*Math.cos(a),E[2]+.62*Math.sin(a)]],ae:[0,-.6,-1]}}},
  curl_k:{az:52,griff:.6,fest:N=>{turm(N,0,-2.1,3.6);rolle(N,[0,-1.75,.32])},f:h=>{const H=curl(h,.46);return{hip:[.1,1.2],th:-3,fu:steh(.36,.1),ha:[H],ae:[.1,1,-.6],S:()=>[[0,-1.75,.32],[0,H[1],H[2]]],eins:1}}},
- konz:{...kh,az:30,nur:1,quer:0,fest:N=>bank(N,-.35,1.1,.80),f:h=>{const E=[.55,-.72,1.12],a=mi(-88,48,h)*G;return{hip:[.15,1.2],th:34,fu:[[.75,-.75,.2],[-.75,-.75,.2]],kn:[.5,-1,.2],ha:[[E[0]-.32*Math.max(0,Math.sin(a))-.05,E[1]-.45*Math.cos(a)*.6,E[2]+.60*Math.sin(a)+.12],[-.68,-.55,1.35]],ae:[.5,-.4,-1],nur:1,kopf:6}}},
+ konz:{...kh,az:30,nur:1,quer:0,fest:N=>bank(N,-.35,1.1,.80),f:h=>{const E=[.55,-.72,1.12],a=mi(-88,36,h)*G;return{hip:[.15,1.2],th:34,fu:[[.75,-.75,.2],[-.75,-.75,.2]],kn:[.5,-1,.2],ha:[[E[0]-.32*Math.max(0,Math.sin(a))-.05,E[1]-.45*Math.cos(a)*.6,E[2]+.60*Math.sin(a)+.12],[-.68,-.55,1.35]],ae:[.5,-.4,-1],nur:1,kopf:6}}},
  // Trizeps
  tri_kabel:{az:52,griff:.42,fest:N=>{turm(N,0,-2.1,4.2);rolle(N,[0,-1.2,4.0]);N.q([0,-1.6,4.1],[.14,1.0,.14],ROHR)},f:h=>{const a=mi(42,-66,h)*G,H=[.36,-.42-.62*Math.cos(a),1.68+.62*Math.sin(a)];return{hip:[.1,1.18],th:10,fu:steh(.36,.1),ha:[H],ae:[.3,1,-.3],S:()=>[[0,-1.2,4.0],[0,H[1],H[2]]],eins:1}}},
  french:{...sz,az:70,fest:N=>bank(N,-.5,2.3,.80),f:h=>{const a=mi(92,12,h)*G,E=[.42,1.02,2.12];return{...liegt(.80),fu:[[.62,-.75,.2]],ha:[[.36,E[1]+.68*Math.cos(a),E[2]+.68*Math.sin(a)]],ae:[.2,.1,1]}}},
@@ -106,7 +106,7 @@ const UEB={
  wade_si:{az:56,fest:N=>{sitz(N,.25,.92);N.q([0,-.70,.15],[1.4,.55,.30],ROHR)},f:h=>{const w=mi(-20,34,h),z=mi(.42,.72,h);return{hip:[.2,1.34],th:4,fu:[[.34,mi(-.48,-.56,h),z]],fw:w,kn:[0,-1,.8],ha:[[.55,-.55,z+.98]],ae:[.8,1,-.2],D:[['rolle',lage([0,-.42,z+.80])]]}}},
  // Bauch
  crunch_k:{az:58,seil:1,fest:N=>{turm(N,0,-2.1,4.2);rolle(N,[0,-1.2,4.0]);N.q([0,-1.6,4.1],[.14,1.0,.14],ROHR)},f:h=>{const p={hip:[.45,mi(.98,.92,h)],th:mi(12,32,h),vor:mi(0,24,h)};return{...p,fu:[[.32,1.05,.18]],fw:88,kn:[0,-1,-.6],kopf:mi(4,22,h),ha:[mi([.62,-.55,2.38],[.74,-.98,1.86],h)],ae:[.6,-.8,-1],S:s=>[[0,-1.2,4.0],mi([s*.62,-.55,2.38],[s*.74,-.98,1.86],h)]}}},
- beinheben:{az:48,fest:N=>klimm(N),f:h=>{const a=mi(-4,92,h)*G;return{hip:[.35,1.55],th:mi(0,-14,h),fu:[[.26,.35-1.0*Math.sin(a),1.55-1.0*Math.cos(a)]],fw:mi(20,-70,h),kn:[0,-1,.3],ha:[[.95,-.12,4.12]],ae:[1,.1,-1]}}},
+ beinheben:{az:48,fest:N=>klimm(N),f:h=>{const a=mi(-4,92,h)*G;return{hip:[.35,1.95],th:mi(0,-14,h),fu:[[.26,.35-1.0*Math.sin(a),1.95-1.0*Math.cos(a)]],fw:mi(20,-70,h),kn:[0,-1,.3],ha:[[.95,-.12,4.12]],ae:[1,.1,-1]}}},
  abroller:{az:64,fest:()=>0,f:h=>{const y=mi(-.85,-1.75,h);return{hip:[mi(.55,.05,h),mi(1.0,.86,h)],th:mi(52,76,h),fu:[[.32,1.12,.18]],fw:88,kn:[0,-1,-.8],ha:[[.36,y,.34]],ae:[.7,.4,.6],dehn:1.35,kopf:-16,D:[['rad',lage([0,y,.34],rx(360*h))]]}}},
 };
 function holme(N){for(const s of[-1,1]){N.r([s*.95,-.75,1.95],[s*.95,.75,1.95],.055,STAHL);for(const y of[-.7,.7])N.q([s*.95,y,.97],[.1,.1,1.9],ROHR);N.q([s*.95,0,.05],[.3,1.8,.1],ROHR)}}
@@ -137,6 +137,8 @@ export function haltung(id,zeit){
  for(const i of[0,1]){const s=i?-1:1,ae=[p.ae[0]*s,p.ae[1],p.ae[2]],[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,LA*.42)),rn=kr(d,[0,1,0]);hand[i]=H;
   B[1-i]=[knochen(r,d,rn,LA*.42,S[i],E,n),knochen(el,d,rn,LA*.52,E,H,n)];B[1-i][2]=B[1-i][1];
   const kn=p.kn||[0,-1,0],Q=an(M,[HU[0]*s,HU[1],HU[2]]),[K,F,m]=glied(Q,fu[i],.52,.52,[(kn[0]||0)*s,kn[1],kn[2]],1.35),v=[0,0,-1],b0=kr(v,[0,-1,0]),A=rx(fw[i]);
+  // Faust um den Griff: x läuft den Griff entlang
+  const F2=norm(sub(H,E)),gr=u.st==='kh'&&(!p.nur||!i)?dreh(rmal(rz((p.quer??(typeof u.quer==='number'?u.quer:0))*s),ry(-(p.kipp||0)*s)),[1,0,0]):p.gr?[p.gr[0]*s,p.gr[1],p.gr[2]]:Math.abs(F2[0])>.93?[0,1,0]:[1,0,0],FX=norm(sub(gr,mul(F2,dot(gr,F2)*.75))),FY=norm(kr(F2,FX)),FM=mat(FX,FY,kr(FX,FY),H);B[(1-i)+4]=[FM,FM,FM];
   B[i+2]=[knochen([0,0,0],v,b0,.5,Q,K,m),knochen([0,0,-.5],v,b0,.5,K,F,m),mat(...A,sub(F,dreh(A,[0,0,-1])))]}
  return{h,p,M,B,hand,kopf:p.kopf||0,vor:p.vor||0,u}}
 // Was außer Kilo zu sehen ist: [Name des Netzes, Lage]
@@ -163,9 +165,19 @@ const kam=new Map;
 // Die Kamera sucht sich den Ausschnitt selbst: Kopf, Hände, Füße und Hantel sind am Anfang, in der Mitte und am Ende im Bild
 export function kamera(id,hoch){const s=id+hoch;if(kam.has(s))return kam.get(s);const u=UEB[id],a=u.az*G,el=(u.el||12)*G,d=14,v=[Math.sin(a)*Math.cos(el),-Math.cos(a)*Math.cos(el),Math.sin(el)],r=norm(kr([0,0,1],v)),o=kr(v,r),B=[9,-9,9,-9];
  const nimm=(p,m)=>{const x=dot(p,r),y=dot(p,o);B[0]=Math.min(B[0],x-m);B[1]=Math.max(B[1],x+m);B[2]=Math.min(B[2],y-m);B[3]=Math.max(B[3],y+m)};
- for(const t of[0,.16,.25,.34,.5]){const H=haltung(id,t*DAUER);nimm(an(H.M,[0,0,2.45]),.88);nimm(an(H.M,[0,0,1.2]),.7);H.hand.forEach(p=>{nimm(p,u.st==='kh'?.52:.44);if(p[2]>2.8)nimm(add(p,[0,0,.5]),.46)});nimm([0,0,0],.08);H.B.slice(2).forEach(b=>nimm(an(b[2],[0,-.15,-1.05]),.26));
+ for(const t of[0,.16,.25,.34,.5]){const H=haltung(id,t*DAUER);nimm(an(H.M,[0,0,2.45]),.88);nimm(an(H.M,[0,0,1.2]),.7);H.hand.forEach(p=>{nimm(p,u.st==='kh'?.52:.44);0});nimm([0,0,0],.08);H.B.slice(2).forEach(b=>nimm(an(b[2],[0,-.15,-1.05]),.26));
   if(u.st==='lh'||u.st==='sz'){const m=H.p.bar||mul(add(H.hand[0],H.hand[1]),.5),x=u.st==='sz'?.95:u.klein?1.3:1.5;for(const q of[-x,x])nimm([q,m[1],m[2]],.5)}if(H.p.S)nimm(mi(H.p.S(1)[1],H.p.S(1)[0],u.zug??.75),.1)}
  const b=Math.max(B[1]-B[0],(B[3]-B[2])/hoch)*1.04,x=(B[0]+B[1])/2+Math.min(.06*b,(b-B[1]+B[0])/4),y=(B[2]+B[3])/2,z=add(mul(r,x),mul(o,y)),K={ort:add(z,mul(v,d)),ziel:z,mm:36*d/b};kam.set(s,K);return K}
+// Faust: runde Tatze, die Finger liegen als Wülste um den Griff
+export function faust(hs=0){const g=1+hs*.28,J=36,K=36,v=[],i=[];for(let j=0;j<=J;j++){const a=Math.PI*j/J,x=-Math.cos(a),r=Math.pow(Math.sin(a),.62),f=1+.17*(Math.abs(Math.cos(x*2*Math.PI))**.6-.7)*(1-x**6);for(let k=0;k<K;k++){const w=k/K*2*Math.PI;v.push(x*.27*g,Math.cos(w)*r*.205*f*g,Math.sin(w)*r*.215*f*g)}}
+ for(let j=0;j<J;j++)for(let k=0;k<K;k++){const a=j*K+k,b=j*K+(k+1)%K,c=a+K,d=b+K;if(!hs||[a,b,c,d].every(q=>v[q*3+2]<.075))i.push(a,b,c,b,d,c)}
+ const m=new Int8Array(v.length/3*8);if(hs)for(let q=7;q<m.length;q+=8)m[q]=8;return{v:Float32Array.from(v),i:Uint16Array.from(i),m,frei:null,no:null}}
+// Der sitzende Körper hat unten breite Schenkel. Hier kommen eigene Beine dazu, deshalb wird die Hüfte schmal: Umfang je Höhe und Richtung messen und auf ein Oval bringen
+const ZE=16,RI=32,oval=(w,z)=>{const c=Math.cos(w)/.86,s=Math.sin(w)/.74,t=Math.max(0,Math.min(1,z/.72));return Math.sqrt(1-(1-t)**2.4*.9)/Math.hypot(c,s)};
+export function taille(v){const T=new Float32Array((ZE+1)*RI);for(let k=0;k<v.length;k+=3){const z=Math.round(v[k+2]/.08);if(z<0||z>ZE)continue;const w=Math.round((Math.atan2(v[k+1],v[k])/(2*Math.PI)+1)*RI)%RI,r=Math.hypot(v[k],v[k+1]);if(r>T[z*RI+w])T[z*RI+w]=r}
+ for(let n=0;n<2;n++){const S=T.slice();for(let z=0;z<=ZE;z++)for(let w=0;w<RI;w++)T[z*RI+w]=(S[z*RI+w]*2+S[z*RI+(w+1)%RI]+S[z*RI+(w+RI-1)%RI])/4}return T}
+export function schlank(v,T){const o=new Float32Array(v);for(let k=0;k<v.length;k+=3){const z=v[k+2];if(z>1.2)continue;const w=Math.atan2(v[k+1],v[k]),p=(w/(2*Math.PI)+1)*RI,q=Math.max(0,z/.08),a=Math.floor(p),b=Math.min(ZE-1,Math.floor(q)),f=p-a,g=Math.min(1,q-b),t=(y,x)=>T[y*RI+x%RI],r=(t(b,a)*(1-f)+t(b,a+1)*f)*(1-g)+(t(b+1,a)*(1-f)+t(b+1,a+1)*f)*g;
+  let s=Math.min(1,oval(w,z)/Math.max(r,.05));const u=Math.max(0,Math.min(1,(1.2-z)/.45));s=1+(s-1)*u*u*(3-2*u);o[k]*=s;o[k+1]*=s}return o}
 // Beine: ein Netz für beide, Hüfte bei 0, Knie bei -.5, Knöchel bei -1, der Fuß zeigt nach -y
 export function bein(){const K=40,v=[],i=[],RI=[[.10,.0],[.06,.16],[-.02,.27],[-.14,.33],[-.28,.335],[-.42,.30],[-.54,.275],[-.66,.262],[-.78,.258],[-.86,.268],[-.93,.285],[-1.0,.30],[-1.07,.30],[-1.13,.28],[-1.17,.22],[-1.19,.12],[-1.195,0]],L=[];
  for(let j=0;j<RI.length-1;j++)for(let t=0;t<3;t++){const a=RI[Math.max(0,j-1)],b=RI[j],c=RI[j+1],d=RI[Math.min(RI.length-1,j+2)],f=t/3,s=k=>b[k]+.5*f*(c[k]-a[k]+f*(2*a[k]-5*b[k]+4*c[k]-d[k]+f*(3*(b[k]-c[k])+d[k]-a[k])));L.push([s(0),Math.max(0,s(1))])}L.push(RI.at(-1));
