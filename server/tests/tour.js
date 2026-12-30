@@ -25,7 +25,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.click('.pb'); await p.click('main [data-a=sub][data-v=settings]'); await p.click('main [data-a=tour]'); A.equal(await h1(p), T[0].t); await p.click('.top [data-a=toEnd]'); A.equal(await r(p), 'settings');
   // Einzelne Seite, zum Beispiel aus der Glocke. Unbekannte Kennungen öffnen nichts.
   for (const id of ['gibtsnicht', '__proto__', '', null, '<b>']) A.equal(await p.evaluate(i => window.EISEN.tourAuf(i), id), false);
-  A.equal(await r(p), 'settings'); A.equal(await p.evaluate(() => window.EISEN.tourAuf('essen')), true); A.equal(await h1(p), 'Essen'); A.equal(await p.locator('.fort').count(), 0);
+  A.equal(await r(p), 'settings'); A.equal(await p.evaluate(() => window.EISEN.tourAuf('essen')), true); A.equal(await h1(p), 'Kalorien'); A.equal(await p.locator('.fort').count(), 0);
   await p.click('main [data-a=toEnd]'); A.equal(await r(p), 'settings'); A.deepEqual(await stand(p), { ok: 1 });
   // Jeder Knopf zum Ausprobieren führt weg von der Tour, ohne und mit Plan
   for (const plan of [0, 1]) { if (plan) await p.evaluate(() => window.EISEN.tplPlan(0)); for (const x of T.filter(x => x.geh)) { await p.evaluate(i => window.EISEN.tourAuf(i), x.id); await p.click('[data-a=toGeh]'); A.notEqual(await r(p), 'tour', x.id); await p.evaluate(() => window.EISEN.closeSheet(true)); } }
