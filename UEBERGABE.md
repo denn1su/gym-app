@@ -12,7 +12,7 @@ Dieses Repository ist öffentlich. Passwörter, geheime Schlüssel und private N
 |---|---|
 | App | https://denn1su.github.io/gym-app/ |
 | Code | https://github.com/denn1su/gym-app, Branch `main` |
-| Veröffentlichung | GitHub Pages aus `docs/`, automatisch bei jedem Push auf `main` |
+| Veröffentlichung | GitHub Pages aus `docs/`, automatisch bei jedem Push auf `main`. Live ist eine Änderung erst, wenn `neu.json` auf der Seite die neue Kennung zeigt. Hängt der Lauf „pages build and deployment“ in der Warteschlange (Störung bei GitHub), startet der nächste Push auf `main` einen frischen Lauf |
 | Anmeldung und Datenbank | Google Firebase, Projekt `gym-app-bc6f4`, kostenloser Tarif |
 | E-Mails und Freigabe neuer Konten | Google Apps Script „gym-app“ im Google-Konto der App |
 | Kosten | keine, und das soll so bleiben |
