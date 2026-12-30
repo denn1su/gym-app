@@ -34,7 +34,7 @@ const oberkante = () => {
     await tu('tab', { v: 'home' }); await p.click('[data-a=back],[data-a=sub]', { timeout: 300 }).catch(() => {});
     // Fenster und Köpfe, die es sonst nur mit Konto gibt
     await tu('tab', { v: 'home' }); await p.evaluate(() => EISEN.sheet('denn1su', '<span class="ava voll"></span>').classList.add('foto')); await sieh('foto'); await p.evaluate(() => EISEN.closeSheet());
-    await p.evaluate(() => { document.querySelector('main').innerHTML = '<section class="hero chk"><button class="ib">' + EISEN.ic('left') + '</button><button class="row grow"><span class="ava s">H</span><span>hansi</span></button></section><div style="height:3000px"></div>'; }); await sieh('chat');
+    await p.evaluate(() => { document.querySelector('main').innerHTML = '<section class="hero chk"><button class="ib">' + EISEN.ic('left') + '</button><button class="row grow"><span class="ava s">H</span><span>hansi</span></button></section><div style="height:3000px"></div>'; document.querySelector('.pb').classList.add('fest'); }); await sieh('chat');
     if (iphone) { await p.evaluate(() => scrollTo(0, 900)); orte['chat, gescrollt'] = await p.evaluate(oberkante); }
     await tu('tab', { v: 'home' }); await tu('chooseDay'); await tu('startFree'); await tu('wAddEx'); await p.click('[data-pick]'); await sieh('training');
     await tu('uVoll'); await sieh('stoppuhr'); await tu('uVoll');

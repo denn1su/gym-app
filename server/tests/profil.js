@@ -13,7 +13,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const zeige = async (x, t = MI) => {
       await p.clock.setFixedTime(t);
       await p.evaluate(s => { localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; }, { ...leer, ...x, updatedAt: MI + 1e9 });
-      await p.reload(); await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]');
+      await p.reload(); await p.click('.pb');
       A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf');
       return (await p.textContent('main')).replace(/\s+/g, ' ');
     };
@@ -28,7 +28,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     A.deepEqual(await p.evaluate(() => { const q = document.querySelector('.ft').getBoundingClientRect(), d = [...document.querySelectorAll('.werte .d')]; return [q.top, q.left, q.width === innerWidth, new Set(d.map(x => getComputedStyle(x).fontSize)).size, new Set(d.map(x => Math.round(x.getBoundingClientRect().top))).size]; }), [0, 0, true, 1, 1]);
     for (const v of ['account', 'settings']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v);
     await p.click('.werte [data-a=exStat]'); A.equal(await p.inputValue('#stSel'), 'bank'); A.match((await p.textContent('main')).replace(/\s+/g, ' '), /Am stärksten verbessert[^+]*in 4 Wochen\+25 %/);
-    await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-v=settings]'); for (const v of ['me', 'account', 'backup', 'push']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v); for (const v of ['shOpen', 'tour', 'privacy']) A(await p.locator(`main [data-a=${v}]`).count(), v);
+    await p.click('.pb'); await p.click('main [data-v=settings]'); for (const v of ['me', 'account', 'backup', 'push']) A(await p.locator(`main [data-a=sub][data-v=${v}]`).count(), v); for (const v of ['shOpen', 'tour', 'privacy']) A(await p.locator(`main [data-a=${v}]`).count(), v);
     // Montag ohne Training: die letzte Woche steht vorn
     t = await zeige({ workouts: ws, body }, MI + 5 * D); A.match(t, /1\.000 kgLetzte Woche850 kg weniger/);
     // Nur Körpergewicht: Sätze statt Kilo

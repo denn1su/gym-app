@@ -13,7 +13,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const s0 = await S(), pl = s0.plans[0], d = pl.days[0];
     s0.workouts = [9, 6, 3].map((n, k) => ({ id: 'w' + k, start: JETZT - n * D, end: JETZT - n * D + 36e5, name: d.name, planId: pl.id, dayId: d.id, entries: d.items.map(i => ({ exId: i.exId, sets: [{ type: 'N', w: 40 + k * 5, r: 8, done: true }] })), prs: [] }));
     s0.body = [9, 3].map(n => ({ t: JETZT - n * D, w: 80 + n })); s0.meas = [{ t: JETZT - 3 * D, waist: 85 }]; s0.diet = { ...s0.diet, on: true, kcal: 2200 }; s0.updatedAt = JETZT + 1;
-    await p.evaluate(s => localStorage.setItem('eisen.v1', JSON.stringify(s)), s0); await p.reload();
+    await p.evaluate(s => { localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; }, s0); await p.reload();
     const rueck = () => p.click('.toast.rueck button');
     // Gewicht, Messwerte, Training und Essen kommen zurück
     await act('stTab', { v: 'body' }); await p.click('.li [data-a=bwDel] >> nth=0'); A.equal((await S()).body.length, 1); await rueck(); A.equal((await S()).body.length, 2);
@@ -42,7 +42,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     await p.click('main .fertig'); await p.click('[data-a=pick] >> nth=0'); A.match(await p.textContent('main .fertig'), /zurücknehmen/); await passt('Satz zurücknehmen');
     // Passwort zeigen, beim Absenden wieder verdeckt
     await p.evaluate(() => { EISEN.go('home'); EISEN.A.sub({ v: 'account' }); }); await p.fill('#acPw', 'geheim'); await p.click('[data-a=pwAuge]'); A.equal(await p.getAttribute('#acPw', 'type'), 'text'); A.equal(await p.inputValue('#acPw'), 'geheim');
-    await p.evaluate(() => document.dispatchEvent(new Event('submit'))); A.equal(await p.getAttribute('#acPw', 'type'), 'password');
+    await p.evaluate(() => document.querySelector('#acPw').closest('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); A.equal(await p.getAttribute('#acPw', 'type'), 'password');
     A.deepEqual(errs, []); await c.close(); console.log('ok  ', width);
   }));
   await b.close(); console.log('OK');

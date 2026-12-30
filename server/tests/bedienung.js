@@ -26,7 +26,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     await p.context().close();
   }
 
-  const p = await neu(390, 844, 0, 0, '2026-12-23T20:10:00+01:00'), T = async v => { if (v === 'tools') await p.click('.tabs .mitte'); await p.click(`[data-a=tab][data-v=${v}]`); };
+  const p = await neu(390, 844, 0, 0, '2026-12-23T20:10:00+01:00'), T = async v => { await p.click(`[data-a=tab][data-v=${v}]`); };
   // Ohne Gewicht am Gerät erst nachfragen, danach nicht noch einmal
   await start(p, 2); await p.click('.fertig'); A.match(await toast(p), /Noch kein Gewicht/); A.equal((await S(p)).current.entries[0].sets[0].done, false);
   await p.click('.fertig'); A.equal((await S(p)).current.entries[0].sets[0].done, true); A.equal(await p.locator('.hint').count(), 0);
@@ -44,7 +44,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.evaluate(() => window.EISEN.A.tpNew({})); A.equal(await p.inputValue('#tpT'), '21:00'); await p.click('#bd [data-a=close]');
   await p.evaluate(() => window.EISEN.A.tpNew({ t: new Date('2026-12-24T00:00:00+01:00').getTime() })); A.equal(await p.inputValue('#tpT'), '18:00'); await p.click('#bd [data-a=close]');
   // Essen führt dorthin zurück, wo man herkam
-  await T('tools'); await p.evaluate(() => window.EISEN.A.sub({ v: 'food' })); A.equal(await p.locator('.tabs .mitte.on').count(), 1); await p.click('[data-a=back]'); A.match(await p.textContent('main'), /Anmelden/);
+  await T('tools'); await p.evaluate(() => window.EISEN.A.sub({ v: 'food' })); A.equal(await p.locator('.tabs .on').count(), 0); await p.click('[data-a=back]'); A.match(await p.textContent('main'), /Anmelden/);
   // „Meine Daten“ merkt sich Änderungen auch ohne „Speichern“, Falsches hält an
   await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-v=me]'); await p.fill('#meH', '184'); await p.click('[data-a=back]'); A.equal(await toast(p), 'Gespeichert'); A.equal((await S(p)).me.h, 184);
   await p.click('main [data-v=me]'); await p.fill('#meH', '9'); await p.click('[data-a=back]'); A.match(await toast(p), /Größe/); A.equal(await p.locator('#meH').count(), 1);
