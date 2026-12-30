@@ -299,10 +299,12 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .wei{padding:.2em 0 .05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .btn.fertig{min-height:68px;font-size:30px;margin-top:12px}
 /* Kleine Handys: „Satz fertig“ soll ohne Scrollen sichtbar sein */
-@media (max-height:699px){.btn.fertig{min-height:56px;font-size:26px;margin-top:8px}}
+/* Kleine Handys: Kilo links, Gerät und Scheiben rechts daneben */
+@media (max-height:699px){.ger.vor{display:flex}.ger.vor .bild{flex:1;min-width:0;margin:0 0 0 -12px}.ger.vor .zeile{flex:0 0 46%;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:0;padding:40px 0 8px 10px}.btn.fertig{min-height:56px;font-size:26px;margin-top:8px}}
 /* Das Gewicht so, wie es am Gerät aussieht */
 .ger{background:var(--s1);padding:0 12px}
 .ger .bild{margin:0 -12px;background:var(--a);display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
+.ueb{display:block;width:100%;height:min(240px,34vh);touch-action:manipulation}.ger .ueb{align-self:stretch}.sheet .ueb{margin:0 0 14px;background:var(--a);border-radius:4px}
 .ger .zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;font-weight:700;line-height:1.25}
 .ger .zeile button{display:flex;align-items:center;gap:4px;min-height:46px;color:var(--acc);text-align:left;flex:none}
 .ger .zeile svg{width:18px;height:18px}
@@ -1295,12 +1297,18 @@ const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0),F=KILOFAR
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 /* Kilo in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, mit Fell, allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Kilo zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?7').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?8').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Kilo in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
 const kiloBild=(n,cls,alt,still)=>`<img class="${cls}" src="img/kilo/${n}${still||RUHIG.matches?'-still':''}.webp" alt="${alt}"${still?' loading="lazy"':` data-still="img/kilo/${n}-still.webp"`} draggable="false">`;
 const kiloBew=(n,nr,{cls='',alt='',still}={})=>{if(Date.now()<k3Aus)return kiloBild(n,cls,alt,still);queueMicrotask(muMalen);return `<canvas class="${cls}" width="1" height="1" ${alt?`role="img" aria-label="${alt}"`:'aria-hidden="true"'} data-mu="${nr}" data-bew="${n}"${still?' data-einmal="1"':''}></canvas>`};
+// Kilo macht eine Übung aus der Auswahl vor (docs/uebung.js), pl: Scheiben je Seite. Geht 3D nicht, bleibt im Training das Bild mit den Gewichten
+let uebWeg=false;
+const uebDa=id=>!uebWeg&&Date.now()>=k3Aus&&Object.hasOwn(TECHNIK,id);
+const kiloUeb=(id,{pl=[20],kh=1.3,h=0}={})=>{queueMicrotask(muMalen);return `<canvas class="ueb" width="1" height="1" role="img" aria-label="Kilo macht die Übung vor" data-a="uebNoch" data-mu="${lookNr(meinLook())}" data-ueb="${esc(id)}" data-pl="${pl.join()}" data-kh="${kh}"${h?` style="height:${h}px"`:''}></canvas>`};
+// Dasselbe Bild? Dann bleibt die Leinwand stehen und Kilo macht ohne Neustart weiter
+const uebGleich=(a,b)=>!!a&&!!b&&!!a.dataset.k3&&['ueb','pl','kh'].every(k=>a.dataset[k]===b.dataset[k])&&a.style.height===b.style.height;
 const muBild={},muFertig=new Map;
 const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/figur/${n}.webp?2`}));
 const muBlatt=(c=document.createElement('canvas'))=>{c.width=c.height=KN;return c};
@@ -1347,9 +1355,9 @@ function muMalen(){
     const k=c.dataset.mu,v=c.dataset.von;if(!k)return;c.dataset.mu='';
     try{
       const m=await k3Da();if(!c.isConnected)return;
-      const n=c.dataset.bew||'',rv=v&&!RUHIG.matches?v:null,rand=n.startsWith('st/');
-      await new Promise((ok,schief)=>m.zeig(c,{bew:rand?n.slice(3):n||'stand',rand,look:k,von:rv,gr:k3Gross(c),einmal:!!c.dataset.einmal,gleich:c.classList.contains('gleich'),dann:()=>{c.dataset.k3=1;c.dataset.da=rv||k;ok()},wechsel:()=>{c.dataset.da=k;c.classList.add('auf')},schief}));
-    }catch(e){delete c.dataset.k3;const n=c.dataset.bew;if(!c.isConnected)return;n?c.outerHTML=kiloBild(n,c.className,c.getAttribute('aria-label')?esc(c.getAttribute('aria-label')):'',c.dataset.einmal):muAlt(c,k,v)}
+      const n=c.dataset.bew||'',u=c.dataset.ueb,rv=v&&!RUHIG.matches?v:null,rand=n.startsWith('st/');
+      await new Promise((ok,schief)=>m.zeig(c,{...(u?{ueb:u,pl:c.dataset.pl?c.dataset.pl.split(',').map(Number):[],kh:+c.dataset.kh,hoch:c.clientHeight/(c.clientWidth||1)||.62}:{}),bew:rand?n.slice(3):n||'stand',rand,look:k,von:rv,gr:k3Gross(c),einmal:!!c.dataset.einmal,gleich:c.classList.contains('gleich'),dann:()=>{c.dataset.k3=1;c.dataset.da=rv||k;ok()},wechsel:()=>{c.dataset.da=k;c.classList.add('auf')},schief}));
+    }catch(e){delete c.dataset.k3;const n=c.dataset.bew;if(c.dataset.ueb){uebWeg=true;const r=c.closest('#rod');r?wSync():c.remove();return}if(!c.isConnected)return;n?c.outerHTML=kiloBild(n,c.className,c.getAttribute('aria-label')?esc(c.getAttribute('aria-label')):'',c.dataset.einmal):muAlt(c,k,v)}
   });
 }
 // Ohne 3D: aus den fertigen Bögen. Teile, die es dort nicht gibt, fehlen dann
@@ -1512,7 +1520,7 @@ function render(){
   const tone={home:'blau',tools:'oben',friend:'oben',chat:'blau',summary:'blau',food:S.diet.on?'blau':'',timer:'dunkel'}[r]||'';
   document.body.className=tone;
   $('meta[name=theme-color]').content=tone==='blau'?'#16205E':'#0C0D0F';
-  if(r==='workout'){app.innerHTML=vWorkout();tick();gerPasst();return}
+  if(r==='workout'){const a=$('#rod .ueb');app.innerHTML=vWorkout();const b=$('#rod .ueb');if(uebGleich(a,b))b.replaceWith(a);tick();gerPasst();return}
   if(r==='summary'){app.innerHTML=`<main>${vSummary()}</main>`;return}
   if(r==='setup'){app.innerHTML=V.setup();return}
   if(r==='tour'){app.innerHTML=V.tour();return}
@@ -1891,24 +1899,24 @@ function stange(used,h,teil='griff'){
 }
 // Höhe des Bildes vom Gerät. gerH ist gesetzt, wenn „Satz fertig“ sonst unter der Leiste läge, zum Beispiel bei Übungen mit langem Namen.
 let gerH=0;
-const gerVoll=()=>innerHeight<700?100:170;
+const gerVoll=k=>k?innerHeight<700?170:230:innerHeight<700?100:170;
 function gerPasst(){
   const b=$('.fertig'),w=$('.wbar'),x=$('#rod .bild'),q=wPos();if(!b||!w||!x||!q)return;
-  const jetzt=x.offsetHeight,frei=w.getBoundingClientRect().top-10-(b.getBoundingClientRect().bottom+scrollY-jetzt),h=Math.max(50,Math.min(gerVoll(),Math.floor(frei)));
+  const kilo=x.querySelector('.ueb'),jetzt=(kilo?x.closest('.ger'):x).offsetHeight-(kilo&&innerHeight>699?x.nextElementSibling.offsetHeight:0),frei=w.getBoundingClientRect().top-10-(b.getBoundingClientRect().bottom+scrollY-jetzt),h=Math.max(kilo?126:50,Math.min(gerVoll(kilo),Math.floor(frei)));
   if(h!==jetzt){gerH=h;wSync()}
 }
 const seite=u=>u.length?'Pro Seite: '+u.map(fw).join(' + ')+' kg':'Nur die Stange';
 function geraet(e,w){
-  const g=gerOf(e),room=Math.min(innerWidth,640)-64,z=barOf(g),H=gerH||gerVoll();let bild='',txt='';
+  const g=gerOf(e),room=Math.min(innerWidth,640)-64,z=barOf(g),vor=innerHeight>599&&uebDa(e.id),H=gerH||gerVoll(vor);let bild='',txt='',pl=[20];
   if(g==='lh'||g==='sz'||g==='ma'||g==='tb'){
     const n=g==='tb'?1:2,teil=g==='ma'?'pfosten':g==='sz'?'griffsz':'griff';
     if(w==null)txt='Noch kein Gewicht';
     else if(w<z)txt=`Leichter als die Stange mit ${fw(z)} kg`;
     else{
-      const{used,real}=platesOf(w,z,n);bild=stange(used,H,teil);
+      const{used,real}=platesOf(w,z,n);pl=used;bild=stange(used,H,teil);
       txt=(used.length?(n===2?'Pro Seite ':'')+gruppe(used):z?`Nur die Stange, ${fw(z)} kg`:'Ohne Scheiben')+(Math.abs(real-w)>.01?`<br>ergibt ${fw(real)} kg`:g==='sz'&&used.length?`<br>Stange ${SZ} kg`:'');
     }
-    if(!bild)bild=stange([],H,teil);
+    if(!bild){pl=[];bild=stange([],H,teil)}
   }else if(g==='kh'){
     const eine=/einarmig|konzentration/i.test(e.name),t=w?fw(w):'',h=Math.min(H-20,room/(eine?1:2)/1.36)*(.8+.2*Math.min(1,(w||0)/36)),f=Math.min(.4,.52/Math.max(.5,em(t)))*h;
     bild=`<span class="kh" style="width:${(h*1.36).toFixed(0)}px;height:${h.toFixed(0)}px"><img src="img/kurzhantel.webp" alt="">${t?`<b style="font-size:${f.toFixed(1)}px">${t}<small>KG</small></b>`:''}</span>`.repeat(eine?1:2);
@@ -1928,7 +1936,8 @@ function geraet(e,w){
     if(w){const u=(H-10)/5.3,t=fw(w)+' KG',f=Math.min(.95,2.35/em(t))*u;bild=raum(H,0,u*.45,t3('kette',0,0,u)+`<b style="left:${(.222*u).toFixed(1)}px;top:${(1.36*u).toFixed(1)}px;font-size:${f.toFixed(1)}px;transform:translate(-50%,-50%) matrix(.788,-.21,0,.94,0,0)">${t}</b>`)}
     txt=w?`Zusätzlich ${fw(w)} kg`:'Ohne Zusatzgewicht';
   }
-  return `<div class="ger">${bild?`<div class="bild" style="height:${H}px" aria-hidden="true">${bild}</div>`:''}<div class="zeile"><button data-a="exEq" data-v="${esc(e.id)}" aria-label="Gerät ändern, jetzt ${GER[g]||'keins gewählt'}">${GER[g]||'Gerät wählen'}${ic('down')}</button><span>${txt}</span></div></div>`;
+  if(vor)bild=kiloUeb(e.id,{pl,kh:Math.round(10+5*Math.min(1,(w||12)/36))/10,h:H});
+  return `<div class="ger${vor?' vor':''}">${bild?`<div class="bild" style="height:${H}px"${vor?'':' aria-hidden="true"'}>${bild}</div>`:''}<div class="zeile"><button data-a="exEq" data-v="${esc(e.id)}" aria-label="Gerät ändern, jetzt ${GER[g]||'keins gewählt'}">${GER[g]||'Gerät wählen'}${ic('down')}</button><span>${txt}</span></div></div>`;
 }
 // Damit Kilo in der Pause und nach einem Rekord sofort da ist
 let kiloDa=0;
@@ -1969,7 +1978,10 @@ function wSync(){
   const q=wPos();if(!q)return;const{en,si,pi}=q,s=parts(en.sets[si])[pi];
   const alt=altJetzt(en);en.sets.forEach((x,k)=>{const b=$('#bx'+k);if(b)b.innerHTML=setTxt(en,k,alt)});
   parts(en.sets[si]).forEach((x,p)=>{const b=$('#pt'+p);if(b)b.textContent=partTxt(en,si,p)});
-  $('#rod').innerHTML=geraet(exById(en.exId),s.w);
+  // Bleibt das Bild gleich, macht Kilo ohne Neustart weiter
+  const r=$('#rod'),t=document.createElement('template');t.innerHTML=geraet(exById(en.exId),s.w);
+  const a=r.querySelector('.ueb'),b=t.content.querySelector('.ueb');
+  if(uebGleich(a,b))r.querySelector('.zeile').replaceWith(t.content.querySelector('.zeile'));else r.replaceChildren(t.content);
 }
 function vSummary(){
   const ix=S.workouts.findIndex(x=>x.id===UI.sum),w=S.workouts[ix];if(!w){UI.r='home';return ''}
@@ -2730,7 +2742,8 @@ A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
 A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.','Tauschen',true))return;pickExercise(id=>{const en=cur(d);const ne=mkEntry(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
 A.exMove=d=>{const a=S.current.entries;const i=+d.e,j=i+(+d.v);[a[i],a[j]]=[a[j],a[i]];UI.ei=j;save();closeSheet(true);render()};
 A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?','Entfernen',true))return;const i=itemIdOf(en);if(i)(S.current.weg=S.current.weg||[]).push(i);S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
-const techTxt=id=>{const t=technik(id);return t?`<div class="tech">${['Start','Bewegung','Achte auf'].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
+const techTxt=id=>{const t=technik(id);return t?`${uebDa(id)?kiloUeb(id):''}<div class="tech">${['Start','Bewegung','Achte auf'].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
+A.uebNoch=(d,c)=>{k3Da().then(m=>m.nochmal(c)).catch(()=>0)};
 A.exTech=d=>{if(technik(d.v))sheet(esc(exById(d.v).name),techTxt(d.v)+'<button class="btn pri full" style="margin-top:20px" data-a="close">Verstanden</button>')};
 A.exHist=d=>{delete SUB.stats;UI.statEx=cur(d).exId;UI.statTab='ex';closeSheet(true);go('stats')};
 A.wAddEx=()=>pickExercise(id=>{S.current.entries.push(mkEntry(id,null));UI.ei=S.current.entries.length-1;UI.si=null;save();go('workout')});
@@ -3781,7 +3794,7 @@ const TOUR=[
   {id:'alles',t:'Alles finden',x:['Tipp unten auf den runden Knopf in der Mitte, dort steht das Wichtigste.','Schieb nach oben, darunter findest du alles andere.','Dein Profil öffnest du oben rechts mit deinem Bild.'],
     b:()=>`<div class="fach">${[['stats','Fortschritt'],['smile','Dein Kilo'],['star','Level']].map(([i,t])=>`<div>${t==='Dein Kilo'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
     k:'„Mehr“ öffnen',geh:()=>{go('home');A.alles()}},
-  {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Neue Übung? „So geht’s“ steht auf dem Bild.'],
+  {id:'training',t:'Trainieren',x:['Gewicht und Wiederholungen vom letzten Mal stehen schon da.','Satz geschafft? Tipp auf „Satz fertig“.','Kilo macht dir die Übung vor. Mehr steht unter „So geht’s“.'],
     b:()=>`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10','62,5 × 10','done')}${tourSatz(2,'60 kg × 9','62,5 × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:'Training aussuchen',geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
   {id:'plaene',t:'Pläne',x:['Nimm eine Vorlage oder bau deinen eigenen Plan.','Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.','„Neuer Plan“ legt noch einen an. Vorlagen wischst du nach links weg.'],
@@ -3856,7 +3869,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -5888,7 +5901,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-30-7';
+const NEU = '2026-12-30-8';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt

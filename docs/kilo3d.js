@@ -5,18 +5,22 @@ const ORT=new URL('img/kilo/3d/',import.meta.url).href,STAND='3';
 // Bewegung der Figur: Körper, Kopf und Arme werden im Vertex-Shader gebogen. Die Regler heißen wie in den Bewegungsdateien.
 const VERF=`
 uniform float q,vor,twist,lean,fl,fr,hub,X,tief,yaw,roll,salto,kn,ks,kz,fyl,fyr;uniform vec4 al,ar;uniform float hol,hor;uniform int teil;
+// Beim Vormachen einer Übung (ueb): Lage des Rumpfs, je Arm und Bein drei Knochen, Größe des Kopfs
+uniform int ueb;uniform mat4 mb,b0,b1,b2;uniform float kg;
 float gl3(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 dr(vec3 P,vec3 a,float w){float c=cos(w);return P*c+cross(a,P)*sin(w)+a*dot(a,P)*(1.-c);}
 vec3 welt(vec3 P){
+ if(ueb==1){P.xy*=vec2(.86,.84);if(P.z<.75){float t=(.75-P.z)/.75;P.z=.75-.40*t*(2.-t)*.85;P.xy*=1.-.26*t*t;}}
  float b=1.+(1./sqrt(q)-1.)*1.5*exp(-pow((P.z-.9)/1.3,2.));P=vec3(P.xy*b,P.z*q);
  float w=1.-gl3(.20,.95,P.z),u=w*gl3(-.05,.40,-P.x),v=w*gl3(-.05,.40,P.x);P.y+=u*fyl+v*fyr;
  float z=gl3(.25,2.2,P.z);P=dr(P-vec3(0,0,.35),vec3(1,0,0),vor*z)+vec3(0,0,.35);P=dr(P,vec3(0,0,1),twist*z);P.x+=lean*pow(max(P.z,0.),1.5);
  float f=1.-gl3(.15,.75,P.z);P.z+=f*(fl*gl3(0.,.4,-P.x)+fr*gl3(0.,.4,P.x));P.z+=hub;
- vec3 m=vec3(0,0,1.7);if(salto!=0.)P=dr(P-m,vec3(1,0,0),salto)+m;if(roll!=0.)P=dr(P-m,vec3(0,1,0),roll)+m;if(yaw!=0.)P=dr(P-m,vec3(0,0,1),yaw)+m;return P+vec3(X,0,tief);}
-vec3 kp(vec3 P){vec3 r=P-vec3(0,0,1.66);float w=.55+.45*gl3(0.,1.1,r.z);r=dr(r,vec3(1,0,0),kn*w);r=dr(r,vec3(0,1,0),ks*w);return welt(r+vec3(0,0,1.66+kz));}
+ vec3 m=vec3(0,0,1.7);if(salto!=0.)P=dr(P-m,vec3(1,0,0),salto)+m;if(roll!=0.)P=dr(P-m,vec3(0,1,0),roll)+m;if(yaw!=0.)P=dr(P-m,vec3(0,0,1),yaw)+m;P+=vec3(X,0,tief);return ueb==1?(mb*vec4(P,1)).xyz:P;}
+vec3 kno(vec3 P,float s){float a,b=0.;if(teil>3){a=gl3(-.36,-.64,P.z);b=gl3(-.86,-1.02,P.z);}else{vec3 d=vec3(s*.7992,-.1332,-.5861);vec3 r=P-vec3(s*.62,-.06,1.52);float u=dot(r,d);a=gl3(.18,.45,u);P-=(r-d*u)*(.10+.16*gl3(.05,.3,u));}vec4 q=vec4(P,1);vec3 A=(b0*q).xyz,B=(b1*q).xyz;return mix(mix(A,B,a),(b2*q).xyz,b);}
+vec3 kp(vec3 P){vec3 r=P-vec3(0,0,1.66);if(ueb==1)r*=kg*vec3(1.22,1.2,1.);float w=.55+.45*gl3(0.,1.1,r.z);r=dr(r,vec3(1,0,0),kn*w);r=dr(r,vec3(0,1,0),ks*w);return welt(r+vec3(0,0,1.66+kz));}
 vec3 ap(vec3 P,float s,vec4 a,float ho){vec3 S=vec3(s*.62,-.06,1.52),d=vec3(s*.60,-.10,-.44);float L=length(d);d/=L;vec3 r=P-S,el=d*L*.42;float u=dot(r,d)/L,w=gl3(.18,.72,u);
  r=dr(r-el,vec3(1,0,0),-a.z*w)+el;if(ho!=0.)r=dr(r-el,vec3(0,1,0),-s*ho*w)+el;float w2=.35+.65*gl3(-.25,.35,u);r=dr(r,vec3(0,1,0),-s*a.x*w2);r=dr(r,vec3(1,0,0),-a.y*w2);r=dr(r,vec3(0,0,1),-s*a.w*w2);return welt(r+S);}
-vec3 form(vec3 P){return teil==0?welt(P):teil==1?kp(P):teil==2?ap(P,-1.,al,hol):teil==3?ap(P,1.,ar,hor):P;}
+vec3 form(vec3 P){if(ueb==1&&teil>1)return kno(P,teil==2?-1.:1.);return teil==0?welt(P):teil==1?kp(P):teil==2?ap(P,-1.,al,hol):teil==3?ap(P,1.,ar,hor):P;}
 `;
 const MULDE=`
 uniform highp sampler2DShadow dach;uniform mat4 dachM;out float vA;
@@ -212,18 +216,21 @@ class Zeichner{
    l.push([4,C,4],[5,E,3])}
   return{...this.feld(l,i),e:T.e}}
  bildTex(im,alt){const g=this.g,t=alt||g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.generateMipmap(g.TEXTURE_2D);this.para(g.TEXTURE_2D,g.LINEAR_MIPMAP_LINEAR,g.LINEAR);return t}
- stell(u,c){const g=this.g,r=Math.PI/180;for(const k of['q','lean','fl','fr','X','tief','kz','fyl','fyr'])g.uniform1f(u[k],c[k]);g.uniform1f(u.hub,c.H);for(const k of WINKEL)g.uniform1f(u[k],c[k]*r);for(const s of'lr'){g.uniform4f(u['a'+s],c['heb'+s]*r,c['vorn'+s]*r,c['ell'+s]*r,c['dreh'+s]*r);g.uniform1f(u['ho'+s],c['hoch'+s]*r)}}
+ stell(u,c){const g=this.g,r=Math.PI/180;for(const k of['q','lean','fl','fr','X','tief','kz','fyl','fyr'])g.uniform1f(u[k],c[k]);g.uniform1f(u.hub,c.H);for(const k of WINKEL)g.uniform1f(u[k],c[k]*r);for(const s of'lr'){g.uniform4f(u['a'+s],c['heb'+s]*r,c['vorn'+s]*r,c['ell'+s]*r,c['dreh'+s]*r);g.uniform1f(u['ho'+s],c['hoch'+s]*r)}
+  const U=this.ue;g.uniform1i(u.ueb,U?1:0);g.uniform1f(u.kg,.74);if(U)g.uniformMatrix4fv(u.mb,false,U.M)}
+ teilNr(u,i){const g=this.g;g.uniform1i(u.teil,i);if(this.ue&&i>1)this.ue.B[i-2].forEach((m,k)=>g.uniformMatrix4fv(u['b'+k],false,m))}
+ jeTeil(o,f){for(let i=0;i<(this.ue?6:4);i++)f(o.koerper[i],i)}
  dinge(u,o,schatten){// Gegenstände und Kleidung zeichnen
   const g=this.g;g.uniform1i(u.modus,2);
-  for(const k of o.kleider){g.uniform1i(u.teil,TEILE.indexOf(k.e));if(!schatten){g.uniform1i(u.art,k.art);g.uniform3fv(u.fs,k.f);g.uniform3fv(u.fs2,k.f2);g.uniform1f(u.druck,k.druck&&k.e==='rumpf'?1:k.e[0]==='l'||k.e==='r'?0:k.zeichen||0);g.uniform1f(u.hose,+k.hose)}g.bindVertexArray(k.va);g.drawElements(g.TRIANGLES,k.n,g.UNSIGNED_SHORT,0)}
+  for(const k of o.kleider){this.teilNr(u,TEILE.indexOf(k.e));if(!schatten){g.uniform1i(u.art,k.art);g.uniform3fv(u.fs,k.f);g.uniform3fv(u.fs2,k.f2);g.uniform1f(u.druck,k.druck&&k.e==='rumpf'?1:k.e[0]==='l'||k.e==='r'?0:k.zeichen||0);g.uniform1f(u.hose,+k.hose)}g.bindVertexArray(k.va);g.drawElements(g.TRIANGLES,k.n,g.UNSIGNED_SHORT,0)}
   if(!schatten){g.uniform1f(u.druck,0);g.uniform1f(u.hose,0)}
   for(const k of o.dinge){g.uniform1i(u.modus,k.modus);g.bindVertexArray(k.va);if(k.modus===0){g.uniformMatrix4fv(u.ding,false,k.M);if(u.dn)g.uniformMatrix3fv(u.dn,false,k.N)}else if(k.modus===1)g.uniform1i(u.teil,k.teil);else{g.uniform1f(u.mischung,k.mi);for(const[a,b]of[[0,k.a],[6,k.b]]){g.bindBuffer(g.ARRAY_BUFFER,k.vp);g.vertexAttribPointer(a,3,g.FLOAT,false,0,b*k.v*12);if(!schatten){g.bindBuffer(g.ARRAY_BUFFER,k.vn);g.vertexAttribPointer(a+1,3,g.FLOAT,false,0,b*k.v*12)}}}g.drawElements(g.TRIANGLES,k.n,g.UNSIGNED_SHORT,0)}}
  mal(o){// o: gr Bildpunkte, haltung, koerper [4 Netze], kleider, dinge, farbe, gesicht, kam {ort, ziel, mm, sy, sx}, lagen, zeit, rand
-  const g=this.g,n=o.gr,H=Math.round(n*(o.hoch||1)),sz=o.szene,h=o.haltung,m=[h.X,h.tief,1.5],L=M4.mal(M4.ortho(2.7,2.7,1,18),M4.blick([m[0]-4.18,m[1]-5.72,m[2]+5.32],m));this.flaeche(n);
+  this.ue=o.ue||null;const g=this.g,n=o.gr,H=Math.round(n*(o.hoch||1)),sz=o.szene,h=o.haltung,m=[h.X,h.tief,1.5],L=M4.mal(M4.ortho(2.7,2.7,1,18),M4.blick([m[0]-4.18,m[1]-5.72,m[2]+5.32],m));this.flaeche(n);
   const ya=h.yaw*Math.PI/180,D=M4.mal(M4.ortho(2.7,2.7,1,18),M4.blick([m[0]+3.6*Math.sin(ya),m[1]-3.6*Math.cos(ya),m[2]+7],m));g.enable(g.DEPTH_TEST);g.disable(g.BLEND);g.depthMask(true);g.useProgram(this.PS.p);let u=this.PS.u;this.stell(u,h);g.uniform1f(u.dicke,.03);
   // Zwei Karten: Schatten der Lampe und von schräg oben die Mulden unter Kopf und Armen
   for(const[f,gr,X]of[[this.fs,1024,L],[this.fd,512,D]]){g.bindFramebuffer(g.FRAMEBUFFER,f);g.viewport(0,0,gr,gr);g.clear(g.DEPTH_BUFFER_BIT);g.uniformMatrix4fv(u.lampe,false,X);g.uniform1i(u.modus,2);
-   if(!o.nur)TEILE.forEach((_,i)=>{g.uniform1i(u.teil,i);g.bindVertexArray(o.koerper[i].va);g.drawElements(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0)});this.dinge(u,o,true)}
+   if(!o.nur)this.jeTeil(o,(_,i)=>{this.teilNr(u,i);g.bindVertexArray(o.koerper[i].va);g.drawElements(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0)});this.dinge(u,o,true)}
   const k=o.kam,K=M4.mal(M4.linse(k.mm,n/H,k.sy||0,k.sx||0),M4.blick(k.ort,k.ziel,k.oben));
   if(sz){g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,sz.tiefe)}
   g.bindFramebuffer(g.FRAMEBUFFER,this.fm);g.viewport(0,0,n,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
@@ -232,7 +239,7 @@ class Zeichner{
   if(sz){g.useProgram(this.PB.p);u=this.PB.u;g.uniformMatrix4fv(u.kam,false,K);g.uniformMatrix4fv(u.lampe,false,L);g.uniform1i(u.schatten,0);g.uniform2f(u.fuss,h.X,h.tief);raum();g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.bindVertexArray(this.leer);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.depthMask(true);g.disable(g.BLEND)}
   an(this.PD);g.uniform3f(u.mitte,0,0,0);g.uniform1f(u.klar,0);g.bindTexture(g.TEXTURE_2D,this.druck);this.dinge(u,o);
   an(this.PF);g.bindTexture(g.TEXTURE_2D,o.gesicht);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const f=o.farbe;g.uniform1f(u.lagen,o.lagen);const fe=Math.max(1.5,Math.min(2.4,2.4*Math.sqrt((sz?n*.4:n)/560)));g.uniform1f(u.fein,fe);g.uniform1f(u.laenge,.052*Math.sqrt(2.4/fe));g.uniform1f(u.schaerfe,-.55-.8*Math.min(1,n/560));g.uniform1f(u.zeit,o.zeit);g.uniform1i(u.art,f.art);g.uniform3fv(u.f0,f.f0);g.uniform3fv(u.f1,f.f1);g.uniform3fv(u.f2,f.f2);g.uniform3fv(u.bauch,rgb('#F1F3FA'));g.uniform4f(u.fleck,.46,.80,.42,.37);
-  if(!o.nur)TEILE.forEach((_,i)=>{g.uniform1i(u.teil,i);g.uniform3f(u.mitte,0,0,i===1?1.62:0);g.bindVertexArray(o.koerper[i].va);g.drawElementsInstanced(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0,o.lagen)});
+  if(!o.nur)this.jeTeil(o,(_,i)=>{this.teilNr(u,i);g.uniform3f(u.mitte,0,0,i===1?1.62:0);g.bindVertexArray(o.koerper[i].va);g.drawElementsInstanced(g.TRIANGLES,o.koerper[i].n,g.UNSIGNED_SHORT,0,o.lagen)});
   if(o.dinge.some(d=>d.klar)){an(this.PD);g.uniform1f(u.klar,1);g.depthMask(false);this.dinge(u,{kleider:[],dinge:o.dinge.filter(d=>d.klar)});g.depthMask(true)}
   g.bindFramebuffer(g.READ_FRAMEBUFFER,this.fm);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,this.ft);const e=Math.min(this.gr,n+Math.ceil((o.rand||0)*n)+2);g.blitFramebuffer(0,0,e,e,0,0,e,e,g.COLOR_BUFFER_BIT,g.NEAREST);
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.gr,this.gr);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT);g.useProgram(this.PE.p);g.bindVertexArray(this.leer);g.bindTexture(g.TEXTURE_2D,this.bt);g.uniform1i(this.PE.u.bild,2);g.uniform2f(this.PE.u.px,1/this.gr,1/this.gr);g.uniform1f(this.PE.u.rand,(o.rand||0)*n);g.drawArrays(g.TRIANGLES,0,3);g.bindVertexArray(null);return H}
@@ -292,6 +299,13 @@ function aufDemWeg(s,zeit){// Ort, Blick und Schritt zur Zeit: weich zwischen de
  H.yaw=h*r;H.q=1+.010*ru*at+.007*a*cos(2*ph-.7);H.vor=2.2*a;H.twist=-3*a*cos(ph-.3);H.lean=-.011*a*last;H.X=0;H.fyl=.42*a*yl;H.fyr=.42*a*yr;H.fl=.17*a*hl;H.fr=.17*a*hr;
  H.kn=1.5+.8*a*cos(2*ph-.9)+1.2*ru*at;H.ks=1.2*a*last+ru*1.6*sin(zeit*.7);H.hebl=H.hebr=6*ru+1.6*ru*at+5*a;H.vornl=-(-17*cos(ph-.45)+3)*a+6*ru;H.vornr=-(17*cos(ph-.45)+3)*a+6*ru;H.elll=H.ellr=14*a;
  return{h:H,ort:s.ort.map((x,k)=>(x-[X,Y,s.z][k])/s.g),geht:a>.05,zu:s.blinz.some(b=>t>=b&&t<b+.15)}}
+/* ---- Übungen vormachen ---- Bewegung, Hanteln und Geräte stehen in uebung.js */
+const SPIEL=8;let uSeit=['',0]; // acht Wiederholungen, dann ruht er, das schont den Akku
+let U=null,uLad=null;const uNetze=new Map;
+const uebung=()=>uLad||=import('./uebung.js?1').then(m=>U=m).catch(e=>{uLad=null;throw e});
+function uNetz(b,n){const k=n==='seil'||n==='arm'||n==='ende'?n:[b.ueb,n,b.pl,b.kh].join('|');if(!uNetze.has(k)){const m=U.netz(b.ueb,n,{pl:b.pl||[20],kh:b.kh});uNetze.set(k,{...Z.feld([[0,m.v,3],[1,m.n,3],[4,m.C,4],[5,m.E,3]],m.i)});
+  if(uNetze.size>40){const[a,x]=uNetze.entries().next().value;uNetze.delete(a);Z.frei(x)}}else{const x=uNetze.get(k);uNetze.delete(k);uNetze.set(k,x)}return uNetze.get(k)}
+function uDinge(b,h){return U.sachen(b.ueb,h).map(([n,M])=>{const k=(i,j)=>M[(i+1)%3*4+(j+1)%3]*M[(i+2)%3*4+(j+2)%3]-M[(i+1)%3*4+(j+2)%3]*M[(i+2)%3*4+(j+1)%3],N=new Float32Array(9);let g=1e-9;for(let a=0;a<9;a++){N[a]=k(a/3|0,a%3);g=Math.max(g,Math.abs(N[a]))}return{...uNetz(b,n),modus:0,M,N:N.map(x=>x/g)}})}
 /* ---- Aussehen ---- */
 let Z=null,O=null,koerper=null,start=null;
 const stuecke=new Map,gesichter=new Map,looks=new Map;
@@ -300,13 +314,14 @@ function gesicht(n){
  if(!gesichter.has(n)){const p=(async()=>{const b=new Image();b.src=ORT+'g/'+n.replace(/\//g,'_').replace(/,/g,'-')+'.webp?'+STAND;await b.decode();return Z.bildTex(b)})();p.catch(()=>gesichter.delete(n));gesichter.set(n,p)}
  return gesichter.get(n)}
 const ARTEN={glanz:1,eis:2,lava:3,galaxie:4,regenbogen:5,diamant:6};
-const lookFuer=(nr,bew)=>{const[a,f,k]=nr.split('|');return[a,f,(k?k.split(','):[]).filter(e=>{const z=O.zeug.find(q=>q[0]===e.split('.')[0]);return z&&!(OHNE[z[2]]||[]).includes(bew)}).join()].join('|')};
+const lookFuer=(nr,bew)=>{const[a,f,k]=nr.split('|');return[a,f,(k?k.split(','):[]).filter(e=>{const z=O.zeug.find(q=>q[0]===e.split('.')[0]);if(bew==='uebung'&&z&&z[2]==='ruecken')return false;return z&&!(OHNE[z[2]]||[]).includes(bew)}).join()].join('|')};
 function look(nr){// nr: Stufen|Farbe|Kleidung
  const s=nr;if(looks.has(s)){const p=looks.get(s);looks.delete(s);looks.set(s,p);return p}
  const p=(async()=>{const[a,f,k]=nr.split('|'),st=[...a].map(x=>x/5),F=O.farben.find(x=>x[0]===f)||O.farben[0],[f0,f1,f2]=(F[0]==='blau'?'#16267A,#6480F4,#A9C0FF':F[3]).split(',').map(rgb);
   const an=(k?k.split(','):[]).map(e=>e.split('.')),T=await Promise.all(an.map(([n])=>stueck(n))),kleider=[],kn=[];
   const lang=koerper.map(q=>new Float32Array(q.v.length/3).fill(1));T.flat().forEach(q=>{if(q.frei){const l=lang[TEILE.indexOf(q.e)];q.frei.forEach((v,i)=>{l[i]=Math.min(l[i],v/255)})}});
   for(const[i,q]of koerper.entries()){kn.push(Z.netz(q,st,T.length?lang[i]:null));await warte()}
+  if(U){kn.push(Z.netz(U.bein(),st,null));kn.push(kn[4])}
   for(const[i,[n,c]]of an.entries())for(let q of T[i]){const da=x=>an.some(([m])=>m===x),pl=x=>(O.zeug.find(z=>z[0]===x)||[])[2]||'';
    if(n.endsWith('guertel')&&!da('sakko')&&an.some(([m])=>pl(m).includes('oben')))q={...q,v:q.v.map((x,i)=>i%3===2?x:x*(da('anzugweste')?1.11:1.075))}; // über einem Oberteil etwas weiter
    // Schmuck auf der Brust liegt auf der obersten Lage, die Krawatte unter Weste und Sakko
@@ -315,23 +330,28 @@ function look(nr){// nr: Stufen|Farbe|Kleidung
    const w=(O.stoffe.find(x=>x[0]===(c||(O.zeug.find(z=>z[0]===n)||[])[6]))||O.stoffe[0])[3];kleider.push({...Z.netz(q,st,null,true),art:ART[n]||1,f:rgb(w),f2:rgb(w==='#FFFFFF'?'#16205E':'#EDEFF4'),druck:DRUCK.includes(n),zeichen:{cap:2,jacke:3,hemd:4,anzugweste:5,sakko:6}[n]||0,hose:HOSE.includes(n)?['hemd','anzugweste','sakko'].some(da)?2:1:0});await warte()}
   return{hut:Math.max(0,...T.flat().filter(q=>q.e==='kopf').map(q=>q.v.reduce((m,x,i)=>i%3===2&&x>m?x:m,0))),koerper:kn,kleider,farbe:{f0,f1,f2,art:ARTEN[F[4]]||0}}})();
  looks.set(s,p);p.catch(()=>looks.delete(s));
- if(looks.size>7)for(const[k,v]of looks)if(![...B].some(b=>b.lk===k||b.lv===k)){looks.delete(k);Promise.resolve(v).then(l=>{l.weg=true;[...l.koerper,...l.kleider].forEach(x=>Z.frei(x))}).catch(()=>0);break}
+ if(looks.size>7)for(const[k,v]of looks)if(![...B].some(b=>b.lk===k||b.lv===k)){looks.delete(k);Promise.resolve(v).then(l=>{l.weg=true;[...new Set([...l.koerper,...l.kleider])].forEach(x=>Z.frei(x))}).catch(()=>0);break}
  return p}
 /* ---- Leinwände ---- */
 const B=new Set;let laeuft=false,guete=3,mittel=16,letzte=0,ruhe=0;
 const inBenutzung=id=>[...B].some(b=>b.bew===id);
 // Nimmt das Handy der Seite die Grafik weg (etwa im Hintergrund), wird alles neu aufgebaut
-function verloren(){const l=[...B];B.clear();laeuft=false;Z=null;start=null;looks.clear();gesichter.clear();szenen.clear();for(const k of[...bewegungen.keys()])if(k!=='stand')bewegungen.delete(k);const neu=()=>l.filter(b=>b.c.isConnected).forEach(b=>zeig(b.c,{...b,von:null,l2:null,an:false,da:false,fertig:false,gleich:false}));document.hidden?document.addEventListener('visibilitychange',neu,{once:true}):setTimeout(neu,400)}
+function verloren(){const l=[...B];B.clear();laeuft=false;Z=null;start=null;looks.clear();gesichter.clear();szenen.clear();uNetze.clear();for(const k of[...bewegungen.keys()])if(k!=='stand')bewegungen.delete(k);const neu=()=>l.filter(b=>b.c.isConnected).forEach(b=>zeig(b.c,{...b,von:null,l2:null,an:false,da:false,fertig:false,gleich:false}));document.hidden?document.addEventListener('visibilitychange',neu,{once:true}):setTimeout(neu,400)}
 export function bereit(o){// einmal: Grafik, Fell und Körper laden. Schlägt es fehl, bleibt die App bei den Bildern
  O=O||o;return start||=(async()=>{const z=Z=new Zeichner();z.dann=verloren;koerper||=await teile('koerper');await Z.faser();const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');try{await document.fonts.load('900 190px "Big Shoulders Display"')}catch(e){}x.font='900 210px "Big Shoulders Display",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('EISEN',256,256,440);Z.druck=Z.bildTex(c);return true})().catch(e=>{start=null;throw e})}
 const KAM={ort:[0,-9.6,2.45],ziel:[0,0,2.08]};
 function linseVon(j,rand,hut=0){let mm=74*j.z,sy=j.sy??.472*(1-j.z);if(j!==atem&&hut>3.75){const k=1/(1+(hut-3.75)*.24);mm*=k;sy=sy*k+(1-k)*.48} // hohe Hüte: etwas weiter weg, die Füße bleiben unten
  if(rand){mm*=330/360;sy=sy*330/360-.0639}else if(j!==atem)sy-=.05;return{...KAM,mm,sy}}
 async function lade(b){
+ if(b.ueb){await uebung();if(!U.kennt(b.ueb))throw Error('Übung');b.lk=lookFuer(b.look,'uebung');const l=await look(b.lk+'|b');b.g=await Promise.all(['auf/froh','anstr/zaehne','zu/froh'].map(gesicht));b.l=l;b.j=atem;if(O.ruhig())b.fest??=U.DAUER*.27;return}
  if(b.start){b.lk=b.look;const[s,l]=await Promise.all([szeneVon(b.start),look(b.lk)]);b.g=await Promise.all([gesicht('ernst'),gesicht('ernstzu')]);b.s3=s;b.l=l;b.j=atem;return}
  b.lk=lookFuer(b.look,b.bew);b.lv=b.von&&lookFuer(b.von,b.bew);const[j,l,l2]=await Promise.all([bewegung(b.bew),look(b.lk),b.lv&&look(b.lv)]);b.l2=l2;b.g=await Promise.all(j.f.map(gesicht));b.j=j;b.l=l}
 function zeichne(b,x,zeit,lagen){
  const c=b.c,n=c.width,j=b.j,alt=b.l2&&zeit-b.ab<1.5,l=alt?b.l2:b.l;if(b.l2&&!alt&&!b.um){b.um=true;b.wechsel&&b.wechsel()}if(l.weg)return false;
+ if(b.ueb){if(b.seit==null){if(uSeit[0]!==b.ueb||zeit-uSeit[1]>SPIEL*U.DAUER)uSeit=[b.ueb,zeit];b.seit=uSeit[1]}
+  const v=b.fest??Math.min(zeit-b.seit,SPIEL*U.DAUER);b.ruht=b.fest==null&&v>=SPIEL*U.DAUER;const h=U.haltung(b.ueb,v),H=Math.round(n*(b.hoch||1)),t=(zeit+1)%4.7;
+  Z.mal({gr:n,hoch:b.hoch,haltung:{...RUHE,q:1+.006*Math.sin(zeit*2.2),vor:h.vor,kn:h.kopf},ue:h,koerper:l.koerper,kleider:l.kleider,dinge:uDinge(b,h),farbe:l.farbe,gesicht:b.g[h.h>.35&&h.h<.97?1:t<.15?2:0],kam:U.kamera(b.ueb,b.hoch||1),lagen:Math.min(lagen,16),zeit});
+  const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-H,n,H,0,0,n,H);vorher.delete(b.s);vorher.set(b.s,c);return true}
  if(b.start){const s=b.s3,w=aufDemWeg(s,b.fest??zeit-heimSeit+2.6),m=w.ort,H=Math.round(n*b.hoch);b.takt=w.geht?b.takte[0]:b.takte[1];
   Z.mal({gr:n,hoch:b.hoch,haltung:w.h,koerper:l.koerper,kleider:l.kleider,dinge:[],farbe:l.farbe,gesicht:b.g[+w.zu],kam:{ort:m,ziel:m.map((x,k)=>x+s.ax[k]),oben:s.oben,mm:s.mm,sx:s.sx,sy:s.sy},szene:{tiefe:s.tiefe,nah:s.nah,fern:s.fern,g:s.g,licht:.88},lagen:Math.min(lagen,13),zeit});
   const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-H,n,H,0,0,n,H);vorher.set(b.s,c);return true}
@@ -343,7 +363,7 @@ function takt(t){
  for(const b of B)if(!b.c.isConnected){B.delete(b);auge&&auge.unobserve(b.c)}
  if(!B.size||!Z||Z.weg){laeuft=false;return}
  requestAnimationFrame(takt);const d=t-letzte;letzte=t;
- const faellig=[...B].filter(b=>b.da&&b.sicht&&(!b.fertig||!O.ruhig())&&t-(b.zul||-1e4)>=b.takt*(guete?1:2)-4).sort((a,b)=>(a.zul||0)-(b.zul||0));if(!faellig.length)return;
+ const faellig=[...B].filter(b=>b.da&&b.sicht&&!b.ruht&&(!b.fertig||!O.ruhig())&&t-(b.zul||-1e4)>=b.takt*(guete?1:2)-4).sort((a,b)=>(a.zul||0)-(b.zul||0));if(!faellig.length)return;
  // Kommt das Handy nicht mit: erst weniger Fellschichten, dann weniger Leinwände je Bild
  if(d<200){mittel+=(d-mittel)*.06;if(mittel>30&&t-ruhe>900&&guete>0){guete--;ruhe=t;mittel=20}}
  for(const b of faellig.slice(0,guete>1?4:2)){
@@ -354,12 +374,15 @@ const vorher=new Map; // letzte Leinwand je Bild, damit ein Neuaufbau der Seite 
 function starte(b){// laden, sobald die Leinwand in die Nähe kommt
  if(b.an)return;b.an=true;bereit().then(()=>lade(b)).then(()=>{b.da=true;if(!laeuft){laeuft=true;letzte=performance.now();requestAnimationFrame(takt)}}).catch(e=>{B.delete(b);b.schief&&b.schief(e)})}
 const gross=(b,n)=>{if(b.c.width!==n){b.c.width=n;b.c.height=Math.round(n*(b.hoch||1))}};
-// Einen Kilo in eine Leinwand setzen: {bew: Sticker oder 'stand', look, gr: Bildpunkte, von: Aussehen davor, rand: weißer Rand, takt: ms je Bild, einmal: nur ein Bild, gleich: letztes Bild als Anfang, dann, wechsel, schief}
+// Einen Kilo in eine Leinwand setzen: {bew: Sticker oder 'stand', ueb: Übung mit pl Scheiben je Seite und kh Größe der Kurzhantel, hoch: Höhe zu Breite, look, gr: Bildpunkte, von: Aussehen davor, rand: weißer Rand, takt: ms je Bild, einmal: nur ein Bild, gleich: letztes Bild als Anfang, dann, wechsel, schief}
 export function zeig(c,o){
  const b={c,takt:33,still:.1,sicht:!window.IntersectionObserver,gr:300,takte:[16,33],...o};for(const a of B)if(a.c===c)B.delete(a);b.s=[b.bew,b.look,b.rand?1:0].join();
+ if(b.ueb)b.s='ueb-'+b.ueb+b.look;
  if(b.start){b.s='heim-'+b.start+b.look;if(O&&O.ruhig())b.fest=3.6;if(heimBild!==b.start){heimBild=b.start;heimSeit=performance.now()/1000+1}}
  B.add(b);gross(b,b.gr);const v=o.gleich?zuletzt:vorher.get(b.s);if(v&&v!==c&&v.width>1){c.getContext('2d').drawImage(v,0,0,v.width,v.height,0,0,c.width,c.height);b.bekannt=true}
  if(!auge&&window.IntersectionObserver)auge=new IntersectionObserver(l=>l.forEach(e=>{for(const b of B)if(b.c===e.target){b.sicht=e.isIntersecting;if(b.sicht){gross(b,b.gr);starte(b)}else if(b.fertig&&b.rand&&!b.einmal){gross(b,1);b.fertig=false}}}),{rootMargin:'120px'});
  if(auge){auge.unobserve(c);auge.observe(c)}else starte(b);return b}
+// Übung noch einmal vormachen
+export function nochmal(c){for(const b of B)if(b.c===c&&b.ruht){uSeit=['',0];b.seit=null;b.ruht=false}}
 // Ein einzelnes Bild, etwa für die Kacheln der Kleidung
 export async function bild(c,o){await bereit();const b={c,still:.1,takte:[16,33],...o};B.add(b);try{await lade(b);if(!zeichne(b,b.still,0,b.lagen||16))throw Error('weg')}finally{B.delete(b)}return c}

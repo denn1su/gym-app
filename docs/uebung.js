@@ -1,0 +1,174 @@
+/* Kilo macht Übungen vor. Je Übung eine kurze Zeile: Haltung am Anfang und am Ende, dazu Hantel, Bank, Seilzug oder Gerät. kilo3d.js lädt die Datei erst, wenn eine Übung zu sehen ist.
+   Maße: Kilo steht auf z = 0 und schaut nach -y, x zeigt zu seiner linken Hand. Arme und Beine richten sich nach Händen und Füßen, dadurch bleibt alles an der Stange.
+   h geht von 0 (Anfang) bis 1 (Ende der Bewegung). Neue Übung: Zeile in UEB, Kennung wie in PRE (index.html). */
+const G=Math.PI/180,mi=(a,b,h)=>Array.isArray(a)?a.map((x,i)=>x+(b[i]-x)*h):a+(b-a)*h,add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,s)=>a.map(x=>x*s),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],kr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),norm=a=>mul(a,1/(len(a)||1));
+// 4x4, Spalten hintereinander: x-, y-, z-Achse und Ort
+const mat=(x,y,z,o)=>new Float32Array([...x,0,...y,0,...z,0,...o,1]),an=(m,p)=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);
+const rx=a=>{const c=Math.cos(a*G),s=Math.sin(a*G);return[[1,0,0],[0,c,s],[0,-s,c]]},dreh=(R,v)=>[0,1,2].map(i=>R[0][i]*v[0]+R[1][i]*v[1]+R[2][i]*v[2]);
+const rz=a=>{const c=Math.cos(a*G),s=Math.sin(a*G);return[[c,s,0],[-s,c,0],[0,0,1]]},ry=a=>{const c=Math.cos(a*G),s=Math.sin(a*G);return[[c,0,-s],[0,1,0],[s,0,c]]},rmal=(A,B)=>B.map(v=>dreh(A,v));
+const EIN=rx(0),lage=(o,R=EIN)=>mat(...R,o);
+/* ---- Gegenstände: Netze aus Quadern und Zylindern ---- */
+const rgb=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
+const GUMMI=['#24272E',.75,0],STAHL=['#C9CED8',.24,1],ROHR=['#5B616C',.42,.6],POLSTER=['#8E95A2',.6,0],BLAU=['#3A50D9',.42,0],SCHWARZ=['#17191E',.5,0],MATTE=['#1C1F25',.95,0],SEIL=['#9BA2AE',.4,.5];
+class Netz{
+ constructor(){this.v=[];this.n=[];this.C=[];this.E=[];this.i=[]}
+ p(v,n,m){const c=m.r||=rgb(m[0]);this.v.push(...v);this.n.push(...n);this.C.push(...c,m[1]);this.E.push(m[2],0,0);return this.v.length/3-1}
+ // Quader mit gebrochenen Kanten: Mitte, Größe, Stoff, Drehung
+ q(o,g,m,R=EIN,f=.045){const h=g.map(x=>x/2),b=Math.min(f,...h.map(x=>x*.9)),P=(s,k)=>add(o,dreh(R,s.map((x,i)=>x*(h[i]-(i===k?0:b)))));
+  for(let k=0;k<3;k++)for(const s of[-1,1]){const u=(k+1)%3,w=(k+2)%3,e=[0,0,0];e[k]=s;const l=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>{const t=[0,0,0];t[k]=s;t[u]=a;t[w]=c;return this.p(P(t,k),dreh(R,e),m)});this.i.push(...(s>0?[l[0],l[1],l[2],l[0],l[2],l[3]]:[l[0],l[2],l[1],l[0],l[3],l[2]]))}
+  for(let k=0;k<3;k++){const u=(k+1)%3,w=(k+2)%3;for(const a of[-1,1])for(const c of[-1,1]){const n=[0,0,0];n[u]=a;n[w]=c;const N=dreh(R,norm(n)),t=s=>{const x=[0,0,0];x[k]=s;x[u]=a;x[w]=c;return x},l=[this.p(P(t(-1),u),N,m),this.p(P(t(1),u),N,m),this.p(P(t(1),w),N,m),this.p(P(t(-1),w),N,m)];this.i.push(l[0],l[1],l[2],l[0],l[2],l[3])}}
+  return this}
+ // Drehkörper von a nach b: Profil [Weg 0 bis 1, Radius], jede Kante scharf
+ d(a,b,pr,m,k=24){const z=norm(sub(b,a)),L=len(sub(b,a)),x=norm(kr(Math.abs(z[2])<.9?[0,0,1]:[1,0,0],z)),y=kr(z,x);
+  for(let j=0;j<pr.length-1;j++){const[s,r]=pr[j],[t,q]=pr[j+1],dz=(t-s)*L,dr=q-r,l=Math.hypot(dz,dr)||1;let v=null;for(let i=0;i<=k;i++){const w=i/k*2*Math.PI,c=add(mul(x,Math.cos(w)),mul(y,Math.sin(w))),N=add(mul(c,dz/l),mul(z,-dr/l)),A=this.p(add(add(a,mul(z,s*L)),mul(c,r)),N,m),B=this.p(add(add(a,mul(z,t*L)),mul(c,q)),N,m);if(v)this.i.push(v[0],A,B,v[0],B,v[1]);v=[A,B]}}
+  return this}
+ r(a,b,r,m,k=16){return this.d(a,b,[[0,0],[0,r],[1,r],[1,0]],m,k)}
+ fertig(){return{v:Float32Array.from(this.v),n:Float32Array.from(this.n),C:Float32Array.from(this.C),E:Float32Array.from(this.E),i:Uint16Array.from(this.i)}}}
+const scheibe=(N,x,s,kg,eng=1)=>{const r={25:.62,20:.60,15:.53,10:.45,5:.35,2.5:.28,1.25:.23,.5:.18}[kg]||.4,d=({25:.17,20:.15,15:.13,10:.11,5:.09}[kg]||.06)*eng,a=[x,0,0],b=[x+s*d,0,0];N.d(a,b,[[0,.05],[0,r-.03],[.2,r],[.8,r],[1,r-.03],[1,r*.80],[.8,r*.76],[.8,r*.34],[1,r*.30],[1,.05]],SCHWARZ,40);N.d([x+s*d*.70,0,0],[x+s*(d*.94),0,0],[[0,r*.70],[1,r*.70],[1,r*.40]],BLAU,40);return d+.012*eng};
+// Viele Scheiben rücken zusammen, damit sie auf die Stange passen
+const enge=(pl,platz)=>Math.min(1,platz/(pl.reduce((a,k)=>a+({25:.17,20:.15,15:.13,10:.11,5:.09}[k]||.06)+.012,0)||1));
+function stange(pl,lang,innen){const N=new Netz();N.r([-lang,0,0],[lang,0,0],.034,STAHL);for(const s of[-1,1]){N.r([s*innen,0,0],[s*(innen+.05),0,0],.075,STAHL);let x=innen+.05;N.r([s*x,0,0],[s*lang,0,0],.05,STAHL);for(const k of pl)x+=scheibe(N,s*x,s,k,enge(pl,lang-innen-.12))}return N}
+const kurz=(g=1)=>{const N=new Netz();N.r([-.2,0,0],[.2,0,0],.045,STAHL);for(const s of[-1,1])N.d([s*.17*g,0,0],[s*.44*g,0,0],[[0,0],[0,.15*g],[.18,.20*g],[.82,.20*g],[1,.15*g],[1,0]],SCHWARZ,6);return N};
+const griff=(b=.30)=>new Netz().r([-b,0,0],[b,0,0],.045,STAHL).r([-b,0,0],[-b*.55,0,0],.06,SCHWARZ).r([b*.55,0,0],[b,0,0],.06,SCHWARZ);
+const seilende=()=>new Netz().r([-.1,0,.0],[.1,0,0],.05,SCHWARZ);
+// feste Aufbauten
+const matte=(N,b,t,y=0)=>N.q([0,y,-.04],[b,t,.08],MATTE,EIN,.02);
+const bank=(N,y0,y1,z,win=0,br=.62)=>{// Polster von y0 (Fußende) bis y1, win: Lehne in Grad
+ if(!win){N.q([0,(y0+y1)/2,z-.09],[br,y1-y0,.18],POLSTER);for(const y of[y0+.25,y1-.25])N.q([0,y,(z-.18)/2],[.12,.12,z-.18],ROHR).q([0,y,.05],[br+.1,.14,.1],ROHR);N.q([0,(y0+y1)/2,z-.25],[.12,y1-y0-.3,.1],ROHR)}
+ return N};
+const sitz=(N,y,z,lehne=null,L=1.5,bx=.66)=>{N.q([0,y,z-.08],[bx,.72,.16],POLSTER).q([0,y,(z-.16)/2],[.16,.16,z-.16],ROHR).q([0,y,.05],[.8,.9,.1],ROHR);if(lehne!=null){const R=rx(-lehne),f=[0,y+.42,z];N.q(add(f,dreh(R,[0,.08,L/2])),[bx,.16,L],POLSTER,R);N.q(add(f,dreh(R,[0,.22,L*.45])),[.12,.1,L*.9],ROHR,R)}return N};
+const turm=(N,x,y,h=4.0)=>{N.q([x,y,h/2],[.34,.26,h],ROHR).q([x,y,.06],[.8,.8,.12],ROHR);for(let i=0;i<8;i++)N.q([x,y,.35+i*.15],[.56,.4,.13],SCHWARZ,EIN,.02);return N};
+const rolle=(N,p)=>N.r([p[0]-.05,p[1],p[2]],[p[0]+.05,p[1],p[2]],.13,SCHWARZ,20);
+/* ---- Übungen ----
+   Ergebnis von f(h,p): hip Ort der Hüfte [y,z], th Neigung nach vorn in Grad, ha Hände (rechte Hand, linke gespiegelt oder zwei), ae Richtung der Ellbogen, fu Füße, fw Fußneigung, kn Richtung der Knie, D bewegte Teile [Netz, Lage], S Seile [von, nach].
+   lh/sz: Hantel zwischen den Händen. kh: Drehung der Kurzhanteln. auf: Körperkoordinaten in Weltkoordinaten. */
+const SCH=[.60,-.04,1.50],HU=[.34,0,.62],sp=v=>[-v[0],v[1],v[2]];
+const steh=(b=.36,y=0)=>[[b,y,.2]];
+const lh=(o={})=>({st:'lh',...o}),sz={st:'sz'},kh={st:'kh'};
+const liegt=(z,y=0)=>({hip:[y,z+.62],th:-90});
+const UEB={
+ // Brust
+ bank:{...lh(),az:66,fest:N=>{bank(N,-.5,2.3,.80);for(const s of[-1,1])N.q([s*1.0,2.15,1.2],[.14,.14,2.4],ROHR).q([s*1.0,2.0,2.3],[.14,.4,.1],ROHR)},f:h=>({...liegt(.80),fu:[[.62,-.75,.2]],ha:[[.80,.72,mi(2.92,2.12,h)]],ae:[1,-.25,-.8]})},
+ eng_bank:{...lh(),az:66,fest:N=>{bank(N,-.5,2.3,.80);for(const s of[-1,1])N.q([s*1.0,2.15,1.2],[.14,.14,2.4],ROHR).q([s*1.0,2.0,2.3],[.14,.4,.1],ROHR)},f:h=>({...liegt(.80),fu:[[.62,-.75,.2]],ha:[[.34,.66,mi(2.92,2.12,h)]],ae:[.35,-1,-.8]})},
+ schraeg_lh:{...lh(),az:66,fest:N=>{sitz(N,.0,.72,52,2.4);for(const s of[-1,1])N.q([s*1.0,1.75,1.4],[.14,.14,2.8],ROHR)},f:h=>({hip:[-.02,1.05],th:-48,fu:[[.62,-.95,.2]],ha:[[.80,mi(.55,.22,h),mi(3.1,2.35,h)]],ae:[1,-.1,-.8]})},
+ bank_kh:{...kh,az:62,fest:N=>bank(N,-.5,2.3,.80),f:h=>({...liegt(.80),fu:[[.62,-.75,.2]],ha:[[mi(.42,1.05,h),.78,mi(2.92,1.95,h)]],ae:[1,-.2,-1]})},
+ schraeg_kh:{...kh,az:62,fest:N=>sitz(N,.0,.72,52,2.4),f:h=>({hip:[-.02,1.05],th:-48,fu:[[.62,-.95,.2]],ha:[[mi(.42,1.08,h),mi(.55,.35,h),mi(3.1,2.15,h)]],ae:[1,0,-1]})},
+ butterfly:{az:32,fest:N=>{sitz(N,.0,.78,4,1.9);N.q([0,.95,1.7],[.24,.24,3.4],ROHR).q([0,.7,3.35],[1.5,.7,.14],ROHR)},f:h=>{const a=mi(8,82,h)*G,o=[.62,.02],H=[o[0]+1.12*Math.cos(a)-.10*h,o[1]-1.12*Math.sin(a),2.02];return{hip:[0,1.2],th:-3,fu:[[.45,-.85,.2]],ha:[H],ae:[.3,.6,-.4],hebel:s=>[[s*.62,.45,3.3],[s*H[0],H[1]-.02,3.25],[s*H[0],H[1]-.02,1.75]]}}},
+ crossover:{az:18,griff:.13,fest:N=>{for(const s of[-1,1]){turm(N,s*2.5,.5);rolle(N,[s*2.3,.3,3.7])}},f:h=>{const H=[mi(1.45,.20,h),mi(-.15,-1.05,h),mi(2.55,1.55,h)];return{hip:[.05,1.15],th:12,fu:[[.34,-.42,.2],[-.34,.42,.2]],ha:[H],ae:[.8,.6,.2],S:s=>[[s*2.3,.3,3.7],[s*H[0],H[1],H[2]]]}}},
+ brustpresse:{az:55,fest:N=>{sitz(N,.0,.78,6,1.9);N.q([0,1.1,1.6],[.26,.26,3.2],ROHR);turm(N,0,1.55,3)},f:h=>{const H=[.72,mi(-.62,-1.18,h),1.95];return{hip:[0,1.2],th:-5,fu:[[.45,-.85,.2]],ha:[H],ae:[1,.7,-.3],hebel:s=>[[s*1.05,1.1,2.9],[s*1.05,H[1],2.0],[s*.5,H[1],1.95]]}}},
+ dips_b:{az:42,fest:N=>holme(N),f:h=>({hip:[.22,mi(2.05,1.52,h)],th:26,fu:[[.24,.95,mi(1.35,.8,h)]],fw:70,kn:[0,-1,-.3],ha:[[.95,-.12,1.95]],ae:[.9,.9,.2]})},
+ liegestuetz:{az:66,fest:()=>0,f:h=>{const a=mi(68,83,h);return{hip:[.35,mi(1.02,.62,h)],th:a,fu:[[.3,1.38,.26]],fw:75,kn:[0,-.2,-1],ha:[[.85,-.62,.16]],ae:[.9,.9,.3],kopf:-26}}},
+ // Rücken
+ kreuzheben:{...lh(),az:48,fest:()=>0,f:h=>({hip:[mi(.62,0,h),mi(.86,1.2,h)],th:mi(58,0,h),fu:steh(.34),ha:[[.62,mi(-.42,-.62,h),mi(.60,1.36,h)]],ae:[.4,1,.2],kopf:mi(-30,0,h)})},
+ klimmzug:{az:20,fest:N=>klimm(N),f:h=>({hip:[mi(.35,.84,h),mi(1.55,2.35,h)],th:mi(0,-8,h),fu:[[.22,mi(.7,1.25,h),mi(.72,1.5,h)]],fw:60,kn:[0,-1,0],ha:[[.95,-.12,4.12]],ae:[1,.1,-1],dehn:1.5,kopf:-6*h})},
+ latzug:{az:74,st:'zug',fest:N=>{sitz(N,.05,.78);turm(N,0,-1.65,4.2);N.q([0,-1.0,4.1],[.14,1.4,.14],ROHR);rolle(N,[0,-.9,4.0]);N.r([-.55,-.62,1.32],[.55,-.62,1.32],.12,POLSTER).q([0,-1.1,1.15],[.1,.9,.1],ROHR)},f:h=>{const H=[1.0,-.88,mi(3.35,2.1,h)];return{hip:[.05,1.2],th:mi(0,-14,h),fu:[[.42,-.78,.2]],ha:[H],ae:[.8,.4,-1],S:()=>[[0,-.9,4.0],[0,H[1],H[2]]],eins:1}}},
+ lh_rudern:{...lh(),az:55,fest:()=>0,f:h=>({hip:[.52,1.12],th:58,fu:steh(.34),ha:[[.66,mi(-.52,-.22,h),mi(.86,1.42,h)]],ae:[.35,1,.8],kopf:-30})},
+ kh_rudern:{...kh,az:62,seite:1,fest:N=>{bank(N,-1.35,1.15,.80);},f:h=>({hip:[.45,1.42],th:74,ver:-.42,fu:[[.42,.55,.2],[-.30,1.25,.98]],fw:[0,85],kn:[0,-1,-.6],ha:[[.30,mi(-.62,-.05,h),mi(.72,1.42,h)],[-.95,-.85,.92]],ae:[.2,1,.8],kopf:-34,nur:1,quer:90})},
+ kabelrudern:{az:62,griff:.18,fest:N=>{N.q([0,.3,.62],[.62,1.6,.18],POLSTER).q([0,.3,.28],[.16,1.3,.5],ROHR).q([0,.3,.05],[.7,1.5,.1],ROHR);turm(N,0,-2.1,3.0);rolle(N,[0,-1.85,1.45]);N.q([0,-1.5,.95],[1.2,.1,.8],ROHR,rx(18))},f:h=>{const y=mi(-1.12,-.62,h);return{hip:[.3,1.1],th:mi(12,-6,h),fu:[[.36,-1.28,1.0]],fw:-62,kn:[0,-.2,1],ha:[[.17,y,1.55]],ae:[.5,1,-.3],S:()=>[[0,-1.85,1.45],[0,y,1.55]],eins:1}}},
+ tbar:{az:64,fest:()=>0,f:h=>{const z=mi(.74,1.14,h),y=mi(-.66,-.52,h);return{hip:[.55,1.14],th:56,fu:steh(.55),ha:[[.17,y,z]],ae:[.4,1,.8],kopf:-30,tb:[y,z]}}},
+ pullover:{az:60,griff:.55,fest:N=>{turm(N,0,-2.3,4.2);rolle(N,[0,-1.95,3.9])},f:h=>{const a=mi(38,-72,h)*G,H=[.45,-.35-1.12*Math.cos(a),2.0+1.12*Math.sin(a)];return{hip:[.3,1.15],th:mi(30,14,h),fu:steh(.32,.1),ha:[H],ae:[.8,.6,.1],S:()=>[[0,-1.95,3.9],[0,H[1],H[2]]],eins:1}}},
+ hyper:{az:66,fest:N=>{const R=rx(40);N.q([0,.12,1.02],[.95,.24,.7],POLSTER,R).q([0,.55,.55],[.14,.14,1.3],ROHR,rx(20)).q([0,.75,.05],[1.0,1.8,.1],ROHR).q([0,1.05,.42],[.95,.1,.5],ROHR,rx(45))},f:h=>({hip:[.0,1.55],th:mi(98,44,h),fu:[[.3,.98,.72]],fw:46,kn:[0,-1,.5],koerper:[[.28,-.72,1.32]],ae:[1,-.2,-.6],kopf:-14})},
+ // Schultern
+ sd_lh:{...lh(),az:26,fest:()=>0,f:h=>({hip:[0,1.2],th:mi(-4,0,h),fu:steh(.4),ha:[[.88,mi(-.72,-.45,h),mi(2.08,3.72,h)]],ae:[.6,-.2,-1],dehn:1.7,kopf:mi(-10,0,h)})},
+ sd_kh:{...kh,az:30,fest:N=>sitz(N,.0,.78,4,1.8),f:h=>({hip:[0,1.2],th:-3,fu:[[.45,-.85,.2]],ha:[[mi(1.35,.92,h),-.12,mi(2.25,3.6,h)]],ae:[1,0,-1],dehn:1.7})},
+ arnold:{...kh,az:30,fest:N=>sitz(N,.0,.78,4,1.8),f:h=>({hip:[0,1.2],th:-3,fu:[[.45,-.85,.2]],ha:[[mi(.42,.92,h)+.5*Math.sin(Math.PI*h),mi(-.92,-.12,h),mi(2.0,3.6,h)]],ae:mi([.4,-.6,-1],[1,0,-1],h),dehn:1.7})},
+ seitheben:{...kh,az:14,quer:90,fest:()=>0,f:h=>({hip:[0,1.2],th:4,fu:steh(),ha:[bogen(h,-62,4,-.12)],ae:[.2,1,-.2]})},
+ seitheben_k:{az:12,griff:.12,fest:N=>{turm(N,-2.1,0,4.0);rolle(N,[-1.85,-.1,.32])},f:h=>{const H=bogen(h,-78,2,-.35);H[1]-=.22*(1-h);return{hip:[0,1.2],th:2,fu:steh(),ha:[H,[-1.0,-.15,1.15]],ae:[.2,1,-.2],S:()=>[[-1.85,-.45,.32],H],eins:1,nur:1}}},
+ facepull:{az:58,seil:1,fest:N=>{turm(N,0,-2.5,4.0);rolle(N,[0,-2.2,2.75])},f:h=>{const H=[mi(.14,.86,h),mi(-1.5,-.72,h),mi(2.45,2.55,h)];return{hip:[.2,1.18],th:-4,fu:[[.34,-.2,.2],[-.34,.5,.2]],ha:[H],ae:[1,.4,.1],dehn:1.35,S:s=>[[0,-2.2,2.75],[s*H[0],H[1],H[2]]]}}},
+ revfly:{az:122,fest:N=>{sitz(N,.05,.78);N.q([0,-.62,1.75],[.6,.16,1.1],POLSTER).q([0,-.95,1.7],[.24,.24,3.4],ROHR).q([0,-.75,3.35],[1.5,.7,.14],ROHR)},f:h=>{const a=mi(80,-14,h)*G,H=[.62+1.12*Math.cos(a)-.1*(1-h),-.02-1.12*Math.sin(a),2.0];return{hip:[.05,1.2],th:3,fu:[[.55,-.75,.2]],ha:[H],ae:[.3,.2,.4],hebel:s=>[[s*.5,-.55,3.3],[s*H[0],H[1],3.25],[s*H[0],H[1],1.75]]}}},
+ // Bizeps
+ curl_lh:{...lh({klein:1}),az:58,fest:()=>0,f:h=>({hip:[0,1.2],th:mi(2,-3,h),fu:steh(),ha:[curl(h,.58)],ae:[.1,1,-.6]})},
+ curl_kh:{...kh,az:52,fest:()=>0,f:h=>({hip:[0,1.2],th:0,fu:steh(),ha:[curl(h,.84)],ae:[.1,1,-.6],quer:mi(80,10,Math.min(1,h*1.6))})},
+ hammer:{...kh,az:62,fest:()=>0,f:h=>({hip:[0,1.2],th:0,fu:steh(),ha:[curl(h,.84)],ae:[.1,1,-.6],quer:90,kipp:mi(0,75,h)})},
+ scott:{...sz,az:58,fest:N=>{sitz(N,.25,.78);const R=rx(38);N.q([0,-.62,1.55],[1.4,.16,.95],POLSTER,R).q([0,-.75,.7],[.16,.16,1.4],ROHR).q([0,-.4,.05],[.8,1.6,.1],ROHR)},f:h=>{const a=mi(-32,98,h)*G,E=[.42,-.78,1.70];return{hip:[.2,1.2],th:14,fu:[[.6,-.35,.2]],ha:[[.42,E[1]-.62*Math.cos(a),E[2]+.62*Math.sin(a)]],ae:[0,-.6,-1]}}},
+ curl_k:{az:52,griff:.6,fest:N=>{turm(N,0,-2.1,3.6);rolle(N,[0,-1.75,.32])},f:h=>{const H=curl(h,.46);return{hip:[.1,1.2],th:-3,fu:steh(.36,.1),ha:[H],ae:[.1,1,-.6],S:()=>[[0,-1.75,.32],[0,H[1],H[2]]],eins:1}}},
+ konz:{...kh,az:30,nur:1,quer:0,fest:N=>bank(N,-.35,1.1,.80),f:h=>{const E=[.55,-.72,1.12],a=mi(-88,48,h)*G;return{hip:[.15,1.2],th:34,fu:[[.75,-.75,.2],[-.75,-.75,.2]],kn:[.5,-1,.2],ha:[[E[0]-.32*Math.max(0,Math.sin(a))-.05,E[1]-.45*Math.cos(a)*.6,E[2]+.60*Math.sin(a)+.12],[-.68,-.55,1.35]],ae:[.5,-.4,-1],nur:1,kopf:6}}},
+ // Trizeps
+ tri_kabel:{az:52,griff:.42,fest:N=>{turm(N,0,-2.1,4.2);rolle(N,[0,-1.2,4.0]);N.q([0,-1.6,4.1],[.14,1.0,.14],ROHR)},f:h=>{const a=mi(42,-66,h)*G,H=[.36,-.42-.62*Math.cos(a),1.68+.62*Math.sin(a)];return{hip:[.1,1.18],th:10,fu:steh(.36,.1),ha:[H],ae:[.3,1,-.3],S:()=>[[0,-1.2,4.0],[0,H[1],H[2]]],eins:1}}},
+ french:{...sz,az:70,fest:N=>bank(N,-.5,2.3,.80),f:h=>{const a=mi(92,12,h)*G,E=[.42,1.02,2.12];return{...liegt(.80),fu:[[.62,-.75,.2]],ha:[[.36,E[1]+.68*Math.cos(a),E[2]+.68*Math.sin(a)]],ae:[.2,.1,1]}}},
+ tri_oh:{az:66,seil:1,fest:N=>{turm(N,0,2.1,4.2);rolle(N,[0,1.8,3.3])},f:h=>{const H=[mi(.30,.42,h),mi(.72,-.75,h),mi(2.75,3.65,h)];return{hip:[-.05,1.12],th:20,fu:[[.34,-.55,.2],[-.34,.6,.2]],ha:[H],ae:[.4,-.6,1],dehn:1.5,S:s=>[[0,1.8,3.3],[s*H[0],H[1],H[2]]]}}},
+ dips_t:{az:42,fest:N=>holme(N),f:h=>({hip:[.05,mi(2.1,1.55,h)],th:4,fu:[[.24,.62,mi(1.25,.7,h)]],fw:70,kn:[0,-1,-.3],ha:[[.95,-.05,1.95]],ae:[.15,1,.1]})},
+ // Beine
+ squat:{...lh(),az:42,fest:()=>0,f:h=>kniebeuge(h,30,p=>({ha:[an(p.M,[.95,.40,1.58])],ae:[.4,.6,-1],bar:an(p.M,[0,.52,1.62])}))},
+ frontsquat:{...lh(),az:42,fest:()=>0,f:h=>kniebeuge(h,14,p=>({ha:[an(p.M,[.52,-.62,1.62])],ae:[.5,-1,.1],bar:an(p.M,[0,-.68,1.60])}))},
+ beinpresse:{az:66,fest:N=>{sitz(N,.25,.62,48,2.0);N.q([0,-1.0,1.28],[.14,2.7,.14],ROHR,rx(-38)).q([0,-.7,.05],[1.2,2.8,.1],ROHR).q([0,-1.85,.95],[.14,.14,1.9],ROHR)},f:h=>{const s=mi(0,.42,h),F=[.36,-.70+s*.79,1.74-s*.62];return{hip:[.22,.98],th:-44,fu:[F],fw:-128,kn:[.45,.2,1],ha:[[.72,.25,.85]],ae:[.6,1,-.2],D:[['platte',lage([0,F[1]-.22,F[2]+.17],rx(52))]]}}},
+ hacken:{az:60,fest:N=>{N.q([0,1.1,1.75],[.16,.14,3.9],ROHR,rx(-22)).q([0,.2,.05],[1.3,2.4,.1],ROHR).q([0,-.62,.22],[1.2,.8,.12],ROHR,rx(18))},f:h=>{const a=-22,H=mi([.0,1.28],[-.0,.98],h),s=mi(0,.62,h),R=rx(a),o=add([0,.05,1.38],mul(R[2],-s));return{hip:[o[1],o[2]],th:a,fu:[[.38,-.66,.42]],fw:18,kn:[.25,-1,.3],ha:[an(lage(o,R),[.92,-.15,.80])],ae:[1,.5,0],D:[['schlitten',lage(o,R)]]}}},
+ beinstrecker:{az:56,fest:N=>{sitz(N,.05,.92,8,1.7);N.q([0,-.42,.6],[.9,.1,.1],ROHR)},f:h=>{const a=mi(-86,-4,h)*G,K=[.34,-.52,1.32];return{hip:[.0,1.34],th:-8,fu:[[.34,K[1]-.52*Math.cos(a),K[2]+.52*Math.sin(a)]],fw:mi(0,-80,h),kn:[0,-.3,1],ha:[[.62,.1,1.1]],ae:[.7,1,0],D:[['rolle',lage([0,K[1]-.44*Math.cos(a)-.14*Math.sin(-a),K[2]+.44*Math.sin(a)+.16*Math.cos(a)])]],hebel:s=>[[s*.62,-.42,.98],[s*.62,K[1]-.44*Math.cos(a)-.14*Math.sin(-a),K[2]+.44*Math.sin(a)+.16*Math.cos(a)]]}}},
+ bulgarian:{...kh,az:62,quer:90,fest:N=>{N.q([0,1.55,.62],[1.3,.55,.18],POLSTER).q([0,1.55,.28],[.9,.14,.54],ROHR)},f:h=>({hip:[mi(.28,.32,h),mi(1.14,.78,h)],th:mi(6,14,h),fu:[[.3,-.38,.2],[-.3,1.38,.92]],fw:[0,60],kn:[0,-1,mi(-.4,-.5,h)],haengt:.86,ae:[.1,1,0]})},
+ ausfall:{...kh,az:62,quer:90,fest:()=>0,f:h=>({hip:[mi(.25,-.18,h),mi(1.2,.80,h)],th:mi(0,4,h),fu:[[.32,mi(.25,-.72,h),.2+.35*Math.sin(Math.PI*h)*(h<1?1:0)],[-.32,mi(.25,.62,h),mi(.2,.34,h)]],fw:[0,mi(0,52,h)],kn:[0,-1,-.1],haengt:.86,ae:[.1,1,0]})},
+ rdl:{...lh(),az:55,fest:()=>0,f:h=>({hip:[mi(0,.62,h),mi(1.2,1.12,h)],th:mi(0,66,h),fu:steh(.32),ha:[[.62,mi(-.62,-.45,h),mi(1.36,.74,h)]],ae:[.4,1,.2],kopf:mi(0,-30,h)})},
+ bb_liegend:{az:78,fest:N=>{bank(N,-1.75,.42,.86)},f:h=>{const a=mi(4,112,h)*G,K=[.3,.55,1.12];const F=[.3,K[1]+.52*Math.cos(a),K[2]+.52*Math.sin(a)],P=[0,K[1]+.44*Math.cos(a)-.17*Math.sin(a),K[2]+.44*Math.sin(a)+.17*Math.cos(a)];return{hip:[.05,1.40],th:88,fu:[F],fw:mi(80,190,h),kn:[0,.2,-1],ha:[[.62,-1.15,.72]],ae:[1,.2,0],kopf:-24,D:[['rolle',lage(P)]],hebel:s=>[[s*.62,.55,.9],[s*.62,P[1],P[2]]]}}},
+ bb_sitzend:{az:58,fest:N=>{sitz(N,.05,.92,12,1.7);N.r([-.55,-.42,1.62],[.55,-.42,1.62],.12,POLSTER).q([.68,-.2,1.3],[.1,.1,.7],ROHR)},f:h=>{const a=mi(-4,-104,h)*G,K=[.34,-.52,1.32],P=[0,K[1]-.44*Math.cos(a)+.17*Math.sin(a),K[2]+.44*Math.sin(a)-.17*Math.cos(a)];return{hip:[.0,1.34],th:-10,fu:[[.34,K[1]-.52*Math.cos(a),K[2]+.52*Math.sin(a)]],fw:mi(-80,20,h),kn:[0,-.3,1],ha:[[.62,-.1,1.12]],ae:[.7,1,0],D:[['rolle',lage(P)]],hebel:s=>[[s*.68,-.42,.98],[s*.68,P[1],P[2]]]}}},
+ hipthrust:{...lh(),az:62,fest:N=>{N.q([0,1.28,.70],[1.9,.62,.22],POLSTER).q([0,1.28,.3],[1.4,.16,.58],ROHR)},f:h=>{const a=mi(-52,-88,h),S=[1.12,1.18],hip=[S[0]-.86*Math.cos((90+a)*G),S[1]-.86*Math.sin((90+a)*G)+.18*h];return{hip,th:a,fu:[[.42,-.62,.2]],kn:[.1,-.6,1],ha:[[.72,hip[0]-.20,hip[1]+.52]],ae:[1,.6,0],kopf:mi(8,26,h)}}},
+ abduktor:{az:14,fest:N=>sitz(N,.05,.86,8,1.8),f:h=>{const x=mi(.26,1.0,h);return{hip:[.0,1.28],th:-6,fu:[[x+.05*h,-.78,.42]],kn:[mi(.0,.9,h),-1,.6],ha:[[.72,.05,1.2]],ae:[.7,1,0],D:[-1,1].map(s=>['knie',lage([s*(x+.16),-.52,1.10],rz(s*mi(0,-32,h)))])}}},
+ kickback:{az:64,fest:N=>{turm(N,0,-1.75,4.0);rolle(N,[.0,-1.4,.30]);N.r([-.6,-1.3,2.0],[.6,-1.3,2.0],.05,STAHL)},f:h=>{const a=mi(-12,52,h)*G,F=[.32,.12+.98*Math.sin(a),1.2-1.0*Math.cos(a)];return{hip:[.12,1.2],th:mi(14,26,h),fu:[F,[-.32,.05,.2]],fw:[mi(0,52,h),0],kn:[0,-1,-.2],ha:[[.38,-1.22,2.0]],ae:[.8,.6,-.6],kopf:-8,S:()=>[[0,-1.4,.30],F],eins:1}}},
+ wade_st:{az:52,fest:N=>{N.q([0,-.18,.15],[1.4,.62,.30],ROHR);for(const s of[-1,1])N.q([s*1.35,.35,1.9],[.14,.14,3.8],ROHR);N.q([0,.35,3.75],[2.8,.14,.14],ROHR)},f:h=>{const w=mi(-22,34,h),z=mi(.36,.66,h);return{hip:[0,z+1.0],th:0,fu:[[.32,mi(.12,.04,h),z]],fw:w,ha:[[.86,-.40,z+2.02]],ae:[.8,.4,-1],D:[['schulter',lage([0,.0,z+2.02])]]}}},
+ wade_si:{az:56,fest:N=>{sitz(N,.25,.92);N.q([0,-.70,.15],[1.4,.55,.30],ROHR)},f:h=>{const w=mi(-20,34,h),z=mi(.42,.72,h);return{hip:[.2,1.34],th:4,fu:[[.34,mi(-.48,-.56,h),z]],fw:w,kn:[0,-1,.8],ha:[[.55,-.55,z+.98]],ae:[.8,1,-.2],D:[['rolle',lage([0,-.42,z+.80])]]}}},
+ // Bauch
+ crunch_k:{az:58,seil:1,fest:N=>{turm(N,0,-2.1,4.2);rolle(N,[0,-1.2,4.0]);N.q([0,-1.6,4.1],[.14,1.0,.14],ROHR)},f:h=>{const p={hip:[.45,mi(.98,.92,h)],th:mi(12,32,h),vor:mi(0,24,h)};return{...p,fu:[[.32,1.05,.18]],fw:88,kn:[0,-1,-.6],kopf:mi(4,22,h),ha:[mi([.62,-.55,2.38],[.74,-.98,1.86],h)],ae:[.6,-.8,-1],S:s=>[[0,-1.2,4.0],mi([s*.62,-.55,2.38],[s*.74,-.98,1.86],h)]}}},
+ beinheben:{az:48,fest:N=>klimm(N),f:h=>{const a=mi(-4,92,h)*G;return{hip:[.35,1.55],th:mi(0,-14,h),fu:[[.26,.35-1.0*Math.sin(a),1.55-1.0*Math.cos(a)]],fw:mi(20,-70,h),kn:[0,-1,.3],ha:[[.95,-.12,4.12]],ae:[1,.1,-1]}}},
+ abroller:{az:64,fest:()=>0,f:h=>{const y=mi(-.85,-1.75,h);return{hip:[mi(.55,.05,h),mi(1.0,.86,h)],th:mi(52,76,h),fu:[[.32,1.12,.18]],fw:88,kn:[0,-1,-.8],ha:[[.36,y,.34]],ae:[.7,.4,.6],dehn:1.35,kopf:-16,D:[['rad',lage([0,y,.34],rx(360*h))]]}}},
+};
+function holme(N){for(const s of[-1,1]){N.r([s*.95,-.75,1.95],[s*.95,.75,1.95],.055,STAHL);for(const y of[-.7,.7])N.q([s*.95,y,.97],[.1,.1,1.9],ROHR);N.q([s*.95,0,.05],[.3,1.8,.1],ROHR)}}
+function klimm(N){N.r([-1.75,-.12,4.12],[1.75,-.12,4.12],.05,STAHL);for(const s of[-1,1])N.q([s*1.75,-.12,2.1],[.14,.14,4.2],ROHR).q([s*1.75,0,.05],[.3,1.5,.1],ROHR)}
+function bogen(h,a,b,y){const w=mi(a,b,h)*G;return[.62+1.08*Math.cos(w),y-.05,2.06+1.08*Math.sin(w)]}
+function curl(h,x){const a=mi(-80,72,h)*G,E=[-.16-.12*h,1.62];return[x,E[0]-.60*Math.cos(a)-.18*(1-h),E[1]+.60*Math.sin(a)]}
+function kniebeuge(h,vor,mehr){const p={hip:[mi(0,.50,h),mi(1.2,.68,h)],th:mi(3,vor,h),fu:[[.46,0,.2]],kn:[.42,-1,.1],kopf:mi(0,-vor*.6,h)};return{...p,...mehr({M:rumpfM(p)})}}
+const rumpfM=p=>{const R=rx(p.th||0),x=p.ver||0,o=[x,p.hip[0],p.hip[1]];return mat(...R,sub(o,dreh(R,HU.map((v,i)=>i?v:0))))};
+const TEIL={platte:()=>new Netz().q([0,0,0],[1.35,1.0,.12],ROHR).q([0,0,-.02],[1.15,.85,.14],SCHWARZ),
+ schlitten:()=>new Netz().q([0,.78,.55],[.8,.16,1.75],POLSTER).q([.62,-.02,1.32],[.26,.95,.18],POLSTER).q([-.62,-.02,1.32],[.26,.95,.18],POLSTER).q([0,.92,.6],[1.5,.12,.3],ROHR),
+ rolle:()=>new Netz().r([-.62,0,0],[.62,0,0],.12,POLSTER,20).r([-.72,0,0],[.72,0,0],.05,ROHR),
+ knie:()=>new Netz().q([0,0,0],[.12,.42,.42],POLSTER).q([0,.3,-.25],[.08,.7,.08],ROHR),
+ schulter:()=>new Netz().q([.66,0,0],[.36,.75,.16],POLSTER).q([-.66,0,0],[.36,.75,.16],POLSTER).q([.95,.35,0],[.9,.1,.1],ROHR).q([-.95,.35,0],[.9,.1,.1],ROHR),
+ rad:()=>new Netz().r([-.55,0,0],[.55,0,0],.05,STAHL).d([-.09,0,0],[.09,0,0],[[0,.05],[0,.27],[.2,.32],[.8,.32],[1,.27],[1,.05]],SCHWARZ,32).d([-.10,0,0],[.10,0,0],[[0,.05],[0,.17],[1,.17],[1,.05]],BLAU,24)};
+/* ---- Haltung ausrechnen ---- */
+const ruhe=t=>{t-=Math.floor(t);const s=(a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};return s(.06,.44)-s(.54,.94)};
+export const DAUER=3.6,kennt=id=>Object.hasOwn(UEB,id);
+// Knochen mit Biegung um dieselbe Achse: rest [Anfang, Richtung, Achse, Länge] nach [a, b, Achse]
+function knochen(rs,rd,rn,rl,a,b,n){const d=norm(sub(b,a)),N=norm(sub(n,mul(d,dot(n,d)))),C=kr(d,N),rN=norm(sub(rn,mul(rd,dot(rn,rd)))),rC=kr(rd,rN),k=len(sub(b,a))/rl,X=[0,1,2].map(j=>add(add(mul(d,rd[j]*k),mul(N,rN[j])),mul(C,rC[j])));return mat(...X,sub(a,add(add(mul(X[0],rs[0]),mul(X[1],rs[1])),mul(X[2],rs[2]))))}
+function glied(S,T,l1,l2,pol,dehn){// Gelenk zwischen S und T, das Gelenk zeigt nach pol
+ let v=sub(T,S),L=len(v),m=(l1+l2)*.995;if(L>m){const k=Math.min(L/m,dehn);l1*=k;l2*=k;m*=k;if(L>m){T=add(S,mul(v,m/L));v=sub(T,S);L=m}}
+ L=Math.max(L,Math.abs(l1-l2)+.05);const d=norm(v),p=norm(sub(pol,mul(d,dot(pol,d)))),x=(l1*l1-l2*l2+L*L)/(2*L),y=Math.sqrt(Math.max(0,l1*l1-x*x)),K=add(S,add(mul(d,x),mul(p,y)));return[K,T,kr(d,p)]}
+const LA=.75,SA=[.62,-.06,1.52],DA=mul([.60,-.10,-.44],1/.7507);
+export function haltung(id,zeit){
+ const u=UEB[id],h=ruhe(zeit/DAUER),p=u.f(h),M=rumpfM(p),paar=l=>l.length>1?l:[l[0],sp(l[0])],B=[];
+ let ha=p.koerper?p.koerper.map(v=>an(M,v)):p.ha;const S=[SCH,sp(SCH)].map(v=>an(M,v));if(p.haengt)ha=S.map((s,i)=>[(i?-1:1)*p.haengt,s[1]-.04,s[2]-1.05]);ha=paar(ha);
+ const fu=paar(p.fu),fw=Array.isArray(p.fw)?p.fw:[p.fw||0,p.fw||0],hand=[];
+ for(const i of[0,1]){const s=i?-1:1,ae=[p.ae[0]*s,p.ae[1],p.ae[2]],[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,LA*.42)),rn=kr(d,[0,1,0]);hand[i]=H;
+  B[1-i]=[knochen(r,d,rn,LA*.42,S[i],E,n),knochen(el,d,rn,LA*.52,E,H,n)];B[1-i][2]=B[1-i][1];
+  const kn=p.kn||[0,-1,0],Q=an(M,[HU[0]*s,HU[1],HU[2]]),[K,F,m]=glied(Q,fu[i],.52,.52,[(kn[0]||0)*s,kn[1],kn[2]],1.35),v=[0,0,-1],b0=kr(v,[0,-1,0]),A=rx(fw[i]);
+  B[i+2]=[knochen([0,0,0],v,b0,.5,Q,K,m),knochen([0,0,-.5],v,b0,.5,K,F,m),mat(...A,sub(F,dreh(A,[0,0,-1])))]}
+ return{h,p,M,B,hand,kopf:p.kopf||0,vor:p.vor||0,u}}
+// Was außer Kilo zu sehen ist: [Name des Netzes, Lage]
+export function sachen(id,H){
+ const{p,u,hand}=H,l=[['fest',lage([0,0,0])]],zw=(a,b,r='seil')=>{const d=sub(b,a),z=norm(d),x=norm(kr(Math.abs(z[2])<.9?[0,0,1]:[1,0,0],z));l.push([r,mat(x,kr(z,x),d,a)])};
+ const m=mul(add(hand[0],hand[1]),.5);
+ if(u.st==='lh'||u.st==='sz'||u.st==='zug')l.push([u.st==='zug'?'zug':'stange',lage(p.bar||m)]);
+ if(u.st==='kh')for(const i of p.nur?[0]:[0,1]){const s=i?-1:1,q=p.quer??(typeof u.quer==='number'?u.quer:0);l.push(['kurz',lage(hand[i],rmal(rz(q*s),ry(-(p.kipp||0)*s)))])}
+ if(u.griff){if(p.eins||u.griff>.2)l.push(['griff',lage(p.nur?hand[0]:m)]);else for(const i of[0,1])l.push(['griff',lage(hand[i])])}
+ if(u.seil)for(const i of[0,1])l.push(['ende',lage(hand[i])]);
+ if(p.S)for(const s of p.eins?[1]:[1,-1])zw(...p.S(s));
+ if(p.hebel)for(const s of[-1,1]){const w=p.hebel(s);for(let i=1;i<w.length;i++)zw(w[i-1],w[i],'arm')}
+ if(p.tb){const[y,z]=p.tb,a=[0,2.0,.08],d=norm(sub([0,y,z],a)),R=[[1,0,0],mul(d,-1),kr([1,0,0],mul(d,-1))];l.push(['tbar',mat(...R,[0,y,z])])}
+ if(p.D)l.push(...p.D);return l}
+export function netz(id,n,o){const u=UEB[id];
+ if(n==='fest'){const N=new Netz();u.fest(N);matte(N,3.6,4.2);return N.fertig()}
+ if(n==='stange')return(u.st==='sz'?stange(o.pl,1.15,.72):u.klein?stange(o.pl,1.5,1.05):stange(o.pl,1.85,1.25)).fertig();
+ if(n==='zug')return new Netz().r([-1.25,0,0],[1.25,0,0],.045,STAHL).r([-1.3,0,0],[-.8,0,0],.06,SCHWARZ).r([.8,0,0],[1.3,0,0],.06,SCHWARZ).fertig();
+ if(n==='kurz')return kurz(o.kh||1.3).fertig();if(n==='griff')return griff(u.griff).fertig();if(n==='ende')return seilende().fertig();
+ if(n==='seil')return new Netz().r([0,0,0],[0,0,1],.022,SEIL,8).fertig();if(n==='arm')return new Netz().r([0,0,0],[0,0,1],.06,ROHR,12).fertig();
+ if(n==='tbar'){const N=new Netz();N.r([0,-1.25,0],[0,2.4,0],.05,STAHL);N.r([-.3,0,0],[.3,0,0],.045,SCHWARZ);let y=-.80;const T=new Netz();for(const k of o.pl)y-=scheibe(T,-y,1,k,enge(o.pl,.42));for(let i=0;i<T.v.length;i+=3){const[a,b]=[T.v[i],T.v[i+1]],[c,d]=[T.n[i],T.n[i+1]];T.v[i]=b;T.v[i+1]=-a;T.n[i]=d;T.n[i+1]=-c}const k=N.v.length/3;for(const q of'vnCE')N[q].push(...T[q]);N.i.push(...T.i.map(x=>x+k));return N.fertig()}
+ return TEIL[n]().fertig()}
+const kam=new Map;
+// Die Kamera sucht sich den Ausschnitt selbst: Kopf, Hände, Füße und Hantel sind am Anfang, in der Mitte und am Ende im Bild
+export function kamera(id,hoch){const s=id+hoch;if(kam.has(s))return kam.get(s);const u=UEB[id],a=u.az*G,el=(u.el||12)*G,d=14,v=[Math.sin(a)*Math.cos(el),-Math.cos(a)*Math.cos(el),Math.sin(el)],r=norm(kr([0,0,1],v)),o=kr(v,r),B=[9,-9,9,-9];
+ const nimm=(p,m)=>{const x=dot(p,r),y=dot(p,o);B[0]=Math.min(B[0],x-m);B[1]=Math.max(B[1],x+m);B[2]=Math.min(B[2],y-m);B[3]=Math.max(B[3],y+m)};
+ for(const t of[0,.16,.25,.34,.5]){const H=haltung(id,t*DAUER);nimm(an(H.M,[0,0,2.45]),.88);nimm(an(H.M,[0,0,1.2]),.7);H.hand.forEach(p=>{nimm(p,u.st==='kh'?.52:.44);if(p[2]>2.8)nimm(add(p,[0,0,.5]),.46)});nimm([0,0,0],.08);H.B.slice(2).forEach(b=>nimm(an(b[2],[0,-.15,-1.05]),.26));
+  if(u.st==='lh'||u.st==='sz'){const m=H.p.bar||mul(add(H.hand[0],H.hand[1]),.5),x=u.st==='sz'?.95:u.klein?1.3:1.5;for(const q of[-x,x])nimm([q,m[1],m[2]],.5)}if(H.p.S)nimm(mi(H.p.S(1)[1],H.p.S(1)[0],u.zug??.75),.1)}
+ const b=Math.max(B[1]-B[0],(B[3]-B[2])/hoch)*1.04,x=(B[0]+B[1])/2+Math.min(.06*b,(b-B[1]+B[0])/4),y=(B[2]+B[3])/2,z=add(mul(r,x),mul(o,y)),K={ort:add(z,mul(v,d)),ziel:z,mm:36*d/b};kam.set(s,K);return K}
+// Beine: ein Netz für beide, Hüfte bei 0, Knie bei -.5, Knöchel bei -1, der Fuß zeigt nach -y
+export function bein(){const K=40,v=[],i=[],RI=[[.10,.0],[.06,.16],[-.02,.27],[-.14,.33],[-.28,.335],[-.42,.30],[-.54,.275],[-.66,.262],[-.78,.258],[-.86,.268],[-.93,.285],[-1.0,.30],[-1.07,.30],[-1.13,.28],[-1.17,.22],[-1.19,.12],[-1.195,0]],L=[];
+ for(let j=0;j<RI.length-1;j++)for(let t=0;t<3;t++){const a=RI[Math.max(0,j-1)],b=RI[j],c=RI[j+1],d=RI[Math.min(RI.length-1,j+2)],f=t/3,s=k=>b[k]+.5*f*(c[k]-a[k]+f*(2*a[k]-5*b[k]+4*c[k]-d[k]+f*(3*(b[k]-c[k])+d[k]-a[k])));L.push([s(0),Math.max(0,s(1))])}L.push(RI.at(-1));
+ for(const[z,r]of L){const f=Math.max(0,Math.min(1,(-.80-z)/.24)),g=f*f*(3-2*f);for(let k=0;k<K;k++){const w=k/K*2*Math.PI,x=Math.cos(w),y=Math.sin(w);v.push(x*r*(1+.06*g),y*r*(1+(y<0?.62:.05)*g)-.05*g,z)}}
+ for(let j=0;j<L.length-1;j++)for(let k=0;k<K;k++){const a=j*K+k,b=j*K+(k+1)%K,c=a+K,d=b+K;i.push(a,c,b,b,c,d)}
+ const n=v.length/3,m=new Int8Array(n*8);return{v:Float32Array.from(v),i:Uint16Array.from(i),m,frei:null,no:null}}
