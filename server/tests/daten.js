@@ -21,7 +21,7 @@ const slots = async () => JSON.stringify(((await (await fetch(N + '/plans', { he
   const v1 = (p, u) => ls(p, 'eisen.v1' + (u ? ':' + u : ''));
   const n = async (p, u) => { const s = await v1(p, u); return s ? s.workouts.map(w => w.id).join() : ''; };
   const zeigt = p => p.evaluate(() => JSON.parse(window.__eisenExport()).workouts.map(w => w.id).join());
-  const tab = async (p, v) => { if (v === 'tools') await p.click('.tabs .mitte'); await p.click(`[data-a=tab][data-v=${v}]`); };
+  const tab = async (p, v) => { await p.click(`[data-a=tab][data-v=${v}]`); };
   const konto = async p => { await p.evaluate(() => window.EISEN.go('home')); await tab(p, 'tools'); await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=sub][data-v=account]'); };
   const seed = (ids, x = {}) => ({ v: 1, updatedAt: 1, settings: { name: 'Alt', rest: 90 }, exercises: [{ id: 'c_1', name: 'Mein Rudern', muscle: 'Rücken', custom: true }], body: [{ t: 1e12, w: 80 }], me: { h: 180 }, plans: [{ id: 'p', name: 'Alter Plan', days: [] }], activePlanId: 'p', workouts: ids.map((id, i) => ({ id, name: 'Training ' + id, start: Date.now() - (i + 1) * 864e5, end: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], entries: [{ id: 'e' + id, exId: 'bank', sets: [{ type: 'N', w: 80, r: 8, done: true }] }] })), ...x });
   // Schreibt Speicher und lädt neu. Das Speichern beim Verlassen der Seite wird dabei unterdrückt.

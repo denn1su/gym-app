@@ -39,17 +39,17 @@ ok('unbestätigte Betreiberadresse hat keine Sonderrolle',(await S('adminList',{
 // In der App
 const br=await chromium.launch(),errs=[];const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message));await p.goto(B);return p};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
-const nav=async(p,v)=>{await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]');await p.click('main [data-a=sub][data-v=settings]');await p.click(`[data-a=sub][data-v=${v}]`)};
+const nav=async(p,v)=>{await p.click('.pb');await p.click('main [data-a=sub][data-v=settings]');await p.click(`[data-a=sub][data-v=${v}]`)};
 const reg=async(p,m)=>{await nav(p,'account');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');await p.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);
  for(let i=0;i<20&&!await last(m);i++)await p.waitForTimeout(200);await p.fill('#acCode',await codeOf(m));await p.click('[type=submit]')};
 const bitte=async(p,m,n)=>{await reg(p,m);await p.waitForSelector('#inMsg');await p.fill('#pfName',n);await p.fill('#inMsg','<b>Hi</b> aus dem Gym');await p.click('[type=submit]');await p.waitForSelector('text=Warte auf Freigabe')};
 const [o,c,d]=await Promise.all([mk(),mk(),mk()]);
 await reg(o,'owner@test.de');await o.waitForSelector('[data-form=setup] #pfName');ok('Betreiber ohne eigene Freigabe drin',true);
-await o.fill('#pfName','chef');await o.click('[type=submit]');await o.click('[data-a=suEnd]');await o.click('.tabs .mitte');await o.click('#bd [data-v=tools]');await o.waitForSelector('[data-a=picOpen]');
+await o.fill('#pfName','chef');await o.click('[type=submit]');await o.click('[data-a=suEnd]');await o.click('.pb');await o.waitForSelector('[data-a=picOpen]');
 await bitte(c,'carl@test.de','carl');await bitte(d,'dora@test.de','dora');
 ok('Nutzer sieht keinen Admin-Bereich',await c.locator('[data-v=admin]').count()===0);
 await o.evaluate(()=>{window.EISEN_OWNER.mail='owner@test.de'});
-await o.click('[data-a=tab][data-v=plans]');await o.click('.tabs .mitte');await o.click('#bd [data-v=tools]');await shot(o,'admin-profil');await o.click('main [data-a=sub][data-v=settings]');await o.click('[data-a=sub][data-v=admin]');await o.waitForSelector('[data-a=admYes]');
+await o.click('[data-a=tab][data-v=plans]');await o.click('.pb');await shot(o,'admin-profil');await o.click('main [data-a=sub][data-v=settings]');await o.click('[data-a=sub][data-v=admin]');await o.waitForSelector('[data-a=admYes]');
 ok('zwei Anfragen, Text ohne HTML',await o.locator('[data-a=admYes]').count()===2&&await o.locator('.card b').count()===0);await shot(o,'admin-liste');
 const card=n=>o.locator('.card',{hasText:n}),row=n=>o.locator('.li',{hasText:n});
 await card('carl').locator('[data-a=admYes]').click();await o.waitForFunction(()=>document.querySelectorAll('[data-a=admYes]').length===1);ok('Carl zugelassen, Mail kam',/zugelassen/.test((await last('carl@test.de')).body));
@@ -66,12 +66,12 @@ const halt=async()=>{const b=await o.locator('#askOk').boundingBox();await o.mou
 await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortabfrage statt Fehler',!!await konto(anna.id));await o.unroute('**/script');await o.click('.sh-h .ib');
 await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
-await c.click('.tabs .mitte');await c.click('#bd [data-v=tools]');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
+await c.click('.pb');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
 // Ernannt, während die App offen ist: erscheint ohne neue Anmeldung, verschwindet nach dem Entzug
 const cid=await c.evaluate(()=>JSON.parse(localStorage.getItem('eisen.session')).uid),setz=a=>js(A+'projects/demo-eisen/accounts:update',{localId:cid,customAttributes:JSON.stringify(a)},own),spaeter=()=>c.evaluate(()=>{const n=Date.now;Date.now=()=>n()+61e3});
-await setz({approved:true,admin:true});await spaeter();await c.click('[data-a=tab][data-v=plans]');await c.click('.tabs .mitte');await c.click('#bd [data-v=tools]');await c.click('main [data-a=sub][data-v=settings]');await c.waitForSelector('[data-v=admin]');ok('neuer Admin sieht den Bereich ohne neue Anmeldung',true);
+await setz({approved:true,admin:true});await spaeter();await c.click('[data-a=tab][data-v=plans]');await c.click('.pb');await c.click('main [data-a=sub][data-v=settings]');await c.waitForSelector('[data-v=admin]');ok('neuer Admin sieht den Bereich ohne neue Anmeldung',true);
 await c.click('[data-v=admin]');await c.waitForSelector('[data-a=admUser]');ok('und die Nutzer',true);
-await setz({approved:true});await spaeter();await c.click('.tabs .mitte');await c.click('#bd [data-v=tools]');await c.click('main [data-a=sub][data-v=settings]');await c.waitForSelector('[data-v=admin]',{state:'detached'});await c.click('.tabs .mitte');await c.click('#bd [data-v=tools]');ok('nach dem Entzug weg, weiter angemeldet',await c.locator('[data-a=picOpen]').count()>0);
+await setz({approved:true});await spaeter();await c.click('.pb');await c.click('main [data-a=sub][data-v=settings]');await c.waitForSelector('[data-v=admin]',{state:'detached'});await c.click('.pb');ok('nach dem Entzug weg, weiter angemeldet',await c.locator('[data-a=picOpen]').count()>0);
 // Nutzer mit einer anderen Schreibweise der Betreiberadresse: Eintrag da, Rechte nicht
 await c.evaluate(()=>{const k='eisen.session',s=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...s,email:'appkonto@gmail.com'}))});
 await c.addInitScript(()=>{let v;Object.defineProperty(window,'EISEN_OWNER',{get:()=>v,set:o=>{v={...o,mail:'app.konto@googlemail.com'}}})});await c.reload();await nav(c,'admin');await c.waitForSelector('text=mit denselben Punkten');ok('andere Schreibweise wird erklärt',await c.locator('[data-a=admUser]').count()===0);
