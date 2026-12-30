@@ -11,6 +11,7 @@ Dieses Repository ist öffentlich. Passwörter, geheime Schlüssel und private N
 | Was | Wo |
 |---|---|
 | App | https://denn1su.github.io/gym-app/ |
+| Webseite mit Infos und Installation | https://denn1su.github.io/gym-app/info/ (`docs/info/`) |
 | Code | https://github.com/denn1su/gym-app, Branch `main` |
 | Veröffentlichung | GitHub Pages aus `docs/`, automatisch bei jedem Push auf `main` |
 | Anmeldung und Datenbank | Google Firebase, Projekt `gym-app-bc6f4`, kostenloser Tarif |
@@ -191,6 +192,18 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - `eisen.session` hält nur das aktive Konto, die anderen warten in `eisen.konten` mit allem, was zu ihnen gehört (Anmeldung, Profil, Wunschname, offene Übertragung; `park()`, `enter()`). Beim Wechsel lädt die App neu, damit keine laufende Anfrage des alten Kontos beim neuen landet. Freigegebenes überträgt nur das aktive Konto, nach dem Zurückwechseln holt es auf. Neue Angaben je Konto müssen in `park()` und `enter()` mit.
 - Platz `_9` unter `plans/` trägt je Freund das Bild und, durch `|` getrennt, gepackt alles andere Freigegebene (`syncShare()`, `trainingPayload()`). Im verschlüsselten Profil stehen `shares` (was) und `share_dev` (von welchem Gerät), damit ein zweites Gerät nichts überschreibt. Es darf nur entfernen (`shareOnly()`). Alles von Freunden läuft durch `readTraining()`.
 
+### Webseite unter `docs/info/`
+
+Eine eigene kleine Seite für Leute, die EISEN noch nicht kennen: Funktionen, Kilo, Installation für Android und iPhone, Fragen. `index.html`, `seite.css` und `seite.js`, ohne fremde Inhalte.
+
+- Die Adresse steht auf Werbung und in QR-Codes und darf sich nicht mehr ändern. Die App selbst bleibt unter `/gym-app/`, sonst verlieren Nutzer ihre installierte App und ihre Daten.
+- Die Seite bindet `../manifest.webmanifest` ein. Wer von dort installiert, bekommt deshalb gleich die App. Öffnet jemand die Seite vom Home-Bildschirm, leitet sie zur App weiter.
+- Sie erkennt Gerät und Browser und zeigt nur den passenden Weg. Auf Android reicht ein Tipp, wenn Chrome das Installieren anbietet. In Instagram, TikTok und ähnlichen Apps erklärt sie, wie man in Chrome oder Safari kommt.
+- `docs/sw.js` lässt `info` aus (`INFO`, `dieApp()`), sonst käme bei Nutzern der App statt der Webseite die App.
+- Store-Knöpfe: Gibt es EISEN in den Stores, die Adressen in `STORE` in `seite.js` eintragen. Bis dahin erscheinen keine.
+- Die Kontaktadresse steht nicht in der Seite, sie liest sie auf Tippen aus der App.
+- Ändert sich an der App etwas, das die Seite nennt oder zeigt (Zahl der Übungen, Kleidungsstücke, Sticker, Bilder in `bild/`), die Seite mit anpassen. Test: `server/tests/info.js`.
+
 ### Tour aktuell halten
 
 **Jede neue oder geänderte Funktion kommt auch in die Tour**, im selben Pull Request:
@@ -264,7 +277,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 - Alles bleibt kostenlos. Kein Supabase, kein eigener Webspace, keine weiteren Registrierungen.
 - Neue Konten werden einzeln zugelassen. Mindestalter für ein Konto ist 16.
-- Suchmaschinen sollen die App nicht aufnehmen (`noindex`).
+- Suchmaschinen sollen die App nicht aufnehmen (`noindex`). Die Webseite unter `info/` darf gefunden werden.
 - Design: dunkel, Nachtblau, große Überschriften in Großbuchstaben, realistische Hantelbilder, wenig Worte. Kein Orange. Farben und Schriften stehen als Variablen am Anfang von `docs/index.html`.
 
 ## Noch offen
@@ -286,6 +299,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 30.12.2026: Webseite mit Infos und Installation unter `docs/info/`, der Service Worker der App lässt sie aus. Neuer Test `server/tests/info.js`. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo ist jetzt ein Stier, überall dieselbe Figur: Startseite, „Dein Kilo“, alle 54 Übungen, alle 120 Sticker, 95 neue Gesichter, Hüte und Brillen angepasst, Hosen mit Beinen, alle fertigen Bilder neu. Alte Sticker mit Text und die alten Bögen gelöscht. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo hat beim Vormachen der Übungen Fäuste um den Griff, schmalere Unterarme und eine schlankere Hüfte, mehrere Haltungen nachgebessert. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo macht im Training und unter „So geht’s“ alle 54 Übungen aus der Auswahl vor (`docs/uebung.js`). Eigene Übungen zeigen weiter die Gewichte. Test `server/tests/kilo3d.js` erweitert. Keine Änderung bei Google nötig

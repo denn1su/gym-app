@@ -8,6 +8,9 @@ const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-5
   ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'loch', 'muenze'].map(f => `img/level/${f}.webp`),
   ...['liegend.webp', 'start/liegend.webp', 'start/langhantel.webp', 'start/kugel.webp', 'start/scheiben.webp', 'start/stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
 
+// Die Webseite unter info/ liegt im Bereich der App, gehört aber nicht dazu: Sie kommt immer frisch aus dem Netz und zählt nicht als offene App.
+const INFO = self.registration.scope + 'info', dieApp = w => w.url.startsWith(self.registration.scope) && !w.url.startsWith(INFO);
+
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
     .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
@@ -23,7 +26,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin || r.url.startsWith(INFO)) return;
   if (r.url.includes('/img/kilo/3d/')) return e.respondWith(caches.open(DREI).then(async c => {
     const hit = await c.match(r); if (hit) return hit;
     const res = await fetch(r); if (res.ok) e.waitUntil(c.put(r, res.clone()).catch(() => {}));
@@ -64,7 +67,7 @@ async function art(k) {
     const c = await caches.open('push-eisen'), lies = async n => { const r = await c.match(n); return r ? r.json() : null; }, w = await lies('konto');
     if (w && w.u) await c.put('glocke', new Response(JSON.stringify([...(await lies('glocke') || []), { k, u: w.u, t: Date.now() }].slice(-10))));
   } catch (err) {}
-  if ('fg'.includes(k)) (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: '' }));
+  if ('fg'.includes(k)) (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(dieApp).forEach(w => w.postMessage({ chat: '' }));
 }
 // Spielt die offene App den EISEN-Ton, bleibt die Mitteilung still. Ohne Antwort klingt sie wie immer.
 const klingt = (w, v) => new Promise(ok => {
@@ -80,11 +83,11 @@ async function chat(e) {
   const r = await c.match('chat'); if (r) wer = await r.json();
   const f = d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(wer, d.s) ? wer[d.s] : null;
   const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const auf = l.find(w => w.url.startsWith(self.registration.scope) && w.visibilityState === 'visible'), leise = !!auf && await klingt(auf, f ? f.v : '');
+  const auf = l.find(w => dieApp(w) && w.visibilityState === 'visible'), leise = !!auf && await klingt(auf, f ? f.v : '');
   await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
     icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(leise ? { silent: true } : { vibrate: [90, 60, 90] }), lang: 'de', data: { go: f ? 'chat:' + f.v : 'freunde' } });
   // Eine offene App holt die Nachricht sofort und räumt die Mitteilung weg, wenn der Chat gerade zu sehen ist.
-  l.filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: f ? f.v : '' }));
+  l.filter(dieApp).forEach(w => w.postMessage({ chat: f ? f.v : '' }));
 }
 self.addEventListener('push', e => e.waitUntil((async () => {
   if (e.data) return chat(e);
@@ -105,7 +108,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const go = (e.notification.data && e.notification.data.go) || 'home';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
-    const w = l.find(x => x.url.startsWith(self.registration.scope));
+    const w = l.find(dieApp);
     if (!w) return self.clients.openWindow('./?z=' + encodeURIComponent(go));
     w.postMessage({ go }); return w.focus();
   }));
