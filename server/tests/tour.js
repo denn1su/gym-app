@@ -22,7 +22,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
   await p.click('[data-a=toNext]'); await p.click('main [data-a=toEnd]'); A.equal(await r(p), 'home'); A.equal(await p.evaluate(() => window.__nach), 'home'); A.deepEqual(await stand(p), { ok: 1 }); A.equal(await p.evaluate(() => window.EISEN.tourDran()), false);
   await p.reload(); await ruhe(p); A.equal(await r(p), 'home');
   // Noch einmal aus den Einstellungen, zurück geht es dorthin
-  await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-a=sub][data-v=settings]'); await p.click('main [data-a=tour]'); A.equal(await h1(p), T[0].t); await p.click('.top [data-a=toEnd]'); A.equal(await r(p), 'settings');
+  await p.click('.pb'); await p.click('main [data-a=sub][data-v=settings]'); await p.click('main [data-a=tour]'); A.equal(await h1(p), T[0].t); await p.click('.top [data-a=toEnd]'); A.equal(await r(p), 'settings');
   // Einzelne Seite, zum Beispiel aus der Glocke. Unbekannte Kennungen öffnen nichts.
   for (const id of ['gibtsnicht', '__proto__', '', null, '<b>']) A.equal(await p.evaluate(i => window.EISEN.tourAuf(i), id), false);
   A.equal(await r(p), 'settings'); A.equal(await p.evaluate(() => window.EISEN.tourAuf('essen')), true); A.equal(await h1(p), 'Essen'); A.equal(await p.locator('.fort').count(), 0);

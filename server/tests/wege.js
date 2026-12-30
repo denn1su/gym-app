@@ -4,7 +4,7 @@ const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/';
 const TABS = { home: 'home', plans: 'plans', history: 'history', friends: 'friends', tools: 'tools' };
 // Wohin jeder Punkt führt: Überschrift der Seite oder des Fensters
-const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Training planen', Nachtragen: 'Was hast du trainiert?', 'Neuer Plan': 'Neuer Plan', 'Kalorien zählen': 'food', 'Essen eintragen': 'fadd', 'Barcode scannen': 'Barcode', 'Kalorien heute': 'food', 'Meine Gerichte': 'dishes', Tagesziel: 'diet', Level: 'level', 'Dein Kilo': 'kilo', Übungen: 'stats', Muskeln: 'stats', 'Gewicht eintragen': 'stats', Messwerte: 'Messwerte eintragen', Scheibenrechner: 'plates', Maximalkraft: 'orm', Pausentimer: 'timer', 'Meine Daten': 'me', 'Was Freunde sehen': 'shares', Mitteilungen: 'push', Einstellungen: 'settings', 'Daten sichern': 'backup', Anmelden: 'account', Datenschutz: 'Datenschutz', 'So geht EISEN': 'tour' };
+const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Training planen', Nachtragen: 'Was hast du trainiert?', 'Neuer Plan': 'Neuer Plan', 'Kalorien zählen': 'food', 'Essen eintragen': 'fadd', 'Barcode scannen': 'Barcode', 'Kalorien heute': 'food', 'Meine Gerichte': 'dishes', Tagesziel: 'diet', Level: 'level', 'Dein Kilo': 'kilo', Übungen: 'stats', Muskeln: 'stats', 'Gewicht eintragen': 'stats', Messwerte: 'Messwerte eintragen', Scheibenrechner: 'plates', Maximalkraft: 'orm', Pausentimer: 'timer', 'Meine Daten': 'me', Profil: 'tools', 'Was Freunde sehen': 'shares', Mitteilungen: 'push', Einstellungen: 'settings', 'Daten sichern': 'backup', Anmelden: 'account', Datenschutz: 'Datenschutz', 'So geht EISEN': 'tour' };
 (async () => {
   const b = await chromium.launch();
   for (const [width, height] of [[320, 568], [390, 844]]) {
@@ -21,7 +21,7 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
       for (const t of Object.keys(TABS)) for (const name of namen) {
         A(ZIEL[name], 'Punkt ohne Ziel im Test: ' + name);
         await p.evaluate(() => EISEN.closeSheet(true)); if (await p.locator('.tabs').count() === 0) await frei();
-        if (t === 'tools') { await p.click('.tabs .mitte'); await p.click('#bd [data-v=tools]'); } else await p.click(`.tabs [data-v=${t}]`);
+        if (t === 'tools') { await frei(); await p.click('.pb'); } else await p.click(`.tabs [data-v=${t}]`);
         await p.click('.tabs [data-a=alles]'); await p.click(`#bd [data-n="${name}"]`);
         await p.waitForFunction(z => { const h = document.querySelector('#bd h3'); return (h ? h.textContent : EISEN.UI.r) === z; }, ZIEL[name]).catch(async () => A.equal(await wo(), ZIEL[name], `${t}: ${name}`));
         // Zurück auf die Seite, von der man kam
@@ -39,7 +39,7 @@ const ZIEL = { 'Jetzt trainieren': 'Was trainierst du?', 'Training planen': 'Tra
     await p.evaluate(() => { EISEN.V; const s = JSON.parse(__eisenExport()); s.diet = { ...s.diet, on: true, kcal: 2200, prot: 150 }; s.updatedAt = Date.now() + 1000; localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; });
     await p.reload(); await p.waitForSelector('.stand'); A.match(await p.textContent('.stand'), /0 kcal/); await alle();
     // Unterseite einer Unterseite: Mitteilungen aus den Einstellungen führen dorthin zurück
-    await frei(); await p.click('.tabs .mitte');await p.click('#bd [data-v=tools]'); await p.click('main [data-v=settings]'); await p.click('main [data-v=push]'); await p.click('[data-a=back]'); A.equal(await wo(), 'settings');
+    await frei(); await p.click('.pb'); await p.click('main [data-v=settings]'); await p.click('main [data-v=push]'); await p.click('[data-a=back]'); A.equal(await wo(), 'settings');
     // Aus einer Unterseite heraus geht es ebenso
     await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Level' }).click(); await p.waitForFunction(() => EISEN.UI.r === 'level'); await p.click('[data-a=back]'); A.equal(await wo(), 'tools');
     // Ungespeichertes in „Meine Daten“ bleibt erhalten
