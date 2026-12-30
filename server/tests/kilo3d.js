@@ -34,7 +34,7 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const u = await seite(); await u.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } });
   await u.goto(URL); await u.waitForSelector('.tabs');
   const fehlt = await u.evaluate(async () => {
-    const U = await import('./uebung.js?1'), E = window.EISEN, aus = [];
+    const U = await import('./uebung.js?2'), E = window.EISEN, aus = [];
     for (const id of E.UEBUNGEN) {
       if (!U.kennt(id)) { aus.push(id + ' fehlt'); continue; }
       const da = new Set();
@@ -44,6 +44,12 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
     }
     return aus;
   }); A.deepEqual(fehlt, []);
+  // Hände: jede Übung hat zwei Fäuste, und keine Stange geht durch den Kopf
+  A.deepEqual(await u.evaluate(async () => { const U = await import('./uebung.js?2'), aus = [];
+    for (const id of window.EISEN.UEBUNGEN) for (let i = 0; i < 12; i++) { const H = U.haltung(id, i / 24 * U.DAUER); if (H.B.length !== 6) aus.push(id + ' Fäuste'); if (!['lh', 'sz', 'zug'].includes(H.u.st)) continue;
+      const p = H.p.bar || H.hand[0].map((x, k) => (x + H.hand[1][k]) / 2), d = p.map((x, k) => x - H.M[12 + k]), q = [0, 1, 2].map(k => d[0] * H.M[k * 4] + d[1] * H.M[k * 4 + 1] + d[2] * H.M[k * 4 + 2]), w = -H.kopf * Math.PI / 180, y = q[1] * Math.cos(w) - (q[2] - 1.66) * Math.sin(w), z = q[1] * Math.sin(w) + (q[2] - 1.66) * Math.cos(w);
+      if (Math.hypot(q[0] / .86, (y + .05) / .78, (z - .62) / .74) < .9) aus.push(id + ' Stange im Kopf'); }
+    return [...new Set(aus)]; }), []);
   // Im Training macht Kilo die Übung vor, die Scheiben folgen dem Gewicht. Eigene Übungen zeigen weiter die Gewichte
   const stand = JSON.parse(await u.evaluate(() => window.__eisenExport())), ein = (i, exId) => ({ id: 'e' + i, exId, repMin: 8, repMax: 12, rest: 90, note: '', sets: [{ w: 60, r: 8, type: 'N', rpe: null, done: false }] });
   stand.exercises.push({ id: 'eigen1', name: 'Mein Langhanteldrücken', muscle: 'Brust', custom: true }); stand.settings.hintSeen = true; stand.updatedAt = Date.now() + 1e9; stand.current = { id: 'c1', planId: null, dayId: null, name: 'Test', planName: '', start: Date.now() - 6e4, prs: [], entries: [ein(1, 'squat'), ein(2, 'eigen1')] };
