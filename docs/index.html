@@ -1250,12 +1250,9 @@ function faerbe(q,N,i,f){
 /* ---- Kilos Kleidung ----
    [Kennung, Name, Platz, altes Level, in Stofffarben, Preis in Münzen, Stofffarbe zu Beginn oder fest, sonst weiß]. An jedem Platz sitzt höchstens ein Teil. Getragen wird 'cap.rot', ohne Stofffarbe nur 'krone'.
    Das alte Level zählt nur für alle, die ein Teil vor den Münzen schon frei hatten, neue Teile haben dort 0. Kennungen nie ändern, daran hängen die Käufe.
-   Geänderte Bögen: die Zahl hinter webp? in muLade erhöhen, sonst passt der alte Bogen im Cache nicht zu KB.
-   Neues Teil: Netz bauen (UEBERGABE.md, „Kilo in 3D“), kleines Bild t-…, Zeile hier. In KB und KLAGE stehen nur die Teile, die es auch als fertigen Bogen gibt. */
+   Neues Teil: Netz bauen (UEBERGABE.md, „Kilo in 3D“), kleines Bild t-…, Zeile hier. Die fertigen Bögen für Handys ohne 3D zeigen keine Kleidung. */
 const KILOZEUG=[['hemd','Hemd','oben',0,1,150],['anzugweste','Anzugweste','mitte',0,1,150,'navy'],['sakko','Sakko','aussen',0,1,450,'navy'],['anzughose','Anzughose','unten',0,1,180,'navy'],['ansteckblume','Ansteckblume','revers',0,1,50],['stirnband','Stirnband','kopf',3,1,20],['bandagen','Armbänder','arme',16,1,40],['tank','Tanktop','oben',12,1,60],['fliege','Fliege','hals',0,1,60,'rot'],['handschuhe','Handschuhe','arme',0,0,70],['cap','Cap','kopf',28,1,80],['krawatte','Krawatte','hals',0,1,80,'rot'],['shirt','T-Shirt','oben',0,1,90],['kochmuetze','Kochmütze','kopf',0,0,90],['hose','Hose','unten',42,1,100],['fischerhut','Fischerhut','kopf',0,1,110],['muetze','Mütze','kopf',72,1,120],['blumenkette','Blumenkette','hals',0,0,130,'pink'],['maske','Heldenmaske','augen',0,1,140],['hasenohren','Hasenohren','kopf',0,1,140],['brille','Brille','augen',57,0,150],['nikolaus','Nikolausmütze','kopf',0,0,150,'rot'],['herzbrille','Herzbrille','augen',0,1,160,'rot'],['guertel','Gürtel','guertel',82,0,180],['weste','Gewichtsweste','oben',0,0,200],['cowboyhut','Cowboyhut','kopf',0,1,200,'rot'],['hoodie','Hoodie','oben',0,1,250],['kopfhoerer','Kopfhörer','kopf',95,0,300],['hoerner','Teufelshörner','kopf',0,0,300],['jacke','Trainingsjacke','oben',0,1,350],['boxhandschuhe','Boxhandschuhe','arme',0,1,400],['zylinder','Zylinder','kopf',0,1,400,'schwarz'],['umhang','Umhang','ruecken',150,1,500],['medaille','Medaille','hals',0,1,650],['heiligenschein','Heiligenschein','kopf',0,0,650],['wikinger','Wikingerhelm','kopf',0,0,800],['kette','Goldkette','hals',120,0,1000],['fluegel','Flügel','ruecken',0,1,1200],['siegerguertel','Siegergürtel','guertel',0,0,1600],['gladiator','Gladiatorhelm','kopf',0,1,2000,'rot'],['krone','Krone','kopf',201,0,3000]];
 const STOFFE=[['weiss','Weiß',1,'#FFFFFF'],['schwarz','Schwarz',1,'#2A2D35'],['rot','Rot',1,'#D3222C'],['navy','Nachtblau',1,'#26379C'],['gruen','Grün',45,'#1F8F4A'],['gelb','Gelb',60,'#F5C02C'],['pink','Pink',75,'#F072A8'],['lila','Lila',110,'#7E45D6'],['orange','Orange',140,'#F27A1F']];
-// Reihenfolge der Lagen von hinten nach vorn. r, a und h sind Körper, Arme und Schultern. Das zweite Feld sagt, nach wessen Stufe sich eine Lage richtet.
-const KLAGE=[['umhang',''],['r','r'],['hose','r'],['tank','r'],['guertel','r'],['kette','r'],['a','a'],['h','h'],['bandagen','a'],['kopf',''],['stirnband',''],['brille',''],['cap',''],['muetze',''],['kopfhoerer',''],['krone','']];
 // Hochzeitsanzug: steht in der Auswahl für sich. Hemd, Weste und Sakko liegen übereinander (oben, mitte, aussen).
 const ANZUG=['hemd','anzugweste','sakko','anzughose','fliege','krawatte','ansteckblume'];
 // Passt nicht zusammen: derselbe Platz, Dickes unter Weste oder Sakko, etwas an den Armen über langen Ärmeln
@@ -1289,15 +1286,14 @@ const meinLook=(st=muskeln().st)=>({st,...eigen(S.settings.kilo)});
 const kiloLohn=()=>[...KILOFARBEN.map(q=>[q[2],`Farbe ${q[1]}`]),...STOFFE.map(q=>[q[2],`Stoff ${q[1]}`])].sort((a,b)=>a[0]-b[0]);
 const abText=g=>g>100?lvZahl(g)===1?`ab Rang ${lvRang(g)[1]}`:`ab ${lvRang(g)[1]}, Level ${lvZahl(g)}`:`ab Level ${g}`;
 /* ---- Kilos Bild ----
-   Es entsteht auf dem Gerät aus Lagen (docs/img/kilo/figur/), jede ein Bogen aus 4 x 4 Bildern derselben Bewegung: Körper r, Arme a und Schultern h je Stufe, der Kopf und die Kleidung.
-   KB: wo der Bogen im Bild von 480 x 480 liegt [x, y, Breite, Höhe]. maske.webp sagt weich, welcher Bildpunkt zu welcher Gruppe gehört: sechs Felder für den Körper (statt der Arme die Taille zwischen Rücken und Beinen, sie nimmt die kleinere Stufe), dann die Schultern, die weich über den Armen liegen.
+   docs/kilo3d.js zeichnet es in 3D. Geht das nicht, kommt ein fertiger Bogen aus docs/img/kilo/figur/: s0 bis s5, je Muskelstufe 4 x 4 Bilder derselben Bewegung, die Farbe rechnet faerbe() um, Kleidung fehlt dort.
    Ein Aussehen ist {st: Stufen, f: Farbe, k: Kleidung}. Fehlen offline Bilder, kommt der normale Kilo. */
-const KN=480,KB={kopf:[111,36,255,235],r:[86,216,302,260],a:[40,228,401,146],h:[47,212,388,159],bandagen:[52,257,373,113],brille:[106,98,266,81],cap:[115,29,248,84],guertel:[100,346,278,58],hose:[88,357,302,100],kette:[127,232,224,135],kopfhoerer:[92,24,294,178],krone:[157,3,164,74],muetze:[105,3,268,127],stirnband:[115,75,249,47],tank:[87,211,305,217],umhang:[78,256,322,162]};
+const KN=480;
 const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0),F=KILOFARBEN.find(q=>q[0]===f),z=k.map(e=>KILOZEUG.find(q=>q[0]===e.split('.')[0])[1]);return `Kilo${F&&f!=='blau'?` in ${F[1]}`:''}${z.length?` mit ${z.join(', ')}`:''}${l.length?`. Muskeln: ${l.join(', ')}`:''}`};
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 /* Kilo in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, mit Fell, allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Kilo zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?9').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?10').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Kilo in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
@@ -1310,42 +1306,17 @@ const kiloUeb=(id,{pl=[20],kh=1.3,h=0}={})=>{queueMicrotask(muMalen);return `<ca
 // Dasselbe Bild? Dann bleibt die Leinwand stehen und Kilo macht ohne Neustart weiter
 const uebGleich=(a,b)=>!!a&&!!b&&!!a.dataset.k3&&['ueb','pl','kh'].every(k=>a.dataset[k]===b.dataset[k])&&a.style.height===b.style.height;
 const muBild={},muFertig=new Map;
-const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/figur/${n}.webp?2`}));
+const muLade=n=>muBild[n]||(muBild[n]=new Promise((ok,nein)=>{const b=new Image();b.onload=()=>ok(b);b.onerror=()=>{delete muBild[n];nein(n)};b.src=`img/kilo/figur/${n}.webp`}));
 const muBlatt=(c=document.createElement('canvas'))=>{c.width=c.height=KN;return c};
 let muZuletzt=null;
 async function muFigur(nr){
   if(muFertig.has(nr))return muFertig.get(nr);
-  const st=[...nr.split('|')[0]].map(Number),rumpf=[0,1,2,3,4,5].map(i=>[i===3?Math.min(st[1],st[5]):st[i],i]),da={};
-  // [Bogen, Stufen mit Feld der Maske oder null, wenn es nur eine Stufe gibt]
-  const[,f,kl]=nr.split('|'),an=new Map((kl?kl.split(','):[]).map(e=>e.split('.')));
-  const lagen=KLAGE.filter(([a])=>['r','a','h','kopf'].includes(a)||an.has(a)).map(([a,w])=>[a,w==='r'?rumpf:w==='a'?[[st[3]]]:w==='h'?[[st[2],6]]:null,['r','a','h','kopf'].includes(a),(STOFFE.find(q=>q[0]===an.get(a))||[])[3]]);
-  await Promise.all(['maske',...lagen.flatMap(([a,l])=>l?l.map(([s])=>a+s):[a])].map(async n=>da[n]=await muLade(n)));
-  const bilder=[],lage=muBlatt(),c=lage.getContext('2d',{willReadFrequently:true}),tmp=muBlatt(),t=tmp.getContext('2d'),m=da.maske.width/4;
-  const teil=(c,a,s,i)=>{const[x,y,w,h]=KB[a];c.drawImage(da[a+s],i%4*w,(i>>2)*h,w,h,x,y,w,h)};
+  const[a,f]=nr.split('|'),st=[...a].map(Number),bogen=await muLade('s'+Math.round(st.reduce((x,y)=>x+y,0)/6)),bilder=[];
   const fertig=i=>{
     if(bilder[i])return bilder[i];
-    const aus=muBlatt(),o=aus.getContext('2d');
-    for(const[a,l,fell,stoff]of lagen){
-      const mix=l&&(a==='h'||l.some(x=>x[0]!==l[0][0]));c.globalCompositeOperation='source-over';c.clearRect(0,0,KN,KN);
-      if(!mix)teil(c,a,l?l[0][0]:'',i);
-      else{
-        c.globalCompositeOperation='lighter';
-        l.forEach(([s,j])=>{t.globalCompositeOperation='source-over';t.clearRect(0,0,KN,KN);teil(t,a,s,i);t.globalCompositeOperation='destination-in';t.drawImage(da.maske,j%4*m,(j>>2)*m,m,m,0,0,KN,KN);c.drawImage(tmp,0,0)});
-      }
-      if(mix||fell&&f!=='blau'){
-        const d=c.getImageData(0,0,KN,KN),q=d.data;
-        // Wo eine breite Gruppe an eine schmale stößt, bliebe sonst ein durchsichtiger Rand
-        if(mix&&a!=='h')for(let y=3;y<q.length;y+=4)if(q[y]&&q[y]<255)q[y]=Math.max(0,Math.min(255,(q[y]-102)*5));
-        if(fell)faerbe(q,KN,i,f);c.putImageData(d,0,0);
-      }
-      if(stoff&&stoff!=='#FFFFFF'){// weißer Stoff mal Farbe, der Umriss bleibt
-        t.globalCompositeOperation='source-over';t.clearRect(0,0,KN,KN);t.drawImage(lage,0,0);t.globalCompositeOperation='multiply';t.fillStyle=stoff;t.fillRect(0,0,KN,KN);t.globalCompositeOperation='destination-in';t.drawImage(lage,0,0);o.drawImage(tmp,0,0);
-      }else o.drawImage(lage,0,0);
-    }
-    bilder[i]=aus;
-    // Alle 16 fertig: Die großen Bögen dürfen aus dem Speicher
-    if(Object.keys(bilder).length>15)for(const n in da){delete muBild[n];delete da[n]}
-    return aus;
+    const aus=muBlatt(),o=aus.getContext('2d',{willReadFrequently:true});o.drawImage(bogen,i%4*KN,(i>>2)*KN,KN,KN,0,0,KN,KN);
+    if(f&&f!=='blau'){const d=o.getImageData(0,0,KN,KN);faerbe(d.data,KN,i,f);o.putImageData(d,0,0)}
+    return bilder[i]=aus;
   };
   muFertig.set(nr,fertig);if(muFertig.size>4)muFertig.delete(muFertig.keys().next().value);
   return fertig;
@@ -1360,9 +1331,9 @@ function muMalen(){
     }catch(e){delete c.dataset.k3;const n=c.dataset.bew;if(c.dataset.ueb){uebWeg=true;const r=c.closest('#rod');r?wSync():c.remove();return}if(!c.isConnected)return;n?c.outerHTML=kiloBild(n,c.className,c.getAttribute('aria-label')?esc(c.getAttribute('aria-label')):'',c.dataset.einmal):muAlt(c,k,v)}
   });
 }
-// Ohne 3D: aus den fertigen Bögen. Teile, die es dort nicht gibt, fehlen dann
+// Ohne 3D: aus den fertigen Bögen, dort fehlt die Kleidung
 async function muAlt(c,k,v){
-  const nur=n=>{const[a,f,kl]=n.split('|');return[a,f,(kl?kl.split(','):[]).filter(e=>KB[e.split('.')[0]]).join()].join('|')};
+  const nur=n=>{const[a,f]=n.split('|');return a+'|'+f};
   c.width=c.height=KN;if(c.classList.contains('gleich')&&muZuletzt)c.getContext('2d').drawImage(muZuletzt,0,0);
   try{
     const neu=await muFigur(nur(k)),alt=v&&!RUHIG.matches?await muFigur(nur(v)):null,x=c.getContext('2d'),t0=performance.now();let z=-1;
@@ -5901,7 +5872,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-30-9';
+const NEU = '2026-12-30-10';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt

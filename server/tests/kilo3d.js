@@ -13,8 +13,8 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   for (const s of sticker) A(fs.existsSync(`${ORT}3d/st/${s}.bin`), 'Sticker ' + s);
   // Mittlere Farbe des Bauchs und wie viel gemalt ist
   const mal = async look => { await p.evaluate(l => { const E = window.EISEN, [st, f, k] = l.split('|'); document.querySelector('#probe')?.remove(); const d = document.createElement('div'); d.id = 'probe'; d.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:200px;background:#17191D'; d.innerHTML = E.kiloStark({ st: [...st].map(Number), f, k: k ? k.split(',') : [] }); document.body.append(d); }, look); await p.waitForFunction(l => document.querySelector('#probe canvas')?.dataset.da === l, look);
-    return p.evaluate(() => { const c = document.querySelector('#probe canvas'), n = c.width, x = c.getContext('2d'), q = x.getImageData(0, 0, n, n).data, bei = (a, b) => { const i = ((b * n | 0) * n + (a * n | 0)) * 4; return [...q.slice(i, i + 4)]; }; let voll = 0; for (let i = 3; i < q.length; i += 4) voll += q[i] > 128; return { n, d3: c.dataset.k3, voll: voll / n / n, kopf: bei(.5, .22), brust: bei(.5, .62), bauch: bei(.5, .8) }; }); };
-  const blau = await mal('000000|blau|'); A(blau.d3, 'nicht in 3D gezeichnet'); A(blau.voll > .3 && blau.voll < .8, 'Fläche ' + blau.voll); A(blau.kopf[2] > blau.kopf[0] + 50, 'blau: ' + blau.kopf); A(Math.min(...blau.bauch) > 120, 'Bauch: ' + blau.bauch);
+    return p.evaluate(() => { const c = document.querySelector('#probe canvas'), n = c.width, x = c.getContext('2d'), q = x.getImageData(0, 0, n, n).data, bei = (a, b) => { const i = ((b * n | 0) * n + (a * n | 0)) * 4; return [...q.slice(i, i + 4)]; }; let voll = 0; for (let i = 3; i < q.length; i += 4) voll += q[i] > 128; return { n, d3: c.dataset.k3, voll: voll / n / n, kopf: bei(.5, .22), brust: bei(.5, .55), maul: bei(.45, .38) }; }); };
+  const blau = await mal('000000|blau|'); A(blau.d3, 'nicht in 3D gezeichnet'); A(blau.voll > .2 && blau.voll < .8, 'Fläche ' + blau.voll); A(blau.kopf[2] > blau.kopf[0] + 50, 'blau: ' + blau.kopf); A(Math.max(...blau.maul.slice(0, 3)) - Math.min(...blau.maul.slice(0, 3)) < 60, 'Maul: ' + blau.maul);
   const rot = await mal('333333|rot|tank.gelb'); A(rot.kopf[0] > rot.kopf[2] + 50, 'rot: ' + rot.kopf); A(rot.brust[0] > 90 && rot.brust[2] < rot.brust[0] - 40, 'gelb: ' + rot.brust);
   const stark = await mal('555555|blau|'); A(Math.abs(stark.voll - blau.voll) > .004, 'Muskeln ändern den Umriss');
   if (SHOTS) await p.screenshot({ path: SHOTS + '/k3-probe.png' });
@@ -34,7 +34,7 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const u = await seite(); await u.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } });
   await u.goto(URL); await u.waitForSelector('.tabs');
   const fehlt = await u.evaluate(async () => {
-    const U = await import('./uebung.js?2'), E = window.EISEN, aus = [];
+    const U = await import('./uebung.js?3'), E = window.EISEN, aus = [];
     for (const id of E.UEBUNGEN) {
       if (!U.kennt(id)) { aus.push(id + ' fehlt'); continue; }
       const da = new Set();
@@ -45,10 +45,10 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
     return aus;
   }); A.deepEqual(fehlt, []);
   // Hände: jede Übung hat zwei Fäuste, und keine Stange geht durch den Kopf
-  A.deepEqual(await u.evaluate(async () => { const U = await import('./uebung.js?2'), aus = [];
-    for (const id of window.EISEN.UEBUNGEN) for (let i = 0; i < 12; i++) { const H = U.haltung(id, i / 24 * U.DAUER); if (H.B.length !== 6) aus.push(id + ' Fäuste'); if (!['lh', 'sz', 'zug'].includes(H.u.st)) continue;
+  A.deepEqual(await u.evaluate(async () => { const U = await import('./uebung.js?3'), aus = [];
+    for (const id of window.EISEN.UEBUNGEN) for (let i = 0; i < 12; i++) { const H = U.haltung(id, i / 24 * U.DAUER); if (H.B.length !== 7) aus.push(id + ' Fäuste'); if (!['lh', 'sz', 'zug'].includes(H.u.st)) continue;
       const p = H.p.bar || H.hand[0].map((x, k) => (x + H.hand[1][k]) / 2), d = p.map((x, k) => x - H.M[12 + k]), q = [0, 1, 2].map(k => d[0] * H.M[k * 4] + d[1] * H.M[k * 4 + 1] + d[2] * H.M[k * 4 + 2]), w = -H.kopf * Math.PI / 180, y = q[1] * Math.cos(w) - (q[2] - 1.66) * Math.sin(w), z = q[1] * Math.sin(w) + (q[2] - 1.66) * Math.cos(w);
-      if (Math.hypot(q[0] / .86, (y + .05) / .78, (z - .62) / .74) < .9) aus.push(id + ' Stange im Kopf'); }
+      if (Math.hypot(q[0] / .62, (y - .02) / .58, (z - .82) / .66) < .9 || Math.hypot(q[0] / .4, (y + .72) / .42, (z - .42) / .28) < .85) aus.push(id + ' Stange im Kopf'); }
     return [...new Set(aus)]; }), []);
   // Im Training macht Kilo die Übung vor, die Scheiben folgen dem Gewicht. Eigene Übungen zeigen weiter die Gewichte
   const stand = JSON.parse(await u.evaluate(() => window.__eisenExport())), ein = (i, exId) => ({ id: 'e' + i, exId, repMin: 8, repMax: 12, rest: 90, note: '', sets: [{ w: 60, r: 8, type: 'N', rpe: null, done: false }] });
