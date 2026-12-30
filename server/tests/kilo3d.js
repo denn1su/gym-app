@@ -29,5 +29,35 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   await q.close();
   // Ruhige Bewegungen: ein Bild, das steht
   const r = await seite({ reducedMotion: 'reduce' }); await r.goto(URL); await r.waitForSelector('.tabs'); await r.evaluate(() => window.EISEN.A.kiloSeh()); await r.waitForFunction(() => document.querySelector('canvas.mu')?.dataset.da); const bild = () => r.evaluate(() => document.querySelector('canvas.mu').toDataURL()), eins = await bild(); await r.waitForTimeout(500); A.equal(await bild(), eins);
+  await r.close();
+  // Übungen: zu jeder aus der Auswahl eine Bewegung, alle Zahlen heil, Hände an der Stange, alle Netze gültig
+  const u = await seite(); await u.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } });
+  await u.goto(URL); await u.waitForSelector('.tabs');
+  const fehlt = await u.evaluate(async () => {
+    const U = await import('./uebung.js?1'), E = window.EISEN, aus = [];
+    for (const id of E.UEBUNGEN) {
+      if (!U.kennt(id)) { aus.push(id + ' fehlt'); continue; }
+      const da = new Set();
+      for (let i = 0; i < 24; i++) { const H = U.haltung(id, i / 24 * U.DAUER), z = [H.M, ...H.B.flat(), ...H.hand], l = U.sachen(id, H); l.forEach(([n]) => da.add(n)); if (![...z, ...l.map(x => x[1])].every(m => [...m].every(Number.isFinite))) { aus.push(id + ' Zahl'); break; } }
+      for (const n of da) for (const pl of [[], [20], [25, 25, 25, 25, 10, 2.5, 1.25]]) { const m = U.netz(id, n, { pl, kh: 1.3 }), k = m.v.length / 3; if (![...m.v, ...m.n].every(Number.isFinite) || m.i.some(x => x >= k) || m.C.length !== k * 4 || k > 65535) aus.push(`${id} ${n}`); }
+      const K = U.kamera(id, .62); if (![K.mm, ...K.ort, ...K.ziel].every(Number.isFinite)) aus.push(id + ' Kamera');
+    }
+    return aus;
+  }); A.deepEqual(fehlt, []);
+  // Im Training macht Kilo die Übung vor, die Scheiben folgen dem Gewicht. Eigene Übungen zeigen weiter die Gewichte
+  const stand = JSON.parse(await u.evaluate(() => window.__eisenExport())), ein = (i, exId) => ({ id: 'e' + i, exId, repMin: 8, repMax: 12, rest: 90, note: '', sets: [{ w: 60, r: 8, type: 'N', rpe: null, done: false }] });
+  stand.exercises.push({ id: 'eigen1', name: 'Mein Langhanteldrücken', muscle: 'Brust', custom: true }); stand.settings.hintSeen = true; stand.updatedAt = Date.now() + 1e9; stand.current = { id: 'c1', planId: null, dayId: null, name: 'Test', planName: '', start: Date.now() - 6e4, prs: [], entries: [ein(1, 'squat'), ein(2, 'eigen1')] };
+  await u.evaluate(s => sessionStorage.setItem('stand', JSON.stringify(s)), stand); await u.reload(); await u.waitForFunction(() => window.EISEN); await u.evaluate(() => window.EISEN.go('workout'));
+  await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3); const pl = () => u.evaluate(() => document.querySelector('#rod .ueb').dataset.pl); A.equal(await pl(), '20');
+  const voll = await u.evaluate(() => { const c = document.querySelector('#rod .ueb'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 200; return n / (q.length / 4); }); A(voll > .08 && voll < .9, 'Übung gemalt: ' + voll); if (SHOTS) await u.screenshot({ path: SHOTS + '/k3-uebung.png' });
+  // Kleines Handy: Kilo bleibt erkennbar, „Satz fertig“ bleibt über der Leiste. Ganz kleines: Gewichte wie bisher
+  const gross = u.viewportSize(), neu = h => u.setViewportSize({ width: 375, height: h }).then(() => u.evaluate(() => { window.EISEN.go('home'); window.EISEN.go('workout'); }));
+  await neu(667); await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3); const eng = await u.evaluate(() => [document.querySelector('#rod .ueb').offsetHeight, document.querySelector('.wbar').getBoundingClientRect().top - document.querySelector('.fertig').getBoundingClientRect().bottom]); A(eng[0] >= 126 && eng[1] >= 0, 'kleines Handy: ' + eng);
+  await neu(568); A.equal(await u.locator('#rod .ueb').count(), 0); await u.setViewportSize(gross); await neu(gross.height); await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3);
+  await u.evaluate(() => { window.c0 = document.querySelector('#rod .ueb'); document.querySelector('[data-a=rStep][data-v="1"]').click(); }); A(await u.evaluate(() => window.c0 === document.querySelector('#rod .ueb')), 'Kilo beginnt bei jedem Tipp neu');
+  await u.evaluate(() => document.querySelector('[data-a=wStep][data-v="1"]').click()); A.equal(await pl(), '20,1.25');
+  await u.evaluate(() => document.querySelector('[data-a=toEx][data-e="1"]').click()); await u.waitForSelector('#rod .raum'); A.equal(await u.locator('#rod .ueb').count(), 0); if (SHOTS) await u.screenshot({ path: SHOTS + '/k3-eigen.png' }); await u.close();
+  // Geht 3D nicht, bleiben auch bei den Übungen aus der Auswahl die Gewichte
+  const f = await seite({ k3: false }); await f.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } }); await f.goto(URL); await f.waitForSelector('.tabs'); await f.evaluate(s => sessionStorage.setItem('stand', JSON.stringify(s)), stand); await f.reload(); await f.waitForFunction(() => window.EISEN); await f.evaluate(() => window.EISEN.go('workout')); await f.waitForSelector('#rod .raum'); A.equal(await f.locator('#rod .ueb').count(), 0); await f.close();
   A.deepEqual(errs, []); await b.close(); console.log('OK');
 })().catch(e => { console.error(process.env.SPUR ? e.stack : e.message); process.exit(1); });
