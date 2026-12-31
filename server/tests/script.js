@@ -36,6 +36,7 @@ await prop({neueKonten:'{}'});const g=[];for(const m of['max@gmail.com','m.ax@gm
 ok('höchstens 3 Konten je Postfach am Tag, Punkte und Plus zählen nicht',g.slice(0,3).every(x=>x.r.approved)&&g[3].r.error==='signup_full'&&!await frei(g[3].id));
 ok('zweite Anfrage desselben Kontos zählt nicht',(await S('state',{token:g[0].t})).approved&&JSON.parse((await prop({})).neueKonten).n===3);
 const d=[];for(let i=0;i<11;i++)d.push(await an(`u${i}@s${i}.wegwerf.example`));ok('höchstens 10 je Domain, Unterdomains zählen zusammen',d.slice(0,10).every(x=>x.r.approved)&&d[10].r.error==='signup_full');
+const kz=[];for(let i=0;i<11;i++)kz.push(await an(`k${i}@s${i}.abc.example`));ok('auch bei kurzen Domains',kz.slice(0,10).every(x=>x.r.approved)&&kz[10].r.error==='signup_full');
 ok('große Anbieter ohne Grenze je Domain',(await Promise.all([...Array(4)].map((_,i)=>an(`g${i}@gmx.de`)))).every(x=>x.r.approved));
 const z=(await prop({})).neueKonten;ok('keine Adressen im Zähler',!/max|gmail|wegwerf|@/.test(z));
 const o=JSON.parse(z);await prop({neueKonten:JSON.stringify({...o,s:30})});const vor=(await mails()).length,x1=await an('voll1@gmx.de'),x2=await an('voll2@gmx.de');

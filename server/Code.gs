@@ -84,7 +84,14 @@ function checkCode_(q) {
   const u = user_(q);
   if (!u.emailVerified) {
     useCode_('c_' + u.localId, u.email, q.code);
-    admin_('accounts:update', { localId: u.localId, emailVerified: true });
+    // Danach noch einmal nachsehen, ob alles zusammenpasst.
+    locked_(() => {
+      admin_('accounts:update', { localId: u.localId, emailVerified: true });
+      const r = admin_('accounts:lookup', { localId: [u.localId] }), k = r.users && r.users[0];
+      if (k && k.email === u.email) return;
+      if (k) admin_('accounts:update', { localId: u.localId, emailVerified: false });
+      fail_('otp_expired');
+    });
   }
   return { ok: true };
 }
@@ -150,7 +157,7 @@ function sperre_(email) {
 // max+gym@gmail.com und m.a.x@googlemail.com sind dasselbe Postfach. Bei der Domain zählen Unterdomains zusammen.
 function postfach_(email) {
   const e = String(email).toLowerCase(), i = e.lastIndexOf('@'), teile = e.slice(i + 1).split('.');
-  let name = e.slice(0, i).split('+')[0], domain = teile.slice(teile.length > 2 && teile[teile.length - 2].length < 4 ? -3 : -2).join('.');
+  let name = e.slice(0, i).split('+')[0], domain = teile.slice(/^(co|com|org|net|gov|edu|ac|or|ne|gv)$/.test(teile[teile.length - 2]) ? -3 : -2).join('.');
   if (domain === 'googlemail.com') domain = 'gmail.com';
   if (domain === 'gmail.com') name = name.replace(/\./g, '');
   return { name: name + '@' + domain, domain: domain };
