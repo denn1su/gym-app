@@ -18,19 +18,18 @@ const anna=await neu('anna@test.de',{approved:true}),bob=await neu('bob@test.de'
 await name(anna.id,'anna');await name(bob.id,'bob');await name(adm.id,'adm');
 const halb=await neu('halb@test.de',{admin:true});
 // Wer ist kein Admin
-for(const w of['adminList','adminDecide','adminDelete','adminSet']){await no(w+' ohne Anmeldung',S(w,{uid:bob.id,yes:true}),'not_signed_in');await no(w+' als Nutzer',S(w,{token:anna.t,uid:bob.id,yes:true}))}
+for(const w of['adminList','adminDelete','adminSet']){await no(w+' ohne Anmeldung',S(w,{uid:bob.id,yes:true}),'not_signed_in');await no(w+' als Nutzer',S(w,{token:anna.t,uid:bob.id,yes:true}))}
 await no('Admin-Vermerk ohne Zulassung reicht nicht',S('adminList',{token:halb.t}));
 const f=await neu('owner@test.de');await no('Adresse des Betreibers ohne Bestätigung',S('adminList',{token:f.t}));
 await S('state',{token:f.t});ok('und wird nicht von selbst zugelassen',!(await konto(f.id)).customAttributes);
 await js(A+'projects/demo-eisen/accounts:delete',{localId:f.id},own);
 // Admin, aber nicht Betreiber
 const l=await S('adminList',{token:adm.t});ok('Admin sieht Liste mit Namen',l.ok&&l.owner===false&&l.users.length===5&&l.users.find(u=>u.id===anna.id).name==='anna');
-ok('Liste enthält nur Nötiges',l.users.every(u=>Object.keys(u).join()==='id,email,name,msg,at,state,role'));
+ok('Liste enthält nur Nötiges',l.users.every(u=>Object.keys(u).join()==='id,email,name,at,state,role'));
 await no('Admin ernennt keinen Admin',S('adminSet',{token:adm.t,uid:anna.id,yes:true}));
 await no('Admin löscht keinen Admin',S('adminDelete',{token:adm.t,uid:adm2.id}));
 await no('Admin löscht sich hier nicht selbst',S('adminDelete',{token:adm.t,uid:adm.id}));
 await no('unbekanntes Konto',S('adminDelete',{token:adm.t,uid:'gibtsnicht'}),'gone');
-await no('Entscheidung ohne offene Anfrage',S('adminDecide',{token:adm.t,uid:anna.id,yes:false}),'already_decided');
 ok('Admin löscht Nutzer, Mail kommt',(await S('adminDelete',{token:adm.t,uid:bob.id})).ok&&!await konto(bob.id)&&!await da('usernames/bob')&&!await da('public/'+bob.id)&&await da('deleted/'+bob.id)&&/gelöscht/.test((await last('bob@test.de')).body));
 const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('Eigenes Konto löschen braucht frische Anmeldung',S('deleteAccount',{token:anna.t}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));ok('Admin löscht auch ohne frische Anmeldung',(await S('adminDelete',{token:adm.t,uid:emil.id})).ok&&!await konto(emil.id));await skip(-400);
 // Betreiber ist nur, wer die Adresse bestätigt hat
@@ -42,19 +41,17 @@ const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(2200);await
 const nav=async(p,v)=>{await p.click('.pb');await p.click('main [data-a=sub][data-v=settings]');await p.click(`[data-a=sub][data-v=${v}]`)};
 const reg=async(p,m)=>{await nav(p,'account');await p.click('[data-v=signup]');await p.fill('#acMail',m);await p.fill('#acPw',PW);await p.fill('#acPw2',PW);await p.check('#acOk');await p.click('[type=submit]');await p.waitForSelector('#acCode');await p.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);
  for(let i=0;i<20&&!await last(m);i++)await p.waitForTimeout(200);await p.fill('#acCode',await codeOf(m));await p.click('[type=submit]')};
-const bitte=async(p,m,n)=>{await reg(p,m);await p.waitForSelector('#inMsg');await p.fill('#pfName',n);await p.fill('#inMsg','<b>Hi</b> aus dem Gym');await p.click('[type=submit]');await p.waitForSelector('text=Warte auf Freigabe')};
+const dabei=async(p,m,n)=>{await reg(p,m);await p.waitForSelector('[data-form=setup] #pfName');await p.fill('#pfName',n);await p.click('[type=submit]');await p.click('[data-a=suEnd]')};
 const [o,c,d]=await Promise.all([mk(),mk(),mk()]);
 await reg(o,'owner@test.de');await o.waitForSelector('[data-form=setup] #pfName');ok('Betreiber ohne eigene Freigabe drin',true);
 await o.fill('#pfName','chef');await o.click('[type=submit]');await o.click('[data-a=suEnd]');await o.click('.pb');await o.waitForSelector('[data-a=picOpen]');
-await bitte(c,'carl@test.de','carl');await bitte(d,'dora@test.de','dora');
+await dabei(c,'carl@test.de','carl');ok('Carl ist ohne Freigabe drin, keine Mail an den Betreiber',!(await mails()).some(m=>m.to==='owner@test.de'&&!/Code/.test(m.subject)));
+const offen=await neu('offen@test.de');
 ok('Nutzer sieht keinen Admin-Bereich',await c.locator('[data-v=admin]').count()===0);
 await o.evaluate(()=>{window.EISEN_OWNER.mail='owner@test.de'});
-await o.click('[data-a=tab][data-v=plans]');await o.click('.pb');await shot(o,'admin-profil');await o.click('main [data-a=sub][data-v=settings]');await o.click('[data-a=sub][data-v=admin]');await o.waitForSelector('[data-a=admYes]');
-ok('zwei Anfragen, Text ohne HTML',await o.locator('[data-a=admYes]').count()===2&&await o.locator('.card b').count()===0);await shot(o,'admin-liste');
-const card=n=>o.locator('.card',{hasText:n}),row=n=>o.locator('.li',{hasText:n});
-await card('carl').locator('[data-a=admYes]').click();await o.waitForFunction(()=>document.querySelectorAll('[data-a=admYes]').length===1);ok('Carl zugelassen, Mail kam',/zugelassen/.test((await last('carl@test.de')).body));
-await c.click('[data-a=acReload]');await c.click('[data-a=suEnd]');ok('Carl ist drin',true);
-await card('dora').locator('[data-a=admNo]').click();const b=await o.locator('#askOk').boundingBox();await o.mouse.move(b.x+20,b.y+20);await o.mouse.down();await o.waitForSelector('text=Keine offenen Anfragen');await o.mouse.up();ok('Dora abgelehnt',/nicht zugelassen/.test((await last('dora@test.de')).body));
+await o.click('[data-a=tab][data-v=plans]');await o.click('.pb');await shot(o,'admin-profil');await o.click('main [data-a=sub][data-v=settings]');await o.click('[data-a=sub][data-v=admin]');await o.waitForSelector('[data-a=admUser]');
+ok('Liste ohne Anfragen, Unbestätigte stehen extra',!/Anfragen|Zulassen/.test(await o.textContent('main'))&&/Nicht fertig\d[\s\S]*offen@test\.de/.test(await o.textContent('main')));await shot(o,'admin-liste');
+const row=n=>o.locator('.li',{hasText:n});
 await row('anna').click();await shot(o,'admin-nutzer');await o.click('[data-k=plus]');await o.fill('#admPw','falsch');await o.click('.sheet [type=submit]');await o.waitForFunction(()=>/stimmt nicht/.test(document.querySelector('#acErr').textContent));ok('falsches Passwort: nichts geändert',!/admin/.test((await konto(anna.id)).customAttributes));
 await o.fill('#admPw',PW);await o.click('.sheet [type=submit]');await o.waitForSelector('.sheet',{state:'detached'});await row('anna').locator('.tag').waitFor();ok('Anna ist Admin',(await S('adminList',{token:anna.t})).ok);
 const chef=(await S('adminList',{token:anna.t})).users.find(u=>u.role==='owner');await no('Admin löscht den Betreiber nicht',S('adminDelete',{token:anna.t,uid:chef.id}));await no('Admin entzieht dem Betreiber nichts',S('adminSet',{token:anna.t,uid:chef.id,yes:false}));

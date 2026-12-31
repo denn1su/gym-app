@@ -27,7 +27,7 @@ const pu=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('eisen.push'))||{}),a
 await Promise.all([a,b].map(p=>p.waitForSelector('#puJa')));await shot(b,'frage');ok('vorher ist nichts eingeschaltet',!await b.evaluate(()=>localStorage.getItem('test.sub')));
 await b.click('.sheet .ghost');ok('„Jetzt nicht“: aus, der Tipp steht in der Glocke',await bis(async()=>await n(b)===1)&&!(await pu(b)).chat);await b.reload();await b.waitForTimeout(1500);ok('es wird nicht noch einmal gefragt',!await b.locator('#bd').count());
 await b.click('[data-a=glocke]');ok('Tipp steht da',/Alles einschalten/.test(await text(b)));await b.click('.neu:has-text("Mitteilungen")');ok('und führt zur richtigen Seite',await b.evaluate(()=>EISEN.UI.r)==='push');await tab(b,'home');ok('danach gesehen',await n(b)===0);
-await a.click('#puJa');ok('„Erlauben“: alles an, auch für Admins',await bis(()=>alleAn(a,[...ACHT,'admin'])));await tab(a,'home');ok('kein Tipp mehr',await n(a)===0);
+await a.click('#puJa');ok('„Erlauben“: alles an, auch für Admins',await bis(()=>alleAn(a,[...ACHT,'admin'])));await tab(a,'home');await auf(a);ok('kein Tipp mehr, nur das neue Konto von Bob',!/Alles einschalten/.test(await text(a))&&/neues Konto/.test(await text(a)));await tab(a,'home');ok('danach gesehen, auch beim Admin',await n(a)===0);
 await a.evaluate(()=>EISEN.A.sub({v:'push'}));await a.click('[data-a=puTog][data-v=erfolge]');await bis(async()=>!(await pu(a)).erfolge);await a.reload();await a.waitForTimeout(2000);ok('bewusst Ausgeschaltetes bleibt aus, ohne Nachfrage',!(await pu(a)).erfolge&&!await a.locator('#bd').count()&&await n(a)===0);
 await a.evaluate(()=>{const c=JSON.parse(localStorage.getItem('eisen.push'));c.neu=false;localStorage.setItem('eisen.push',JSON.stringify(c))});await a.reload();ok('eine später dazugekommene Art geht von selbst an',await bis(()=>alleAn(a,['neu']))&&!(await pu(a)).erfolge);
 /* ---- Freundschaft ---- */
@@ -57,10 +57,10 @@ await b.reload();await b.waitForTimeout(1800);ok('auch nach dem Neuladen',await 
 await a.evaluate(id=>EISEN.A.chOpen({v:id}),b.uid);await a.fill('#chTx','Zwei');await a.click('.los');await a.waitForSelector('.bl:has-text("Zwei") .hs');await a.click('.chk [data-a=back]');await b.reload();ok('eine neue Nachricht meldet sich wieder',await bis(async()=>await n(b)===1));await auf(b);await shot(b,'loeschen');await b.evaluate(id=>EISEN.A.chOpen({v:id}),a.uid);await b.waitForSelector('text=Zwei');await b.click('.chk [data-a=back]');
 /* ---- Anmeldung und Rechte ---- */
 const w=await js(A+'accounts:signUp?key=k',{email:'w@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w.localId,emailVerified:true},own);const wt=(await js(A+'accounts:signInWithPassword?key=k',{email:'w@test.de',password:PW,returnSecureToken:true})).idToken;
-await js(B+'script',{do:'request',token:wt,name:'wilma',msg:'Hallo hier Wilma'});
-await Promise.all([a.reload(),b.reload()]);ok('Admin sieht die Anmeldung',await bis(async()=>await n(a)===1));await a.click('[data-a=glocke]');ok('mit Namen',await bis(async()=>/Eine neue Anmeldung[\s\S]*wilma/.test(await text(a))));
-await auf(b);await b.waitForTimeout(1200);ok('andere sehen sie nicht',!/Anmeldung|wilma/.test(await text(b)));
-await a.click('.neu:has-text("Anmeldung")');ok('Tipp öffnet den Admin-Bereich',await a.waitForSelector('text=Zulassen').then(()=>true));
+await js(B+'script',{do:'state',token:wt});await js('http://127.0.0.1:8085/v1/projects/demo-eisen/databases/(default)/documents:commit',{writes:[{update:{name:'projects/demo-eisen/databases/(default)/documents/public/'+w.localId,fields:{username:{stringValue:'wilma'},pub:{stringValue:'P'}}}}]},own);
+await Promise.all([a.reload(),b.reload()]);ok('Admin sieht neue Konten',await bis(async()=>await n(a)===1));await a.click('[data-a=glocke]');ok('mit Namen',await bis(async()=>/wilma/.test(await text(a))));
+await auf(b);await b.waitForTimeout(1200);ok('andere sehen sie nicht',!/neues Konto|neue Konten|wilma/.test(await text(b)));
+await a.click('.neu:has-text("wilma")');ok('Tipp öffnet den Admin-Bereich',await a.waitForSelector('[data-a=admUser]').then(()=>true));
 await rechte(b,{admin:true});await b.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eisen.session'));s.exp=0;localStorage.setItem('eisen.session',JSON.stringify(s))});await b.reload();ok('neue Rechte',await bis(async()=>/Du bist jetzt Admin/.test(JSON.stringify(await ls(b,'eisen.glocke')))));
 /* ---- Update ---- */
 const alt=()=>b.evaluate(()=>{const o=JSON.parse(localStorage.getItem('eisen.glocke'));for(const k in o)o[k].v='alt';localStorage.setItem('eisen.glocke',JSON.stringify(o))}),steht=async()=>(JSON.stringify(await ls(b,'eisen.glocke')).match(/Neu in EISENTO/g)||[]).length;

@@ -51,16 +51,16 @@ ok('Fremde und ohne Anmeldung: nichts',(await S('pushFreund',{token,to:'niemand'
 await tab(a,'home');await b.goto(B+'?z=freunde');await b.waitForSelector('[data-a=frAns][data-y="1"]');ok('Tipp öffnet „Freunde“ und räumt weg',await bis(async()=>!(await b.da()).length));await b.click('[data-a=frAns][data-y="1"]');
 ok('Zusage: Anna bekommt sie',await kommt(a,'Anfrage angenommen'));
 await S('pushFreund',{token,to:a.uid});await fetch(B+'skip?s=660');ok('alte Zusage meldet sich nicht noch einmal',(await S('pushFreund',{token,to:a.uid})).error==='not_allowed'&&await still());await fetch(B+'skip?s=-660');
-/* ---- Neue Anmeldung ---- */
+/* ---- Neues Konto ---- */
 const w=await js(A+'accounts:signUp?key=k',{email:'w@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w.localId,emailVerified:true},own);const wt=(await js(A+'accounts:signInWithPassword?key=k',{email:'w@test.de',password:PW,returnSecureToken:true})).idToken;
-await S('request',{token:wt,name:'wilma',msg:'Hallo hier Wilma'});ok('neue Anmeldung: nur der Admin',await kommt(a,'Neues im Admin-Bereich'));ok('ohne E-Mail-Adresse und Namen',!/test\.de|wilma/i.test(JSON.stringify(await a.da())));
-await S('request',{token:wt,name:'wilma',msg:'Hallo hier Wilma'});ok('zweite Bitte: keine Meldung',await still());
-await a.goto(B+'?z=admin');ok('Tipp öffnet den Admin-Bereich',await a.waitForSelector('text=wilma').then(()=>true)&&await bis(async()=>!(await a.da()).some(n=>n.tag==='art-a')));
+await S('state',{token:wt});ok('neues Konto: nur der Admin',await kommt(a,'Neues im Admin-Bereich'));ok('ohne E-Mail-Adresse und Namen',!/test\.de|wilma/i.test(JSON.stringify(await a.da())));
+await S('state',{token:wt});const w3=await js(A+'accounts:signUp?key=k',{email:'w3@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w3.localId,emailVerified:true},own);await S('state',{token:w3.idToken});ok('höchstens eine Meldung je Stunde',await still());await fetch(B+'vergiss?k=neuesKonto');
+await a.goto(B+'?z=admin');ok('Tipp öffnet den Admin-Bereich',await a.waitForSelector('text=w@test.de').then(()=>true)&&await bis(async()=>!(await a.da()).some(n=>n.tag==='art-a')));
 /* ---- Rechte und Passwort ---- */
 await js(A+'accounts:signUp?key=k',{email:'owner@test.de',password:PW,returnSecureToken:true}).then(o=>js(A+'projects/demo-eisen/accounts:update',{localId:o.localId,emailVerified:true,customAttributes:'{"approved":true}'},own));const ot=(await js(A+'accounts:signInWithPassword?key=k',{email:'owner@test.de',password:PW,returnSecureToken:true})).idToken;
 await S('adminSet',{token:ot,uid:b.uid,yes:true});ok('Bob wird Admin',await kommt(b,'Deine Rechte haben sich geändert'));await S('adminSet',{token:ot,uid:b.uid,yes:true});ok('ohne Änderung keine Meldung',await still());
 await S('adminSet',{token:ot,uid:a.uid,yes:false});ok('Anna verliert die Rechte',await kommt(a,'Deine Rechte haben sich geändert'));
-const w2=await js(A+'accounts:signUp?key=k',{email:'w2@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w2.localId,emailVerified:true},own);await S('request',{token:(await js(A+'accounts:signInWithPassword?key=k',{email:'w2@test.de',password:PW,returnSecureToken:true})).idToken,name:'wim',msg:'Hallo hier Wim'});ok('ohne Rechte keine Anmeldungen mehr',await still());
+const w2=await js(A+'accounts:signUp?key=k',{email:'w2@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w2.localId,emailVerified:true},own);await S('state',{token:(await js(A+'accounts:signInWithPassword?key=k',{email:'w2@test.de',password:PW,returnSecureToken:true})).idToken});ok('ohne Rechte keine Anmeldungen mehr',await still());
 await S('sendReset',{email:'bob@test.de',id:'abc'});ok('Code allein meldet nichts',await still());const code=/Code: (\d+)/.exec((await js(B+'mails')).filter(m=>m.to==='bob@test.de').pop().body)[1];await S('checkReset',{email:'bob@test.de',id:'abc',code});ok('neues Passwort angefordert',await kommt(b,'Neues Passwort angefordert'));
 /* ---- Updates ---- */
 const hier=await b.evaluate(()=>JSON.parse(localStorage.getItem('eisen.push')).sent.n);

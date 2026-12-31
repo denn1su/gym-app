@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='4';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='5';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -3872,7 +3872,7 @@ const TOUR=[
   {id:'kilo',t:$t('Ferrito anziehen'),x:[$t('Jedes Level bringt 100 Münzen für 41 Teile. Was er trägt, färbst du um.'),$t('Seine Muskeln wachsen da, wo du trainierst.'),$t('Freunde sehen ihn, wenn du das freigibst.')],
     b:()=>kiloStark({st:[3,2,3,3,2,2],f:'gold',k:['cap.schwarz','kette']}),
     k:$t('Ferrito ansehen'),geh:()=>{go('home');A.kiloSeh()}},
-  {id:'freunde',t:$t('Freunde'),x:[$t('Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.'),$t('Sie sehen nur, was du freigibst.'),$t('Stört dich jemand? Mit den Punkten oben im Chat kannst du melden und blockieren.')],
+  {id:'freunde',t:$t('Freunde'),x:[$t('Such Freunde nach ihrem Benutzernamen. Ein Konto dafür ist sofort fertig.'),$t('Sie sehen nur, was du freigibst.'),$t('Stört dich jemand? Mit den Punkten oben im Chat kannst du melden und blockieren.')],
     b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max',$t('Heute trainiert')],['Lena',$t('Zusammen Fr, 18:00')]].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
   {id:'zusammen',t:$t('Zusammen trainieren'),x:[$t('Tipp im Chat auf das Plus und schlag ein Training vor.'),$t('Wer „Bin dabei“ antippt, hat es im Kalender.'),$t('Passt die Zeit nicht, schlägt man eine andere vor.')],
@@ -3942,7 +3942,7 @@ render();
 </script>
 <script>
 // Kennungen des Firebase-Projekts und Adresse des Mail-Skripts (server/Code.gs).
-// Alle drei dürfen öffentlich sein: Zugriff regeln server/firestore.rules und die Freigabe.
+// Alle drei dürfen öffentlich sein: Zugriff regeln server/firestore.rules und das Mail-Skript.
 // Fehlt eine davon, bleiben Konto und Freunde in der App ausgeblendet.
 window.EISEN_CONFIG = { key: 'AIzaSyBTSJuHd9OgFlv6nB_AHQY79z6FCMGtdpo', project: 'gym-app-bc6f4', script: 'https://script.google.com/macros/s/AKfycbzM5oJqUtp40IAqNMPQea9MlbOJ56B5PDw1Ym_EMRP8Rzbt-cujw3yyqzeb9HxGd8-q/exec' };
 // Steht im Datenschutzhinweis.
@@ -4156,7 +4156,7 @@ const MSG = {
   sicher_voll: $t('Deine Trainings sind zu groß für die Sicherung im Konto. Nutze den Sicherungscode.'),
   offline: $t('Keine Verbindung. Bitte prüfe dein Internet.'),
   not_signed_in: $t('Bitte melde dich neu an.'),
-  declined: $t('Dein Konto wurde nicht zugelassen oder ist abgelaufen. Deine Daten wurden gelöscht.'),
+  declined: $t('Dieses Konto gibt es nicht mehr. Ohne bestätigte E-Mail wird es nach 7 Tagen gelöscht. Leg einfach ein neues an.'),
   INVALID_LOGIN_CREDENTIALS: $t('E-Mail oder Passwort stimmt nicht.'),
   INVALID_PASSWORD: $t('E-Mail oder Passwort stimmt nicht.'),
   EMAIL_NOT_FOUND: $t('E-Mail oder Passwort stimmt nicht.'),
@@ -4175,8 +4175,7 @@ const MSG = {
   consent_missing: $t('Bitte bestätige Alter und Datennutzung.'),
   username_invalid: $t('Benutzername: 3 bis 20 Zeichen, nur a–z, 0–9, _ und Punkt. Kein Punkt am Anfang, am Ende oder doppelt.'),
   username_taken: $t('Dieser Benutzername ist schon vergeben.'),
-  requests_full: $t('Gerade sind zu viele Anfragen offen. Bitte versuch es in ein paar Tagen noch einmal.'),
-  msg_missing: $t('Schreib bitte kurz, wer du bist.'),
+  signup_full: $t('Gerade melden sich sehr viele an. Dein Konto ist angelegt und deine E-Mail bestätigt. Versuch es später noch einmal, spätestens morgen.'),
   nouser: $t('Diesen Benutzernamen gibt es nicht.'),
   self: $t('Das bist du selbst.'),
   blockiert: $t('Du hast diese Person blockiert. Unter „Blockiert“ kannst du das aufheben.'),
@@ -4190,7 +4189,6 @@ const MSG = {
   too_big: $t('Das ist zu groß zum Teilen.'),
   reauth_required: $t('Bitte gib dein Passwort noch einmal ein.'),
   not_allowed: $t('Dafür fehlen dir die Rechte.'),
-  already_decided: $t('Darüber wurde schon entschieden.'),
   gone: $t('Dieses Konto gibt es nicht mehr.'),
   training: $t('Beende zuerst dein laufendes Training.'),
 };
@@ -4218,17 +4216,16 @@ async function loadNow(quiet) {
   X.err = '';
   try {
     if (!claims().email_verified || !claims().approved) await refresh(true);
-    let c = claims(), s = null;
+    let c = claims();
+    // Mit bestätigter E-Mail lässt das Mail-Skript das Konto selbst zu, solange nicht zu viele auf einmal kommen.
     if (c.email_verified && !c.approved) {
-      s = await script('state', { token: await token() });
-      // Das Konto des Betreibers lässt das Skript selbst zu.
-      if (s.approved) { await refresh(true); c = claims(); }
+      await script('state', { token: await token() }); await refresh(true); c = claims();
+      if (!c.approved) fail('error');
     }
     if (!c.email_verified) X.state = 'code';
-    else if (!c.approved) X.state = s.waiting ? 'wait' : 'intro';
     else { X.state = 'ok'; await loadProfile(); await koerperMerken(); if (await takeWish()) quiet = false; if (X.prof && !X.prof.lost) await loadFriends(); }
     X.alt = null; altMerken();
-  } catch (e) { if (e.code === 'offline') await altHolen(); if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast($t('Konto nicht zugelassen')); }
+  } catch (e) { if (e.code === 'offline') await altHolen(); if (!quiet || waiting()) X.err = msg(e.code); if (e.code === 'declined') toast($t('Konto abgelaufen')); }
   // Erst eine Sicherung zurückholen, sonst fragt die Einrichtung nach Dingen, die schon da sind.
   if (X.state === 'ok') { nachziehen(); await siStart(); }
   geraete().catch(() => {}); leseWeg(); puls(); glockeLaden();
@@ -4236,7 +4233,7 @@ async function loadNow(quiet) {
   zeigNeu(); shFragen();
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) E.meBehalten(render);
 }
-// Ohne Benutzernamen findet einen niemand. Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen.
+// Ohne Benutzernamen findet einen niemand. Ein bis 31.12.2026 angegebener Wunschname wird von selbst eingetragen.
 // Klappt das nicht, etwa weil er vergeben ist, fragt die Einrichtung bei jedem Öffnen danach, nur nicht mitten im Training.
 const nameless = () => !!ses && X.state === 'ok' && (X.prof === null || (!!X.prof && !X.pub));
 async function takeWish() {
@@ -4541,12 +4538,11 @@ const form = (a, h) => `<form data-form="${a}" novalidate>${h}</form>`;
 // Die Überschrift steht oben in der Kopfzeile, hier folgt nur der Text dazu.
 const head = (t, s) => { TITLES.account = t; return `<p>${s}</p>`; };
 
-const KNOW = $t('<p style="margin-top:12px"><b>Eisento ist privat.</b> Ich bestätige jede Anmeldung selbst. Kenne ich dich nicht, lehne ich ab und deine Daten werden direkt wieder gelöscht. Ohne Antwort von mir passiert das nach 7 Tagen. Dennis</p>');
 // Hilfe, wenn die Mail nicht auftaucht. Wer an den Absender schreibt, zeigt dem Betreiber zugleich die richtige Adresse.
 const SUCHE = betreff => $t`<p class="mu" style="margin-top:12px">Nichts da? Such in deinem Postfach nach „${betreff}“, auch im Spam und unter „Alle E-Mails“. Ist dein Google-Speicher voll, kommt gar keine Mail an. Hilft das nicht, schreib mir eine Mail an <a href="mailto:${esc(window.EISEN_OWNER.mail)}" style="color:var(--acc);overflow-wrap:anywhere">${esc(window.EISEN_OWNER.mail)}</a>.</p>`;
 const STEP = {
   login: () => (X.add || !konten().length ? '' : $t`<h2 class="lbl" style="margin-top:0">Auf diesem Gerät</h2>${konten().map(kontoLi).join('')}<div style="height:28px"></div>`) + form('login', head($t('Anmelden'), $t('Jedes Konto hat seine eigenen Trainings und Pläne. Sie bleiben auf diesem Gerät, solange du sie nicht im Konto sicherst oder für Freunde freigibst.')) + mail() + pw($t('Passwort'), 'acPw', 'current-password') + errBox + pri($t('Anmelden')) + link('signup', $t('Neues Konto erstellen')) + link('forgot', $t('Passwort vergessen')) + (X.add ? '' : $t`<div class="field"><span>Sprache</span>${E.spracheWahl()}</div>`) + (X.add ? $t('<button class="btn ghost full" type="button" style="margin-top:8px" data-a="koZu">Abbrechen</button>') : '')),
-  signup: () => form('signup', head($t('Konto erstellen'), $t('Wir schicken dir einen 6-stelligen Code zur Bestätigung.')) + KNOW + mail() + pw($t('Passwort (mindestens 10 Zeichen)'), 'acPw', 'new-password') + pw($t('Passwort wiederholen'), 'acPw2', 'new-password') + chk('acOk', $t('Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne, Trainingstermine und Nachrichten bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.')) + $t('<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>') + errBox + pri($t('Code anfordern')) + link('login', $t('Ich habe schon ein Konto'))),
+  signup: () => form('signup', head($t('Konto erstellen'), $t('Wir schicken dir einen 6-stelligen Code. Danach geht es sofort los.')) + mail() + pw($t('Passwort (mindestens 10 Zeichen)'), 'acPw', 'new-password') + pw($t('Passwort wiederholen'), 'acPw2', 'new-password') + chk('acOk', $t('Ich bin mindestens 16 und einverstanden, dass meine E-Mail, mein Benutzername, meine Freundschaften und meine verschlüsselten Profildaten, Pläne, Trainingstermine und Nachrichten bei Google gespeichert werden. Google verarbeitet die Anmeldedaten auch in den USA.')) + $t('<button class="link" type="button" style="margin-top:8px" data-a="privacy">Datenschutzhinweis lesen</button>') + errBox + pri($t('Code anfordern')) + link('login', $t('Ich habe schon ein Konto'))),
   forgot: () => form('forgot', head($t('Neues Passwort'), $t('Du bekommst einen Code per E-Mail. Profilbild, Bio, Ziel und Erfahrung musst du danach neu eintragen, weil nur dein altes Passwort sie entschlüsseln kann. Im Konto gesicherte Trainings bleiben auf deinem Handy erhalten. Auf einem neuen Handy brauchst du dafür deinen Wiederherstellungscode.')) + mail() + errBox + pri($t('Code anfordern')) + link('login', $t('Zurück'))),
   reset: () => form('reset', head($t('Neues Passwort'), $t`Wenn es ein Konto für <b style="overflow-wrap:anywhere">${esc(X.email)}</b> gibt, ist dein Code unterwegs.`) + SUCHE($t('Code für dein neues Passwort')) + codeFld(8) + pw($t('Neues Passwort (mindestens 10 Zeichen)'), 'acPw', 'new-password') + pw($t('Passwort wiederholen'), 'acPw2', 'new-password') + errBox + pri($t('Passwort speichern')) + link('login', $t('Zurück'))),
 };
@@ -4559,8 +4555,6 @@ const GATE = {
       $t`<p class="mu" style="margin-top:12px">Absender ist <b style="overflow-wrap:anywhere">noreply@${esc(C.project)}.firebaseapp.com</b>. Schau auch im Spam und unter „Alle E-Mails“ nach. Ist dein Google-Speicher voll, kommt gar keine Mail an.</p>` + errBox + pri($t('Link ist angetippt')) + k('acLink', $t('Link neu senden')) + k('acCode', $t('Zurück zum Code')) + k('acAdr', $t('Adresse ist falsch')));
     return form('code', head($t('Code eingeben'), X.mailErr ? $t`Der Code an ${an} ging nicht hinaus. ${MSG[X.mailErr] || $t('Tippe in einer Minute auf „Code neu senden“.')}` : $t`Wir haben einen Code an ${an} geschickt. Er kommt meist in einer Minute an. Such sonst nach „Dein Code für“, auch im Spam und unter „Alle E-Mails“. Ist dein Google-Speicher voll, kommt gar keine Mail an.`) + codeFld() + errBox + pri($t('Bestätigen')) + k('acResend', $t('Code neu senden')) + k('acLink', $t('Kein Code da? Link schicken')) + k('acAdr', $t('Adresse ist falsch')));
   },
-  intro: () => form('intro', head($t('Stell dich vor'), $t('Schreib kurz, woher wir uns kennen.')) + KNOW + nameFld(wunsch()) + $t`<label class="field"><span>Wer bist du?</span><textarea id="inMsg" maxlength="300" rows="3" placeholder="z. B. Max aus dem Gym"></textarea></label>` + errBox + pri($t('Anfrage senden'))),
-  wait: () => $t`<div>${head($t('Freigabe'), $t('<b>Warte auf Freigabe.</b> Deine Anfrage ist raus. Du bekommst eine E-Mail, sobald darüber entschieden ist. Ohne Antwort wird dein Konto nach 7 Tagen gelöscht.'))}${E.kilo('warte', 'kilo kl')}<button class="btn pri full" style="margin-top:16px" data-a="acReload">Status prüfen</button></div>`,
 };
 const codeFld = n => fld(n ? $t('Code aus der E-Mail') : $t('6-stelliger Code'), 'acCode', `inputmode="numeric" autocomplete="one-time-code" maxlength="${n || 6}" class="num" style="font:900 ${n ? 40 : 48}px/1 var(--fd);letter-spacing:${n ? .12 : .2}em;text-align:center"`);
 const sel = (id, l, v, o) => $t`<label class="field"><span>${l}</span><select id="${id}"><option value="">Keine Angabe</option>${o.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -4611,13 +4605,15 @@ const PRIVACY = [
   [$t('Melden und Blockieren'), $t('Meldest du jemanden, bekommt der Betreiber die beiden Benutzernamen, den Grund, deinen Text und, wenn du eine Nachricht meldest, genau diese eine Nachricht. Nur dafür verlässt sie dein Gerät so, dass der Betreiber und die Admins sie lesen können. Du siehst vorher, was hinausgeht. Meldungen liegen bei Google und werden gelöscht, sobald sie erledigt sind, spätestens nach 90 Tagen oder wenn eines der beiden Konten gelöscht wird. Außerdem geht eine E-Mail ohne die Nachricht an das Postfach der App. Blockierst du jemanden, wird die Freundschaft mit Chat und geteilten Plänen gelöscht, und der Server merkt sich, dass diese Person dir keine Anfrage schicken darf, bis du es aufhebst oder eines der Konten gelöscht wird.')],
   [$t('Privater Kalender'), $t('Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.')],
   [$t('Mitteilungen'), $t('Erst wenn du Mitteilungen erlaubst, werden sie eingeschaltet, dann alle Arten auf einmal. Jede einzelne kannst du in den Einstellungen ausschalten. Dafür speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du alle Mitteilungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bei Freundschaften, Konto, Anmeldungen und Updates merkt sich der Server, welche davon du eingeschaltet hast und welche Version der App du benutzt. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.')],
-  [$t('Freigabe'), $t('Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Bis dahin wird auch die Sprache deiner App gespeichert, damit die Antwort in ihr kommt. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.')],
+  [$t('Anmeldung und Admins'), $t('Nach der Bestätigung deiner E-Mail ist dein Konto sofort fertig. Zum Schutz vor Massen-Anmeldungen zählt der Server, wie viele neue Konten am selben Tag vom selben Postfach und von derselben Mail-Domain kommen. Dafür speichert er höchstens zwei Tage lang gekürzte Prüfwerte statt der Adressen. Der Betreiber kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername und Anmeldedatum und können Konten löschen. Hast du dich bis zum 31. Dezember 2026 angemeldet, liegt die E-Mail mit deiner Anfrage von damals im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.')],
   [$t('Ohne Internet'), $t('Damit du Freunde und Chats auch ohne Internet siehst, liegt der letzte Stand verschlüsselt auf deinem Gerät. Beim Abmelden wird er gelöscht.')],
   [$t('Wer verarbeitet die Daten?'), $t('Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.')],
-  [$t('Wie lange?'), $t('Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Abgelehnte Konten werden sofort gelöscht, nicht bestätigte oder nicht freigegebene nach 7 Tagen.')],
+  [$t('Wie lange?'), $t('Bis du dein Konto löschst. Das geht jederzeit unter „Mein Konto“ oder ohne die App auf <a href="konto-loeschen.html" target="_blank" rel="noopener" style="color:var(--acc)">dieser Seite</a>. Löscht der Betreiber oder ein Admin dein Konto, bekommst du eine E-Mail. Google entfernt gelöschte Anmeldedaten nach eigenen Angaben innerhalb von 180 Tagen auch aus Sicherungen. Konten ohne bestätigte E-Mail werden nach 7 Tagen gelöscht.')],
   [$t('Deine Rechte'), $t('Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du Freigaben ausschaltest oder dein Konto löschst. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten. Du kannst dich außerdem bei einer Datenschutzbehörde beschweren.')],
 ];
 A.privacy = () => sheet($t('Datenschutz'), PRIVACY.map(([t, x]) => `<h2 class="lbl">${t}</h2><p style="overflow-wrap:anywhere">${x}</p>`).join('') + $t('<p class="sm mu" style="margin-top:20px">Stand: 31. Dezember 2026</p>'));
+// Seite außerhalb der App, damit das Löschen auch ohne Passwort und ohne installierte App geht
+const LOESCHSEITE = $t`<a class="link" href="konto-loeschen.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">Passwort vergessen? Mit Code löschen</a>`;
 const danger = () => $t`<button class="btn bad full" style="margin-top:12px" data-a="acDel">Konto löschen</button>`;
 
 P.lupe = '<path d="M7 3.500h6l4 4v6l-4 4H7l-4-4v-6zM16 16l5.500 5.500"/>';
@@ -5007,14 +5003,13 @@ V.admin = () => {
   const again = $t`<button class="btn full" style="margin-top:18px" data-a="admReload">Neu laden</button>`;
   if (X.admErr) return `<div class="empty">${esc(X.admErr)}</div>` + again;
   if (!X.adm) { loadAdmin(); return $t('<div class="empty">Lädt …</div>'); }
-  const by = s => X.adm.users.filter(u => u.state === s), wait = by('wait').sort((a, b) => a.at - b.at), open = by('open').sort((a, b) => b.at - a.at);
+  const by = s => X.adm.users.filter(u => u.state === s), open = by('open').sort((a, b) => b.at - a.at);
   const all = by('ok').sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || !!b.role - !!a.role || (a.name || '~').localeCompare(b.name || '~'));
   const li = u => `<button class="li" data-a="admUser" data-v="${esc(u.id)}">${face(u.name || u.email, '', ' s')}<div class="grow"><b style="overflow-wrap:anywhere">${esc(u.name || (u.state === 'ok' ? $t('Noch kein Profil') : $t('Ohne Namen')))}</b><small style="overflow-wrap:anywhere">${esc(u.email)}</small></div>${u.role ? `<span class="tag fill">${ROLE[u.role]}</span>` : ''}${ic('right')}</button>`;
   const ml = admMeld(), name = (id, n) => { const u = X.adm.users.find(u => u.id === id); return esc(u && u.name || n || $t('Konto gelöscht')); };
   return (ml.length ? $t`<h2 class="lbl" style="margin-top:0">Meldungen<span class="r">${ml.length}</span></h2>${ml.map(r => $t`<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${name(r.to, r.nt)}</div><p class="b">${GRUND[r.g] || GRUND.anderes}</p><p class="sm mu">Gemeldet von ${name(r.from, r.nf)}, ${new Date(+r.at).toLocaleString($t.l, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>${r.x ? $t`<p style="margin-top:10px;white-space:pre-wrap;border-left:3px solid var(--acc);padding-left:10px">${esc(r.x)}</p><p class="sm mu" style="margin-top:4px">Nachricht${r.t ? ' vom ' + since(+r.t) : ''}, mitgeschickt von ${name(r.from, r.nf)}. Eisento kann nicht prüfen, ob sie echt ist.</p>` : ''}${r.text ? `<p style="margin-top:10px;white-space:pre-wrap">${esc(r.text)}</p>` : ''}<div class="two" style="margin-top:14px"><button class="btn sm" data-a="admUser" data-v="${esc(r.to)}">Konto ansehen</button><button class="btn pri sm" data-a="mdFertig" data-v="${esc(r.id)}">Erledigt</button></div></div>`).join('')}` : '') +
-    $t`<h2 class="lbl" ${ml.length ? '' : 'style="margin-top:0"'}>Anfragen</h2>` + (wait.length ? wait.map(u => $t`<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${esc(u.name)}</div><p class="sm mu">${esc(u.email)}, ${since(u.at)}</p><p style="margin:10px 0 14px">${esc(u.msg)}</p><div class="two"><button class="btn sm" data-a="admNo" data-v="${esc(u.id)}">Ablehnen</button><button class="btn pri sm" data-a="admYes" data-v="${esc(u.id)}">Zulassen</button></div></div>`).join('') : $t('<div class="empty">Keine offenen Anfragen.</div>')) +
-    $t`<h2 class="lbl">Nutzer<span class="r">${all.length}</span></h2>${all.map(li).join('')}` +
-    (open.length ? $t`<h2 class="lbl">Nicht fertig<span class="r">${open.length}</span></h2><p class="sm mu">Angemeldet, aber noch keine Anfrage geschickt. Nach 7 Tagen werden sie gelöscht.</p>${open.map(li).join('')}` : '') + again;
+    $t`<h2 class="lbl" ${ml.length ? '' : 'style="margin-top:0"'}>Nutzer<span class="r">${all.length}</span></h2>${all.map(li).join('')}` +
+    (open.length ? $t`<h2 class="lbl">Nicht fertig<span class="r">${open.length}</span></h2><p class="sm mu">Anmeldung nicht abgeschlossen, meist fehlt die Bestätigung der E-Mail. Nach 7 Tagen werden sie gelöscht.</p>${open.map(li).join('')}` : '') + again;
 };
 
 /* ================= Aktionen ================= */
@@ -5047,7 +5042,7 @@ const F = {
     takeMail(); goodPw(); if (!$('#acOk').checked) fail('consent_missing');
     const d = await derive(X.email, val('acPw'));
     await auth('signUp', { email: X.email, password: d.login, returnSecureToken: true });
-    // Neues Konto nach einer abgelaufenen Anmeldung: Es könnte jemand anderes sein. Deshalb wird nach der Freigabe gefragt, wohin die Trainings gehören.
+    // Neues Konto nach einer abgelaufenen Anmeldung: Es könnte jemand anderes sein. Deshalb wird danach gefragt, wohin die Trainings gehören.
     const alt = !ses && D.offen(); if (alt) loesen(alt);
     await signIn(X.email, d, !alt); clear();
     try { await script('sendCode', { token: ses.at, l: $t.s }); } catch (e) { X.mailErr = e.code; }
@@ -5055,13 +5050,6 @@ const F = {
   },
   async link() { if (!await bestaetigt()) fail('link_offen'); X.state = ''; render(); },
   async code() { await script('checkCode', { token: await token(), code: code() }); X.state = ''; render(); },
-  async intro() {
-    const name = typedName();
-    // Das Mail-Skript kennt den Punkt nicht und braucht den Namen nur für die Mail an den Betreiber. Eingetragen wird später der echte Wunschname.
-    const m = val('inMsg').trim(), punkt = name.includes('.'); if (m.length < 3) fail('msg_missing');
-    await script('request', { token: await token(), name: name.replace(/\./g, '_'), msg: punkt ? `Wunschname mit Punkt: ${name} / ${m}` : m, l: $t.s });
-    store.set(WISH, { uid: ses.uid, name }); X.state = ''; render();
-  },
   async forgot() {
     takeMail();
     // Kennung dieses Vorgangs für das Mail-Skript.
@@ -5368,7 +5356,8 @@ function zeigNeu() {
 E.lage = () => {
   if (!ses || X.state !== 'ok' || !X.fr) return null;
   const { friends, incoming, outgoing } = X.fr, l = [];
-  if (isAdmin() && X.adm) { const w = X.adm.users.filter(u => u.state === 'wait'); if (w.length) l.push({ k: 'adm:' + w.map(u => u.id).sort().join(), i: 'me', x: w.length === 1 ? $t('Eine neue Anmeldung') : w.length + $t(' neue Anmeldungen'), b: w.map(u => u.name).filter(Boolean).join(', ') || $t('Wartet auf deine Freigabe'), g: 'admin' }); }
+  // Neue Konten der letzten 24 Stunden. Die Namen sind von Fremden, höchstens fünf davon.
+  if (isAdmin() && X.adm) { const w = X.adm.users.filter(u => u.state === 'ok' && u.id !== ses.uid && u.at > Date.now() - 864e5); if (w.length) l.push({ k: 'adm:' + w.map(u => u.id).sort().join(), i: 'me', x: w.length === 1 ? $t('Ein neues Konto') : w.length + $t(' neue Konten'), b: w.map(u => u.name).filter(Boolean).slice(0, 5).join(', ') || $t('Noch ohne Benutzernamen'), g: 'admin' }); }
   if (isAdmin()) admMeld().forEach(r => l.push({ k: 'md:' + r.id, i: 'fahne', x: $t`${r.nt} wurde gemeldet`, b: GRUND[r.g] || GRUND.anderes, g: 'admin' }));
   incoming.forEach(f => l.push({ k: 'fr:' + f.id, i: 'users', x: $t`${f.username} möchte mit dir befreundet sein`, b: $t('Annehmen oder ablehnen'), g: 'freunde' }));
   X.inbox.forEach(p => l.push({ k: 'in:' + p.id, i: p.termin ? 'cal' : 'plans', x: p.termin ? (p.payload.v === 1 ? $t`${p.from} schlägt eine andere Uhrzeit vor` : $t`${p.from} lädt dich zum Training ein`) : $t`${p.from} schickt dir einen Plan`, b: na(p.name) + (p.termin ? ', ' + E.tpWhen(p.termin.t) : ''), g: 'freunde' }));
@@ -5380,7 +5369,7 @@ E.lage = () => {
   });
   return { uid: ses.uid, l, freunde: friends.map(f => [f.id, f.username]), angefragt: outgoing.map(f => f.id) };
 };
-// Offene Anmeldungen für Admins, höchstens alle fünf Minuten
+// Neue Konten und Meldungen für Admins, höchstens alle fünf Minuten
 let admAb = 0;
 function glockeLaden() {
   if (!isAdmin() || UI.r === 'admin' || Date.now() - admAb < 3e5) return;
@@ -5468,7 +5457,7 @@ V.chat = () => {
   // Ohne Internet nur zum Lesen: inert schaltet alle Knöpfe in den Nachrichten ab.
   const a = ohneNetz() && friend(); if (a) return chatKopf(a) + `<div class="chl" inert>${chatHtml(a)}</div><p class="cbar b" style="justify-content:center;align-items:center;min-height:64px;padding:0 20px;text-align:center" role="status">${altStand()}</p>`;
   const f = frBy(X.fid);
-  if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.state !== 'intro' && X.state !== 'wait' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
+  if (!f || !f.key || !X.chat) { if (!X.fr && ses && X.state !== 'code' && X.prof !== null) { if (!X.err) load(); return spin(); } UI.r = 'friends'; return V.friends(); }
   takt(4000); setTimeout(() => { malen(true); malBezug(); hoch(); }, 0);
   return chatKopf(f) +
     (E.pushAn && E.pushAn() === false ? $t`<button class="tool" data-a="sub" data-v="push"><span class="ic">${ic('bell')}</span><span class="grow"><b>Mitteilungen einschalten</b><small>Damit du neue Nachrichten sofort siehst</small></span>${ic('right')}</button>` : '') +
@@ -5740,7 +5729,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !X.link || !ses || X.state !== 'code') return;
   bestaetigt().then(j => { if (j && X.state === 'code') { X.state = ''; if (here()) render(); } }).catch(() => {});
 });
-// Neu anfangen mit der richtigen Adresse. Das unbestätigte Konto löscht das Mail-Skript nach 7 Tagen, Trainings liegen bis zur Freigabe ohne Konto auf dem Gerät.
+// Neu anfangen mit der richtigen Adresse. Das unbestätigte Konto löscht das Mail-Skript nach 7 Tagen, Trainings liegen bis zur Bestätigung ohne Konto auf dem Gerät.
 A.acAdr = async () => { await A.acOut({}); X.email = ''; step('signup'); toast($t('Gib jetzt die richtige Adresse ein.')); };
 A.acOut = () => { D.oeffne(''); signedOut(); go('account'); toast($t('Abgemeldet. Deine Trainings sind nach dem Anmelden wieder da.')); };
 // Konten wechseln
@@ -5766,15 +5755,10 @@ A.koWeg = async d => {
   const k = konten().find(x => x.ses.uid === d.v); if (!k) return;
   if (await ask($t`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, $t('Abmelden'))) { drop(d.v); altWeg(d.v); if (E.pushNeu) E.pushNeu(); toast($t('Abgemeldet')); render(); }
 };
-A.acDel = () => sheet($t('Konto löschen'), form('del', $t`<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw($t('Zur Sicherheit: dein Passwort'), 'delPw', 'current-password') + errBox + $t`<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.acDel = () => sheet($t('Konto löschen'), form('del', $t`<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw($t('Zur Sicherheit: dein Passwort'), 'delPw', 'current-password') + errBox + $t`<button class="btn bad full" type="submit">Endgültig löschen</button>` + LOESCHSEITE));
 A.mdFertig = async d => { if (await ask($t('Meldung als erledigt löschen?'), $t('Erledigt'))) run(null, async () => { try { await script('reportDone', { token: await token(), id: d.v }); toast($t('Erledigt')); } finally { A.admReload(); } }); };
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
 const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
-A.admYes = (d, b) => run(b, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: true }); toast($t('Zugelassen')); } finally { A.admReload(); } });
-A.admNo = async (d, b) => {
-  const u = admUser(d.v); if (!u) return;
-  if (await ask($t`„${esc(u.name)}“ ablehnen? Das Konto und alle Daten werden sofort gelöscht.`, $t('Ablehnen'), true)) run(null, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: false }); toast($t('Abgelehnt')); } finally { A.admReload(); } });
-};
 A.admUser = d => {
   const u = admUser(d.v); if (!u) return;
   const mine = u.id === ses.uid, btn = (k, l, c) => `<button class="btn${c} full" style="margin-top:12px" data-a="admAsk" data-k="${k}" data-v="${esc(u.id)}">${l}</button>`;
@@ -5795,7 +5779,7 @@ A.admAsk = d => {
   const n = `<b style="overflow-wrap:anywhere">${esc(u.name || u.email)}</b>`;
   const [title, text, label, what, yes, done] = {
     del: [$t('Konto löschen'), $t`${n} verliert den Zugang sofort. Profil, Freundschaften und geteilte Pläne werden endgültig gelöscht.`, $t('Endgültig löschen'), 'adminDelete', undefined, $t('Konto gelöscht')],
-    plus: [$t('Zum Admin machen'), $t`${n} sieht dann alle Nutzer mit E-Mail-Adresse, lässt neue zu und kann Konten löschen. Andere Admins ernennen kannst nur du.`, $t('Zum Admin machen'), 'adminSet', true, $t('Ist jetzt Admin')],
+    plus: [$t('Zum Admin machen'), $t`${n} sieht dann alle Nutzer mit E-Mail-Adresse und kann Konten löschen. Andere Admins ernennen kannst nur du.`, $t('Zum Admin machen'), 'adminSet', true, $t('Ist jetzt Admin')],
     minus: [$t('Rechte entziehen'), $t`${n} bleibt Nutzer, kommt aber nicht mehr in den Admin-Bereich.`, $t('Rechte entziehen'), 'adminSet', false, $t('Rechte entzogen')],
   }[d.k];
   X.todo = { what, id: u.id, yes, done };
@@ -6076,7 +6060,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-7';
+const NEU = '2026-12-31-8';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
@@ -6266,7 +6250,7 @@ V.push = () => {
     sw('erfolge', $t('Erfolge'), $t('Rekorde, Level, runde Zahlen und Wochen am Stück, gleich nach dem Training')) +
     sw('essen', $t('Kalorien'), $t('Einmal am Tag, ob es zu deinem Ziel passt. Nur mit Kalorientracker')) + (c.essen ? chips('essenH', STUNDEN) + (c.essenH < 12 ? $t('<p class="sm mu" style="margin:-6px 0 18px">Morgens geht es um den Tag davor.</p>') : '') : '') +
     (kann ? sw('freunde', $t('Freundschaften'), $t('Neue Anfragen und angenommene')) + sw('konto', $t('Dein Konto'), $t('Neues Passwort angefordert, Admin-Rechte geändert')) +
-      (E.istAdmin() ? sw('admin', $t('Anmeldungen und Meldungen'), $t('Wenn jemand auf deine Freigabe wartet oder gemeldet wurde')) : '') + sw('neu', $t('Updates'), $t('Bei jeder neuen Version, mit dem, was neu ist')) : '') +
+      (E.istAdmin() ? sw('admin', $t('Neue Konten und Meldungen'), $t('Wenn sich jemand neu anmeldet oder gemeldet wurde')) : '') + sw('neu', $t('Updates'), $t('Bei jeder neuen Version, mit dem, was neu ist')) : '') +
     (an() ? $t`<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
     (naechste && c.sent ? $t`<p class="sm" style="margin-top:14px">Nächste Erinnerung: ${esc(new Date(naechste.at).toLocaleString($t.l, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} Uhr<br><span class="mu">${esc(naechste.title)}</span></p>` : '') +
     $t('<p class="sm mu" style="margin-top:18px">Mitteilungen klingen mit dem Ton deines Handys. Der Eisento-Ton kommt nur, solange die App offen ist.</p><p class="sm mu" style="margin-top:10px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es bei Erinnerungen geht, weiß nur dein Handy. Nachrichten von Freunden kommen verschlüsselt an.</p>');

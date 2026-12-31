@@ -1,6 +1,6 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v40';
+const CACHE = 'eisen-v41';
 // Ferrito in 3D: große Dateien, die sich nur mit der Nummer hinter ? ändern. Sie liegen extra, damit ein Update der App sie nicht neu lädt.
 const DREI = 'eisen3d-4';
 // Die bewegten Bilder und Sticker von Ferrito stehen nicht hier, damit Updates klein bleiben: Sie kommen beim ersten Anzeigen in den Cache.
@@ -9,7 +9,7 @@ const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-5
   ...['liegend.webp', 'start/liegend.webp', 'start/langhantel.webp', 'start/kugel.webp', 'start/scheiben.webp', 'start/stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
 
 // Dateien je Sprache. Sie kommen nur auf Geräte, die diese Sprache nutzen. Die Nummer ist DATEI oben in index.html.
-const SPRACHE = { en: ['sprache/en.js?4', 'data/lebensmittel.en.json'] };
+const SPRACHE = { en: ['sprache/en.js?5', 'data/lebensmittel.en.json'] };
 // Welche Sprache eingestellt ist, legt die App hier ab. Ohne Eintrag gilt Deutsch.
 const sprache = async () => { try { const r = await (await caches.open('eisensprache')).match('s'), s = r ? await r.text() : 'de'; return Object.hasOwn(SPRACHE, s) ? s : 'de'; } catch (err) { return 'de'; } };
 
@@ -29,6 +29,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  // Die Seite zum Löschen des Kontos ist nicht die App. Sie kommt immer frisch aus dem Netz.
+  if (r.mode === 'navigate' && new URL(r.url).pathname.endsWith('/konto-loeschen.html')) return;
   if (r.url.includes('/img/kilo/3d/')) return e.respondWith(caches.open(DREI).then(async c => {
     const hit = await c.match(r); if (hit) return hit;
     const res = await fetch(r); if (res.ok) e.waitUntil(c.put(r, res.clone()).catch(() => {}));
@@ -50,7 +52,7 @@ self.addEventListener('fetch', e => {
 // Meldungen vom Mail-Skript: Freundschaften, Konto, Anmeldungen, Updates. Das Gerät hat sie vorher selbst verschlüsselt,
 // darin steht nur ein Kennwort. Der Cache-Eintrag „arten“ sagt, wofür es steht.
 const ART = {
-  a: ['Neues im Admin-Bereich', 'Eine Anmeldung oder eine Meldung wartet auf dich.', 'admin'],
+  a: ['Neues im Admin-Bereich', 'Es gibt ein neues Konto oder eine Meldung.', 'admin'],
   f: ['Neue Freundschaftsanfrage', 'Schau nach, wer es ist.', 'freunde'],
   g: ['Anfrage angenommen', 'Du hast einen neuen Freund bei Eisento.', 'freunde'],
   r: ['Deine Rechte haben sich geändert', 'Im Profil siehst du, ob du Admin bist.', 'konto'],
@@ -59,7 +61,7 @@ const ART = {
 };
 const TEXT = {
   en: {
-    a: ['News in the admin area', 'A sign-up or a report is waiting for you.'],
+    a: ['News in the admin area', 'There’s a new account or a report.'],
     f: ['New friend request', 'Take a look who it is.'],
     g: ['Request accepted', 'You have a new friend on Eisento.'],
     r: ['Your permissions have changed', 'Your profile shows whether you’re an admin.'],

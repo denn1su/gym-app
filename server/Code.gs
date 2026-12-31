@@ -1,7 +1,7 @@
-// Eisento: verschickt Codes und Freigabe-Mails und löscht Konten. Läuft als Google Apps Script
+// Eisento: verschickt Codes, lässt bestätigte Konten zu und löscht Konten. Läuft als Google Apps Script
 // im Google-Konto der App. Hier stehen keine Geheimnisse, die Rechte kommen vom Konto selbst.
 //
-// Funktionen ohne "_" am Ende kann jeder Besucher der Freigabe-Seite aufrufen.
+// Funktionen ohne "_" am Ende könnte ein Besucher von außen aufrufen.
 // Deshalb enden alle internen Funktionen auf "_".
 
 const PROJECT = 'FIREBASE_PROJEKT_ID';
@@ -9,23 +9,29 @@ const API_KEY = 'FIREBASE_API_KEY';
 const AUTH = 'https://identitytoolkit.googleapis.com';
 const DB = 'https://firestore.googleapis.com';
 const CODE_SEC = 600, MAX_TRIES = 5, MAX_CODES = 5, WAIT_DAYS = 7;
-// Mails für alle zusammen, getrennt für neue Konten (c), vergessene Passwörter (p) und Meldungen (m). Gmail erlaubt 100 am Tag.
-const PER_DAY = { c: 50, p: 20, m: 10 }, PER_HOUR = { c: 20, p: 10, m: 5 }, MAX_OPEN = 30;
+// Mails für alle zusammen, getrennt für neue Konten (c), vergessene Passwörter (p), Löschen über die Webseite (x) und Meldungen (m). Gmail erlaubt 100 am Tag.
+const PER_DAY = { c: 55, p: 20, x: 10, m: 10 }, PER_HOUR = { c: 25, p: 10, x: 5, m: 5 };
+// Schutz gegen Massen-Anmeldungen: So viele neue Konten gibt es höchstens am Tag und in der Stunde, dazu am Tag je Postfach und je Domain.
+// Für die großen Mail-Anbieter gilt die Grenze je Domain nicht.
+const NEU_TAG = 100, NEU_STUNDE = 30, NEU_POSTFACH = 3, NEU_DOMAIN = 10;
+const ANBIETER = /^(gmail\.com|(icloud|me|mac|appleid|ymail|msn|protonmail)\.com|outlook\.(com|de|at|fr|it|es)|(hotmail|live)\.(com|de|at|ch|fr|it|es|nl|co\.uk)|yahoo\.(com|de|fr|it|es|co\.uk)|aol\.(com|de)|gmx\.(de|net|at|ch|com|org)|(web|t-online|magenta|freenet|arcor|vodafone|posteo)\.de|posteo\.net|mailbox\.org|proton\.me|bluewin\.ch)$/;
 
-// Mails an Nutzer in der Sprache, die ihre App mitschickt (l), sonst auf Deutsch. Mails an den Betreiber und die Freigabe-Seite sind immer deutsch.
+// Mails an Nutzer in der Sprache, die ihre App mitschickt (l), sonst auf Deutsch. Mails an den Betreiber sind immer deutsch.
 const MAILS = {
   de: {
     neu: 'Dein Code für Eisento', passwort: 'Eisento: Code für dein neues Passwort',
     code: ['Dein Code: ', '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du das nicht warst, kannst du diese Mail ignorieren.'],
-    ja: ['Willkommen bei Eisento', 'Dein Konto wurde zugelassen. Öffne die App und lege dein Profil an.'],
-    nein: ['Deine Anmeldung bei Eisento', 'Deine Anmeldung wurde nicht zugelassen. Deine Daten wurden gelöscht.'],
+    loeschen: 'Eisento: Code zum Löschen deines Kontos',
+    codeWeg: ['Mit diesem Code wird dein Konto bei Eisento endgültig gelöscht: ', '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du dein Konto behalten möchtest, ignoriere diese Mail. Dann passiert nichts.'],
+    ja: ['Willkommen bei Eisento', 'Dein Konto ist fertig. Öffne die App und lege dein Profil an.'],
     weg: ['Dein Konto bei Eisento', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.']
   },
   en: {
     neu: 'Your code for Eisento', passwort: 'Eisento: Code for your new password',
     code: ['Your code: ', '\n\nIt is valid for 10 minutes. Don’t share it with anyone.\nIf this wasn’t you, you can ignore this email.'],
-    ja: ['Welcome to Eisento', 'Your account has been approved. Open the app and set up your profile.'],
-    nein: ['Your sign-up for Eisento', 'Your sign-up was not approved. Your data has been deleted.'],
+    loeschen: 'Eisento: Code to delete your account',
+    codeWeg: ['This code permanently deletes your Eisento account: ', '\n\nIt is valid for 10 minutes. Don’t share it with anyone.\nIf you want to keep your account, ignore this email. Nothing will happen.'],
+    ja: ['Welcome to Eisento', 'Your account is ready. Open the app and set up your profile.'],
     weg: ['Your Eisento account', 'Your account was deleted by the operator, along with your profile, friendships and shared plans. The workouts on your device are kept.']
   }
 };
@@ -34,7 +40,7 @@ function sprache_(l) { return typeof l === 'string' && Object.prototype.hasOwnPr
 // Einmal im Editor ausführen: richtet das tägliche Aufräumen ein und prüft die Verbindung.
 // Das Ergebnis steht im Ausführungsprotokoll.
 function setup() {
-  // Besucher der Freigabe-Seite könnten setup aufrufen, für sie ist die Adresse leer.
+  // Von außen aufgerufen ist die Adresse leer.
   if (Session.getActiveUser().getEmail() !== Session.getEffectiveUser().getEmail()) return;
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cleanup')) {
     ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(4).create();
@@ -56,8 +62,8 @@ function doPost(e) {
   let r;
   try {
     const q = JSON.parse(e.postData.contents);
-    const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
-      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_, block: block_, report: report_, reportDone: reportDone_,
+    const f = { sendCode: sendCode_, checkCode: checkCode_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_, sendDelete: sendDelete_, checkDelete: checkDelete_,
+      adminList: adminList_, adminDelete: adminDelete_, adminSet: adminSet_, block: block_, report: report_, reportDone: reportDone_,
       pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_, pushFreund: pushFreund_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
@@ -83,42 +89,61 @@ function checkCode_(q) {
   return { ok: true };
 }
 
-// Bitte um Freigabe: geht als Mail an das App-Konto. Name und Nachricht liegen bis zur Entscheidung nur hier.
-function request_(q) {
-  const u = user_(q);
-  if (!u.emailVerified) fail_('email_not_confirmed');
-  if (approved_(u)) return { ok: true };
-  const name = String(q.name || '').toLowerCase(), msg = String(q.msg || '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 300);
-  if (!/^[a-z0-9_]{3,20}$/.test(name)) fail_('username_invalid');
-  if (msg.length < 3) fail_('msg_missing');
-  const P = PropertiesService.getScriptProperties();
-  const neu = locked_(() => {
-    if (P.getProperty('u_' + u.localId)) return false;
-    if (P.getKeys().filter(k => k.startsWith('r_')).length >= MAX_OPEN) fail_('requests_full');
-    // Rest für die Antworten auf Anfragen aufheben
-    if (MailApp.getRemainingDailyQuota() < 5) fail_('mail_limit');
-    const token = random_(), h = hash_(token);
-    mail_(Session.getEffectiveUser().getEmail(), 'Eisento: ' + name + ' möchte beitreten',
-      'E-Mail: ' + u.email + '\nWunschname: ' + name +
-      '\n\nZulassen oder ablehnen:\n' + ScriptApp.getService().getUrl() + '?a=' + token +
-      '\n\nDas Öffnen des Links entscheidet noch nichts. Ohne Antwort wird das Konto nach ' + WAIT_DAYS + ' Tagen gelöscht.' +
-      '\nLeite diese Mail nicht weiter: Wer den Link hat, kann entscheiden.' +
-      '\n\n----------\nAb hier schreibt der Bewerber selbst. Links wurden unbrauchbar gemacht.\n' + noLinks_(msg));
-    P.setProperty('r_' + h, JSON.stringify({ uid: u.localId, email: u.email, name: name, msg: msg, l: sprache_(q.l) }));
-    P.setProperty('u_' + u.localId, h);
-    return true;
-  });
-  if (neu) melde_('a');
-  return { ok: true };
-}
+// Die App ruft das auf, solange ein Konto noch nicht zugelassen ist. Mit bestätigter E-Mail wird es das hier, egal ob per Code oder per Link bestätigt.
 function state_(q) {
   const u = user_(q);
-  // Der Betreiber muss sich nicht selbst zulassen: Sein Code kam in genau dem Postfach an, in dem dieses Skript läuft.
-  if (u.emailVerified && owner_(u) && !approved_(u)) {
-    locked_(() => { rights_(u.localId, { approved: true }); forget_(u.localId); });
-    return { ok: true, waiting: false, approved: true };
+  if (!u.emailVerified) return { ok: true, approved: false };
+  if (!approved_(u)) zulassen_(u.localId);
+  return { ok: true, approved: true };
+}
+function zulassen_(uid) {
+  const r = locked_(() => {
+    // Mit Sperre frisch nachsehen: Zwei Anfragen zugleich zählen nur einmal, ein inzwischen gelöschtes Konto bleibt gelöscht.
+    const l = admin_('accounts:lookup', { localId: [uid] }), k = l.users && l.users[0];
+    if (!k || !k.emailVerified) fail_('not_signed_in');
+    if (approved_(k)) return '';
+    // Der Betreiber kommt immer hinein: Seine bestätigte Adresse ist das Postfach, in dem dieses Skript läuft.
+    const voll = owner_(k) ? '' : platz_(k.email);
+    if (!voll) { rights_(uid, { approved: true }); forget_(uid); }
+    return voll || (owner_(k) ? '' : 'neu');
+  });
+  if (r === 'tag' || r === 'erstmals') {
+    if (r === 'erstmals') try {
+      mail_(Session.getEffectiveUser().getEmail(), 'Eisento: Sehr viele neue Anmeldungen', 'Die Grenze für neue Konten ist erreicht (' + NEU_STUNDE + ' in der Stunde, ' + NEU_TAG + ' am Tag). Weitere müssen warten.' +
+        '\n\nSieh im Admin-Bereich nach, ob die neuen Konten echt aussehen. Diese Mail kommt höchstens einmal am Tag.');
+    } catch (err) { console.error(err && err.stack || err); }
+    fail_('signup_full');
   }
-  return { ok: true, waiting: !!PropertiesService.getScriptProperties().getProperty('u_' + u.localId) };
+  // Höchstens eine Mitteilung in der Stunde, auch wenn viele kommen.
+  const C = CacheService.getScriptCache();
+  if (r === 'neu' && !C.get('neuesKonto')) { C.put('neuesKonto', '1', 3600); melde_('a'); }
+}
+// Ist noch Platz für ein neues Konto? Zählt nur, was wirklich zugelassen wird. Nur innerhalb von locked_ aufrufen.
+// Gibt '' zurück, sonst 'tag', beim ersten Erreichen einer Grenze für alle 'erstmals'. Postfach und Domain stehen nur als kurzer Hash da und nur bis zum nächsten Tag.
+function platz_(email) {
+  const P = PropertiesService.getScriptProperties(), h = Math.floor(Date.now() / 36e5), d = Math.floor(h / 24);
+  let b = JSON.parse(P.getProperty('neueKonten') || '{}');
+  if (b.d !== d) b = { d: d, n: 0, p: {} };
+  if (b.h !== h) { b.h = h; b.s = 0; }
+  if (b.n >= NEU_TAG || b.s >= NEU_STUNDE) {
+    if (b.v) return 'tag';
+    b.v = 1; P.setProperty('neueKonten', JSON.stringify(b)); return 'erstmals';
+  }
+  const x = postfach_(email), k = [[hash_(x.name).slice(0, 12), NEU_POSTFACH]];
+  if (!ANBIETER.test(x.domain)) k.push([hash_(x.domain).slice(0, 12), NEU_DOMAIN]);
+  if (k.some(y => (b.p[y[0]] || 0) >= y[1])) return 'tag';
+  k.forEach(y => { b.p[y[0]] = (b.p[y[0]] || 0) + 1; });
+  b.n++; b.s++;
+  P.setProperty('neueKonten', JSON.stringify(b));
+  return '';
+}
+// max+gym@gmail.com und m.a.x@googlemail.com sind dasselbe Postfach. Bei der Domain zählen Unterdomains zusammen.
+function postfach_(email) {
+  const e = String(email).toLowerCase(), i = e.lastIndexOf('@'), teile = e.slice(i + 1).split('.');
+  let name = e.slice(0, i).split('+')[0], domain = teile.slice(teile.length > 2 && teile[teile.length - 2].length < 4 ? -3 : -2).join('.');
+  if (domain === 'googlemail.com') domain = 'gmail.com';
+  if (domain === 'gmail.com') name = name.replace(/\./g, '');
+  return { name: name + '@' + domain, domain: domain };
 }
 
 // Passwort vergessen. Die Antwort verrät nicht, ob es das Konto gibt.
@@ -153,6 +178,30 @@ function deleteAccount_(q) {
   return { ok: true };
 }
 
+// Konto löschen über die Webseite docs/konto-loeschen.html, ohne App und ohne Passwort. Der Code geht an das Postfach des Kontos.
+// Wie bei sendReset_ verrät die Antwort nicht, ob es das Konto gibt, und nur wer den Code angefordert hat, kann ihn einlösen.
+function deleteKey_(q, email) {
+  const id = String(q.id || '');
+  if (!/^[\w+\/=-]{20,80}$/.test(id)) fail_('error');
+  return 'd_' + hash_(email + '|' + id);
+}
+function sendDelete_(q) {
+  const e = email_(q.email), key = deleteKey_(q, e);
+  if (!budget_('x')) fail_('mail_limit');
+  const u = byEmail_(e);
+  if (u) { try { mailCode_('x', 'd_' + u.localId, key, u.email, 8, 'loeschen', q.l); } catch (err) { if (!err.app) throw err; } }
+  return { ok: true };
+}
+function checkDelete_(q) {
+  const e = email_(q.email);
+  useCode_(deleteKey_(q, e), e, q.code);
+  locked_(() => {
+    const u = byEmail_(e);
+    if (u) erase_(u.localId, approved_(u));
+  });
+  return { ok: true };
+}
+
 function fresh_(q) { if (!(claims_(q.token).auth_time > Date.now() / 1000 - 300)) fail_('reauth_required'); }
 
 // ---------- Admin-Bereich ----------
@@ -169,28 +218,17 @@ function boss_(q) {
 function rights_(uid, o) { admin_('accounts:update', { localId: uid, customAttributes: JSON.stringify(o) }); }
 
 function adminList_(q) {
-  const b = boss_(q), P = PropertiesService.getScriptProperties(), names = {}, asks = {};
+  const b = boss_(q), names = {};
   let next = '';
   do {
     const r = db_('GET', '/projects/' + PROJECT + '/databases/(default)/documents/public?pageSize=300&mask.fieldPaths=username' + (next ? '&pageToken=' + encodeURIComponent(next) : '')) || {};
     (r.documents || []).forEach(d => { names[d.name.split('/').pop()] = d.fields && d.fields.username ? d.fields.username.stringValue : ''; });
     next = r.nextPageToken || '';
   } while (next);
-  P.getKeys().filter(k => k.startsWith('r_')).forEach(k => { const s = P.getProperty(k); if (s) { const r = JSON.parse(s); asks[r.uid] = r; } });
   return { ok: true, owner: owner_(b), reports: reports_(b), users: users_().map(u => {
-    const a = asks[u.localId], ok = approved_(u);
-    return { id: u.localId, email: u.email || '', name: names[u.localId] || (a && !ok ? a.name : ''), msg: a && !ok ? a.msg : '', at: +u.createdAt,
-      state: ok ? 'ok' : a ? 'wait' : 'open', role: !isAdmin_(u) ? '' : owner_(u) ? 'owner' : 'admin' };
+    return { id: u.localId, email: u.email || '', name: names[u.localId] || '', at: +u.createdAt,
+      state: approved_(u) ? 'ok' : 'open', role: !isAdmin_(u) ? '' : owner_(u) ? 'owner' : 'admin' };
   }) };
-}
-function adminDecide_(q) {
-  boss_(q);
-  return locked_(() => {
-    const P = PropertiesService.getScriptProperties(), h = P.getProperty('u_' + String(q.uid || '')), s = h && P.getProperty('r_' + h);
-    if (!s) fail_('already_decided');
-    settle_(JSON.parse(s), q.yes);
-    return { ok: true };
-  });
 }
 // Löschen geht ohne Passwort, so gewünscht. Die App fragt vorher nach.
 function adminDelete_(q) {
@@ -297,51 +335,25 @@ function reportDone_(q) {
   return { ok: true };
 }
 
-// ---------- Freigabe-Seite ----------
+// Wer einen alten Link aus einer Freigabe-Mail öffnet, landet hier.
+function doGet() { return ContentService.createTextOutput('Eisento: Hier ist nichts zu tun. Neue Konten brauchen keine Freigabe mehr.'); }
 
-function doGet(e) {
-  const r = read_(e.parameter.a);
-  const t = HtmlService.createTemplate(
-    '<!doctype html><html lang="de"><head><base target="_top"><style>body{font:18px system-ui;max-width:460px;margin:32px auto;padding:0 16px}' +
-    'button{font:600 18px system-ui;width:100%;padding:16px;margin-top:12px;border-radius:8px;border:2px solid #111;background:#fff}' +
-    '#y{background:#111;color:#fff}dt{color:#666;margin-top:14px}dd{margin:0;overflow-wrap:anywhere}</style></head><body>' +
-    '<? if (r) { ?><h1>Neue Anmeldung</h1><dl><dt>E-Mail</dt><dd><?= r.email ?></dd><dt>Wunschname</dt><dd><?= r.name ?></dd><dt>Nachricht</dt><dd><?= r.msg ?></dd></dl>' +
-    '<div id="b"><button id="y">Zulassen</button><button id="n">Ablehnen und Daten löschen</button></div><p id="s" role="status"></p>' +
-    '<script>const T=<?!= token ?>;function go(ja){document.querySelectorAll("button").forEach(b=>b.disabled=true);document.getElementById("s").textContent="Moment …";' +
-    'google.script.run.withSuccessHandler(m=>{document.getElementById("b").remove();document.getElementById("s").textContent=m})' +
-    '.withFailureHandler(()=>{document.querySelectorAll("button").forEach(b=>b.disabled=false);document.getElementById("s").textContent="Das hat nicht geklappt. Bitte noch einmal."}).decide(T,ja)}' +
-    'document.getElementById("y").onclick=()=>go(true);document.getElementById("n").onclick=()=>go(false)</script>' +
-    '<? } else { ?><h1>Eisento</h1><p>Hier ist nichts offen. Der Link wurde schon benutzt oder ist abgelaufen.</p><? } ?></body></html>');
-  t.r = r;
-  t.token = r ? JSON.stringify(e.parameter.a) : '""';
-  return t.evaluate().setTitle('Eisento').addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-// Von der Freigabe-Seite aufgerufen. Der geheime Link aus der Mail ist die Berechtigung und gilt einmal.
-function decide(token, yes) {
-  return locked_(() => {
-    const r = read_(token);
-    if (!r) return 'Darüber wurde schon entschieden.';
-    return settle_(r, yes);
+// Bis Version 7 gab der Betreiber neue Konten von Hand frei. Wer da noch wartet, kommt jetzt hinein und erfährt es per Mail.
+// Der Vermerk mit Name und Nachricht wird gelöscht.
+function wartende_() {
+  const P = PropertiesService.getScriptProperties();
+  P.getKeys().filter(k => k.startsWith('r_')).forEach(k => {
+    try {
+      const r = locked_(() => {
+        const s = P.getProperty(k); if (!s) return null;
+        const o = JSON.parse(s), l = admin_('accounts:lookup', { localId: [o.uid] }), u = l.users && l.users[0], ja = !!u && !!u.emailVerified && !approved_(u);
+        if (ja) rights_(o.uid, { approved: true });
+        P.deleteProperty(k); P.deleteProperty('u_' + o.uid);
+        return ja ? o : null;
+      });
+      if (r) { const M = MAILS[sprache_(r.l)]; mail_(r.email, M.ja[0], M.ja[1]); }
+    } catch (err) { console.error(err && err.stack || err); }
   });
-}
-// Zulassen oder ablehnen, vom Link in der Mail oder aus dem Admin-Bereich. Nur innerhalb von locked_ aufrufen.
-function settle_(r, yes) {
-  const M = MAILS[sprache_(r.l)];
-  if (yes === true) {
-    rights_(r.uid, { approved: true });
-    forget_(r.uid);
-    try { mail_(r.email, M.ja[0], M.ja[1]); } catch (e) {}
-    return r.name + ' ist zugelassen.';
-  }
-  if (yes !== false) fail_('error');
-  erase_(r.uid);
-  try { mail_(r.email, M.nein[0], M.nein[1]); } catch (e) {}
-  return 'Abgelehnt. Die Daten sind gelöscht.';
-}
-function read_(token) {
-  if (!/^[0-9a-f]{64}$/.test(String(token || ''))) return null;
-  const s = PropertiesService.getScriptProperties().getProperty('r_' + hash_(token));
-  return s ? JSON.parse(s) : null;
 }
 function forget_(uid) {
   const P = PropertiesService.getScriptProperties(), h = P.getProperty('u_' + uid);
@@ -369,10 +381,13 @@ function erase_(uid, mark) {
   admin_('accounts:delete', { localId: uid });
 }
 
-// Täglich: Konten löschen, die nach 7 Tagen nicht bestätigt oder nicht zugelassen sind.
-// Nur der Zeitplan darf das starten: Seine Kennung kennt kein Besucher der Freigabe-Seite.
+// Täglich: Konten löschen, die nach 7 Tagen nicht bestätigt sind.
+// Nur der Zeitplan darf das starten: Seine Kennung kennt niemand außerhalb.
 function cleanup(e) {
   if (!e || !ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
+  wartende_();
+  const Z = PropertiesService.getScriptProperties();
+  if (JSON.parse(Z.getProperty('neueKonten') || '{}').d !== Math.floor(Date.now() / 864e5)) Z.deleteProperty('neueKonten');
   const limit = Date.now() - WAIT_DAYS * 864e5;
   const old = users_().filter(u => !approved_(u) && +u.createdAt < limit).map(u => u.localId);
   // Kurz vor dem Löschen noch einmal nachsehen: Inzwischen kann das Konto zugelassen sein.
@@ -515,7 +530,7 @@ function pushMit_(P, urls, bodies) {
 
 // ---------- Andere Meldungen ----------
 
-// a: neue Anmeldung wartet (nur Admins), f: Freundschaftsanfrage, g: Anfrage angenommen, r: Admin-Rechte geändert, p: neues Passwort angefordert, u: Update.
+// a: neues Konto oder Meldung (nur Admins), f: Freundschaftsanfrage, g: Anfrage angenommen, r: Admin-Rechte geändert, p: neues Passwort angefordert, u: Update.
 // Für jede eingeschaltete Art hinterlegt das Gerät eine Nachricht, die es selbst für sich verschlüsselt hat. Das Skript reicht sie nur weiter.
 const ARTEN = ['a', 'f', 'g', 'r', 'p', 'u'], NEU_ID = /^[0-9a-z-]{1,24}$/, NEU_URL = 'https://denn1su.github.io/gym-app/neu.json', FREUND_JE_STUNDE = 20;
 function pushArten_(m, u) {
@@ -719,14 +734,15 @@ function mail_(to, subject, text) {
 function noLinks_(s) { return s.replace(/:\/\//g, ': / /').replace(/[.。．｡](?=[^\s])/g, ' . ').replace(/@/g, ' at '); }
 
 // Zählt Code-Mails aller Nutzer zusammen. Ohne "add" wird nur nachgesehen, ob noch etwas übrig ist.
+// "d" und "h" sind als Art vergeben: Darunter stehen Tag und Stunde.
 function budget_(kind, add) {
   const P = PropertiesService.getScriptProperties(), h = Math.floor(Date.now() / 36e5), d = Math.floor(h / 24);
   let b = JSON.parse(P.getProperty('budget') || '{}');
   if (b.d !== d) b = { d: d };
-  if (b.h !== h) { b.h = h; b.hc = b.hp = b.hm = 0; }
+  if (b.h !== h) { b.h = h; b.hc = b.hp = b.hx = b.hm = 0; }
   const day = b[kind] || 0, hour = b['h' + kind] || 0;
-  // Rest für Freigabe-Mails aufheben
-  if (day >= PER_DAY[kind] || hour >= PER_HOUR[kind] || MailApp.getRemainingDailyQuota() < 15) return false;
+  // Ein paar Mails für Hinweise an Nutzer und Betreiber aufheben
+  if (day >= PER_DAY[kind] || hour >= PER_HOUR[kind] || MailApp.getRemainingDailyQuota() < 5) return false;
   if (add) { b[kind] = day + 1; b['h' + kind] = hour + 1; P.setProperty('budget', JSON.stringify(b)); }
   return true;
 }
@@ -743,8 +759,8 @@ function mailCode_(kind, who, key, to, digits, art, l) {
     C.put('w' + who, '1', 60);
     C.put(key, JSON.stringify({ h: codeHash_(key, to, code), n: 0, exp: Date.now() + CODE_SEC * 1000 }), CODE_SEC);
   });
-  const M = MAILS[sprache_(l)];
-  mail_(to, M[art], M.code[0] + code + M.code[1]);
+  const M = MAILS[sprache_(l)], T = art === 'loeschen' ? M.codeWeg : M.code;
+  mail_(to, M[art], T[0] + code + T[1]);
 }
 function codeHash_(key, email, code) { return hash_(key + '|' + String(email).toLowerCase() + '|' + code); }
 function useCode_(key, email, code) {
