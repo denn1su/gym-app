@@ -130,6 +130,17 @@ await sicht(b,'hidden');ok('App verlassen: zuletzt online',await (async()=>{for(
 await sicht(b,'visible');ok('wieder da',await bis(async()=>await an(a)==='jetzt online'));
 await raus1(b);await tab(b,'tools');await b.click('main [data-v=settings]');await b.click('[data-a=setTog][data-v=online]');ok('ausgeschaltet: nichts mehr zu sehen',await bis(async()=>await an(a)===''));await chat(b);await b.waitForTimeout(500);ok('und auch bei anderen nicht',await an(b)==='');await sende(b,'Bin noch da');await ruck();await a.waitForSelector('text=Bin noch da');ok('auch eine Nachricht verrät es nicht',await an(a)==='');
 
+/* ---- Dauereintrag: Ein einzelner Termin geht an den Freund, beim Beenden bekommt er die Absage, seiner bleibt ihm ---- */
+await raus1(a);{const vor=(await pl(a)).length,hat=(await pl(b)).length,s=async()=>(await pl(a)).filter(x=>x.s);
+const heute=new Date(),in7=await a.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+27);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)});
+await tab(a,'history');await a.click('main [data-a=tpNew]');await a.fill('#tpD',in7);await a.click('#tpB .chip:nth-child(2)');await a.selectOption('#tpR','1');ok('Dauereintrag: niemand eingeladen',!await a.isVisible('#tpB .chip')&&/gehört erst mal dir/.test(await a.textContent('#tpB')));
+await a.selectOption('#tpE','1');await a.click('#tpOk');await a.waitForSelector('.sheet [data-a=shareTo]');ok('13 Termine, nichts verschickt',(await s()).length===13&&(await pl(a)).length===vor+13&&(await s()).every(x=>!x.mit.length));
+await a.click('.sheet [data-a=shareTo]');await a.click('[data-a=shareGo]');ok('nur einer geht hinaus',await bis(async()=>(await s()).filter(x=>x.mit.length).length===1));if(await a.locator('#bd').count())await zu(a);
+await b.reload();await chat(b);await b.locator('.bl .btn:has-text("Bin dabei")').last().click();ok('Freund hat genau einen',await bis(async()=>(await pl(b)).length===hat+1));await chat(a);ok('Zusage steht am Termin',await bis(async()=>(await s()).some(x=>(x.ja||[]).includes('bob'))));await raus1(a);
+const id=(await s())[0].id;await a.evaluate(v=>window.EISEN.A.tpOpen({v}),id);await a.click('.sheet [data-a=tpDel]');await a.click('#sdA');ok('Nachfrage nennt den Freund',/bob bekommt eine Absage/.test(await a.textContent('.sheet')));
+const k=await a.locator('#askOk').boundingBox();await a.mouse.move(k.x+50,k.y+20);await a.mouse.down();await a.waitForTimeout(1200);await a.mouse.up();ok('alle weg, anderes bleibt',(await pl(a)).length===vor);
+ok('Freund bekommt die Absage, behält sein Training',await bis(async()=>{const l=await pl(b);return l.length===hat+1&&l.some(x=>(x.nein||[]).includes('anna')&&x.von==='')}));await chat(a)}
+
 /* ---- Anfrage zurückziehen: offen und schon abgelehnt sieht gleich aus ---- */
 const c=await mk();await neu(c,'carl');await raus1(a);
 const frage=async()=>{await tab(a,'friends');await a.fill('#frName','carl');await a.click('main [type=submit]');await a.waitForSelector('[data-a=frWeg]')},weg=async()=>{await a.click('[data-a=frWeg]');await shot(a,'zurueckziehen');await a.click('#bd .btn:not(.ghost)');await a.waitForSelector('.toast:has-text("Anfrage zurückgezogen")');return a.waitForSelector('[data-a=frWeg]',{state:'detached'}).then(()=>true,()=>false)},stand=async()=>(await docs('friendships')).find(d=>d.name.includes(c.uid))?.fields.status.stringValue;
