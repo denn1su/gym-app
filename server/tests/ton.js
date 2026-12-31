@@ -1,4 +1,4 @@
-// EISEN-Ton: Pause, Level-Aufstieg, Chat, stille Mitteilung bei offener App, Schalter und Hinweise in den Einstellungen.
+// Eisento-Ton: Pause, Level-Aufstieg, Chat, stille Mitteilung bei offener App, Schalter und Hinweise in den Einstellungen.
 // Braucht nur "python3 -m http.server 8098 -d docs" und Playwright. Neue Nachrichten im echten Chat prüft chat.js.
 const {chromium,devices}=require('./pw');
 const B='http://localhost:8098/',ok=(n,c)=>{console.log(c?'ok  ':'FEHLER',n);if(!c)process.exitCode=1},warte=ms=>new Promise(r=>setTimeout(r,ms));

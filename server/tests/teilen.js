@@ -28,7 +28,7 @@ const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.ex
 
   const b = await neu([]);
   const rein = async c => { await b.click('[data-a=tab][data-v=plans]'); await b.click('[data-a=importPlan]'); await b.fill('#imc', c); await b.click('#imok'); await b.waitForSelector('[data-a=dayTab]') };
-  await rein(`Mein Training „Rücken“ für EISEN:\n\n${c1}`); await shot(b, 'empfangen');
+  await rein(`Mein Training „Rücken“ für Eisento:\n\n${c1}`); await shot(b, 'empfangen');
   let s = await S(b), q = s.plans[0];
   ok('nur ein Plan mit nur diesem Tag', s.plans.length === 1 && q.name === 'Rücken' && q.days.length === 1 && q.days[0].name === 'Rücken');
   ok('Sätze, Wiederholungen, Pause und Gewicht stimmen', q.days[0].items.length === 2 && q.days[0].items[0].exId === 'kh_rudern' && q.days[0].items.every(i => i.sets === 4 && i.repMin === 6 && i.repMax === 10 && i.rest === 120) && q.days[0].items[0].weight === 32.5);

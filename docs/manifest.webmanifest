@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "EISEN – Trainingslog",
-  "short_name": "EISEN",
+  "name": "Eisento – Trainingslog",
+  "short_name": "Eisento",
   "description": "Trainingspläne, Sätze, Pausentimer und Fortschritt. Läuft offline.",
   "lang": "de",
   "start_url": "./",

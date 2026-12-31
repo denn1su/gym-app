@@ -1,4 +1,4 @@
-// Kilo in 3D: Zeichner lädt, Farben, Kleidung, alle Dateien vollständig, Rückfall auf die fertigen Bilder. Braucht WebGL 2, hier in Software. Aufruf wie kalender.js, Anleitung in der README.
+// Ferrito in 3D: Zeichner lädt, Farben, Kleidung, alle Dateien vollständig, Rückfall auf die fertigen Bilder. Braucht WebGL 2, hier in Software. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('./pw'), A = require('assert'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHOTS, ORT = path.join(__dirname, '../../docs/img/kilo/');
 const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); };
@@ -19,7 +19,7 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const stark = await mal('555555|blau|'); A(Math.abs(stark.voll - blau.voll) > .004, 'Muskeln ändern den Umriss');
   if (SHOTS) await p.screenshot({ path: SHOTS + '/k3-probe.png' });
   await p.close();
-  // Startseite: zu jedem Hantelbild Weg und Tiefe, Kilo steht im Bild, und ein Tipp wechselt das Motiv samt Kilo
+  // Startseite: zu jedem Hantelbild Weg und Tiefe, Ferrito steht im Bild, und ein Tipp wechselt das Motiv samt Ferrito
   const h = await seite({ reducedMotion: 'reduce' }); await h.goto(URL); await h.waitForSelector('.hero.bild>canvas.da');
   const heim = () => h.evaluate(() => { const c = document.querySelector('.hero.bild>canvas'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 200; return { voll: n / (q.length / 4), img: document.querySelector('.hero.bild>img').getAttribute('src'), nr: c.dataset.nr }; });
   const gesehen = new Set(); for (let i = 0; i < 5; i++) { await h.waitForFunction(() => { const c = document.querySelector('.hero.bild>canvas'); return c.dataset.da === c.dataset.nr && c.classList.contains('da'); }); const x = await heim(); A(x.voll > .01 && x.voll < .2, `${x.img}: ${x.voll}`); A(x.nr.startsWith(x.img.match(/start\/(\w+)\.webp/)[1])); gesehen.add(x.img); if (SHOTS) await h.screenshot({ path: `${SHOTS}/k3-heim${i}.png` }); await h.locator('.hero.bild>img').click({ position: { x: 300, y: 60 } }); }
@@ -50,17 +50,17 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
       const p = H.p.bar || H.hand[0].map((x, k) => (x + H.hand[1][k]) / 2), d = p.map((x, k) => x - H.M[12 + k]), q = [0, 1, 2].map(k => d[0] * H.M[k * 4] + d[1] * H.M[k * 4 + 1] + d[2] * H.M[k * 4 + 2]), w = -H.kopf * Math.PI / 180, y = q[1] * Math.cos(w) - (q[2] - 1.66) * Math.sin(w), z = q[1] * Math.sin(w) + (q[2] - 1.66) * Math.cos(w);
       if (Math.hypot(q[0] / .62, (y - .02) / .58, (z - .82) / .66) < .9 || Math.hypot(q[0] / .4, (y + .72) / .42, (z - .42) / .28) < .85) aus.push(id + ' Stange im Kopf'); }
     return [...new Set(aus)]; }), []);
-  // Im Training macht Kilo die Übung vor, die Scheiben folgen dem Gewicht. Eigene Übungen zeigen weiter die Gewichte
+  // Im Training macht Ferrito die Übung vor, die Scheiben folgen dem Gewicht. Eigene Übungen zeigen weiter die Gewichte
   const stand = JSON.parse(await u.evaluate(() => window.__eisenExport())), ein = (i, exId) => ({ id: 'e' + i, exId, repMin: 8, repMax: 12, rest: 90, note: '', sets: [{ w: 60, r: 8, type: 'N', rpe: null, done: false }] });
   stand.exercises.push({ id: 'eigen1', name: 'Mein Langhanteldrücken', muscle: 'Brust', custom: true }); stand.settings.hintSeen = true; stand.updatedAt = Date.now() + 1e9; stand.current = { id: 'c1', planId: null, dayId: null, name: 'Test', planName: '', start: Date.now() - 6e4, prs: [], entries: [ein(1, 'squat'), ein(2, 'eigen1')] };
   await u.evaluate(s => sessionStorage.setItem('stand', JSON.stringify(s)), stand); await u.reload(); await u.waitForFunction(() => window.EISEN); await u.evaluate(() => window.EISEN.go('workout'));
   await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3); const pl = () => u.evaluate(() => document.querySelector('#rod .ueb').dataset.pl); A.equal(await pl(), '20');
   const voll = await u.evaluate(() => { const c = document.querySelector('#rod .ueb'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 200; return n / (q.length / 4); }); A(voll > .08 && voll < .9, 'Übung gemalt: ' + voll); if (SHOTS) await u.screenshot({ path: SHOTS + '/k3-uebung.png' });
-  // Kleines Handy: Kilo bleibt erkennbar, „Satz fertig“ bleibt über der Leiste. Ganz kleines: Gewichte wie bisher
+  // Kleines Handy: Ferrito bleibt erkennbar, „Satz fertig“ bleibt über der Leiste. Ganz kleines: Gewichte wie bisher
   const gross = u.viewportSize(), neu = h => u.setViewportSize({ width: 375, height: h }).then(() => u.evaluate(() => { window.EISEN.go('home'); window.EISEN.go('workout'); }));
   await neu(667); await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3); const eng = await u.evaluate(() => [document.querySelector('#rod .ueb').offsetHeight, document.querySelector('.wbar').getBoundingClientRect().top - document.querySelector('.fertig').getBoundingClientRect().bottom]); A(eng[0] >= 126 && eng[1] >= 0, 'kleines Handy: ' + eng);
   await neu(568); A.equal(await u.locator('#rod .ueb').count(), 0); await u.setViewportSize(gross); await neu(gross.height); await u.waitForFunction(() => document.querySelector('#rod .ueb')?.dataset.k3);
-  await u.evaluate(() => { window.c0 = document.querySelector('#rod .ueb'); document.querySelector('[data-a=rStep][data-v="1"]').click(); }); A(await u.evaluate(() => window.c0 === document.querySelector('#rod .ueb')), 'Kilo beginnt bei jedem Tipp neu');
+  await u.evaluate(() => { window.c0 = document.querySelector('#rod .ueb'); document.querySelector('[data-a=rStep][data-v="1"]').click(); }); A(await u.evaluate(() => window.c0 === document.querySelector('#rod .ueb')), 'Ferrito beginnt bei jedem Tipp neu');
   await u.evaluate(() => document.querySelector('[data-a=wStep][data-v="1"]').click()); A.equal(await pl(), '20,1.25');
   await u.evaluate(() => document.querySelector('[data-a=toEx][data-e="1"]').click()); await u.waitForSelector('#rod .raum'); A.equal(await u.locator('#rod .ueb').count(), 0); if (SHOTS) await u.screenshot({ path: SHOTS + '/k3-eigen.png' }); await u.close();
   // Geht 3D nicht, bleiben auch bei den Übungen aus der Auswahl die Gewichte

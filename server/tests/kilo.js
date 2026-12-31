@@ -1,4 +1,4 @@
-// Kilo in der App: Pause, Übung geschafft, Rekord, letzter Satz, Planen, Eiweißziel, leere Seiten, nie bei Fehlern. Aufruf wie kalender.js, Anleitung in der README.
+// Ferrito in der App: Pause, Übung geschafft, Rekord, letzter Satz, Planen, Eiweißziel, leere Seiten, nie bei Fehlern. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHOTS;
@@ -10,7 +10,7 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     await c.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } localStorage.setItem('eisen.tour', '1'); });
     const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
     const shot = async n => { if (SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/kilo-${n}-${w}.png` }); } };
-    // Hinweis mit Kilo: Bild geladen, ganz im Bild, Text dabei
+    // Hinweis mit Ferrito: Bild geladen, ganz im Bild, Text dabei
     const meldung = async (t, k) => {
       await p.waitForFunction(k => { const i = document.querySelector('.toast.mit .kilo'); return i && i.src.includes(k) && i.complete && i.naturalWidth; }, k);
       A.match(await p.textContent('.toast'), t); await p.waitForTimeout(400);
@@ -33,12 +33,12 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     const fertig = async (kg, wdh) => { await p.fill('.win', String(kg)); await p.fill('.rin', String(wdh)); await p.click('.fertig'); };
     await fertig(40, 8); await zeigt('/shake.webp', 'pause'); A.equal(await p.locator('.toast.mit').count(), 0, 'nach einem gewöhnlichen Satz stört nichts');
     const fest = () => p.evaluate(() => { scrollTo(0, 0); return document.querySelector('.rest .kilo').getBoundingClientRect().top - document.querySelector('.fertig').getBoundingClientRect().bottom; });
-    if (w === 390) A(await fest() >= -8, 'Kilo verdeckt „Satz fertig“: ' + await fest());
+    if (w === 390) A(await fest() >= -8, 'Ferrito verdeckt „Satz fertig“: ' + await fest());
     await fertig(40, 8); await meldung(/^Übung geschafft$/, '/stark.webp'); await shot('uebung');
     await p.click('.fertig'); await fertig(50, 8); await meldung(/^Neuer Rekord: 50 kg$/, '/heben.webp'); await shot('rekord');
     await p.waitForSelector('.toast', { state: 'detached' }); await fertig(50, 7); await meldung(/^Alles geschafft$/, '/klatsch.webp'); await shot('alles');
     await p.evaluate(() => window.EISEN.A.tAdd({ v: -9999 })); await zeigt('/heben.webp', 'weiter');
-    // Fehler und gewöhnliche Hinweise bleiben ohne Kilo
+    // Fehler und gewöhnliche Hinweise bleiben ohne Ferrito
     await p.evaluate(() => window.EISEN.toast('<b>x</b>')); A.equal(await p.locator('.toast .kilo').count(), 0); A.equal(await p.textContent('.toast'), '<b>x</b>');
     await p.evaluate(() => window.EISEN.toast('<i>x</i>', 'hi')); A.equal(await p.locator('.toast i').count(), 0, 'Text wird maskiert');
     await p.click('.wtop [data-a=finish]'); await p.click('#bd .btn:not(.ghost)'); await zeigt('/jubel.webp', 'ende');
@@ -51,5 +51,5 @@ const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHO
     await iss(); await meldung(/^Eiweißziel geschafft$/, '/stark.webp'); await shot('eiweiss'); await iss(); A.equal(await p.textContent('.toast'), 'Eingetragen');
     await c.close();
   }
-  A.deepEqual(errs, []); await b.close(); console.log('Kilo: alles in Ordnung');
+  A.deepEqual(errs, []); await b.close(); console.log('Ferrito: alles in Ordnung');
 })().catch(e => { console.error(e); process.exit(1); });

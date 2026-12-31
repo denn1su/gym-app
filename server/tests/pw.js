@@ -1,4 +1,4 @@
-// Playwright für die Tests: Die Tour, die sich sonst beim ersten Öffnen zeigt, gilt als erledigt, die Frage nach den Freigaben für Freunde als gestellt. Kilo in 3D ist aus (in Software zu langsam, dann zeichnet die App die fertigen Bilder; der Service Worker bekommt eine leere Datei, sonst installiert er sich nicht), außer mit newContext({ k3: true }). Die Sprache ist Deutsch, wenn der Test keine andere setzt. Nur tour.js und freigaben.js nehmen Playwright direkt.
+// Playwright für die Tests: Die Tour, die sich sonst beim ersten Öffnen zeigt, gilt als erledigt, die Frage nach den Freigaben für Freunde als gestellt. Ferrito in 3D ist aus (in Software zu langsam, dann zeichnet die App die fertigen Bilder; der Service Worker bekommt eine leere Datei, sonst installiert er sich nicht), außer mit newContext({ k3: true }). Die Sprache ist Deutsch, wenn der Test keine andere setzt. Nur tour.js und freigaben.js nehmen Playwright direkt.
 const pw = require('playwright'), start = pw.chromium.launch.bind(pw.chromium);
 const chromium = { launch: async o => {
   const b = await start(o), neu = b.newContext.bind(b);

@@ -50,7 +50,7 @@ console.log('ok   alle Texte übersetzt');
     const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForFunction(() => window.EISEN && document.querySelector('main')); return p;
   };
   const lang = p => p.evaluate(() => $t.s);
-  // Wer EISEN schon hat, bleibt bei Deutsch. Neue bekommen die Sprache des Geräts, sonst Englisch.
+  // Wer Eisento schon hat, bleibt bei Deutsch. Neue bekommen die Sprache des Geräts, sonst Englisch.
   for (const [locale, vorher, soll] of [['en-US', true, 'de'], ['de-AT', false, 'de'], ['en-US', false, 'en'], ['fr-FR', false, 'en']]) { const p = await neu({ locale, serviceWorkers: 'block' }, '', vorher); A.equal(await lang(p), soll, locale + vorher); await p.context().close(); }
   for (const s of ['xx', '__proto__', '<b>']) { const p = await neu({ serviceWorkers: 'block' }, s, true); A.equal(await lang(p), 'de', s); await p.context().close(); }
 
