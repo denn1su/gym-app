@@ -1,4 +1,4 @@
-// Kilo umfärben und anziehen: Freischalten nach Level, anprobieren, ein Teil je Platz, Bild, fremde und kaputte Angaben, Freigabe. Aufruf wie kalender.js, Anleitung in der README.
+// Ferrito umfärben und anziehen: Freischalten nach Level, anprobieren, ein Teil je Platz, Bild, fremde und kaputte Angaben, Freigabe. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHOTS, D = 864e5, MI = new Date('2026-12-23T18:00:00+01:00').getTime();
@@ -14,7 +14,7 @@ const wo = i => ({ id: 'w' + i, planId: null, dayId: null, name: 'Training', pla
     const mein = () => p.evaluate(() => JSON.parse(window.__eisenExport()).settings.kilo), da = t => p.waitForFunction(t => { const c = document.querySelector('canvas.mu'); return c && (c.dataset.da || '').endsWith(t); }, t);
     const shot = async n => { A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'zu breit: ' + n); if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/kleid-${n}-${width}.png` }); } };
     // Neu: nur Blau, Gold lässt sich anprobieren, aber nicht behalten
-    await setz(0); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Kilo' }).click(); await da('|blau|'); await shot('neu');
+    await setz(0); await p.click('.tabs [data-a=alles]'); await p.locator('#bd [data-a=alGo]').filter({ hasText: 'Ferrito' }).click(); await da('|blau|'); await shot('neu');
     A.equal(await p.evaluate(() => { const y = [...document.querySelectorAll('.kfa button')].map(b => b.offsetTop); return y.filter(v => v === y[0]).length; }), 4, 'Farben stehen nicht nebeneinander'); await p.click('[data-a=kiloFarbe][data-v=gold]'); await da('|gold|'); A.match(await p.textContent('.kib'), /Gold bekommst du ab Rang Athlet/); A.equal((await mein()).f, 'blau'); await shot('gold');
     await p.click('[data-a=kiloTab][data-v=zeug]'); await da('|blau|'); await p.click('[data-a=kiloZeug][data-v=krone]'); await da('|blau|krone'); A.match(await p.textContent('.kib'), /Für Krone fehlen dir noch 3000 Münzen/); A.deepEqual((await mein()).k, []);
     // Mittleres Level: anziehen, Stofffarbe, ein Teil je Platz, ausziehen, bleibt nach dem Neuladen

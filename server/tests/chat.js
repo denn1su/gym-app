@@ -35,7 +35,7 @@ ok('Feld ist danach leer',await a.inputValue('#chTx')==='');
 await b.reload();await b.waitForSelector('.tabs .nz');ok('Zahl am Reiter nach dem Öffnen',await b.textContent('.tabs .nz')==='1');await tab(b,'friends');await b.waitForSelector('.zuchat .nz');await shot(b,'chat-freunde');
 await b.click('[data-a=chOpen]');await b.waitForSelector('.bl');ok('Nachricht kommt an, HTML bleibt Text',/Servus <img src=x onerror=alert\(1\)>\nHeute Rücken\?/.test(await b.innerText('.bl span'))&&!await b.locator('#chL img').count());
 await sende(b,'Klar, 18 Uhr');ok('Antwort erscheint von selbst',await a.waitForSelector('text=Klar, 18 Uhr',{timeout:15000}).then(()=>true));
-ok('EISEN-Ton beim Empfänger, nicht beim Absender und nicht beim Öffnen',await a.evaluate(()=>K)===1&&await b.evaluate(()=>K)===0);
+ok('Eisento-Ton beim Empfänger, nicht beim Absender und nicht beim Öffnen',await a.evaluate(()=>K)===1&&await b.evaluate(()=>K)===0);
 for(const t of['eins','zwei','drei'])await sende(b,t);ok('schnell hintereinander geht nichts verloren',await bis(async()=>await b.locator('.bl.ich[data-a=chMsg]').count()===4));
 ok('Tab gelesen',!await b.locator('.tabs .nz').count());
 const d=await docs('chats');ok('Server sieht keinen Text',d.length===2&&!/Servus|Klar|text/.test(JSON.stringify(d))&&!raus.some(x=>/Servus|Klar, 18/.test(x)));
@@ -67,7 +67,7 @@ ok('Inhalt verschlüsselt nach RFC 8291',klar.b==='Bin im Gym'&&p1.headers['Cont
 const cdp=await b.context().newCDPSession(b);let sw='';cdp.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(r=>sw=r.registrationId));await cdp.send('ServiceWorker.enable');await bis(()=>sw);
 const push=x=>cdp.send('ServiceWorker.deliverPushMessage',{origin:B.slice(0,-1),registrationId:sw,data:JSON.stringify(x)}),da=()=>b.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(n=>({t:n.title,b:n.body,go:n.data.go})));
 await push(klar);ok('Mitteilung zeigt Name und Text',await bis(async()=>(await da()).some(n=>n.t==='anna'&&n.b==='Bin im Gym'&&n.go==='chat:'+a.uid)));
-await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text',await bis(async()=>{const l=await da();return l.some(n=>n.t==='EISEN'&&n.b==='Neue Nachricht')&&!l.some(n=>/Ich bin/.test(n.b))}));
+await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text',await bis(async()=>{const l=await da();return l.some(n=>n.t==='Eisento'&&n.b==='Neue Nachricht')&&!l.some(n=>/Ich bin/.test(n.b))}));
 await b.goto(B+'?z='+encodeURIComponent('chat:'+a.uid));await b.waitForSelector('text=Bin im Gym');ok('Tipp öffnet den Chat und räumt die Mitteilung weg',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 await push(klar);ok('Chat schon offen: späte Mitteilung verschwindet von selbst',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 // Andere Mitteilungen verschwinden, sobald das Zugehörige offen ist, und keine vorher

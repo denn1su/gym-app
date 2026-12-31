@@ -48,7 +48,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const profil = async (x, name, o) => { await p.evaluate(([x, o]) => { const X = window.__X; X.fr = { friends: [{ ...x, tr: o ? EISEN.readTraining(o) : null }], incoming: [], outgoing: [] }; EISEN.A.frOpen({ v: x.id }); scrollTo(0, 0); }, [x, o]);
       A(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Überlauf ' + name); if (process.env.SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true }); } return (await p.textContent('main')).replace(/\s+/g, ' '); };
     t = await profil(f('lena', { pic: foto, big: foto, bio: 'Montag ist Brusttag' }), 'profil', alles);
-    A.match(t, /Chat.*Planen.*Geplant/); A.deepEqual(await p.locator('main h2.lbl').allTextContents(), ['Kilo', 'Geplant', 'Dezember', 'Rekorde21 insgesamt', 'Aktuelle Pläne']);
+    A.match(t, /Chat.*Planen.*Geplant/); A.deepEqual(await p.locator('main h2.lbl').allTextContents(), ['Ferrito', 'Geplant', 'Dezember', 'Rekorde21 insgesamt', 'Aktuelle Pläne']);
     A.equal(await p.locator('.rk2').count(), 4); A.equal(await p.locator('main .kachel').count(), 2); A.equal(await p.locator('main .li[data-a=frTr]').count(), 1, 'zweites Training am selben Tag');
     await p.click('[data-a=frRek]'); A.equal(await p.locator('.sheet .pz').count(), 6); await p.click('.sh-h .ib'); await p.click('[data-a=frPlan][data-v="0"]'); A.match(await p.textContent('.sheet'), /Tag A.*Bankdrücken.*4 × 6.*Tag B.*Noch leer/); await p.click('.sh-h .ib');
     await p.click('main [data-a=tpNew]'); await p.waitForSelector('#tpT'); A.equal(await p.locator('#tpB .chip.on').textContent(), 'lena', 'Freund ist beim Planen schon gewählt'); await p.click('.sh-h .ib');

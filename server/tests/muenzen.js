@@ -1,4 +1,4 @@
-// Münzen für Kilos Kleidung: je Level, rückwirkend, Kauf, schon Freigeschaltetes, mehrere Geräte, gelöschte Trainings, kaputte Angaben. Aufruf wie kalender.js, Anleitung in der README.
+// Münzen für Ferritos Kleidung: je Level, rückwirkend, Kauf, schon Freigeschaltetes, mehrere Geräte, gelöschte Trainings, kaputte Angaben. Aufruf wie kalender.js, Anleitung in der README.
 const { chromium } = require('./pw');
 const A = require('assert');
 const URL = process.env.APP || 'http://localhost:8098/', SHOTS = process.env.SHOTS, D = 864e5, MI = new Date('2027-03-10T18:00:00+01:00').getTime();
@@ -50,7 +50,7 @@ const neu = n => Array.from({ length: n }, (_, i) => wo('n' + i, i * 2 + 1)).rev
     A.equal(/kaeufe|muenz/.test(JSON.stringify(await p.evaluate(() => window.EISEN.trainingPayload(1e6, new Set(['kilo', 'level', 'erfolge', 'train']))))), false);
     // Nach dem Training stehen die Münzen da
     await setz({}); await p.evaluate(() => { window.EISEN.tplPlan(0); const s = JSON.parse(window.__eisenExport()); window.EISEN.A.startDay({ p: s.plans[0].id, d: s.plans[0].days[0].id }); }); await p.fill('.win', '40'); await p.fill('.rin', '8'); await p.click('.fertig'); await p.click('.wtop [data-a=finish]'); await p.click('#bd .btn:not(.ghost)'); await p.waitForSelector('.hero.ende');
-    A.match(await p.textContent('main'), /100 Münzen für Kilo/); await passt('ende'); await p.click('.muj[data-v=zeug]'); await p.waitForSelector('.kze'); A.equal(await geld(), 100);
+    A.match(await p.textContent('main'), /100 Münzen für Ferrito/); await passt('ende'); await p.click('.muj[data-v=zeug]'); await p.waitForSelector('.kze'); A.equal(await geld(), 100);
     await c.close(); console.log(`ok   ${width} px`);
   }));
   A.deepEqual(errs, []); await b.close(); console.log('OK');
