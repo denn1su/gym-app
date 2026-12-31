@@ -1,4 +1,4 @@
-# Eisento – Trainingslog
+# EISENTO – Trainingslog
 
 Trainings-App als PWA. Sie läuft offline, und der Trainingsverlauf bleibt auf dem Gerät, solange man ihn nicht selbst im Konto sichert oder für Freunde freigibt.
 
