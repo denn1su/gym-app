@@ -9,8 +9,8 @@ const API_KEY = 'FIREBASE_API_KEY';
 const AUTH = 'https://identitytoolkit.googleapis.com';
 const DB = 'https://firestore.googleapis.com';
 const CODE_SEC = 600, MAX_TRIES = 5, MAX_CODES = 5, WAIT_DAYS = 7;
-// Mails für alle zusammen, getrennt für neue Konten (c) und vergessene Passwörter (p). Gmail erlaubt 100 am Tag.
-const PER_DAY = { c: 50, p: 20 }, PER_HOUR = { c: 20, p: 10 }, MAX_OPEN = 30;
+// Mails für alle zusammen, getrennt für neue Konten (c), vergessene Passwörter (p) und Meldungen (m). Gmail erlaubt 100 am Tag.
+const PER_DAY = { c: 50, p: 20, m: 10 }, PER_HOUR = { c: 20, p: 10, m: 5 }, MAX_OPEN = 30;
 
 // Einmal im Editor ausführen: richtet das tägliche Aufräumen ein und prüft die Verbindung.
 // Das Ergebnis steht im Ausführungsprotokoll.
@@ -38,7 +38,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const f = { sendCode: sendCode_, checkCode: checkCode_, request: request_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_,
-      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_,
+      adminList: adminList_, adminDecide: adminDecide_, adminDelete: adminDelete_, adminSet: adminSet_, block: block_, report: report_, reportDone: reportDone_,
       pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_, pushFreund: pushFreund_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
@@ -158,7 +158,7 @@ function adminList_(q) {
     next = r.nextPageToken || '';
   } while (next);
   P.getKeys().filter(k => k.startsWith('r_')).forEach(k => { const s = P.getProperty(k); if (s) { const r = JSON.parse(s); asks[r.uid] = r; } });
-  return { ok: true, owner: owner_(b), users: users_().map(u => {
+  return { ok: true, owner: owner_(b), reports: reports_(b), users: users_().map(u => {
     const a = asks[u.localId], ok = approved_(u);
     return { id: u.localId, email: u.email || '', name: names[u.localId] || (a && !ok ? a.name : ''), msg: a && !ok ? a.msg : '', at: +u.createdAt,
       state: ok ? 'ok' : a ? 'wait' : 'open', role: !isAdmin_(u) ? '' : owner_(u) ? 'owner' : 'admin' };
@@ -204,6 +204,77 @@ function target_(q, b) {
   if (!u) fail_('gone');
   if (u.localId === b.localId || (owner_(u) && isAdmin_(u))) fail_('not_allowed');
   return u;
+}
+
+// ---------- Blockieren und Melden ----------
+
+function other_(q, u) { const to = String(q.to || ''); if (!/^[A-Za-z0-9-]{1,128}$/.test(to) || to === u.localId) fail_('not_allowed'); return to; }
+// Zählt je Konto, höchstens "max" in 6 Stunden.
+function often_(k, max) {
+  const C = CacheService.getScriptCache(), n = +(C.get(k) || 0);
+  if (n >= max) fail_('TOO_MANY_ATTEMPTS_TRY_LATER');
+  C.put(k, String(n + 1), 21600);
+}
+// Löscht alles zwischen beiden und hinterlässt eine abgelehnte Anfrage des Blockierten. Die kann er laut firestore.rules weder löschen noch erneuern,
+// der andere hebt die Blockierung auf, indem er sie löscht.
+function block_(q) {
+  const u = pushUser_(q), to = other_(q, u), me = u.localId, root = 'projects/' + PROJECT + '/databases/(default)/documents';
+  often_('b' + me, 60);
+  const id = [me, to].sort(), name = root + '/friendships/' + id.join('_');
+  if (!db_('GET', '/' + root + '/public/' + to)) fail_('gone');
+  locked_(() => {
+    const f = db_('GET', '/' + name), s = f && f.fields.status.stringValue, von = f && f.fields.from.stringValue;
+    // Hat der andere selbst abgelehnt oder blockiert, bleibt das stehen. Sonst könnte man es so aufheben und wieder anfragen.
+    if (s === 'declined' && von === me) return;
+    const str = x => ({ stringValue: x }), writes = [{ update: { name: name, fields: {
+      users: { arrayValue: { values: id.map(str) } }, from: str(to), status: str('declined'), bio: { mapValue: { fields: {} } }, block: { integerValue: '1' } } },
+      currentDocument: f ? { updateTime: f.updateTime } : { exists: false } }];
+    [me + '_' + to, to + '_' + me].forEach(x => {
+      writes.push({ delete: root + '/chats/' + x });
+      for (let i = 0; i < 10; i++) writes.push({ delete: root + '/plans/' + x + '_' + i });
+    });
+    db_('POST', '/' + root + ':commit', { writes: writes });
+  });
+  return { ok: true };
+}
+// Eine Meldung liegt unter reports/, dort kommt nur dieses Skript heran. Die Nachricht schickt der Meldende selbst mit, prüfen lässt sie sich nicht.
+const GRUENDE = ['hass', 'belaest', 'drohung', 'sex', 'spam', 'anderes'];
+function report_(q) {
+  const u = pushUser_(q), to = other_(q, u), root = '/projects/' + PROJECT + '/databases/(default)/documents';
+  if (GRUENDE.indexOf(q.g) < 0) fail_('error');
+  // Nur wer mit der Person zu tun hat: eine Freundschaft oder eine Anfrage.
+  if (!db_('GET', root + '/friendships/' + [u.localId, to].sort().join('_'))) fail_('not_allowed');
+  often_('m' + u.localId, 10);
+  const name = id => { const d = db_('GET', root + '/public/' + id); return d && d.fields.username ? d.fields.username.stringValue : ''; };
+  const text = (v, max) => (typeof v === 'string' ? v : '').replace(/[^\P{C}\n]+/gu, ' ').trim().slice(0, max);
+  const r = { from: u.localId, to: to, nf: name(u.localId), nt: name(to), g: q.g, text: text(q.text, 500), x: text(q.x, 1000), t: Number.isFinite(q.t) && q.t > 0 && q.t < 1e14 ? String(Math.floor(q.t)) : '0' };
+  const fields = { at: { integerValue: String(Date.now()) } };
+  Object.keys(r).forEach(k => { fields[k] = { stringValue: r[k] }; });
+  db_('POST', root + ':commit', { writes: [{ update: { name: root.slice(1) + '/reports/' + random_().slice(0, 32), fields: fields }, currentDocument: { exists: false } }] });
+  // Die Meldung ist gespeichert. Klappt die Nachricht darüber nicht, steht sie trotzdem im Admin-Bereich.
+  try {
+    if (locked_(() => budget_('m', true))) mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + r.nt + ' wurde gemeldet', 'Gemeldet von: ' + r.nf + '\n\nGrund und Inhalt stehen in der App unter Profil > Einstellungen > Admin-Bereich.');
+  } catch (err) { console.error(err && err.stack || err); }
+  melde_('a');
+  return { ok: true };
+}
+// Die neuesten 100. Meldungen über sich selbst sieht ein Admin nicht, die sieht nur der Betreiber.
+function reports_(b) {
+  return (db_('POST', '/projects/' + PROJECT + '/databases/(default)/documents:runQuery', { structuredQuery: { from: [{ collectionId: 'reports' }],
+    orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 100 } }) || []).filter(x => x.document).map(x => {
+    const f = x.document.fields, o = { id: x.document.name.split('/').pop(), at: +f.at.integerValue };
+    ['from', 'to', 'nf', 'nt', 'g', 'text', 'x', 't'].forEach(k => { o[k] = f[k] ? f[k].stringValue : ''; });
+    return o;
+  }).filter(r => r.to !== b.localId || owner_(b));
+}
+function reportDone_(q) {
+  const b = boss_(q), id = String(q.id || ''), path = '/projects/' + PROJECT + '/databases/(default)/documents';
+  if (!/^[0-9a-f]{32}$/.test(id)) fail_('gone');
+  const d = db_('GET', path + '/reports/' + id);
+  if (!d) return { ok: true };
+  if (d.fields.to.stringValue === b.localId && !owner_(b)) fail_('not_allowed');
+  db_('POST', path + ':commit', { writes: [{ delete: path.slice(1) + '/reports/' + id }] });
+  return { ok: true };
 }
 
 // ---------- Freigabe-Seite ----------
@@ -267,6 +338,7 @@ function erase_(uid, mark) {
     from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: op, value: { stringValue: uid } } } } }) || [])
     .forEach(x => { if (x.document) del[x.document.name] = 1; });
   find('usernames', 'uid', 'EQUAL'); find('friendships', 'users', 'ARRAY_CONTAINS'); find('plans', 'from', 'EQUAL'); find('plans', 'to', 'EQUAL'); find('chats', 'from', 'EQUAL'); find('chats', 'to', 'EQUAL');
+  find('reports', 'from', 'EQUAL'); find('reports', 'to', 'EQUAL');
   del[root + '/users/' + uid] = 1; del[root + '/public/' + uid] = 1; del[root + '/sicher/' + uid] = 1;
   const all = Object.keys(del);
   if (mark) db_('POST', '/' + root + ':commit', { writes: [{ update: { name: root + '/deleted/' + uid, fields: { at: { integerValue: String(Date.now()) } } } }] });
@@ -293,9 +365,11 @@ function cleanup(e) {
   });
   // Sperrvermerke gelöschter Konten braucht es nur, bis alte Anmeldungen abgelaufen sind.
   const root = 'projects/' + PROJECT + '/databases/(default)/documents';
-  const marks = (db_('POST', '/' + root + ':runQuery', { structuredQuery: { from: [{ collectionId: 'deleted' }], limit: 400,
-    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN', value: { integerValue: String(Date.now() - 864e5) } } } } }) || [])
+  const alt = (col, tage) => (db_('POST', '/' + root + ':runQuery', { structuredQuery: { from: [{ collectionId: col }], limit: 400,
+    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN', value: { integerValue: String(Date.now() - tage * 864e5) } } } } }) || [])
     .filter(x => x.document).map(x => ({ delete: x.document.name }));
+  // Meldungen bleiben höchstens 90 Tage.
+  const marks = alt('deleted', 1).concat(alt('reports', 90)).slice(0, 500);
   if (marks.length) db_('POST', '/' + root + ':commit', { writes: marks });
 }
 
@@ -628,7 +702,7 @@ function budget_(kind, add) {
   const P = PropertiesService.getScriptProperties(), h = Math.floor(Date.now() / 36e5), d = Math.floor(h / 24);
   let b = JSON.parse(P.getProperty('budget') || '{}');
   if (b.d !== d) b = { d: d };
-  if (b.h !== h) { b.h = h; b.hc = b.hp = 0; }
+  if (b.h !== h) { b.h = h; b.hc = b.hp = b.hm = 0; }
   const day = b[kind] || 0, hour = b['h' + kind] || 0;
   // Rest für Freigabe-Mails aufheben
   if (day >= PER_DAY[kind] || hour >= PER_HOUR[kind] || MailApp.getRemainingDailyQuota() < 15) return false;
