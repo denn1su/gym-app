@@ -292,6 +292,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 31.12.2026: Mail-Skript: Namen mit Punkt werden in der Mail über eine Meldung nicht zu einem Link. Kommt mit dem noch einzufügenden Mail-Skript zu Google
 - 31.12.2026: Personen und Nachrichten melden, Personen blockieren, Meldungen im Admin-Bereich, Datenschutztext ergänzt. Neuer Test `server/tests/melden.js`. Das Mail-Skript muss bei Google neu eingefügt werden, die Zugriffsregeln nicht
 - 31.12.2026: Alter, Größe und Gewicht sind für Freunde nicht mehr vorausgewählt. Bisherige Freigaben dafür sind zurückgenommen, die App fragt einmal neu. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo ist jetzt ein Stier, überall dieselbe Figur: Startseite, „Dein Kilo“, alle 54 Übungen, alle 120 Sticker, 95 neue Gesichter, Hüte und Brillen angepasst, Hosen mit Beinen, alle fertigen Bilder neu. Alte Sticker mit Text und die alten Bögen gelöscht. Keine Änderung bei Google nötig
