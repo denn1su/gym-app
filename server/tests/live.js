@@ -26,7 +26,7 @@ ok('ohne Chat keine Verbindung',!a.hoert&&!await a.evaluate(()=>!!window.EISENLI
 await chat(a);await chat(b);ok('Chat öffnet die Verbindung',await bis(()=>a.hoert>0&&b.hoert>0));await a.waitForTimeout(3000);
 const l0=a.lesen;await a.waitForTimeout(13000);ok(`13 Sekunden Ruhe: keine Abfrage (${a.lesen-l0})`,a.lesen===l0);
 let t=Date.now();await sende(b,'Bist du da?');ok('Nachricht ist sofort da',await bis(async()=>/Bist du da/.test(await text(a)),4));console.log('     nach',Date.now()-t,'ms, Abfragen',a.lesen-l0);
-await b.locator('#chTx').pressSequentially('Ich',{delay:30});ok('schreibt gerade',await bis(async()=>await a.textContent('#chOn')==='schreibt gerade …',5));await b.fill('#chTx','');
+await bis(async()=>await b.textContent('#chOn')==='jetzt online');await b.locator('#chTx').pressSequentially('Ich',{delay:30});ok('schreibt gerade',await bis(async()=>await a.textContent('#chOn')==='schreibt gerade …',5));await b.fill('#chTx','');
 ok('gelesen kommt an',await bis(()=>b.evaluate(()=>!!document.querySelector('.bl.ich .hs.zwei'))));
 // Verlassen, verdeckt, zurück
 await tab(a,'friends');await a.waitForTimeout(6000);const h0=a.hoert,l1=a.lesen;await sende(b,'Hallo?');await a.waitForTimeout(3000);ok('Chat verlassen: Verbindung zu',a.hoert===h0&&a.lesen===l1);
@@ -42,6 +42,10 @@ await a.unroute('**/Listen/channel**');
 await a.route('**/lib/live/live.js*',r=>r.abort());await a.reload();await chat(a);await sende(b,'Ohne Datei');ok('Datei fehlt: Nachfragen springt ein',await bis(async()=>/Ohne Datei/.test(await text(a)),22));await a.unroute('**/lib/live/live.js*');
 ok('nichts zusätzlich auf dem Gerät gespeichert',!(await a.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name).filter(n=>/fire|heart/i.test(n)).join())));
 
+// Kommt etwas an, während der Finger wischt, wird erst danach gezeichnet
+{const c=await a.context().newCDPSession(a),el=a.locator('#chL .bl:not(.ich)').last(),q=await el.boundingBox(),s=(type,dx)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:q.x+30+dx,y:q.y+15}]});await a.waitForTimeout(2500);
+await el.evaluate(e=>window.__el=e);await s('touchStart',0);const w=sende(b,'Beim Wischen');for(let i=1;i<=20;i++){await s('touchMove',i*5);await a.waitForTimeout(80)}ok('beim Wischen bleibt der Verlauf stehen',await a.evaluate(()=>window.__el.isConnected));await s('touchEnd');await w;await a.waitForTimeout(800);if(!await a.locator('#chL').count())await chat(a);ok('danach ist alles da',await bis(async()=>/Beim Wischen/.test(await text(a))))}
+
 /* ---- Filter beim Senden ---- */
 const boese=klar('Qh Uheraf0ua'),zahl=async()=>await a.locator('.bl.ich').count(),n0=await zahl();
 await a.reload();await chat(a);await a.fill('#chTx',boese);await a.click('.cbar .los');await a.waitForSelector('text=Nicht gesendet');await shot(a,'filter-senden');
@@ -50,10 +54,10 @@ await a.fill('#chTx','');await a.click('[data-a=stAuf]');await a.locator('[data-
 await sende(a,'Scheiße war das schwer');await a.locator('.bl.ich',{hasText:'schwer'}).click();await a.click('[data-a=chBearb]');await a.fill('#chTx',boese);await a.click('.cbar .los');await a.waitForTimeout(600);ok('auch nicht beim Bearbeiten',/schwer/.test(await text(a))&&await a.inputValue('#chTx')===boese);await a.click('[data-a=chZw]');
 
 /* ---- Filter beim Empfangen: Bob hat eine App ohne Filter ---- */
-await b.evaluate(()=>{window.EISENFILTER=()=>false});await sende(b,boese);const zu=a.locator('.bl.zud');ok('fremde Nachricht ist verdeckt',await bis(async()=>await zu.count()===1)&&!(await text(a)).includes(boese));await shot(a,'verdeckt');
+await b.evaluate(()=>{window.EISENFILTER=()=>false});await a.waitForTimeout(4500);await sende(b,boese);const zu=a.locator('.bl.zud');ok('fremde Nachricht ist verdeckt',await bis(async()=>await zu.count()===1)&&!(await text(a)).includes(boese));await shot(a,'verdeckt');
 await sende(b,'x '+boese+' <img src=x>');await bis(async()=>await zu.count()===2);
-await zu.first().click();ok('Tipp zeigt sie',await bis(async()=>(await text(a)).includes(boese))&&await zu.count()===1);
-await tab(a,'friends');await tab(a,'tools');await a.click('main [data-v=settings]');await a.locator('[data-a=setTog][data-v=filter]').scrollIntoViewIfNeeded();await shot(a,'filter-schalter');await a.click('[data-a=setTog][data-v=filter]');await chat(a);ok('Schalter aus: nichts verdeckt',await zu.count()===0&&(await text(a)).includes('<img src=x>')&&!await a.locator('#chL img[src=x]').count());
+await zu.first().click({delay:700});ok('gehalten: Menü zeigt sie nicht',!(await a.textContent('.sheet').catch(()=>'')).includes(boese));if(await a.locator('#bd').count())await a.click('.sh-h .ib');if(await zu.count()===2)await zu.first().click();ok('Tipp zeigt sie',await bis(async()=>(await text(a)).includes(boese))&&await zu.count()===1);
+await tab(a,'friends');await tab(a,'tools');await a.click('main [data-v=settings]');await a.locator('[data-a=setTog][data-v=filter]').scrollIntoViewIfNeeded();await shot(a,'filter-schalter');await a.click('[data-a=setTog][data-v=filter]');await chat(a);ok('Schalter aus: nichts verdeckt',await bis(async()=>(await text(a)).includes('<img src=x>'))&&await zu.count()===0&&!await a.locator('#chL img[src=x]').count());
 
 /* ---- Name und Bio ---- */
 const r=await a.evaluate(async w=>[window.EISENFILTER(w,true),window.EISENFILTER('anna',true)],klar('uvgyre_88'));ok('Nutzername: streng, aber nicht übertrieben',r[0]&&!r[1]);

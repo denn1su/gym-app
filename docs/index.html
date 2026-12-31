@@ -5261,7 +5261,8 @@ async function schreib(uid, f, fn) {
 // Läuft noch ein Training eines anderen Kontos, sind dessen Pläne offen. Sie dürfen sich nicht mit diesem Konto mischen.
 const eigene = () => { if (!ses || D.offen() !== ses.uid) fail('training'); };
 // Schreibt eine Nachricht und meldet sie den Geräten des Freundes.
-const sag = async (f, m) => { if ([m.x, m.n].some(x => boese(x))) fail('words'); return post(f, c => { if (!c.l.some(x => x.i === m.i)) c.l.push(m); }).then(() => { klingel(f.id, m); }); };
+// Antworten wie ja und nein nennen nur, was der Freund geschickt hat, und gehen immer hinaus.
+const sag = async (f, m) => { if (['text', 'sticker', 'plan', 'termin'].includes(m.k) && [m.x, m.n].some(x => boese(x))) fail('words'); return post(f, c => { if (!c.l.some(x => x.i === m.i)) c.l.push(m); }).then(() => { klingel(f.id, m); }); };
 // Für Antworten und verschickte Pläne: Der Chat ist hier nur die Anzeige. Klappt es nicht, gilt die Aktion trotzdem.
 const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Date.now(), ...m }).catch(() => {}); };
 
@@ -5394,11 +5395,15 @@ function horch() {
     if (alt !== undefined && m && m.t > alt) chatTon(f.id);
   });
 }
+// Neue Nachrichten zeichnen den Verlauf neu. Liegt gerade ein Finger darauf, erst danach, sonst bräche das Wischen oder Tippen ab.
+let tast = 0, tastUhr = 0;
+['touchstart', 'touchmove'].forEach(k => document.addEventListener(k, () => { tast = Date.now(); }, { passive: true, capture: true }));
+function malRuhig() { clearTimeout(tastUhr); if (Date.now() - tast < 600) tastUhr = setTimeout(malRuhig, 650); else malen(); }
 // Zeichnet nur, was sich durch neue Nachrichten ändert. Eingaben bleiben stehen.
 function zeigNeu() {
   horch();
   if (E.glockeNeu) E.glockeNeu();
-  if (UI.r === 'chat' && frBy(X.fid) && $('#chL')) malen();
+  if (UI.r === 'chat' && frBy(X.fid) && $('#chL')) malRuhig();
   const t = $('.tabs [data-v=friends]'); if (t) { const i = $('.nz', t); if (i) i.remove(); t.insertAdjacentHTML('beforeend', zahl(E.ungelesen())); }
   if (UI.r === 'friends' && !$('#bd') && $('#frName') && !$('#frName').value && document.activeElement !== $('#frName')) render();
 }
@@ -5435,7 +5440,7 @@ TITLES.chat = 'Chat'; SUB.chat = 'friends';
 const tag = t => { const d = new Date(t).setHours(0, 0, 0, 0), h = heute(); return d === h ? $t('Heute') : d === new Date(h - 432e5).setHours(0, 0, 0, 0) ? $t('Gestern') : new Date(t).toLocaleDateString($t.l, { weekday: 'long', day: 'numeric', month: 'long' }); };
 const uhr = t => new Date(t).toLocaleTimeString($t.l, { hour: '2-digit', minute: '2-digit' });
 // Worauf man antworten und reagieren kann, und wie es im Zitat heißt
-const ZITAT = ['text', 'plan', 'termin', 'daten', 'sticker'], zitat = m => !m.ich && deckt(m) ? VERDECKT : m.k === 'daten' ? $t('Karte mit Daten') : m.k === 'sticker' ? stName(m.x) : m.k === 'text' ? (m.x.length > 140 ? m.x.slice(0, 140) + '…' : m.x) : (m.k === 'plan' ? $t('Plan: ') : $t('Training: ')) + na(m.n);
+const ZITAT = ['text', 'plan', 'termin', 'daten', 'sticker'], zitat = m => !m.ich && deckt(m) ? VERDECKT : inhalt(m), inhalt = m => m.k === 'daten' ? $t('Karte mit Daten') : m.k === 'sticker' ? stName(m.x) : m.k === 'text' ? (m.x.length > 140 ? m.x.slice(0, 140) + '…' : m.x) : (m.k === 'plan' ? $t('Plan: ') : $t('Training: ')) + na(m.n);
 const finde = (f, i) => { const m = f.cout.l.find(x => x.i === i), n = !m && f.cin.l.find(x => x.i === i), x = m || n; return x && ZITAT.includes(x.k) ? { ...x, ich: !!m, zu: !m && deckt(x) } : null; };
 // Der Text steht unten auf dem Bild (360 × 360): eine Zeile, lange Texte in zwei möglichst gleich breiten, immer so groß, wie es passt.
 let stMass = null;
@@ -5974,7 +5979,7 @@ const GRUND = { hass: $t('Beleidigung oder Hass'), belaest: $t('Belästigung'), 
 let meldung = null;
 A.mdAuf = d => {
   const f = person(d.v); if (!f) return;
-  const m = d.m && f.cin.l.find(x => x.i === d.m && ZITAT.includes(x.k)), x = m ? (m.k === 'text' ? m.x : zitat(m)) : '';
+  const m = d.m && f.cin.l.find(x => x.i === d.m && ZITAT.includes(x.k)), x = m ? (m.k === 'text' ? m.x : inhalt(m)) : '';
   meldung = { uid: ses.uid, to: f.id, n: f.username, g: '', x, t: m ? m.t : 0 };
   sheet(m ? $t('Nachricht melden') : $t('Person melden'), form('melden', $t`<p>Was ist mit „${esc(f.username)}“ nicht in Ordnung?</p><div class="chips" role="group" style="margin:12px 0 4px">${Object.entries(GRUND).map(([k, t]) => `<button type="button" class="chip" aria-pressed="false" data-a="mdGrund" data-v="${k}">${t}</button>`).join('')}</div>` +
     (m ? $t`<h2 class="lbl">Diese Nachricht geht mit</h2><p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:26vh;overflow:auto">${esc(x)}</p>` : '') +
