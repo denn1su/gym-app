@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='14';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='15';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -4100,6 +4100,10 @@ A.rechnung=()=>{
 let BLS=null,blsLaedt=null;
 const falt=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 function blsLaden(){return blsLaedt||(blsLaedt=Promise.all(['',...($t.s==='de'?[]:['.'+$t.s])].map(x=>fetch(`data/lebensmittel${x}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(!x)throw e}))).then(([l,nm])=>{if(nm&&nm.length===l.length)l.forEach((x,i)=>x[1]=nm[i]);BLS=l.map(([id,name,kcal,ew,kh,fe,ml])=>({id:'b'+id,name,kcal,ew,kh,fe,ml:ml||0,tr:ml||0,q:'bls',s:falt(name)}))}).catch(()=>{blsLaedt=null}))}
+/* Häufige Produkte und deutsche Biere aus Open Food Facts, liegen der App bei: [Barcode, Name, Marke, kcal, Eiweiß, Kohlenhydrate, Fett, Art, Portion].
+   Art: 1 Getränk, 2 ml, 4 Bier, 8 Richtwert. Gebaut mit server/produkte.py. Fehlt die Datei, geht die Suche ohne sie weiter. */
+let PROD=null,PRODS=new Map(),prodLaedt=null;
+function prodLaden(){return prodLaedt||(prodLaedt=fetch('data/produkte.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{PROD=l.map(([c,name,m,kcal,ew,kh,fe,a,port])=>({id:'o'+c,code:c[0]==='x'?'':c,name,marke:a&8?m&&!name.includes(m)?$t`${m}, Richtwert`:$t('Richtwert'):m,kcal,ew,kh,fe,ml:a&3?1:0,tr:a&1,port:port||(a&4?500:null),q:'off',s:falt(name+' '+m+(a&4?$t(' Bier'):''))}));PRODS=new Map(PROD.map(x=>[x.id,x.s]))}).catch(()=>{prodLaedt=null}))}
 // Früher benutzte Säfte und Milch standen noch in Gramm
 const trinkNach=()=>{const g=S.foods.filter(f=>f.q==='bls'&&!f.ml);if(!BLS||!g.length)return;const m=new Set(BLS.filter(x=>x.ml).map(x=>x.id));g.forEach(f=>{if(m.has(f.id))f.ml=f.tr=1})};
 // Die Liste schreibt oft anders, als man sucht: „Teigwaren“ statt Nudeln, „Hafer Flocken“, Einzahl statt Mehrzahl
@@ -4118,10 +4122,25 @@ function rang(s,l,rezept){
   }
   return best<0?-1:Math.max(0,best-Math.min(30,s.length/3)+(/\broh\b/.test(s)?3:0)-(/pulver|\bmehl|kleie|starke|\b(herz|leber|magen|innereien)\b/.test(s)&&!l.some(w=>w.some(x=>/herz|leber|magen|innereien|pulver|mehl|kleie|starke/.test(x)))?12:0)-(rezept?15:0));
 }
+// Wie viele Buchstaben zwei Wörter trennen, höchstens m+1
+function abstandW(a,b,m){
+  if(Math.abs(a.length-b.length)>m)return m+1;
+  let v=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(v[j]+1,n[j-1]+1,v[j-1]+(a[i-1]===b[j-1]?0:1));if(Math.min(...n)>m)return m+1;v=n}
+  return v[b.length];
+}
+// Kein Treffer: Tippfehler verzeihen, und wenn das nicht reicht, zählen die Einträge mit den meisten passenden Wörtern
+function essAehnlich(q){
+  const w=falt(q).split(/[\s,]+/).filter(x=>x.length>2).slice(0,6);if(!w.length)return[];
+  const cache=new Map(),nah=(x,y)=>{const k=x+' '+y;let p=cache.get(k);if(p==null){const m=x.length>7?2:x.length>4?1:0,d=y.startsWith(x)?0:m&&y[0]===x[0]?Math.min(abstandW(x,y,m),y.length>x.length?abstandW(x,y.slice(0,x.length),m):9):9;p=d>m?0:10-d*2;cache.set(k,p)}return p};
+  const l=[...S.foods.map(x=>({...x,s:falt(x.name+' '+(x.marke||'')),f:x})),...(PROD||[]),...(BLS||[])],da=new Set();
+  const t=l.map(x=>{const ws=x.s.split(/[\s,\/()]+/);let n=0,p=0;for(const y of w){let b=0;for(const z of ws)b=Math.max(b,nah(y,z));if(b){n++;p+=b*y.length}}return{f:x.f||x,n,p:p-x.s.length/50}}).filter(x=>x.n&&x.n*2>=w.length&&!da.has(x.f.id)&&da.add(x.f.id)).sort((a,b)=>b.n-a.n||b.p-a.p);
+  return t.filter(x=>x.n===t[0].n).slice(0,20).map(x=>x.f);
+}
 function essSuchen(q){
   const w=varianten(q);if(!w.length)return[];
-  const eig=[...(UI.fz?[]:S.dishes.filter(x=>x.items.length).map(x=>({f:x,s:falt(x.name),b:40}))),...S.foods.map(x=>({f:x,s:falt(x.name+' '+(x.marke||'')),b:25}))],da=new Set(S.foods.map(x=>x.id));
-  return eig.concat((BLS||[]).filter(x=>!da.has(x.id)).map(f=>({f,s:f.s,b:0}))).map(x=>({f:x.f,p:rang(x.s,w,x.f.q==='bls'&&/^b[XY]/.test(x.f.id)),b:x.b+(UI.fm===TR&&!UI.fz&&x.f.tr?60:0)+(OFT.includes(x.f.id)||x.f.id==='bP2A3000'||x.f.id==='bP210000'?25:0)})).filter(x=>x.p>=0).sort((a,b)=>b.p+b.b-a.p-a.b).slice(0,40).map(x=>x.f);
+  const eig=[...(UI.fz?[]:S.dishes.filter(x=>x.items.length).map(x=>({f:x,s:falt(x.name),b:40}))),...S.foods.map(x=>({f:x,s:PRODS.get(x.id)||falt(x.name+' '+(x.marke||'')),b:25}))],da=new Set(S.foods.map(x=>x.id));
+  return eig.concat((BLS||[]).filter(x=>!da.has(x.id)).map(f=>({f,s:f.s,b:0})),(PROD||[]).filter(x=>!da.has(x.id)).map(f=>({f,s:f.s,b:-60}))).map(x=>({f:x.f,p:rang(x.s,w,x.f.q==='bls'&&/^b[XY]/.test(x.f.id)),b:x.b+(UI.fm===TR&&!UI.fz&&x.f.tr?60:0)+(OFT.includes(x.f.id)||x.f.id==='bP2A3000'||x.f.id==='bP210000'?25:0)})).filter(x=>x.p>=0).sort((a,b)=>b.p+b.b-a.p-a.b).slice(0,40).map(x=>x.f);
 }
 
 /* ---- Open Food Facts ----
@@ -4150,7 +4169,7 @@ const OFF_FELDER='code,product_name,product_name_de,'+($t.s==='de'?'':`product_n
 const offCode=async c=>{const o=await offHolen(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${OFF_FELDER}`);return o&&o.product?readOff({...o.product,code:c}):null};
 async function offSuche(q){
   const o=await offHolen('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:q.replace(/[^\p{L}\p{N}]+/gu,' ').trim(),langs:$t.s,page_size:30,fields:OFF_FELDER})),da=new Set();
-  return(o&&Array.isArray(o.hits)?o.hits:[]).map(readOff).filter(f=>f&&!f.luecke&&!da.has(f.id)&&da.add(f.id)).slice(0,20);
+  return(o&&Array.isArray(o.hits)?o.hits:[]).map(readOff).filter(f=>f&&!(f.luecke&&f.kcal)&&!da.has(f.id)&&da.add(f.id)).sort((a,b)=>a.luecke-b.luecke).slice(0,20);
 }
 // EAN-13, EAN-8 und UPC-A mit gültiger Prüfziffer, sonst ''
 function eanOk(c){
@@ -4195,7 +4214,7 @@ const OFT=['N120000','N410100','N414000','N630000','N330000','N331000','N256000'
 const istDish=f=>Array.isArray(f.items);
 function essZeile(f,schnell){
   const i=FL.push(f)-1,p=istDish(f)?alsPortion(f):f,g=startG(f);
-  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g})} eintragen">${ic('plus')}</button>`:''}</div>`;
+  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${f.luecke?$t('Nährwerte fehlen noch'):$t`${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}`}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g})} eintragen">${ic('plus')}</button>`:''}</div>`;
 }
 function essListe(){
   const q=(UI.fq||'').trim(),nurT=UI.fm===TR&&!UI.fz;FL=[];trinkNach();
@@ -4203,18 +4222,19 @@ function essListe(){
     const l=[...S.foods,...(UI.fz?[]:S.dishes.filter(x=>x.items.length))].filter(x=>x.t&&(!nurT||x.tr)).sort((a,b)=>b.t-a.t).slice(0,20),o=nurT&&BLS?OFT.map(id=>BLS.find(x=>x.id===id)).filter(x=>x&&!l.some(y=>y.id===x.id)):[];
     return(l.length?$t`<h2 class="lbl" style="margin-top:26px">Zuletzt</h2>${l.map(f=>essZeile(f,!UI.fz)).join('')}`:'')+(o.length?$t`<h2 class="lbl" style="margin-top:26px">Häufig</h2>${o.map(f=>essZeile(f,true)).join('')}`:'');
   }
-  const l=essSuchen(q);let h=l.map(f=>essZeile(f)).join('');
-  if(!l.length)h=`<p class="mu" style="padding:14px 0">${BLS?$t('Nichts Passendes in der Liste.'):blsLaedt?$t('Lädt …'):$t('Die Liste ließ sich nicht laden. Prüf dein Internet.')}</p>`;
+  const l=essSuchen(q),nah=l.length?[]:essAehnlich(q);let h=l.map(f=>essZeile(f)).join('');
+  if(nah.length)h=$t('<h2 class="lbl" style="margin-top:26px">Meinst du das?</h2>')+nah.map(f=>essZeile(f)).join('');
+  else if(!l.length)h=`<p class="mu" style="padding:14px 0">${BLS?$t('Nichts Passendes in der Liste.'):blsLaedt?$t('Lädt …'):$t('Die Liste ließ sich nicht laden. Prüf dein Internet.')}</p>`;
   h+=$t`<h2 class="lbl">Produkte</h2>`;
   if(offLaedt)h+=$t('<p class="mu" role="status">Sucht …</p>');
-  else if(offL&&offQ===q)h+=offL.length?offL.map(f=>essZeile(f)).join(''):$t('<p class="mu">Dazu gibt es dort kein Produkt mit Nährwerten.</p>');
+  else if(offL&&offQ===q)h+=offL.length?offL.map(f=>essZeile(f)).join(''):$t('<p class="mu">Dazu gibt es dort kein Produkt. Mit „Selbst eingeben“ legst du es an.</p>');
   else h+=$t`${offErr?`<p style="margin-bottom:12px">${offErr}</p>`:''}<button class="btn full" data-a="fNetz">Im Internet suchen</button>`;
   return h;
 }
 V.fadd=()=>{
   const was=UI.fz?$t('Zutat suchen'):UI.fm===TR?$t('Getränk suchen'):$t('Essen oder Getränk suchen');
-  if(!BLS)blsLaden().then(()=>{if(UI.r==='fadd'&&$('#fres'))$('#fres').innerHTML=essListe()});
-  return $t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung.</p>`;
+  const da=()=>{if(UI.r==='fadd'&&$('#fres'))$('#fres').innerHTML=essListe()};if(!BLS)blsLaden().then(da);if(!PROD)prodLaden().then(da);
+  return $t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung. „Richtwert“ heißt: Die Werte sind für diese Biersorte geschätzt.</p>`;
 };
 V.dishes=()=>(S.dishes.length?[...S.dishes].sort((a,b)=>b.t-a.t).map(g=>`<button class="li" data-a="fDish" data-v="${esc(g.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(g.name)}</b><small class="num">${g.items.length?$t`${kcalT(alsPortion(g).kcal)} kcal je Portion, ${plural(g.items.length,$t('Zutat'),$t('Zutaten'))}`:$t('Noch keine Zutaten')}</small></span>${ic('right')}</button>`).join(''):$t('<div class="empty">Leg ein Gericht mit seinen Zutaten an. Danach trägst du es mit einem Tipp ein.</div>')+kilo('shake','kilo kl'))+$t`<button class="btn pri full" style="margin-top:22px" data-a="fDishNeu">Neues Gericht</button>`;
 const dishById=id=>S.dishes.find(x=>x.id===id);
@@ -4317,6 +4337,7 @@ function eintragen(f,g,m,d=essTag()){
 const EWZIEL=[$t('Eiweißziel geschafft'),'stark'];
 const mVor=f=>UI.fm??(f.tr?TR:mahlJetzt());
 function essWahl(f){
+  if(f.luecke)return eigenSheet({name:f.name,marke:f.marke,ml:f.ml,port:f.port,code:f.code},$t('Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Mal sind sie da.'));
   if(UI.fz){const z=dishById(UI.fz);if(!z||istDish(f))return;return mengeSheet(f,{g:startG(f),ok:$t('Hinzufügen'),fertig:g=>{merkFood(f,g);z.items.push({...kern(f),g});save();UI.fq='';UI.fi=z.id;UI.fz=null;go('dish')}})}
   const p=istDish(f)?alsPortion(f):f;
   mengeSheet(p,{g:startG(f),m:mVor(f),ok:$t('Eintragen'),fertig:(g,m)=>{const ziel=eintragen(f,g,m);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast($t('Eingetragen'))}});
@@ -4410,7 +4431,10 @@ async function essCode(c){
   const f=S.foods.find(x=>x.code===c);if(f)return essWahl(f);
   sheet($t('Barcode'),$t('<p class="mu" role="status" id="scW">Sucht das Produkt …</p>')+kilo('warte','kilo kl'));const w=$('#scW');
   try{
-    const o=await offCode(c);if(!w.isConnected)return;closeSheet(true);
+    let o,weg;try{o=await offCode(c)}catch(e){weg=e}
+    // Ohne Internet oder ohne Nährwerte hilft die Liste, die der App beiliegt
+    if(!o||o.luecke){await prodLaden();const p=(PROD||[]).find(x=>x.code===c);if(p){if(!w.isConnected)return;closeSheet(true);return essWahl(p)}}
+    if(weg)throw weg;if(!w.isConnected)return;closeSheet(true);
     if(o&&!o.luecke)essWahl(o);
     else eigenSheet(o?{name:o.name,marke:o.marke,ml:o.ml,port:o.port,code:c}:{code:c,ml:UI.fm===TR&&!UI.fz?1:0},o?$t('Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Scan sind sie da.'):$t('Dieses Produkt ist noch nicht bekannt. Schreib die Werte von der Packung ab, beim nächsten Scan sind sie da.'));
   }catch(e){if(!w.isConnected)return;closeSheet(true);eigenSheet({code:c},offFehler(e)+$t(' Du kannst die Werte auch von der Packung abschreiben.'))}
@@ -4658,7 +4682,7 @@ const TOUR=[
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
-  {id:'essen',t:$t('Kalorien'),x:[$t('Such ein Lebensmittel oder scann den Barcode der Packung.'),$t('Auf der Startseite trägst du mit dem Plus gleich etwas ein.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
+  {id:'essen',t:$t('Kalorien'),x:[$t('Such unter 20.000 Lebensmitteln oder scann den Barcode.'),$t('Auf der Startseite trägst du mit dem Plus gleich etwas ein.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
     b:()=>$t`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:$t('Kalorien öffnen'),geh:()=>{go('home');A.sub({v:'food'})}},
   {id:'glocke',t:$t('Die Glocke'),x:[$t('Oben links steht, was dich betrifft und was neu ist.'),$t('Ist Eisento offen, klingen Nachrichten nach Hantelscheiben.')],
@@ -7314,7 +7338,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-17';
+const NEU = '2026-12-31-18';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
