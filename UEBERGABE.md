@@ -14,7 +14,7 @@ Dieses Repository ist öffentlich. Passwörter, geheime Schlüssel und private N
 | Code | https://github.com/denn1su/gym-app, Branch `main` |
 | Veröffentlichung | GitHub Pages aus `docs/`, automatisch bei jedem Push auf `main`. Live ist eine Änderung erst, wenn `neu.json` auf der Seite die neue Kennung zeigt. Hängt der Lauf „pages build and deployment“ in der Warteschlange (Störung bei GitHub), startet der nächste Push auf `main` einen frischen Lauf |
 | Anmeldung und Datenbank | Google Firebase, Projekt `gym-app-bc6f4`, kostenloser Tarif |
-| E-Mails und Freigabe neuer Konten | Google Apps Script „gym-app“ im Google-Konto der App |
+| E-Mails, Zulassen und Löschen von Konten | Google Apps Script „gym-app“ im Google-Konto der App |
 | Kosten | keine, und das soll so bleiben |
 
 ## Diese Zugänge braucht man
@@ -22,7 +22,7 @@ Dieses Repository ist öffentlich. Passwörter, geheime Schlüssel und private N
 Alles hängt an zwei Konten. Wer beide hat, hat die ganze App.
 
 1. **GitHub-Konto `denn1su`**: Code und Veröffentlichung.
-2. **Google-Konto der App** (die Kontaktadresse in der Datenschutzerklärung der App): Firebase, Mail-Skript und die Mails, mit denen neue Konten zugelassen werden.
+2. **Google-Konto der App** (die Kontaktadresse in der Datenschutzerklärung der App): Firebase, Mail-Skript und die Mails der App.
 
 Für beide sollte gelten:
 
@@ -87,11 +87,12 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Körperfett aus Umfängen (`fettAus()`): Formel der US-Marine aus Bauch, Hals und Größe, bei Frauen auch Hüfte, bei „Divers“ als Spanne. Steht beim Eintragen, unter „Meine Daten“, in der Einordnung und im Monatsvergleich als Schätzung. Sie wird nie gespeichert, ein selbst eingetragener Wert bleibt daneben stehen. Unter 18 oder wenn Angaben fehlen, gibt es keine Zahl.
 - Überschriften in Fenstern brechen nur zwischen Wörtern um und werden kleiner, wenn ein Wort nicht passt (`sheet()`).
 - Profil: oben das Foto über die ganze Breite mit dem Namen darauf (`profKopf()`), rechts auf dem Foto das Level als Hantelscheibe wie eine Medaille (`profMarke()`, führt zur Level-Seite, bei Freunden nur mit Freigabe), darunter nur das Wichtigste nebeneinander (`werte()`, `profAktuell()`): bewegtes Gewicht der Woche, verglichen mit demselben Stand der Vorwoche (`profWoche()`), und neuester Rekord. Darunter die Entwicklung als Kurve (`profEntw()`): Gewicht der letzten sechs Monate, sonst bewegtes Gewicht je Woche, dazu die Kraft gegenüber dem Vormonat. Ein Tipp öffnet die Einzelheiten. Abgemeldet steht dort noch „Anmelden“. Hier kommt nichts weiter dazu: Neue Einstellungen gehören hinter das Zahnrad oben rechts (`V.settings`, Zeilen aus anderen Blöcken über `EINST`), neue Funktionen unter „Mehr“. Die größte Verbesserung steht unter Kalender > Übungen. Bei Freunden stehen Medaille und Werte genauso, soweit freigegeben. Wer ohne Gewichte trainiert, sieht Sätze. Liegt nur ein kleines Bild vor, steht es klein vor unscharfem Grund, ohne Bild sind Hanteln zu sehen. Bewusst ruhig: eine Fläche, eine Ausrichtung, wenige Größen. Kopf und Kontozeilen liefert der Konto-Block über `EISEN.profil()`.
-- Konto mit E-Mail-Code und Freigabe durch den Betreiber, Profil mit Bild, Freunde, Pläne teilen, Konto selbst löschen
+- Konto mit E-Mail-Code, danach sofort fertig, Profil mit Bild, Freunde, Pläne teilen
+- Konto selbst löschen: in der App unter „Mein Konto“ mit Passwort oder ohne App unter https://denn1su.github.io/gym-app/konto-loeschen.html mit einem Code per E-Mail. Diese Adresse verlangt Google Play. Die Seite (`docs/konto-loeschen.html`) steht für sich, hat ihre Texte in beiden Sprachen selbst und nennt, was gelöscht wird und was bleibt. Kommt etwas Neues dazu, das im Konto gespeichert wird, auch dort ergänzen. Ihre Skript-Adresse muss dieselbe sein wie in `EISEN_CONFIG`, `server/tests/loeschen.js` prüft das. Bei einem neuen Betreiber dort Name und Adresse ändern
 - Mehrere Konten auf einem Gerät: unter **Profil > Einstellungen > Konto wechseln** ein weiteres hinzufügen und mit einem Tipp wechseln, ohne neue Anmeldung. „Abmelden“ gilt nur für das aktive Konto. Jedes Konto hat eigene Trainings, Pläne, Körperdaten, Einstellungen, Freunde und Freigaben. Nach dem Abmelden sind die Trainings nicht zu sehen, bleiben aber auf dem Gerät.
 - Trainings ohne Konto: Ein neu angelegtes Konto übernimmt sie, wenn es das einzige auf dem Gerät ist. Sonst, beim Anmelden mit einem vorhandenen Konto und beim Betreiber fragt die App, zu welchem sie gehören. Bis dahin steht der Hinweis auf der Startseite.
 - Sicherung im Konto: fragt einmal, erst nach Zustimmung geht etwas hinaus. Danach gleicht die App nach Änderungen, beim Öffnen und beim Verlassen ab. Haben zwei Geräte etwas geändert, führt `abgleich()` beides zusammen, auch Gelöschtes. Nach „Passwort vergessen“ macht jedes Gerät weiter, das schon angemeldet war. Ein neues braucht den Wiederherstellungscode, den die App beim Einschalten und unter „Daten sichern“ zeigt. Ohne beides ist die Sicherung verloren. Kennt die Datenbank die neuen Regeln noch nicht, steht dort „wird gerade eingerichtet“.
-- Benutzername ist Pflicht (`nameless()`, `takeWish()`): Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen. Ist er vergeben oder fehlt er, fragt die Einrichtung bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
+- Benutzername ist Pflicht (`nameless()`, `takeWish()`): Fehlt er, fragt die Einrichtung bei jedem Öffnen danach, nur nicht im Training. Die Freunde-Seite öffnet erst mit Benutzernamen. Test: `server/tests/name.js`.
 - Einrichtung nach dem Login (`V.setup`, `SCHRITT`, `offen()`): fragt nacheinander nur ab, was noch fehlt: Benutzername (Pflicht), Bild und Bio, Ziel, Körperdaten, Training, Plan, Erinnerungen und was Freunde sehen. Die Erinnerungen fehlen, solange Gerät oder Mail-Skript sie nicht können. Alles außer dem Namen lässt sich überspringen und wird beim nächsten Login wieder gefragt. Freigaben sind vorausgewählt an, außer Alter, Größe und Gewicht, und gelten erst mit „Weiter“ oder „Fertig“, beim Überspringen bleiben sie, wie sie sind. Nach dem Schließen der App geht es am selben Schritt weiter (`eisen.einrichtung`), ein laufendes Training wird nicht unterbrochen. Unter **Profil > Einstellungen > Einrichtung** startet man sie von Hand.
 - Sprache: Deutsch oder Englisch, siehe „Sprachen“.
 - Tour (`TOUR`, `V.tour`): eine Funktion je Seite mit Beispielbild, kurzer Anleitung und Knopf zum Ausprobieren. Öffnet sich auf jedem Gerät einmal von selbst auf der Startseite, auch bei bestehenden Nutzern, aber nie vor der Einrichtung, im Training oder über einem Fenster (`tourStart()`). Wer etwas ausprobiert, setzt sie auf der Startseite fort. Danach steht sie unter **Profil > Einstellungen > So geht Eisento**. Stand je Gerät in `eisen.tour`, nicht in Sicherungen.
@@ -102,7 +103,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 - Zu- und Absagen: Nimmt jemand einen geschickten Termin an oder löscht ihn wieder, geht eine verschlüsselte Antwort über einen freien Platz unter `plans/` zurück (`antwort()`, `sendReplies()`, `zusage()`). Der Kalender zeigt „ist dabei“, „hat abgesagt“ oder „hat noch nicht geantwortet“. Vor dem Update angenommene Termine werden nachgeholt (`alteZusagen()`). Eine Zusage zählt bis zum Ende des Trainingstags.
 - Profil eines Freundes: Verschickte Termine stehen dort sofort, denn sie kommen vom eigenen Gerät (`gemeinsam()`). Umrandet heißt, dieser Freund hat noch nicht geantwortet, gefüllt, er ist dabei, abgesagte fehlen. Der Text ist derselbe wie im eigenen Kalender (`mitTxt()`) und nennt alle Eingeladenen. Steht der Termin in den freigegebenen Terminen des Freundes, gilt er als zugesagt (`zusageAus()`). Im laufenden Monat nennt die Liste alles Kommende.
 - Freigaben: unter **Profil > Einstellungen > Was Freunde sehen**, jede Angabe einzeln. Alles ist vorausgewählt an, nur Alter, Größe und Gewicht (`KOERPER`) schaltet jeder selbst ein. Hinaus geht es erst nach einer Bestätigung: in der Einrichtung oder im Fenster beim Öffnen (`shFragen()`), das auch bestehende Nutzer einmal sehen. `share_known` im verschlüsselten Profil merkt sich, worüber schon entschieden ist. Eine neue Angabe kommt in `ALLES` und `shareRows()`, dann fragt das Fenster alle von selbst nach ihr. Körperdaten gehören zusätzlich in `KOERPER`. Was davon bis zum 31.12.2026 freigegeben war, nimmt die App einmal zurück und fragt neu (`koerperNeu()`, Merker `share_k`). „Schließen“ gibt nichts frei und fragt beim nächsten Öffnen wieder. Neue Trainings kommen nach dem Beenden von selbst dazu, offline beim nächsten Mal mit Internet. Geburtstag, Geschlecht, Notizen und Anstrengung sehen Freunde nie, Messwerte nur über „Meine Daten senden“ im Chat.
-- Admin-Bereich unter **Profil > Einstellungen**: Anfragen zulassen oder ablehnen, Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
+- Admin-Bereich unter **Profil > Einstellungen**: Nutzer mit E-Mail und Benutzername sehen, Konten löschen, weitere Admins ernennen (nur der Betreiber)
 - Chat zwischen bestätigten Freunden: über „Chat“ unter der Freunde-Kachel oder im Freundesprofil. Text, Pläne, einzelne Tage und Einladungen zum Training (Plus links). Annehmen, Ablehnen und Absagen stehen als Zeile im Verlauf („… hat angenommen“). Eigene Nachrichten lassen sich für beide löschen, ein noch offenes Angebot wird damit zurückgezogen. Wer einen Freund entfernt, löscht den Chat für beide. Auch über „An Freund senden“ Verschicktes steht dort.
 - Einladung zum Training: Wer „Bin dabei“ tippt, hat es im Kalender. Mit „Andere Uhrzeit“ schlägt man eine neue Zeit vor, sie gilt erst nach der Zustimmung des anderen. Auch ein schon zugesagtes Training lässt sich so verschieben, bis zur Zustimmung gilt die alte Zeit.
 - Eine Einladung nimmt die Übungen des eigenen Trainingstags mit (`p` in `terminPayload()`, `uebungen()`): Name, Muskel, Sätze, Wiederholungen, Pause, nie die Gewichte. Beim Freund liegen sie streng geprüft (`readUebungen()`, `okItems()`) als `items` am Termin, „Jetzt trainieren“ startet damit. Fehlende Übungen legt `exVon()` als eigene an. Erhaltene Übungen gehen nicht an Dritte weiter. Ältere Fassungen der App beachten `p` nicht.
@@ -211,7 +212,7 @@ Eisento gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen > Sprache*
 - Texte von Mitteilungen stehen in `docs/sw.js` (`ART` und `TEXT`). `docs/neu.json` braucht den Text auch als `en`.
 - `node server/tests/sprache.js` findet Texte ohne `$t`, ohne Übersetzung und mit falschem Platzhalter, `node server/tests/sprache.js liste` zeigt nur die Liste. Was in allen Sprachen gleich ist, steht in `server/tests/sprache-gleich.json`.
 - **Neue Sprache:** `docs/sprache/en.js` kopieren und übersetzen, eine Zeile in `SPRACHEN` (`docs/index.html`) und je eine in `SPRACHE` und `TEXT` (`docs/sw.js`), Lebensmittelnamen als `docs/data/lebensmittel.<kürzel>.json` in derselben Reihenfolge wie `lebensmittel.json`, Text in `neu.json` und die Sprache in `LAND` im Test.
-- E-Mails an Nutzer stehen in `MAILS` in `server/Code.gs`. Die App schickt ihre Sprache mit (`l`), ohne sie ist die Mail deutsch. Bei der Bitte um Freigabe merkt sich das Skript die Sprache bis zur Entscheidung. Löscht ein Admin ein Konto, nennt die Mail beide Sprachen. Mails an den Betreiber und die Freigabe-Seite bleiben deutsch. Eine neue Sprache braucht dort auch einen Eintrag.
+- E-Mails an Nutzer stehen in `MAILS` in `server/Code.gs`. Die App schickt ihre Sprache mit (`l`), ohne sie ist die Mail deutsch. Löscht ein Admin ein Konto, nennt die Mail beide Sprachen. Mails an den Betreiber bleiben deutsch. Eine neue Sprache braucht dort auch einen Eintrag.
 - Mitteilungen an einen Freund kommen in der Sprache dessen, der sie auslöst.
 
 ### Tour aktuell halten
@@ -246,7 +247,7 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 - Neue Arten von Erinnerungen brauchen deshalb nur die App, nicht das Skript. Erinnert wird höchstens 60 Tage voraus, mit 30 Zeitpunkten je Gerät und 5 Geräten je Konto.
 - Den Schlüssel gegenüber den Push-Diensten (VAPID) würfelt das Skript beim ersten Mal selbst. Er liegt unter `vapid` in den Skripteigenschaften und gehört nirgendwo anders hin. Läuft das Skript unter einem neuen Google-Projekt, entsteht ein neuer, und alle schalten die Erinnerungen neu ein.
 - Einstellungen und zuletzt Übertragenes liegen je Gerät in `eisen.push`, nicht in Sicherungen. Abmelden schaltet alles aus und trägt das Gerät aus. Meldet sich dasselbe Konto wieder an, geht es von selbst weiter (`ruht`), bei einem anderen bleibt es aus.
-- Andere Meldungen löst das Mail-Skript aus (`melde_()`): neue Anmeldung wartet (nur Admins), Freundschaftsanfrage und Zusage, Admin-Rechte geändert, neues Passwort angefordert, Update. Für jede eingeschaltete Art verschlüsselt das Gerät vorher eine Nachricht für sich selbst und hinterlegt sie (`fernListe()`). Das Skript reicht sie nur weiter, die Texte stehen in `sw.js` unter `ART`. Zu- oder Absage der eigenen Anmeldung kommt weiter als Mail.
+- Andere Meldungen löst das Mail-Skript aus (`melde_()`): neues Konto oder Meldung (nur Admins, bei neuen Konten höchstens eine je Stunde), Freundschaftsanfrage und Zusage, Admin-Rechte geändert, neues Passwort angefordert, Update. Für jede eingeschaltete Art verschlüsselt das Gerät vorher eine Nachricht für sich selbst und hinterlegt sie (`fernListe()`). Das Skript reicht sie nur weiter, die Texte stehen in `sw.js` unter `ART`.
 - **Bei jeder Veröffentlichung von `docs/`** eine neue Kennung in `docs/neu.json` und in `NEU` in `index.html` eintragen (Datum und laufende Nummer) und in `neu.json` in einem Satz schreiben, was neu ist, höchstens 160 Zeichen, auf Deutsch (`text`) und Englisch (`en`). `remind()` sieht alle 5 Minuten nach und meldet jede neue Kennung sofort allen Geräten, die sie noch nicht haben. `node server/tests/neu.js` prüft das vor dem Veröffentlichen.
 - Einschalten (`pushFragen()`, `fehlt()`, Entscheidungen je Konto in `eisen.push` unter `je`): Wer zugestimmt hat (`alles`), bekommt auch später dazugekommene Arten von selbst. Was unter `aus` steht, schaltet die App nie selbst ein. Ohne ein Antippen gibt kein Handy die Erlaubnis.
 - Ton: Den Ton einer Mitteilung bestimmt das Handy, eine Web-App kann keinen mitschicken. Das steht so beim Schalter „Eisento-Ton“ und auf der Seite „Mitteilungen“. Dass jeder selbst etwas am Handy einstellen muss, ist nicht gewünscht, deshalb gibt es dafür keine Anleitung. Ist Eisento offen, fragt `sw.js` bei einer Nachricht die App (`klingt()`): Spielt sie den Eisento-Ton (`chatTon()`, höchstens alle 20 Sekunden je Freund), bleibt die Mitteilung still, sonst klingt sie wie immer. `silent` und `vibrate` zusammen lehnt der Browser ab.
@@ -257,31 +258,33 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 
 ## Änderungen am Server
 
-Eingefügt sind bei Google das Mail-Skript Version 7 vom 31.12.2026 (mit Melden und Blockieren und englischen E-Mails) und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Das Mail-Skript kennt den Punkt nicht: Die App schickt ihm bei der Anfrage `_` statt `.` und schreibt den echten Wunschnamen in die Nachricht. Die Datenbank liegt in `eur3`, also in der EU.
+Eingefügt sind bei Google das Mail-Skript Version 8 vom 31.12.2026 (Anmeldung ohne Freigabe, Löschen über die Webseite) und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Die Datenbank liegt in `eur3`, also in der EU.
 
 **Noch einzufügen:** nichts. Mit einem älteren Mail-Skript nutzt die App bei Melden und Blockieren die beschriebenen Umwege.
 
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
 - **Regeln:** https://console.firebase.google.com/project/gym-app-bc6f4/firestore, Reiter „Regeln“, Inhalt von `server/firestore.rules` einfügen, veröffentlichen.
-- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Eisen5.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
+- **Mail-Skript:** https://script.google.com, Projekt „gym-app“, dort die Datei „Eisen8.gs“ ganz durch den Inhalt von `server/Code.gs` ersetzen. Die Platzhalter `FIREBASE_PROJEKT_ID` und `FIREBASE_API_KEY` durch die Werte aus `EISEN_CONFIG` in `docs/index.html` ersetzen. Danach „Bereitstellen“, „Bereitstellungen verwalten“, bestehende Bereitstellung bearbeiten, Version „Neue Version“. So bleibt die Adresse gleich. Bei einer ganz neuen Bereitstellung ändert sie sich und muss in `EISEN_CONFIG` eingetragen werden.
 
 Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind bei Firebase öffentlich vorgesehen und kein Geheimnis.
 
 ### Admin-Bereich
 
-- Betreiber ist das Eisento-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es wird nach dem E-Mail-Code von selbst zugelassen und hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
-- Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie lassen zu, lehnen ab und löschen normale Nutzer. Admins ernennen, entlassen und löschen kann nur der Betreiber.
+- Betreiber ist das Eisento-Konto mit der Adresse des Google-Kontos, unter dem das Mail-Skript läuft. Es hat alle Rechte. Umgezogen wird es, indem das Skript unter einem anderen Google-Konto läuft und in `EISEN_OWNER` dessen Adresse steht.
+- Weitere Admins haben bei Firebase den Vermerk `admin` neben `approved`. Sie sehen alle Nutzer und löschen normale. Admins ernennen, entlassen und löschen kann nur der Betreiber.
 - Jede Anfrage prüft `server/Code.gs` neu. Die App blendet den Bereich nur ein oder aus und holt die Rechte dafür beim Öffnen des Profils neu (`rights()`). Ernennen und Entziehen verlangen das Passwort, Löschen nur eine Bestätigung.
 - Meldungen stehen oben im Admin-Bereich, in der Glocke der Admins und kommen als Mail ohne Inhalt. Sie liegen unter `reports/`, dort kommt nur das Mail-Skript heran. „Erledigt“ löscht sie, sonst geschieht das nach 90 Tagen oder mit einem der beiden Konten. Meldungen über sich selbst sieht ein Admin nicht, nur der Betreiber. Grenzen: 10 Meldungen je Konto in 6 Stunden, 10 Mails am Tag.
 - Das Skript vergleicht die Adresse genau, auch die Punkte in einer Gmail-Adresse. Die App zeigt den Eintrag auch bei anderer Schreibweise und erklärt dann, welches Konto gemeint ist.
 
 ### Im Betrieb
 
-- Jede neue Anmeldung schickt eine Mail an das Postfach der App. Über den Link darin oder im Admin-Bereich lässt man zu oder lehnt ab. Abgelehnt heißt sofort gelöscht, ohne Antwort wird nach 7 Tagen gelöscht.
-- Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`) und die Zahl offener Anfragen (`MAX_OPEN`).
+- Neue Konten kommen ohne Zutun hinein: Sobald die E-Mail bestätigt ist, setzt `state_` im Mail-Skript den Vermerk `approved`, ohne den die Zugriffsregeln nichts erlauben. Gegen Massen-Anmeldungen gibt es Grenzen (`NEU_TAG`, `NEU_STUNDE`, `NEU_POSTFACH`, `NEU_DOMAIN`): 100 neue Konten am Tag, 30 in der Stunde, am Tag 3 je Postfach und 10 je Mail-Domain, außer bei den großen Anbietern (`ANBIETER`). Wer darüber liegt, behält sein Konto und versucht es später noch einmal. Ist eine Grenze für alle erreicht, bekommt der Betreiber einmal am Tag eine Mail. Kommen mit der Zeit mehr Nutzer, dort die Zahlen erhöhen. Ohne bestätigte E-Mail wird ein Konto nach 7 Tagen gelöscht.
+- Sperre: Löscht ein Admin ein Konto mit bestätigter E-Mail, kommt dasselbe Postfach nicht wieder hinein, bis ein Admin die Sperre unter „Gesperrt“ im Admin-Bereich aufhebt (`sperre_()`, `adminFrei_()`). Gespeichert sind nur ein Hash der Adresse mit eigenem Zufallswert, Benutzername und Datum. Wer sich selbst löscht, wird nicht gesperrt.
+- Wer vor Version 8 auf die Freigabe wartete, kommt mit dem nächsten nächtlichen Aufräumen hinein (`wartende_()`, kann ab Februar 2027 weg).
+- Das kostenlose Mail-Limit liegt bei 100 Empfängern am Tag. Das Skript begrenzt Codes zusätzlich je Stunde und Tag (`PER_HOUR`, `PER_DAY`).
 - Der Code für ein neues Passwort hat 8 Stellen, der zum Bestätigen der E-Mail 6.
-- Kommt der Code nicht an, bestätigt ein Link die E-Mail. Ihn verschickt Firebase selbst (`accounts:sendOobCode`, kostenlos bis 1.000 am Tag), Absender ist `noreply@<Projekt>.firebaseapp.com`. Zulassen muss danach weiter der Betreiber. Für ein neues Passwort gibt es diesen Weg nicht, weil die Seite von Firebase das Passwort ohne die Ableitung der App speichern würde.
+- Kommt der Code nicht an, bestätigt ein Link die E-Mail. Ihn verschickt Firebase selbst (`accounts:sendOobCode`, kostenlos bis 1.000 am Tag), Absender ist `noreply@<Projekt>.firebaseapp.com`. Für ein neues Passwort gibt es diesen Weg nicht, weil die Seite von Firebase das Passwort ohne die Ableitung der App speichern würde.
 - Gelöschte Konten stehen als Vermerk unter `deleted/` in der Datenbank und bleiben gesperrt.
 - Bild, Bio, Ziel, Erfahrung, Nachrichten, geteilte Pläne, Termine, die Sicherung im Konto und alles für Freunde Freigegebene sind auf dem Gerät verschlüsselt. Lesbar für den Betreiber sind E-Mail, Benutzername, Freundschaften und wer mit wem zuletzt wann geschrieben hat.
 - Nach „Passwort vergessen“ müssen die verschlüsselten Angaben neu eingetragen werden. Freunde bestätigen danach einmal den neuen Schlüssel.
@@ -290,7 +293,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Festgelegt
 
 - Alles bleibt kostenlos. Kein Supabase, kein eigener Webspace, keine weiteren Registrierungen.
-- Neue Konten werden einzeln zugelassen. Mindestalter für ein Konto ist 16.
+- Neue Konten brauchen eine bestätigte E-Mail, aber keine Freigabe (seit 31.12.2026). Mindestalter für ein Konto ist 16.
 - Suchmaschinen sollen die App nicht aufnehmen (`noindex`).
 - Design: dunkel, Nachtblau, große Überschriften in Großbuchstaben, realistische Hantelbilder, wenig Worte. Kein Orange. Farben und Schriften stehen als Variablen am Anfang von `docs/index.html`.
 
@@ -308,12 +311,13 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 - Sticker und Ferrito auf einem echten iPhone und Android-Handy ansehen
 - Erinnerungen: eine Erinnerung vor dem Training auf einem echten iPhone abwarten, „Test senden“ auf einem Android-Handy ausprobieren („Test senden“ klappt auf dem iPhone)
 - Kalendereintrag in der installierten iPhone-App ausprobieren
-- Mit echten Konten ausprobieren: Ablehnen, Konto löschen, Freunde, Pläne teilen, Freigaben
+- Mit echten Konten ausprobieren: neu anmelden ohne Freigabe, Konto löschen in der App und über die Webseite, Freunde, Pläne teilen, Freigaben
 - Sicherung im Konto mit echtem Konto ausprobieren, auch das Zurückholen auf einem zweiten Gerät
 - Idee: Kalender-Abo, damit geplante Trainings von selbst erscheinen
 
 ## Verlauf
 
+- 31.12.2026: Neue Konten sind nach der bestätigten E-Mail sofort fertig, die Freigabe von Hand und ihre Seite sind weg. Grenzen gegen Massen-Anmeldungen, Sperre nach dem Löschen durch einen Admin. Neue Seite `docs/konto-loeschen.html` zum Löschen ohne App, neuer Test `server/tests/loeschen.js`. Mail-Skript Version 8, Zugriffsregeln unverändert
 - 31.12.2026: Filter für anstößige Texte in Chat, Namen und Bio, nur auf dem Gerät. Offener Chat mit stehender Verbindung statt ständiger Abfrage, weniger Schreibzugriffe für den Online-Status. Neue Tests `server/tests/live.js` und `server/tests/filter.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Hinweis zur Gesundheit und alle Rechenwege mit Quellen in der App, Vorgabe von Apple und Google. Neuer Test `server/tests/gesundheit.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Ferrito sieht aus wie gezeichnet: neuer Kopf und Körper, flache Farben mit Umrisslinie, alle Kleidungsstücke neu angepasst, Körper unter Kleidung unsichtbar. In allen 54 Übungen weichen Hände, Hanteln und Stangen dem Körper aus, Schulterdrücken und Arnold Press beginnen in der richtigen Haltung. Fertige Bilder neu. Keine Änderung bei Google nötig

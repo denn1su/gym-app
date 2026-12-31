@@ -37,8 +37,9 @@ const setDoc = (path, fields) => fetch(`${N}/${path}`, { method: 'PATCH', header
 
   // Wunschname
   const h = await mk(), ue = await auf(h, 'emil@test.de'); await frei(h, ue, {});
-  await tab(h, 'tools'); await h.click('main [data-a=sub][data-v=settings]');await h.click('main [data-a=sub][data-v=account]'); await h.waitForSelector('#inMsg'); await h.fill('#pfName', 'emil_geheim'); await h.fill('#inMsg', 'Hallo'); await h.click('main [type=submit]'); await h.waitForSelector('#inMsg', { state: 'detached' });
-  const w = await ls(h, 'eisen.wish'); ok('Wunschname ist an das Konto gebunden', w && w.uid === ue && w.name === 'emil_geheim');
+  await h.waitForSelector('main #pfName');
+  // So hat die App den Wunschnamen bis 31.12.2026 gemerkt
+  await h.evaluate(uid => localStorage.setItem('eisen.wish', JSON.stringify({ uid, name: 'emil_geheim' })), ue);
   // Die Anmeldung ist weg, jemand anderes legt auf demselben Gerät ein Konto an.
   await h.evaluate(() => localStorage.removeItem('eisen.session')); await h.reload();
   const uf = await auf(h, 'fritz@test.de'); await frei(h, uf); await h.waitForSelector('main #pfName');

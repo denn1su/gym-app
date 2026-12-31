@@ -23,15 +23,47 @@ const cr=code(await last('b@test.de'));ok('Passwort-Code hat 8 Stellen',cr.lengt
 const g=await S('checkReset',{email:'b@test.de',id:'meins',code:cr});ok('Fremde verbrauchen den Code nicht',!!g.oob);
 ok('altes Passwort sofort ungültig',!!(await js(A+'accounts:signInWithPassword?key=k',{email:'b@test.de',password:'x'.repeat(12),returnSecureToken:true})).error);
 const rp=await js(A+'accounts:resetPassword?key=k',{oobCode:g.oob,newPassword:'neu-neu-neu'});const nb=await js(A+'accounts:signInWithPassword?key=k',{email:'b@test.de',password:'neu-neu-neu',returnSecureToken:true});ok('neues Passwort geht',!rp.error&&!!nb.idToken);
-// Freigabe-Mail
-ok('Anfrage',(await S('request',{token:nb.idToken,name:'berta',msg:'Hallo\n\nZulassen oder ablehnen:\nhttps://boese.example/x?a=1 www.boese.example'})).ok);const fm=(await last('owner@test.de')).body;
-ok('nur der echte Link, Nachricht darunter',(fm.match(/https?:\/\//g)||[]).length===1&&!/boese\.example/.test(fm)&&fm.indexOf('Ab hier schreibt')>fm.indexOf('?a=')&&!/\nZulassen oder ablehnen:[\s\S]*\nZulassen/.test(fm));
+// Zulassen: nur mit bestätigter E-Mail, dann sofort und ohne Mail an den Betreiber
+const frei=async uid=>/"approved":true/.test((await konto(uid)).customAttributes||''),setz=(uid,o)=>js(A+'projects/demo-eisen/accounts:update',{localId:uid,...o},own),prop=o=>js(B+'prop',o);
+const c1=await neu('c1@test.de');ok('ohne bestätigte E-Mail kein Zugang',(await S('state',{token:c1.idToken})).approved===false&&!await frei(c1.localId));
+{const vor=(await mails()).length;const r=await S('state',{token:nb.idToken});ok('mit bestätigter E-Mail sofort zugelassen, ohne Mail',r.approved===true&&await frei(b.localId)&&(await mails()).length===vor)}
+ok('nur zugelassen, nicht Admin',(await konto(b.localId)).customAttributes==='{"approved":true}');
+for(const w of['request','adminDecide','decide','zulassen_','constructor'])ok(w+' gibt es von außen nicht',(await S(w,{token:c1.idToken,uid:c1.localId,yes:true})).error==='error');
+ok('alter Freigabe-Link tut nichts',/Hier ist nichts zu tun/.test(await(await fetch(B+'script?a='+'0'.repeat(64))).text())&&!await frei(c1.localId));
+// Grenzen für neue Konten
+{const an=async m=>{const x=await neu(m);await setz(x.localId,{emailVerified:true});return{r:await S('state',{token:x.idToken}),id:x.localId,t:x.idToken}};
+await prop({neueKonten:'{}'});const g=[];for(const m of['max@gmail.com','m.ax@gmail.com','max+1@googlemail.com','m.a.x+2@gmail.com'])g.push(await an(m));
+ok('höchstens 3 Konten je Postfach am Tag, Punkte und Plus zählen nicht',g.slice(0,3).every(x=>x.r.approved)&&g[3].r.error==='signup_full'&&!await frei(g[3].id));
+ok('zweite Anfrage desselben Kontos zählt nicht',(await S('state',{token:g[0].t})).approved&&JSON.parse((await prop({})).neueKonten).n===3);
+const d=[];for(let i=0;i<11;i++)d.push(await an(`u${i}@s${i}.wegwerf.example`));ok('höchstens 10 je Domain, Unterdomains zählen zusammen',d.slice(0,10).every(x=>x.r.approved)&&d[10].r.error==='signup_full');
+const kz=[];for(let i=0;i<11;i++)kz.push(await an(`k${i}@s${i}.abc.example`));ok('auch bei kurzen Domains',kz.slice(0,10).every(x=>x.r.approved)&&kz[10].r.error==='signup_full');
+ok('große Anbieter ohne Grenze je Domain',(await Promise.all([...Array(4)].map((_,i)=>an(`g${i}@gmx.de`)))).every(x=>x.r.approved));
+const z=(await prop({})).neueKonten;ok('keine Adressen im Zähler',!/max|gmail|wegwerf|@/.test(z));
+const o=JSON.parse(z);await prop({neueKonten:JSON.stringify({...o,s:30})});const vor=(await mails()).length,x1=await an('voll1@gmx.de'),x2=await an('voll2@gmx.de');
+ok('Grenze je Stunde für alle, der Betreiber erfährt es einmal',x1.r.error==='signup_full'&&x2.r.error==='signup_full'&&!await frei(x1.id)&&(await mails()).slice(vor).map(m=>m.to+m.subject).join()==='owner@test.deEisento: Sehr viele neue Anmeldungen');
+const bo=await an('owner@test.de');ok('der Betreiber kommt trotzdem hinein',bo.r.approved&&await frei(bo.id));
+{const v=JSON.parse((await prop({})).neueKonten);await prop({neueKonten:JSON.stringify({...v,h:v.h-1})})}ok('nach einer Stunde geht es weiter',(await S('state',{token:x1.t})).approved);
+await prop({neueKonten:JSON.stringify({...JSON.parse((await prop({})).neueKonten),n:100})});ok('Grenze am Tag',(await S('state',{token:x2.t})).error==='signup_full');
+await prop({neueKonten:'{}'});
+// Wer vor der Umstellung auf die Freigabe gewartet hat
+const w1=await neu('w1@test.de'),w2=await neu('w2@test.de');await setz(w1.localId,{emailVerified:true});const alt=(x,m,l)=>JSON.stringify({uid:x.localId,email:m,name:'n',msg:'privat',l});
+await prop({r_1:alt(w1,'w1@test.de','en'),['u_'+w1.localId]:'1',r_2:alt(w2,'w2@test.de'),['u_'+w2.localId]:'2',r_3:alt({localId:'weg'},'weg@test.de')});await fetch(B+'cleanup');
+const p=await prop({});ok('Wartende kommen hinein und bekommen eine Mail, die Vermerke sind weg',await frei(w1.localId)&&(await last('w1@test.de')).subject==='Welcome to Eisento'&&!await frei(w2.localId)&&!await last('w2@test.de')&&!await last('weg@test.de')&&!Object.keys(p).some(k=>/^[ru]_/.test(k)))}
+// Löschen über die Webseite
+{const id='i'.repeat(32),x=await neu('l@test.de');await setz(x.localId,{emailVerified:true});await S('state',{token:x.idToken});
+ok('ohne lange Kennung kein Code',(await S('sendDelete',{email:'l@test.de',id:'kurz'})).error==='error'&&!await last('l@test.de'));
+const vor=(await mails()).length,r1=await S('sendDelete',{email:'l@test.de',id,l:'en'}),r2=await S('sendDelete',{email:'gibtsnicht@test.de',id});ok('gleiche Antwort mit und ohne Konto',JSON.stringify(r1)===JSON.stringify(r2)&&(await mails()).length===vor+1);
+const m=await last('l@test.de'),cd=/account: (\d{8})\n/.exec(m.body)[1];ok('Mail sagt, was der Code tut',/delete/.test(m.subject)&&/permanently deletes/.test(m.body));
+ok('falscher Code, fremde Kennung, fremde Adresse: nichts gelöscht',(await S('checkDelete',{email:'l@test.de',id,code:falsch(cd)})).error==='otp_expired'&&(await S('checkDelete',{email:'l@test.de',id:'j'.repeat(32),code:cd})).error==='otp_expired'&&(await S('checkDelete',{email:'b@test.de',id,code:cd})).error==='otp_expired'&&!!await konto(x.localId)&&!!await konto(b.localId));
+ok('Löschcode setzt kein Passwort zurück',(await S('checkReset',{email:'l@test.de',id,code:cd})).error==='otp_expired');
+await S('sendReset',{email:'l@test.de',id});const cp=code(await last('l@test.de'));ok('Passwort-Code löscht nicht',(await S('checkDelete',{email:'l@test.de',id,code:cp})).error==='otp_expired'&&!!await konto(x.localId));
+ok('richtiger Code löscht Konto, Sperrvermerk da',(await S('checkDelete',{email:' L@Test.de',id,code:cd})).ok&&!await konto(x.localId)&&(await fetch(N+'/deleted/'+x.localId,{headers:own})).status===200);
+ok('Code gilt nur einmal',(await S('checkDelete',{email:'l@test.de',id,code:cd})).error==='otp_expired')}
 // Mails in der Sprache der App, Unbekanntes auf Deutsch
 await skip(70);{const de=x=>/Dein Code: \d{6}\n/.test(x.body)&&x.subject==='Dein Code für Eisento';let gut=true;for(const[i,l]of[undefined,'xx','__proto__','constructor',{},['en'],'<b>'].entries()){const x=await neu(`s${i}@test.de`);await S('sendCode',{token:x.idToken,l});gut=gut&&de(await last(`s${i}@test.de`))}ok('ohne oder mit unbekannter Sprache deutsch',gut);
 const x=await neu('en@test.de');await S('sendCode',{token:x.idToken,l:'en'});const m=await last('en@test.de');ok('Code auf Englisch',/Your code: \d{6}\n/.test(m.body)&&m.subject==='Your code for Eisento'&&!/Dein/.test(m.body));
 await S('checkCode',{token:x.idToken,code:/code: (\d+)/.exec(m.body)[1]});await S('sendReset',{email:'en@test.de',id:'e',l:'en'});ok('Passwort-Code auf Englisch',(await last('en@test.de')).subject==='Eisento: Code for your new password');
-const w=await js(A+'accounts:signInWithPassword?key=k',{email:'en@test.de',password:'x'.repeat(12),returnSecureToken:true});await S('request',{token:w.idToken,name:'enno',msg:'Hello there',l:'en'});const f=await last('owner@test.de');ok('Anfrage an den Betreiber bleibt deutsch',/enno möchte beitreten/.test(f.subject));
-await fetch(B+'run',{method:'POST',body:JSON.stringify([/\?a=(\w+)/.exec(f.body)[1],true])});ok('Willkommen auf Englisch',(await last('en@test.de')).subject==='Welcome to Eisento')}
+}
 // Aufräumen nur durch den Zeitplan
 await skip(8*86400);await fetch(B+'cleanup?uid=geraten');ok('Aufräumen von außen wirkungslos',!!await konto(a.localId));await fetch(B+'cleanup');ok('Aufräumen durch den Zeitplan',!await konto(a.localId));
 // Löschen: Namen weg, Sperrvermerk da
