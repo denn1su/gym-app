@@ -502,7 +502,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .zuchat svg.i{width:22px;height:22px}.zuchat:active{background:var(--s3)}
 .zuchat.neu{background:var(--c);color:var(--on)}
 /* Duelle: zwei Ferritos gegeneinander, darunter Namen, Stand und wer wie viel geschafft hat */
-.dua{display:block;width:100%;background:var(--a);border-radius:4px;padding:14px 16px 16px;margin-top:10px;text-align:center}
+.dua{display:block;overflow:hidden;width:100%;background:var(--a);border-radius:4px;padding:14px 16px 16px;margin-top:10px;text-align:center}
 .dur{display:flex;justify-content:space-between;gap:12px;text-align:left;font-weight:600}.dur span{color:#DDE2FF;text-align:right;white-space:nowrap}
 .duf{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}
 .duf>div{min-width:0}.duf>i{font-style:normal;font-size:30px;color:var(--acc)}
@@ -512,6 +512,7 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .dub{display:flex;height:10px;gap:3px;margin-top:12px;background:none}.dub i{display:block;height:100%;min-width:4px;background:var(--acc)}.dub i+i{background:#ECEEF159}
 .dus{margin-top:10px;font-weight:700;overflow-wrap:anywhere}.dua .mz{margin:0}
 .dua .two{margin-top:14px}
+@media (max-height:640px){.to .dua{padding:8px 14px}.to .duf{margin-top:8px}.to .duf :is(canvas,img){width:68px}.to .duf div>.d{font-size:34px}.to .duf .dun{margin-top:2px}}
 .duw{display:grid;gap:8px;margin:6px 0 4px}.duw button{padding:12px 14px;background:var(--s2);border-radius:4px;text-align:left}.duw button.on{background:var(--c);color:var(--on)}
 .duw b,.duw small{display:block}.duw small{font-size:15px;color:var(--mu)}.duw .on small{color:#DDE2FF}
 /* Was auf eine Antwort wartet: Einladungen, Pläne, Anfragen */
@@ -3936,7 +3937,7 @@ const TOUR=[
   {id:'zusammen',t:$t('Zusammen trainieren'),x:[$t('Tipp im Chat auf das Plus und schlag ein Training vor.'),$t('Wer „Bin dabei“ antippt, hat es im Kalender.'),$t('Passt die Zeit nicht, schlägt man eine andere vor.')],
     b:()=>$t`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
-  {id:'duelle',t:$t('Duelle'),x:[$t('Fordere einen Freund heraus: Wer schafft in 7 Tagen mehr?'),$t('Es zählen Trainingstage, Sätze oder bewegtes Gewicht. Dein Freund sieht nur deinen Punktestand.'),$t('Der Sieger bekommt 100 Münzen für seinen Ferrito.')],
+  {id:'duelle',t:$t('Duelle'),x:[$t('Fordere einen Freund für 7 Tage heraus.'),$t('Es zählen Trainingstage, Sätze oder bewegtes Gewicht. Dein Freund sieht nur deinen Punktestand.'),$t('Der Sieger bekommt 100 Münzen.')],
     b:()=>$t`<div class="dua"><div class="dur"><b>Trainingstage</b><span>Noch 3 Tage</span></div><div class="duf"><div>${kilo('st/boxen','')}<span class="dun">Du</span><span class="d">3</span></div><i class="d">vs</i><div class="er">${kiloBew('st/boxen',lookNr({st:[2,2,2,2,2,2],f:'gold',k:[]}))}<span class="dun">Max</span><span class="d">2</span></div></div></div>`,
     k:$t('Duelle öffnen'),geh:()=>{if(A.duAuf)A.duAuf();else go('friends')}},
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
@@ -5758,7 +5759,7 @@ function readDu(l, max) {
 }
 // Beide Seiten zusammen. st: offen, alt (nie beantwortet), nein, weg (zurückgezogen), ab (abgebrochen), laeuft, ende. Fertige kennt S.duelle.
 function duelle(f) {
-  if (!f || !f.key) return [];
+  if (!f || !f.key || !f.cout.du || !f.cin.du) return [];
   const eins = (c, r, vonMir) => {
     const x = r && r.a === c.a && !r.v ? r : null, mit = x && x.s && x.j, jetzt = Date.now();
     const st = c.j === -1 ? (mit ? 'ab' : 'weg') : x && x.j === -1 ? (mit ? 'ab' : 'nein') : !mit ? (jetzt - c.t > DUWARTET ? 'alt' : 'offen') : jetzt < x.e ? 'laeuft' : 'ende';
