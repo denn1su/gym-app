@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
 // Meldungen vom Mail-Skript: Freundschaften, Konto, Anmeldungen, Updates. Das Gerät hat sie vorher selbst verschlüsselt,
 // darin steht nur ein Kennwort. Der Cache-Eintrag „arten“ sagt, wofür es steht.
 const ART = {
-  a: ['Neue Anmeldung', 'Jemand wartet auf deine Freigabe.', 'admin'],
+  a: ['Neues im Admin-Bereich', 'Eine Anmeldung oder eine Meldung wartet auf dich.', 'admin'],
   f: ['Neue Freundschaftsanfrage', 'Schau nach, wer es ist.', 'freunde'],
   g: ['Anfrage angenommen', 'Du hast einen neuen Freund bei EISEN.', 'freunde'],
   r: ['Deine Rechte haben sich geändert', 'Im Profil siehst du, ob du Admin bist.', 'konto'],

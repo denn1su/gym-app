@@ -449,7 +449,7 @@ form+.wart{margin-top:22px}
 .tabs button{position:relative}
 .tabs .nz{position:absolute;top:5px;left:calc(50% + 7px)}
 .hero.chk{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding-top:max(var(--st) + 8px,var(--ob) - 6px);padding-bottom:8px;overflow:visible}
-.chk .ib{margin-left:-10px}
+.chk .ib{margin-left:-10px}.chk .ib.mehr{margin:0 16px 0 0}
 .chk .row{text-align:left;min-height:56px}
 .chk small{display:block;font-size:15px;font-weight:600;color:#DDE2FF;margin-top:3px}.chk small:empty{display:none}.chk small.an{color:#6BE39A}
 .chk h1{text-transform:none;overflow-wrap:anywhere;line-height:1}
@@ -2436,7 +2436,7 @@ const alles=()=>{
     ['Essen',S.diet.on?[['plus','Essen eintragen',()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan','Barcode scannen',()=>{A.sub({v:'food'});A.fScan()}],['food','Kalorien heute',()=>{UI.fd=null;A.sub({v:'food'})}],['heim','Meine Gerichte',()=>{A.sub({v:'food'});A.fDishes()}],['sliders','Tagesziel',()=>{A.sub({v:'food'});go('diet')}]]:[['food','Kalorien zählen',sub('food')]]],
     ['Fortschritt',[['star','Level',()=>A.level()],['smile','Dein Kilo',()=>A.kiloSeh()],['stats','Fortschritt',st('ex')],['push','Muskeln',st('mus')],['scale','Gewicht eintragen',()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass','Messwerte',()=>{A.stTab({v:'body'});A.msOpen()}]]],
     ['Werkzeug',[['plate','Scheibenrechner',sub('plates')],['calc','Maximalkraft',sub('orm')],...(S.settings.timer?[['timer','Pausentimer',sub('timer')]]:[])]],
-    ['Du und EISEN',[['me','Profil',()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
+    ['Du und EISEN',[['me','Profil',()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me','Meine Daten',sub('me')]]),...(A.shOpen?[['users','Was Freunde sehen',()=>A.shOpen()]]:[]),...(A.blAuf?[['sperre','Blockierte Personen',()=>A.blAuf()]]:[]),...(V.push?[['bell','Mitteilungen',sub('push')]]:[]),['zahnrad','Einstellungen',sub('settings')],['box','Daten sichern',sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t==='Anmelden oder registrieren'?'Anmelden':t,()=>A[a]({v})]),...(kp.einr?[['check','Einrichtung',()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app','Als App installieren',sub('inst')]]:[]),['hilfe','So geht EISEN',()=>A.tour()]]],
   ];
 };
@@ -3783,7 +3783,7 @@ const TOUR=[
   {id:'kilo',t:'Kilo anziehen',x:['Jedes Level bringt 100 Münzen für 41 Teile. Was er trägt, färbst du um.','Seine Muskeln wachsen da, wo du trainierst.','Freunde sehen ihn, wenn du das freigibst.'],
     b:()=>kiloStark({st:[3,2,3,3,2,2],f:'gold',k:['cap.schwarz','kette']}),
     k:'Kilo ansehen',geh:()=>{go('home');A.kiloSeh()}},
-  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Ein Tipp auf die Kachel zeigt Trainings und Rekorde.','Sie sehen nur, was du freigibst. Ohne Internet siehst du den letzten Stand.'],
+  {id:'freunde',t:'Freunde',x:['Such deine Freunde nach ihrem Benutzernamen. Dafür brauchst du ein Konto.','Sie sehen nur, was du freigibst.','Stört dich jemand? Mit den Punkten oben im Chat kannst du melden und blockieren.'],
     b:()=>`<div class="fkn" style="--b:min(195px,(100vw - 50px)/2)">${[['Max','Heute trainiert'],['Lena','Zusammen Fr, 18:00']].map(([n,t])=>`<div class="fk"><div class="freund oh"><span class="ava">${n[0]}</span><span class="un"><span class="d" style="font-size:30px;text-transform:none">${n}</span><small>${t}</small></span></div><div class="zuchat">${ic('chat')}Chat</div></div>`).join('')}</div>`,
     k:'Zu den Freunden',geh:()=>go('friends')},
   {id:'zusammen',t:'Zusammen trainieren',x:['Tipp im Chat auf das Plus und schlag ein Training vor.','Wer „Bin dabei“ antippt, hat es im Kalender.','Passt die Zeit nicht, schlägt man eine andere vor.'],
@@ -4090,6 +4090,7 @@ const MSG = {
   msg_missing: 'Schreib bitte kurz, wer du bist.',
   nouser: 'Diesen Benutzernamen gibt es nicht.',
   self: 'Das bist du selbst.',
+  blockiert: 'Du hast diese Person blockiert. Unter „Blockiert“ kannst du das aufheben.',
   already_friends: 'Ihr seid schon befreundet.',
   key_changed: 'Bestätige zuerst unter „Freunde“ den neuen Schlüssel.',
   not_friends: 'Ihr seid nicht mehr befreundet.',
@@ -4359,7 +4360,7 @@ async function loadFriends() {
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
-    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, bio: '', pic: '', big: '', tr: null, pub: p.pub, neu: false, key: null, cin: { u: '', l: [], d: [] }, cout: { u: '', l: [], d: [] } };
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, block: f.block === 1, bio: '', pic: '', big: '', tr: null, pub: p.pub, neu: false, key: null, cin: { u: '', l: [], d: [] }, cout: { u: '', l: [], d: [] } };
     const pin = pins()[uid];
     if (f.status === 'accepted' && !pin) setPin(uid, p.pub);
     if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
@@ -4390,7 +4391,14 @@ async function loadFriends() {
   if (!ses || ses.uid !== me) throw new ApiError('not_signed_in', 401);
   X.chat = !!(cin && cout);
   const l = all.filter(Boolean).sort((a, b) => a.username.localeCompare(b.username));
-  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine), outgoing: l.filter(f => f.status !== 'accepted' && f.mine && !(f.status === 'declined' && zurueckgezogen().includes(f.id))) };
+  // Nur auf diesem Gerät Blockierte: Ihre Anfrage wird abgelehnt. Danach können sie keine neue stellen. Wer inzwischen wieder befreundet ist, zählt nicht mehr dazu.
+  const nurHier = blockHier().filter(([id]) => !l.some(f => f.id === id && f.status === 'accepted')), hier = id => nurHier.some(x => x[0] === id); if (nurHier.length !== blockHier().length) blockMerk(nurHier);
+  l.filter(f => f.status === 'pending' && !f.mine && hier(f.id)).forEach(f => sync(commit(put('friendships/' + pairId(f.id), { status: 'declined' }, only(['status'])))));
+  const zu = l.filter(f => f.status === 'declined' && !f.mine && f.block);
+  // Wer blockiert wurde, soll es nicht an der App merken: Die Person ist weg, und eine neue Anfrage wartet wie jede andere.
+  X.fr = { friends: l.filter(f => f.status === 'accepted'), incoming: l.filter(f => f.status === 'pending' && !f.mine && !hier(f.id)), outgoing: l.filter(f => f.status !== 'accepted' && f.mine && !(f.status === 'declined' && (zurueckgezogen().includes(f.id) || (f.block && !nachgefragt().includes(f.id))))),
+    blocked: [...zu.map(f => ({ id: f.id, username: f.username })), ...nurHier.filter(([id]) => !zu.some(f => f.id === id)).map(([id, username]) => ({ id, username }))] };
+  if (nurHier.length) blockNachholen();
   if (D.offen() === me) { X.fr.friends.forEach(f => { if (f.tr && f.tr.t) E.zusageAus(f.tr.t, f.username); }); E.alteZusagen(X.fr.friends.map(f => f.username)); }
   sendReplies(X.fr.friends, sent.map(p => p.id));
   X.inbox = (await Promise.all(plans.map(async p => {
@@ -4511,6 +4519,7 @@ const PRIVACY = [
   ['Freigaben für Freunde', 'In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, dein Kilo mit Farbe, Kleidung und Muskelstufen, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Bei der Einrichtung und beim ersten Hinweis ist alles vorausgewählt, außer Alter, Größe und Gewicht. Die schaltest du selbst ein. Deine Freunde sehen es erst, wenn du es bestätigt hast. Kommt später eine Angabe dazu, fragt dich die App vorher. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.'],
   ['Essen', 'Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Die tägliche Auswertung rechnet dein Gerät selbst, der Server kennt nur die Uhrzeit. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.'],
   ['Chat', 'Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Mit einem Sticker geht verschlüsselt mit, wie dein Kilo aussieht: Farbe und Kleidung, die Muskeln nur mit der Freigabe „Dein Kilo“. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.'],
+  ['Melden und Blockieren', 'Meldest du jemanden, bekommt der Betreiber die beiden Benutzernamen, den Grund, deinen Text und, wenn du eine Nachricht meldest, genau diese eine Nachricht. Nur dafür verlässt sie dein Gerät so, dass der Betreiber und die Admins sie lesen können. Du siehst vorher, was hinausgeht. Meldungen liegen bei Google und werden gelöscht, sobald sie erledigt sind, spätestens nach 90 Tagen oder wenn eines der beiden Konten gelöscht wird. Außerdem geht eine E-Mail ohne die Nachricht an das Postfach der App. Blockierst du jemanden, wird die Freundschaft mit Chat und geteilten Plänen gelöscht, und der Server merkt sich, dass diese Person dir keine Anfrage schicken darf, bis du es aufhebst oder eines der Konten gelöscht wird.'],
   ['Privater Kalender', 'Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.'],
   ['Mitteilungen', 'Erst wenn du Mitteilungen erlaubst, werden sie eingeschaltet, dann alle Arten auf einmal. Jede einzelne kannst du in den Einstellungen ausschalten. Dafür speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du alle Mitteilungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bei Freundschaften, Konto, Anmeldungen und Updates merkt sich der Server, welche davon du eingeschaltet hast und welche Version der App du benutzt. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.'],
   ['Freigabe', 'Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.'],
@@ -4541,7 +4550,7 @@ const friendCard = (f, breit) => {
 const freundeKacheln = l => `<div class="fkn">${l.map((f, i) => friendCard(f, !i && l.length % 2)).join('')}</div>`;
 // Einladung, Plan oder andere Uhrzeit von einem Freund
 const wartet = p => `<div class="wart"><p class="sm b">${esc(p.from)} ${p.termin ? (p.payload.v === 1 ? 'schlägt eine andere Uhrzeit vor' : 'lädt dich zum Training ein') : 'schickt dir einen Plan'}</p><span class="d h-m">${esc(p.name)}</span>${p.termin ? `<p class="b">${E.tpWhen(p.termin.t)}</p>` : ''}<div class="two"><button class="btn sm" data-a="ibDel" data-v="${esc(p.id)}">Ablehnen</button><button class="btn pri sm" data-a="ibAdd" data-v="${esc(p.id)}" ${p.payload && (p.termin || p.payload.k !== 'termin') ? '' : 'disabled'}>${p.termin ? jaTxt(p) : 'Übernehmen'}</button></div>${andereZeit(p)}</div>`;
-const anfrage = f => `<div class="wart"><div class="wer">${face(f.username, f.big || f.pic, ' s')}<p class="grow"><b>${esc(f.username)}</b> möchte mit dir befreundet sein</p></div><div class="two"><button class="btn sm" data-a="frAns" data-v="${esc(f.id)}" data-y="">Ablehnen</button><button class="btn pri sm" data-a="frAns" data-v="${esc(f.id)}" data-y="1">Annehmen</button></div></div>`;
+const anfrage = f => `<div class="wart"><div class="wer">${face(f.username, f.big || f.pic, ' s')}<p class="grow"><b>${esc(f.username)}</b> möchte mit dir befreundet sein</p><button class="ib" data-a="frMehr" data-v="${esc(f.id)}" aria-label="${esc(f.username)} melden oder blockieren">${ic('more')}</button></div><div class="two"><button class="btn sm" data-a="frAns" data-v="${esc(f.id)}" data-y="">Ablehnen</button><button class="btn pri sm" data-a="frAns" data-v="${esc(f.id)}" data-y="1">Annehmen</button></div></div>`;
 const shareRow = () => `<button class="tool" data-a="shOpen"><div class="ic">${ic('users')}</div><div class="grow"><b>Was Freunde sehen</b><small>${!ses ? 'Nur mit Konto' : me && me.shares ? me.shares + (me.shares === 1 ? ' Angabe' : ' Angaben') + ' freigegeben' : 'Nichts freigegeben'}</small></div>${ic('right')}</button>`;
 V.friends = () => {
   if (nameless()) return nameFehlt();
@@ -4554,6 +4563,7 @@ V.friends = () => {
   // Wer zuletzt geschrieben hat, steht vorn.
   h += friends.length ? freundeKacheln([...friends].sort((a, b) => neueste(b) - neueste(a))) : `<div class="empty" style="margin-top:22px">Noch keine Freunde. Such oben nach dem Benutzernamen deines Gym Bros.${me && me.username ? ` Du heißt hier <b style="color:var(--tx)">${esc(me.username)}</b>.` : ''}</div>${E.kilo('hi')}`;
   if (outgoing.length) h += `<h2 class="lbl">Angefragt</h2>${outgoing.map(f => `<div class="li">${face(f.username, f.big || f.pic, ' s')}<span class="grow" style="overflow-wrap:anywhere"><b>${esc(f.username)}</b><small>Wartet auf Antwort</small></span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button></div>`).join('')}`;
+  if (blockListe().length) h += `<button class="link" style="margin-top:26px" data-a="blAuf">Blockiert (${blockListe().length})</button>`;
   return h;
 };
 
@@ -4569,7 +4579,7 @@ V.friend = () => {
     (ohneNetz() && !f.neu ? `<p class="sm mu" style="margin:0 0 12px">${altStand()}</p><button class="btn pri full" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat</button>` : '') + (f.key && !f.neu ? `<div class="frk">${X.chat ? `<button class="btn pri" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : ''}<button class="btn" data-a="tpNew" data-an="${esc(f.id)}" aria-label="Training mit ${esc(f.username)} planen">${ic('cal')}Planen</button></div>` : '') + (i.kilo && !f.neu ? `<section class="muk"><h2 class="lbl">Kilo</h2>${E.kiloStark(i.kilo)}</section>` : '') + liste +
     (f.neu ? `<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
       more || (liste ? '' : `<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>${E.kilo('warte', 'kilo kl')}`)) +
-    (ohneNetz() ? '' : `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button>`);
+    (ohneNetz() ? '' : `<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button><div class="two" style="margin-top:10px"><button class="btn" data-a="mdAuf" data-v="${esc(f.id)}">${ic('fahne')}Melden</button><button class="btn" data-a="blJa" data-v="${esc(f.id)}">${ic('sperre')}Blockieren</button></div>`);
 };
 V.ftrain = () => {
   const f = friend(), w = f && f.tr && f.tr.w && f.tr.w[X.ftr];
@@ -4898,6 +4908,7 @@ async function loadAdmin() {
   X.admLoad = false;
   if (UI.r === 'admin' && !$('#bd')) render();
 }
+const admMeld = () => X.adm && Array.isArray(X.adm.reports) ? X.adm.reports : [];
 const since = t => new Date(t).toLocaleDateString('de-DE');
 const ROLE = { owner: 'Betreiber', admin: 'Admin' };
 V.admin = () => {
@@ -4910,7 +4921,9 @@ V.admin = () => {
   const by = s => X.adm.users.filter(u => u.state === s), wait = by('wait').sort((a, b) => a.at - b.at), open = by('open').sort((a, b) => b.at - a.at);
   const all = by('ok').sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || !!b.role - !!a.role || (a.name || '~').localeCompare(b.name || '~'));
   const li = u => `<button class="li" data-a="admUser" data-v="${esc(u.id)}">${face(u.name || u.email, '', ' s')}<div class="grow"><b style="overflow-wrap:anywhere">${esc(u.name || (u.state === 'ok' ? 'Noch kein Profil' : 'Ohne Namen'))}</b><small style="overflow-wrap:anywhere">${esc(u.email)}</small></div>${u.role ? `<span class="tag fill">${ROLE[u.role]}</span>` : ''}${ic('right')}</button>`;
-  return `<h2 class="lbl" style="margin-top:0">Anfragen</h2>` + (wait.length ? wait.map(u => `<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${esc(u.name)}</div><p class="sm mu">${esc(u.email)}, ${since(u.at)}</p><p style="margin:10px 0 14px">${esc(u.msg)}</p><div class="two"><button class="btn sm" data-a="admNo" data-v="${esc(u.id)}">Ablehnen</button><button class="btn pri sm" data-a="admYes" data-v="${esc(u.id)}">Zulassen</button></div></div>`).join('') : '<div class="empty">Keine offenen Anfragen.</div>') +
+  const ml = admMeld(), name = (id, n) => { const u = X.adm.users.find(u => u.id === id); return esc(u && u.name || n || 'Konto gelöscht'); };
+  return (ml.length ? `<h2 class="lbl" style="margin-top:0">Meldungen<span class="r">${ml.length}</span></h2>${ml.map(r => `<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${name(r.to, r.nt)}</div><p class="b">${GRUND[r.g] || GRUND.anderes}</p><p class="sm mu">Gemeldet von ${name(r.from, r.nf)}, ${new Date(+r.at).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>${r.x ? `<p style="margin-top:10px;white-space:pre-wrap;border-left:3px solid var(--acc);padding-left:10px">${esc(r.x)}</p><p class="sm mu" style="margin-top:4px">Nachricht${r.t ? ' vom ' + since(+r.t) : ''}, mitgeschickt von ${name(r.from, r.nf)}. EISEN kann nicht prüfen, ob sie echt ist.</p>` : ''}${r.text ? `<p style="margin-top:10px;white-space:pre-wrap">${esc(r.text)}</p>` : ''}<div class="two" style="margin-top:14px"><button class="btn sm" data-a="admUser" data-v="${esc(r.to)}">Konto ansehen</button><button class="btn pri sm" data-a="mdFertig" data-v="${esc(r.id)}">Erledigt</button></div></div>`).join('')}` : '') +
+    `<h2 class="lbl" ${ml.length ? '' : 'style="margin-top:0"'}>Anfragen</h2>` + (wait.length ? wait.map(u => `<div class="card" style="margin-bottom:10px;overflow-wrap:anywhere"><div class="h-m">${esc(u.name)}</div><p class="sm mu">${esc(u.email)}, ${since(u.at)}</p><p style="margin:10px 0 14px">${esc(u.msg)}</p><div class="two"><button class="btn sm" data-a="admNo" data-v="${esc(u.id)}">Ablehnen</button><button class="btn pri sm" data-a="admYes" data-v="${esc(u.id)}">Zulassen</button></div></div>`).join('') : '<div class="empty">Keine offenen Anfragen.</div>') +
     `<h2 class="lbl">Nutzer<span class="r">${all.length}</span></h2>${all.map(li).join('')}` +
     (open.length ? `<h2 class="lbl">Nicht fertig<span class="r">${open.length}</span></h2><p class="sm mu">Angemeldet, aber noch keine Anfrage geschickt. Nach 7 Tagen werden sie gelöscht.</p>${open.map(li).join('')}` : '') + again;
 };
@@ -5003,12 +5016,14 @@ const F = {
     const n = await get('usernames/' + name); if (!n) fail('nouser');
     if (n.uid === ses.uid) fail('self');
     const id = 'friendships/' + pairId(n.uid), f = await get(id);
+    if (blockHier().some(x => x[0] === n.uid) || (f && f.status === 'declined' && f.from !== ses.uid && f.block === 1)) fail('blockiert');
     let t = 'Anfrage gesendet';
     if (!f) await commit(put(id, { users: [ses.uid, n.uid].sort(), from: ses.uid, status: 'pending', bio: {} }, NEW));
     else if (f.status === 'accepted') fail('already_friends');
     else if (f.from !== ses.uid && f.status === 'pending') { await commit(put(id, { status: 'accepted' }, only(['status']))); t = 'Ihr seid jetzt befreundet'; }
     else if (f.from !== ses.uid) await commit(put(id, { status: 'pending', from: ses.uid }, only(['status', 'from'])));
-    merkWeg(n.uid); freundMelden(n.uid); toast(t); X.fr = null; render();
+    merkWeg(n.uid); if (f && f.block === 1) store.set(NACHFRAGE, { ...store.get(NACHFRAGE), [ses.uid]: [...new Set([...nachgefragt(), n.uid])].slice(-200) });
+    freundMelden(n.uid); toast(t); X.fr = null; render();
   },
   // Wiederherstellungscode: öffnet die Sicherung und verschlüsselt sie gleich für das neue Passwort.
   async sicher() {
@@ -5028,7 +5043,7 @@ const F = {
     // Das Skript löscht die Sicherung auch, ältere Fassungen davon noch nicht.
     await siKette; if (siAn()) await commit(del('sicher/' + ses.uid)).catch(() => {});
     await script('deleteAccount', { token: ses.at }); siWeg(ses.uid);
-    for (const k of [PINS, SEEN, GERAET, WEG, 'eisen.glocke']) { const all = store.get(k) || {}; delete all[ses.uid]; store.set(k, all); }
+    for (const k of [PINS, SEEN, GERAET, WEG, NACHFRAGE, BLOCK, 'eisen.glocke']) { const all = store.get(k) || {}; delete all[ses.uid]; store.set(k, all); }
     store.set(WISH, null); closeSheet(true); loesen(ses.uid); signedOut(); toast('Konto gelöscht'); go('account');
   },
 };
@@ -5264,6 +5279,7 @@ E.lage = () => {
   if (!ses || X.state !== 'ok' || !X.fr) return null;
   const { friends, incoming, outgoing } = X.fr, l = [];
   if (isAdmin() && X.adm) { const w = X.adm.users.filter(u => u.state === 'wait'); if (w.length) l.push({ k: 'adm:' + w.map(u => u.id).sort().join(), i: 'me', x: w.length === 1 ? 'Eine neue Anmeldung' : w.length + ' neue Anmeldungen', b: w.map(u => u.name).filter(Boolean).join(', ') || 'Wartet auf deine Freigabe', g: 'admin' }); }
+  if (isAdmin()) admMeld().forEach(r => l.push({ k: 'md:' + r.id, i: 'fahne', x: `${r.nt} wurde gemeldet`, b: GRUND[r.g] || GRUND.anderes, g: 'admin' }));
   incoming.forEach(f => l.push({ k: 'fr:' + f.id, i: 'users', x: `${f.username} möchte mit dir befreundet sein`, b: 'Annehmen oder ablehnen', g: 'freunde' }));
   X.inbox.forEach(p => l.push({ k: 'in:' + p.id, i: p.termin ? 'cal' : 'plans', x: p.termin ? (p.payload.v === 1 ? `${p.from} schlägt eine andere Uhrzeit vor` : `${p.from} lädt dich zum Training ein`) : `${p.from} schickt dir einen Plan`, b: p.name + (p.termin ? ', ' + E.tpWhen(p.termin.t) : ''), g: 'freunde' }));
   friends.filter(f => f.neu).forEach(f => l.push({ k: 'key:' + f.id + f.pub.slice(-12), i: 'lock', x: `${f.username} hat einen neuen Schlüssel`, b: 'Bitte prüfen, vorher könnt ihr nichts teilen', g: 'freund:' + f.id }));
@@ -5357,7 +5373,7 @@ function malen(immer) {
 // Mitteilungen zu diesem Chat verschwinden, sobald er offen ist.
 E.chatMit = () => X.fid;
 const raeumen = id => { if (E.gesehen) E.gesehen('chat-' + id); };
-const chatKopf = f => `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<span class="grow"><h1 class="d h-m">${esc(f.username)}</h1><small id="chOn" role="status"></small></span></button></section>`;
+const chatKopf = f => `<section class="hero chk"><button class="ib" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button><button class="row grow" data-a="frOpen" data-v="${esc(f.id)}" aria-label="Profil von ${esc(f.username)}">${face(f.username, f.big || f.pic, ' s')}<span class="grow"><h1 class="d h-m">${esc(f.username)}</h1><small id="chOn" role="status"></small></span></button>${ohneNetz() ? '' : `<button class="ib mehr" data-a="frMehr" data-v="${esc(f.id)}" aria-label="Melden oder blockieren">${ic('more')}</button>`}</section>`;
 V.chat = () => {
   // Ohne Internet nur zum Lesen: inert schaltet alle Knöpfe in den Nachrichten ab.
   const a = ohneNetz() && friend(); if (a) return chatKopf(a) + `<div class="chl" inert>${chatHtml(a)}</div><p class="cbar b" style="justify-content:center;align-items:center;min-height:64px;padding:0 20px;text-align:center" role="status">${altStand()}</p>`;
@@ -5450,7 +5466,7 @@ A.chMsg = d => {
   const v = `data-v="${esc(m.i)}"`, da = f.cout.e.get(m.i), e = (x, i) => `<button class="${x === da ? 'on' : ''}" ${i > 5 && EMOJI.indexOf(da) < 6 ? 'hidden' : ''} data-a="chRe" ${v} data-e="${x}" aria-pressed="${x === da}">${x}</button>`;
   sheet('Nachricht', `<div class="emo">${EMOJI.map(e).join('')}</div>${EMOJI.indexOf(da) < 6 ? '<button class="link" data-a="chMehr">Mehr Emojis</button>' : ''}${m.k === 'daten' ? `<div class="bl kt vor">${datenKarte(m, m.ich ? me.username : f.username)}</div>` : m.k === 'sticker' ? stBild(m.st, m.x, stLook(m, f), 'stv') : `<p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 4px;max-height:30vh;overflow:auto">${esc(m.x || m.n)}</p>`}<div class="menu"><button data-a="chAntw" ${v}>${ic('antw')}Antworten</button>` +
     (m.k === 'text' ? `<button data-a="chKopie" ${v}>${ic('copy')}Text kopieren</button>` : '') + (m.ich && m.k === 'text' ? `<button data-a="chBearb" ${v}>${ic('edit')}Bearbeiten</button>` : '') +
-    (m.ich ? `<button class="bad" data-a="chDel" ${v}>${ic('trash')}Für beide löschen</button>` : '') + '</div>');
+    (m.ich ? `<button class="bad" data-a="chDel" ${v}>${ic('trash')}Für beide löschen</button>` : `<button class="bad" data-a="mdAuf" data-v="${esc(f.id)}" data-m="${esc(m.i)}">${ic('fahne')}Melden</button>`) + '</div>');
 };
 A.chMehr = (d, b) => { b.remove(); document.querySelectorAll('.emo [hidden]').forEach(x => { x.hidden = false; }); };
 A.chAntw = d => { closeSheet(true); beziehe(d.v); };
@@ -5661,6 +5677,7 @@ A.koWeg = async d => {
   if (await ask(`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, 'Abmelden')) { drop(d.v); altWeg(d.v); if (E.pushNeu) E.pushNeu(); toast('Abgemeldet'); render(); }
 };
 A.acDel = () => sheet('Konto löschen', form('del', `<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw('Zur Sicherheit: dein Passwort', 'delPw', 'current-password') + errBox + `<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.mdFertig = async d => { if (await ask('Meldung als erledigt löschen?', 'Erledigt')) run(null, async () => { try { await script('reportDone', { token: await token(), id: d.v }); toast('Erledigt'); } finally { A.admReload(); } }); };
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
 const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
 A.admYes = (d, b) => run(b, async () => { try { await script('adminDecide', { token: await token(), uid: d.v, yes: true }); toast('Zugelassen'); } finally { A.admReload(); } });
@@ -5735,12 +5752,90 @@ A.frPin = async d => {
 };
 A.frDel = async d => {
   const f = X.fr.friends.find(x => x.id === d.v); if (!f) return;
-  if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?${X.chat ? ' Der Chat wird für euch beide gelöscht.' : ''}`, 'Entfernen', true)) run(null, async () => {
-    const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
-    const c = X.chat ? (await Promise.all([ses.uid + '_' + d.v, d.v + '_' + ses.uid].map(id => get('chats/' + id)))).filter(Boolean) : [];
-    await commit(del('friendships/' + pairId(d.v)), ...c.map(x => del('chats/' + x.id)), ...a.filter(p => p.to === d.v).concat(b.filter(p => p.from === d.v)).map(p => del('plans/' + p.id)));
-    setPin(d.v); if (UI.r === 'friend') UI.r = 'friends'; delete X.draft[d.v]; again();
+  if (await ask(`„${esc(f.username)}“ aus deinen Freunden entfernen?${X.chat ? ' Der Chat wird für euch beide gelöscht.' : ''}`, 'Entfernen', true)) run(null, async () => { await trennen(d.v); getrennt(d.v); });
+};
+// Beendet die Freundschaft und löscht alles, was zwischen beiden liegt.
+async function trennen(id) {
+  const [a, b] = await Promise.all([find('plans', 'from', 'EQUAL', ses.uid), find('plans', 'to', 'EQUAL', ses.uid)]);
+  const c = X.chat ? (await Promise.all([ses.uid + '_' + id, id + '_' + ses.uid].map(x => get('chats/' + x)))).filter(Boolean) : [];
+  await commit(del('friendships/' + pairId(id)), ...c.map(x => del('chats/' + x.id)), ...a.filter(p => p.to === id).concat(b.filter(p => p.from === id)).map(p => del('plans/' + p.id)));
+}
+function getrennt(id, t) { setPin(id); if (UI.r === 'friend' || UI.r === 'chat') UI.r = 'friends'; delete X.draft[id]; again(t); }
+
+/* ---- Blockieren und Melden ----
+   Blockieren erledigt das Mail-Skript: Es löscht alles zwischen beiden und hinterlässt eine abgelehnte Anfrage des Blockierten (block: 1). Die lassen ihn
+   die Zugriffsregeln weder löschen noch erneuern. Kennt das eingefügte Skript das noch nicht, merkt sich dieses Gerät die Person (BLOCK),
+   lehnt ihre nächste Anfrage von selbst ab und holt den Rest nach, sobald das Skript es kann. */
+const BLOCK = 'eisen.blockiert', NACHFRAGE = 'eisen.nachgefragt';
+const blockHier = () => { const o = store.get(BLOCK), l = o && o[ses.uid]; return Array.isArray(l) ? l.filter(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string') : []; };
+const blockMerk = l => store.set(BLOCK, { ...store.get(BLOCK), [ses.uid]: l.slice(-200) });
+const nachgefragt = () => { const o = store.get(NACHFRAGE); return o && Array.isArray(o[ses.uid]) ? o[ses.uid] : []; };
+let nachgeholt = 0;
+async function blockNachholen() {
+  if (Date.now() - nachgeholt < 36e5) return; nachgeholt = Date.now(); const uid = ses.uid;
+  for (const [id] of blockHier()) {
+    try { await script('block', { token: await token(), to: id }); } catch (e) { return; }
+    if (!ses || ses.uid !== uid) return;
+    blockMerk(blockHier().filter(x => x[0] !== id));
+  }
+}
+const person = id => X.fr && [...X.fr.friends, ...X.fr.incoming].find(f => f.id === id);
+P.sperre = '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>'; P.fahne = '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>';
+A.frMehr = d => {
+  const f = person(d.v); if (!f) return; const v = `data-v="${esc(f.id)}"`;
+  sheet(esc(f.username), `<div class="menu">${f.status === 'accepted' ? `<button data-a="frOpen" ${v}>${ic('me')}Profil ansehen</button>` : ''}<button data-a="mdAuf" ${v}>${ic('fahne')}Melden</button><button class="bad" data-a="blJa" ${v}>${ic('sperre')}Blockieren</button></div>`);
+};
+A.blJa = async d => {
+  const f = person(d.v), uid = ses.uid; if (!f) return;
+  if (!await ask(`„${esc(f.username)}“ blockieren? ${f.status === 'accepted' ? 'Ihr seid dann keine Freunde mehr, der Chat wird für euch beide gelöscht. ' : ''}${esc(f.username)} kann dir nicht mehr schreiben und keine Anfrage schicken.`, 'Blockieren', true)) return;
+  run(null, async () => {
+    if (!ses || ses.uid !== uid) return;
+    try { await script('block', { token: await token(), to: f.id }); }
+    catch (e) {
+      if (e.code !== 'error') throw e;
+      if (f.status === 'accepted') await trennen(f.id); else await commit(put('friendships/' + pairId(f.id), { status: 'declined' }, only(['status'])));
+      blockMerk([...blockHier().filter(x => x[0] !== f.id), [f.id, f.username]]);
+    }
+    getrennt(f.id, 'Blockiert');
   });
+};
+const blockListe = () => X.fr && X.fr.blocked || [];
+A.blAuf = async () => {
+  if (ses && !X.fr) await syncQuiet();
+  if (!X.fr) { A.tab({ v: 'friends' }); return; }
+  const l = blockListe();
+  sheet('Blockiert', l.length ? '<p>Diese Personen können dir nicht schreiben und keine Anfrage schicken.</p>' + l.map(f => `<div class="li"><b class="grow" style="overflow-wrap:anywhere">${esc(f.username)}</b><button class="btn sm" data-a="blWeg" data-v="${esc(f.id)}">Aufheben</button></div>`).join('') : '<p>Du hast niemanden blockiert. Das geht im Chat oben rechts und im Profil eines Freundes.</p>');
+};
+A.blWeg = (d, b) => run(b, async () => {
+  const f = blockListe().find(x => x.id === d.v); if (!f) return;
+  const id = 'friendships/' + pairId(f.id), n = await get(id);
+  if (n && n.status === 'declined' && n.from !== ses.uid) await commit(del(id));
+  blockMerk(blockHier().filter(x => x[0] !== f.id)); closeSheet(true); again(`${f.username} ist nicht mehr blockiert`);
+});
+// Melden: Die Chats kann der Betreiber nicht lesen. Deshalb geht genau die gezeigte Nachricht mit, und nur wenn man sie hier abschickt.
+const GRUND = { hass: 'Beleidigung oder Hass', belaest: 'Belästigung', drohung: 'Drohung oder Gewalt', sex: 'Sexuelle Inhalte', spam: 'Spam oder Betrug', anderes: 'Etwas anderes' };
+let meldung = null;
+A.mdAuf = d => {
+  const f = person(d.v); if (!f) return;
+  const m = d.m && f.cin.l.find(x => x.i === d.m && ZITAT.includes(x.k)), x = m ? (m.k === 'text' ? m.x : zitat(m)) : '';
+  meldung = { uid: ses.uid, to: f.id, n: f.username, g: '', x, t: m ? m.t : 0 };
+  sheet(m ? 'Nachricht melden' : 'Person melden', form('melden', `<p>Was ist mit „${esc(f.username)}“ nicht in Ordnung?</p><div class="chips" role="group" style="margin:12px 0 4px">${Object.entries(GRUND).map(([k, t]) => `<button type="button" class="chip" aria-pressed="false" data-a="mdGrund" data-v="${k}">${t}</button>`).join('')}</div>` +
+    (m ? `<h2 class="lbl">Diese Nachricht geht mit</h2><p class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:26vh;overflow:auto">${esc(x)}</p>` : '') +
+    `<label class="field"><span>Was ist passiert? (freiwillig)</span><textarea id="mdTx" maxlength="500" rows="3"></textarea></label><p class="sm mu" style="margin-top:10px">Der Betreiber und die Admins sehen die Meldung mit beiden Benutzernamen${m ? ' und dieser Nachricht, sonst nichts aus dem Chat' : ', aber nichts aus eurem Chat'}. ${esc(f.username)} erfährt davon nichts.</p>` + errBox + '<button class="btn pri full" type="submit" id="mdLos" disabled>Melden</button>'));
+};
+A.mdGrund = (d, b) => { if (!meldung) return; meldung.g = d.v; b.parentNode.querySelectorAll('.chip').forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); $('#mdLos').disabled = false; };
+F.melden = async () => {
+  const m = meldung; if (!m || !GRUND[m.g]) return; if (!ses || ses.uid !== m.uid) fail('not_signed_in');
+  const text = val('mdTx').trim().slice(0, 500), da = !!person(m.to);
+  try { await script('report', { token: await token(), to: m.to, g: m.g, text, x: m.x, t: m.t }); }
+  catch (e) {
+    if (e.code !== 'error') throw e;
+    // Das eingefügte Mail-Skript kennt Meldungen noch nicht: Dann geht es über das eigene E-Mail-Programm. Dort sieht man vor dem Senden alles.
+    const body = `Gemeldet wird: ${m.n}\nGrund: ${GRUND[m.g]}${text ? '\n\n' + text : ''}${m.x ? `\n\nNachricht vom ${new Date(m.t).toLocaleString('de-DE')}:\n${m.x}` : ''}`;
+    sheet('Per E-Mail melden', `<p>Direkt aus der App geht es gerade nicht. Schick die Meldung bitte als E-Mail, der Text steht schon drin.</p><a class="btn pri full" style="margin-top:16px" href="mailto:${esc(O.mail)}?subject=${encodeURIComponent('EISEN: Meldung')}&amp;body=${esc(encodeURIComponent(body))}">E-Mail öffnen</a>`); return;
+  }
+  meldung = null;
+  sheet('Danke', `<p>Deine Meldung ist angekommen und wird angesehen.</p>${da ? `<button class="btn bad full" style="margin-top:16px" data-a="blJa" data-v="${esc(m.to)}">${ic('sperre')}${esc(m.n)} auch blockieren</button>` : ''}<button class="btn full" style="margin-top:10px" data-a="close">Fertig</button>`);
 };
 A.ibAdd = (d, b) => run(b, async () => {
   const p = X.inbox.find(x => x.id === d.v); if (!p || !p.payload) return;
@@ -5891,7 +5986,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-1';
+const NEU = '2026-12-31-2';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
@@ -6081,7 +6176,7 @@ V.push = () => {
     sw('erfolge', 'Erfolge', 'Rekorde, Level, runde Zahlen und Wochen am Stück, gleich nach dem Training') +
     sw('essen', 'Kalorien', 'Einmal am Tag, ob es zu deinem Ziel passt. Nur mit Kalorientracker') + (c.essen ? chips('essenH', STUNDEN) + (c.essenH < 12 ? '<p class="sm mu" style="margin:-6px 0 18px">Morgens geht es um den Tag davor.</p>' : '') : '') +
     (kann ? sw('freunde', 'Freundschaften', 'Neue Anfragen und angenommene') + sw('konto', 'Dein Konto', 'Neues Passwort angefordert, Admin-Rechte geändert') +
-      (E.istAdmin() ? sw('admin', 'Neue Anmeldungen', 'Wenn jemand auf deine Freigabe wartet') : '') + sw('neu', 'Updates', 'Bei jeder neuen Version, mit dem, was neu ist') : '') +
+      (E.istAdmin() ? sw('admin', 'Anmeldungen und Meldungen', 'Wenn jemand auf deine Freigabe wartet oder gemeldet wurde') : '') + sw('neu', 'Updates', 'Bei jeder neuen Version, mit dem, was neu ist') : '') +
     (an() ? `<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
     (naechste && c.sent ? `<p class="sm" style="margin-top:14px">Nächste Erinnerung: ${esc(new Date(naechste.at).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} Uhr<br><span class="mu">${esc(naechste.title)}</span></p>` : '') +
     '<p class="sm mu" style="margin-top:18px">Mitteilungen klingen mit dem Ton deines Handys. Der EISEN-Ton kommt nur, solange die App offen ist.</p><p class="sm mu" style="margin-top:10px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es bei Erinnerungen geht, weiß nur dein Handy. Nachrichten von Freunden kommen verschlüsselt an.</p>';

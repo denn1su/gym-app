@@ -53,7 +53,7 @@ ok('Zusage: Anna bekommt sie',await kommt(a,'Anfrage angenommen'));
 await S('pushFreund',{token,to:a.uid});await fetch(B+'skip?s=660');ok('alte Zusage meldet sich nicht noch einmal',(await S('pushFreund',{token,to:a.uid})).error==='not_allowed'&&await still());await fetch(B+'skip?s=-660');
 /* ---- Neue Anmeldung ---- */
 const w=await js(A+'accounts:signUp?key=k',{email:'w@test.de',password:PW,returnSecureToken:true});await js(A+'projects/demo-eisen/accounts:update',{localId:w.localId,emailVerified:true},own);const wt=(await js(A+'accounts:signInWithPassword?key=k',{email:'w@test.de',password:PW,returnSecureToken:true})).idToken;
-await S('request',{token:wt,name:'wilma',msg:'Hallo hier Wilma'});ok('neue Anmeldung: nur der Admin',await kommt(a,'Neue Anmeldung'));ok('ohne E-Mail-Adresse und Namen',!/test\.de|wilma/i.test(JSON.stringify(await a.da())));
+await S('request',{token:wt,name:'wilma',msg:'Hallo hier Wilma'});ok('neue Anmeldung: nur der Admin',await kommt(a,'Neues im Admin-Bereich'));ok('ohne E-Mail-Adresse und Namen',!/test\.de|wilma/i.test(JSON.stringify(await a.da())));
 await S('request',{token:wt,name:'wilma',msg:'Hallo hier Wilma'});ok('zweite Bitte: keine Meldung',await still());
 await a.goto(B+'?z=admin');ok('Tipp öffnet den Admin-Bereich',await a.waitForSelector('text=wilma').then(()=>true)&&await bis(async()=>!(await a.da()).some(n=>n.tag==='art-a')));
 /* ---- Rechte und Passwort ---- */
@@ -73,6 +73,6 @@ for(const s of['kein json','{"id":"<b>"}','{"id":5}',''])await neuJson(s),await 
 await neuJson({id:hier});await lauf();ok('wer die Version schon hat, bekommt nichts',await still());
 // Ausschalten
 await b.goto(B);await tab(b,'tools');await b.click('main [data-a=sub][data-v=settings]');await b.click('main [data-a=sub][data-v=push]');await b.click('[data-a=puTog][data-v=neu]');ok('einzeln abschaltbar',await bis(async()=>Object.keys((await kennt('b')).m).sort().join('')==='fgpr'||Object.keys((await kennt('b')).m).sort().join('')==='afgpr'));
-await b.push({s:'erfunden',b:'Neue Anmeldung'});ok('nachgemachte Meldung bleibt ohne Text',await bis(async()=>(await b.da()).some(n=>n.t==='EISEN'&&n.b==='Neue Nachricht')));
+await b.push({s:'erfunden',b:'Neues im Admin-Bereich'});ok('nachgemachte Meldung bleibt ohne Text',await bis(async()=>(await b.da()).some(n=>n.t==='EISEN'&&n.b==='Neue Nachricht')));
 await b.setViewportSize({width:320,height:640});ok('320 px ohne Überlauf',await b.evaluate(()=>document.documentElement.scrollWidth<=320));
 ok('keine Fehler',!errs.length);if(errs.length)console.log(errs);await br.close()})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});
