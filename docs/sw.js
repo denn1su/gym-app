@@ -1,6 +1,6 @@
 // Startet sofort aus dem Cache (auch offline) und lädt neue Versionen im Hintergrund.
 // Die App fragt mit cache: 'no-store' nach der neuesten Version und zeigt dann das Update-Fenster.
-const CACHE = 'eisen-v35';
+const CACHE = 'eisen-v36';
 // Kilo in 3D: große Dateien, die sich nur mit der Nummer hinter ? ändern. Sie liegen extra, damit ein Update der App sie nicht neu lädt.
 const DREI = 'eisen3d-4';
 // Die bewegten Bilder und Sticker von Kilo stehen nicht hier, damit Updates klein bleiben: Sie kommen beim ersten Anzeigen in den Cache.
@@ -8,9 +8,14 @@ const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-5
   ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'loch', 'muenze'].map(f => `img/level/${f}.webp`),
   ...['liegend.webp', 'start/liegend.webp', 'start/langhantel.webp', 'start/kugel.webp', 'start/scheiben.webp', 'start/stapel.webp', 'start-stapel.webp', 'knopf.webp', 'kurzhantel.webp', '3d/fuehrung.webp', '3d/griff.webp', '3d/griffsz.webp', '3d/huelse.webp', '3d/kette.webp', '3d/pfosten.webp', '3d/platte.webp', '3d/s10.webp', '3d/s15.webp', '3d/s1_25.webp', '3d/s20.webp', '3d/s25.webp', '3d/s2_5.webp', '3d/s5.webp', '3d/stift.webp', 'kilo/hi-still.webp', 'kilo/curl-still.webp', 'kilo/jubel-still.webp', 'kilo/ruhe-still.webp', 'kilo/shake-still.webp', 'kilo/heben-still.webp', 'kilo/stark-still.webp', 'kilo/klatsch-still.webp', 'kilo/dabei-still.webp', 'kilo/warte-still.webp', 'kilo/kettle-still.webp', 'kilo/platt-still.webp'].map(f => 'img/' + f)];
 
+// Dateien je Sprache. Sie kommen nur auf Geräte, die diese Sprache nutzen. Die Nummer ist DATEI oben in index.html.
+const SPRACHE = { en: ['sprache/en.js?1', 'data/lebensmittel.en.json'] };
+// Welche Sprache eingestellt ist, legt die App hier ab. Ohne Eintrag gilt Deutsch.
+const sprache = async () => { try { const r = await (await caches.open('eisensprache')).match('s'), s = r ? await r.text() : 'de'; return Object.hasOwn(SPRACHE, s) ? s : 'de'; } catch (err) { return 'de'; } };
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+  e.waitUntil(Promise.all([caches.open(CACHE), sprache()])
+    .then(([c, s]) => c.addAll([...FILES, ...(SPRACHE[s] || [])].map(f => new Request(f, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 
@@ -52,13 +57,26 @@ const ART = {
   p: ['Neues Passwort angefordert', 'Warst du das nicht? Dann ändere sofort das Passwort deines E-Mail-Kontos.', 'konto'],
   u: ['Neu in EISEN', 'Eine neue Version ist da.', 'glocke']
 };
+const TEXT = {
+  en: {
+    a: ['News in the admin area', 'A sign-up or a report is waiting for you.'],
+    f: ['New friend request', 'Take a look who it is.'],
+    g: ['Request accepted', 'You have a new friend on EISEN.'],
+    r: ['Your permissions have changed', 'Your profile shows whether you’re an admin.'],
+    p: ['New password requested', 'Wasn’t you? Then change the password of your email account right away.'],
+    u: ['New in EISEN', 'A new version is here.'],
+    neu: 'New message', plan: ['Your plan has changed', 'Open EISEN briefly so your reminders are right again.']
+  }
+};
 async function art(k) {
-  let [title, body, go] = ART[k];
+  const s = await sprache(), T = TEXT[s];
+  let [title, body, go] = ART[k]; if (T) [title, body] = T[k];
   if (k === 'u') try {
     const r = await fetch('neu.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) }), d = await r.json();
-    if (typeof d.text === 'string' && d.text) body = d.text.slice(0, 200);
+    const t = s !== 'de' && typeof d[s] === 'string' && d[s] || d.text;
+    if (typeof t === 'string' && t) body = t.slice(0, 200);
   } catch (err) {}
-  await self.registration.showNotification(title, { body, tag: 'art-' + k, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: 'de', data: { go } });
+  await self.registration.showNotification(title, { body, tag: 'art-' + k, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/badge.png', vibrate: [90, 60, 90], lang: s, data: { go } });
   // Wichtig genug, um auch in der App noch in der Glocke zu stehen, wenn die Mitteilung weggewischt ist.
   if (k === 'p') try {
     const c = await caches.open('push-eisen'), lies = async n => { const r = await c.match(n); return r ? r.json() : null; }, w = await lies('konto');
@@ -80,25 +98,25 @@ async function chat(e) {
   const r = await c.match('chat'); if (r) wer = await r.json();
   const f = d && typeof d.s === 'string' && Object.prototype.hasOwnProperty.call(wer, d.s) ? wer[d.s] : null;
   const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const auf = l.find(w => w.url.startsWith(self.registration.scope) && w.visibilityState === 'visible'), leise = !!auf && await klingt(auf, f ? f.v : '');
-  await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(leise ? { silent: true } : { vibrate: [90, 60, 90] }), lang: 'de', data: { go: f ? 'chat:' + f.v : 'freunde' } });
+  const auf = l.find(w => w.url.startsWith(self.registration.scope) && w.visibilityState === 'visible'), leise = !!auf && await klingt(auf, f ? f.v : ''), s = await sprache();
+  await self.registration.showNotification(f ? f.n : 'EISEN', { body: f ? String(d.b).slice(0, 200) : TEXT[s] ? TEXT[s].neu : 'Neue Nachricht', tag: 'chat-' + (f ? f.v : ''), renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(leise ? { silent: true } : { vibrate: [90, 60, 90] }), lang: s, data: { go: f ? 'chat:' + f.v : 'freunde' } });
   // Eine offene App holt die Nachricht sofort und räumt die Mitteilung weg, wenn der Chat gerade zu sehen ist.
   l.filter(w => w.url.startsWith(self.registration.scope)).forEach(w => w.postMessage({ chat: f ? f.v : '' }));
 }
 self.addEventListener('push', e => e.waitUntil((async () => {
   if (e.data) return chat(e);
   const c = await caches.open('push-eisen'), lies = async k => { const r = await c.match(k); return r ? r.json() : []; };
-  const jetzt = Date.now(), da = await lies('gezeigt'), key = x => x.tag + x.at;
+  const s = await sprache(), T = TEXT[s], jetzt = Date.now(), da = await lies('gezeigt'), key = x => x.tag + x.at;
   // Der Server sendet bis zu 3 Minuten zu früh, und offline kommt die Nachricht bis zu 2 Stunden später.
   let l = (await lies('test')).concat(await lies('liste')).filter(x => x.at < jetzt + 4 * 6e4 && x.at > jetzt - 125 * 6e4 && !da.includes(key(x)));
   if (l.length) {
     await c.put('gezeigt', new Response(JSON.stringify(da.concat(l.map(key)).slice(-40))));
     await c.delete('test');
-  } else l = [{ tag: 'eisen', title: 'Dein Plan hat sich geändert', body: 'Öffne EISEN kurz, damit deine Erinnerungen wieder stimmen.', go: 'home' }];
+  } else l = [{ tag: 'eisen', title: T ? T.plan[0] : 'Dein Plan hat sich geändert', body: T ? T.plan[1] : 'Öffne EISEN kurz, damit deine Erinnerungen wieder stimmen.', go: 'home' }];
   await Promise.all(l.map(x => self.registration.showNotification(x.title, {
     body: x.body, tag: x.tag, icon: 'icons/icon-192.png', badge: 'icons/badge.png', ...(x.image ? { image: x.image } : {}),
-    vibrate: [90, 60, 90], lang: 'de', data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {})
+    vibrate: [90, 60, 90], lang: s, data: { go: x.go }, ...(x.knopf ? { actions: [{ action: 'go', title: x.knopf }] } : {})
   })));
 })()));
 self.addEventListener('notificationclick', e => {

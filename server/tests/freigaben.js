@@ -8,7 +8,7 @@ const geteilt=async()=>((await(await fetch(N+'/plans',{headers:own})).json()).do
 const br=await chromium.launch({args:['--disable-features=LocalNetworkAccessChecks']}),errs=[],html=await(await fetch(B)).text();
 // Nachgebaute ältere Fassungen kommen über route(), Chromium sperrt ihnen sonst den Zugriff auf den Emulator.
 // Die Tour stört hier nicht, die Frage nach den Freigaben kommt wie bei echten Nutzern.
-const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});await c.route('**/kilo3d.js*',r=>r.abort());await c.addInitScript(()=>localStorage.setItem('eisen.tour','{"ok":1}'));await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));return seite(c)};
+const mk=async()=>{const c=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});await c.route('**/kilo3d.js*',r=>r.abort());await c.addInitScript(()=>localStorage.getItem('eisen.sprache')||localStorage.setItem('eisen.sprache','de'));await c.addInitScript(()=>localStorage.setItem('eisen.tour','{"ok":1}'));await c.route('**/documents/sicher/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));return seite(c)};
 const fassung=async(p,...e)=>{let h=html;for(const [a,b] of e){if(!h.includes(a))throw Error('nicht gefunden: '+a);h=h.replace(a,b)}await p.context().unroute(B);await p.context().route(B,r=>r.fulfill({contentType:'text/html',body:h}))};
 const shot=async(p,n)=>{if(process.env.SHOTS){await p.waitForTimeout(500);await p.screenshot({path:`${process.env.SHOTS}/${n}.png`})}};
 const me=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('eisen.me')||'null')||{});
