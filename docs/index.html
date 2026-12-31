@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='16';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='17';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -343,7 +343,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .fort i{flex:1;height:5px;background:var(--s2)}.fort i.on{background:var(--c)}.fort i.cur{background:var(--tx)}
 .exh{display:flex;align-items:flex-start;gap:4px;margin:14px 0 12px}
 .exh h1{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}
-.exh .ib{margin:-2px -12px 0 0}.sogeht{display:block;position:relative;z-index:2;width:max-content;min-height:44px;padding:8px 8px 0 14px;margin:0 0 -44px auto}.sogeht:has(+#rod:empty){margin-bottom:0}.sogeht span{display:flex;align-items:center;gap:5px;min-height:30px;padding:0 9px 1px 7px;border-radius:4px;background:#0C0D0FD9;color:var(--acc);font-weight:700;font-size:15px}.sogeht svg.i{width:17px;height:17px}
+.exh .ib{margin:-2px -12px 0 0}.bildkn{display:flex;position:relative;z-index:2;height:44px;margin-bottom:-44px;pointer-events:none}.bildkn:has(+#rod>.ger>.zeile:first-child){margin-bottom:0}.sogeht{flex:none;min-height:44px;padding:8px 8px 0 14px;margin-left:auto;pointer-events:auto}.sogeht.bes{flex:0 1 auto;min-width:0;padding:8px 14px 0 8px;margin:0}.sogeht b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bes svg.i{flex:none}.sogeht span{display:flex;align-items:center;gap:5px;min-height:30px;padding:0 9px 1px 7px;border-radius:4px;background:#0C0D0FD9;color:var(--acc);font-weight:700;font-size:15px}.sogeht svg.i{width:17px;height:17px}
 /* Tabelle der Sätze: links die Nummer, dann letztes Mal, dann heute */
 .sets{margin:18px 0 12px}
 .sets .kopf,.set{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1.15fr) 24px;gap:8px;align-items:center;width:100%;text-align:left;padding:0 12px}
@@ -753,6 +753,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 if(navigator.standalone===true&&CSS.supports('animation-timeline:scroll()'))document.documentElement.classList.add('weich');
 /* ================= Icons ================= */
 const P={
+ swap:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
   raster:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
  home:'<path d="M5 6h4v12H5zM15 6h4v12h-4zM9 12h6M2 9.500v5M22 9.500v5"/>',
  plans:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
@@ -886,6 +887,18 @@ const TECHNIK={
  abroller:[$t('Knien, Hände am Griff, Bauch und Po fest.'),$t('Langsam nach vorn rollen und wieder zurückziehen.'),$t('Nur so weit, wie der Rücken nicht durchhängt.')],
 };
 const technik=id=>Object.hasOwn(TECHNIK,id)?TECHNIK[id]:null;
+/* Ersatzübungen, wenn ein Gerät besetzt ist: für denselben Muskel, die ähnlichste zuerst, möglichst an einem anderen Gerät.
+   Neue Übung in PRE: hier einen Eintrag ergänzen. Eigene Übungen haben keinen, für sie sucht ersatzFuer() nach dem Muskel. */
+const ERSATZ=Object.fromEntries(Object.entries({
+ bank:'bank_kh brustpresse schraeg_kh liegestuetz dips_b',schraeg_lh:'schraeg_kh brustpresse bank_kh liegestuetz crossover',bank_kh:'bank brustpresse liegestuetz schraeg_kh dips_b',schraeg_kh:'schraeg_lh brustpresse bank_kh liegestuetz crossover',butterfly:'crossover brustpresse bank_kh liegestuetz',crossover:'butterfly brustpresse bank_kh liegestuetz',brustpresse:'bank_kh bank liegestuetz dips_b schraeg_kh',dips_b:'liegestuetz brustpresse bank_kh bank crossover',liegestuetz:'bank_kh brustpresse bank dips_b',
+ kreuzheben:'hyper lh_rudern tbar kh_rudern',klimmzug:'latzug pullover kabelrudern kh_rudern lh_rudern',latzug:'klimmzug pullover kabelrudern kh_rudern',lh_rudern:'tbar kh_rudern kabelrudern',kh_rudern:'kabelrudern lh_rudern tbar',kabelrudern:'kh_rudern tbar lh_rudern latzug',tbar:'lh_rudern kh_rudern kabelrudern',pullover:'latzug klimmzug',hyper:'kreuzheben',
+ sd_lh:'sd_kh arnold',sd_kh:'sd_lh arnold',arnold:'sd_kh sd_lh',seitheben:'seitheben_k',seitheben_k:'seitheben',facepull:'revfly',revfly:'facepull',
+ curl_lh:'curl_kh curl_k scott hammer',curl_kh:'curl_lh curl_k hammer konz',hammer:'curl_kh curl_k konz curl_lh',scott:'konz curl_kh curl_k curl_lh',curl_k:'curl_kh curl_lh hammer scott',konz:'scott curl_kh curl_k hammer',
+ tri_kabel:'french dips_t tri_oh eng_bank',french:'tri_oh tri_kabel eng_bank dips_t',tri_oh:'french tri_kabel dips_t eng_bank',dips_t:'eng_bank tri_kabel french tri_oh',eng_bank:'dips_t french tri_kabel tri_oh',
+ squat:'hacken beinpresse frontsquat bulgarian ausfall',frontsquat:'hacken beinpresse bulgarian ausfall squat',beinpresse:'hacken squat bulgarian ausfall frontsquat',hacken:'beinpresse squat frontsquat bulgarian ausfall',beinstrecker:'bulgarian ausfall beinpresse hacken',bulgarian:'ausfall beinpresse hacken squat',ausfall:'bulgarian beinpresse hacken squat',
+ rdl:'bb_liegend bb_sitzend',bb_liegend:'bb_sitzend rdl',bb_sitzend:'bb_liegend rdl',hipthrust:'kickback abduktor',abduktor:'kickback hipthrust',kickback:'hipthrust abduktor',
+ wade_st:'wade_si',wade_si:'wade_st',crunch_k:'abroller beinheben',beinheben:'crunch_k abroller',abroller:'crunch_k beinheben',
+}).map(([k,v])=>[k,v.split(' ')]));
 const BIG=new Set(['bank','schraeg_lh','kreuzheben','squat','frontsquat','lh_rudern','sd_lh','rdl','klimmzug','beinpresse','hipthrust','tbar','hacken','eng_bank']);
 // id nie ändern: settings.tplWeg merkt sich damit, welche jemand gelöscht hat.
 const TPL=[
@@ -961,6 +974,13 @@ function einOk(q){
   return Object.keys(o).length?o:null;
 }
 const objs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
+// Ersatzübungen im laufenden Training (ers, org, offen, siehe „Gerät besetzt?“)
+function ersOk(e,tief){
+  const satz=x=>{if(x.drops)x.drops=objs(x.drops);return x};
+  if('ers'in e&&(typeof e.ers!=='string'||!e.ers))delete e.ers;
+  if('offen'in e){e.offen=objs(e.offen).filter(x=>Number.isInteger(x.i)&&x.i>=0&&objs([x.s]).length).slice(0,50);e.offen.forEach(x=>satz(x.s));if(!e.offen.length)delete e.offen}
+  if('org'in e){const o=objs([e.org])[0];if(tief||!e.ers||!o||typeof o.exId!=='string')delete e.org;else{o.sets=objs(o.sets).map(satz);ersOk(o,1);if(!o.sets.length)delete e.org}}
+}
 // Dauer eines Trainingstags: Sätze mal Minuten von Satzstart zu Satzstart
 function dayMin(d,m=S.settings.setMin){return Math.max(5,Math.round(d.items.reduce((a,i)=>a+i.sets,0)*m))}
 // Für Termine auf Viertelstunden aufgerundet
@@ -1012,7 +1032,7 @@ function migrate(s){
   {const q=s.coach&&typeof s.coach==='object'&&!Array.isArray(s.coach)?s.coach:{},z=k=>Number.isFinite(q[k])&&q[k]>0&&q[k]<1e14?q[k]:0;s.coach={von:z('von'),bis:z('bis'),spaeter:z('spaeter'),ruhe:z('ruhe')};if(s.coach.bis-s.coach.von>8*DAY)s.coach.von=s.coach.bis=0}
   s.exercises=s.exercises.filter(e=>e.id&&e.name);s.exercises.forEach(e=>{if(e.ein===undefined)return;const x=einOk(e.ein);if(x)e.ein=x;else delete e.ein});
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3));if(i.saetze){i.saetze=objs(i.saetze).slice(0,50);i.saetze.forEach(x=>{if(!'NWDF'.includes(x.type||'-'))x.type='N';if(x.drops)x.drops=objs(x.drops)})}})})});
-  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
+  const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);ersOk(e);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
     for(const k of['mit','ja','nein','alt'])if(!Array.isArray(x[k]))x[k]=k==='mit'?[]:undefined;if(typeof x.live!=='string')delete x.live;x.name=x.name||'Training';x.min=x.min||60;if(x.items)x.items=okItems(x.items);x.c=x.c|0;
@@ -1073,7 +1093,7 @@ function vereint(a,b){
   const w=dazu('workouts','id');
   // Zwei laufende Trainings gibt es nicht: Das zweite landet mit seinen fertigen Sätzen im Kalender.
   if(a.current&&b.current&&a.current.id!==b.current.id){
-    const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(e=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
+    const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(({org,offen,...e})=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
     if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
   }
   return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),serien:dazu('serien','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),kaeufe:dazu('kaeufe','id'),duelle:dazu('duelle','id'),diet:a.diet.on?a.diet:b.diet,
@@ -1215,23 +1235,46 @@ const fuerPlan=en=>{const v=vorlage(en.exId,{id:en.itemId}),z=(x,k,p)=>({w:x.w,r
 const nextSet=l=>({w:l.w,r:null,type:l.type==='W'?'N':l.type,rpe:null,done:false});
 const dayOf=c=>{const p=planById(c.planId);return p&&p.days.find(x=>x.id===c.dayId)};
 // Trainings von vor der Umstellung kennen ihre Stelle im Plan nicht, dort entscheidet die Übung
-const itemIdOf=en=>{if(en.itemId)return en.itemId;const d=dayOf(S.current),i=d&&en.repMax&&d.items.find(x=>x.exId===en.exId);return i?i.id:null};
+const itemIdOf=en=>{if(en.itemId)return en.itemId;if(en.ers)return null;const d=dayOf(S.current),i=d&&en.repMax&&d.items.find(x=>x.exId===en.exId);return i?i.id:null};
 // Übernimmt am Ende des Trainings, was gegenüber dem Plan geändert wurde: Übungen, Reihenfolge, Pause, Notiz und die Sätze mit Art,
 // Gewicht und Wiederholungen. Bei trainierten Übungen holt mkEntry die Sätze danach aus dem Training, sonst aus dem Plan (saetze).
 // ohne: Das Training wird verworfen, nur der Plan soll die Änderungen behalten. In einer leichten Woche bleibt der Plan, wie er ist.
+/* ---- „Gerät besetzt?“ ----
+   Eine Ersatzübung gilt nur für das laufende Training, der Plan bleibt, wie er ist. Am Ersatz steht ers: die Übung, für die er einspringt.
+   War dort noch kein Satz fertig, hält org sie komplett. Sonst bleibt sie mit ihren fertigen Sätzen stehen, und offen hält die übrigen (i: Stelle, s: Satz).
+   Am Ende setzt ohneErsatz() alles zurück, bevor syncPlan() den Plan abgleicht. Im Verlauf bleibt nur ers. */
+function weglegen(en){zurueck(en);en.offen=en.sets.map((s,i)=>({i,s})).filter(x=>!x.s.done);en.sets=en.sets.filter(s=>s.done)}
+function zurueck(en,n=99){const l=en.offen||[];l.splice(0,n).forEach(x=>en.sets.splice(x.i,0,x.s));if(!l.length)delete en.offen}
+// Die Übungen so, wie sie ohne Ersatz im Training stünden
+function ohneErsatz(c){
+  const l=c.entries.flatMap(en=>en.org?[en.org]:en.ers?[]:[en]);l.forEach(en=>zurueck(en));
+  c.entries.forEach(en=>{delete en.org});return l;
+}
+const istErsatz=en=>!!en.ers&&en.ers!==en.exId;
+// Kurzer Name neben einer zweiten Übung. Heißen beide gleich, sagt das Gerät, welche gemeint ist.
+const ersatzName=(id,neben)=>{const e=exById(id);return kurz(id)!==kurz(neben)?kurz(id):GER[gerOf(e)]||na(e.name)};
+const offeneSaetze=en=>en.sets.filter(s=>!s.done);
+// Passende Ersatzübungen, die heute nicht sowieso schon dran sind. Eigene Übungen für denselben Muskel, die schon trainiert wurden, kommen dazu.
+function ersatzFuer(en){
+  const id=en.ers||en.exId,m=exById(id).muscle,heute=new Set(S.current.entries.flatMap(x=>[x.exId,x.ers])),frei=e=>e&&!e.weg&&e.id!==id&&!heute.has(e.id);
+  const l=S.exercises.filter(e=>frei(e)&&e.muscle===m),fest=(Object.hasOwn(ERSATZ,id)?ERSATZ[id]:[]).map(x=>l.find(e=>e.id===x)).filter(Boolean);
+  const g=gerOf(exById(id)),rang=e=>(lastEntry(e.id)?0:2)+(gerOf(e)===g?1:0),rest=l.filter(e=>!fest.includes(e)).sort((a,b)=>rang(a)-rang(b));
+  const dazu=fest.length?rest.filter(e=>e.custom&&lastEntry(e.id)).slice(0,2):rest;
+  return[...fest.slice(0,5),...dazu].slice(0,6);
+}
 function syncPlan(c,ohne){
-  const d=dayOf(c),weg=c.weg||[];delete c.weg;if(!d||c.leicht)return null;
+  const d=dayOf(c),weg=c.weg||[],l=ohneErsatz(c);delete c.weg;if(!d||c.leicht)return null;
   const alt=JSON.parse(JSON.stringify(d.items)),vor0={},log=[],nm=id=>na(exById(id).name),used=new Map();
   const take=(en,i)=>{if(i&&![...used.values()].includes(i))used.set(en,i)};
-  c.entries.forEach(en=>{if(en.itemId)take(en,d.items.find(i=>i.id===en.itemId))});
-  c.entries.forEach(en=>{if(!used.has(en))take(en,d.items.find(i=>i.exId===en.exId&&![...used.values()].includes(i)))});
+  l.forEach(en=>{if(en.itemId)take(en,d.items.find(i=>i.id===en.itemId))});
+  l.forEach(en=>{if(!used.has(en))take(en,d.items.find(i=>i.exId===en.exId&&![...used.values()].includes(i)))});
   const da=[...used.values()];
   d.items=d.items.filter(i=>da.includes(i)||!weg.includes(i.id)||(log.push(nm(i.exId)+$t(' entfernt')),false));
-  let k=0;const vor=d.items.map(i=>i.id).join(),folge=c.entries.filter(en=>used.has(en)).map(en=>used.get(en));
+  let k=0;const vor=d.items.map(i=>i.id).join(),folge=l.filter(en=>used.has(en)).map(en=>used.get(en));
   d.items=d.items.map(i=>da.includes(i)?folge[k++]:i);
   if(d.items.map(i=>i.id).join()!==vor)log.push($t('Neue Reihenfolge'));
   let pos=0;
-  c.entries.forEach(en=>{
+  l.forEach(en=>{
     const sets=Math.min(12,en.sets.length),n=nm(en.exId),war=en.sets.some(s=>s.done);let i=used.get(en);
     // Im Plan selbst wurde während des Trainings noch etwas geändert: Das ist neuer und bleibt.
     if(i&&i.edT>c.start&&i.exId===en.exId){en.itemId=i.id;pos=d.items.indexOf(i)+1;return}
@@ -1886,10 +1929,11 @@ function exSuche(q,l){
   const ws=exNorm(q).split(' ').filter(Boolean).map(exWort),n=e=>exNorm(e.name)+($t.s==='de'?'':' '+exNorm(na(e.name))),hat=(t,w)=>t.includes(w)||t.replace(/ /g,'').includes(w);
   return ws.length?l.filter(e=>ws.every(w=>hat(n(e)+' '+exNorm(e.muscle+' '+na(e.muscle)),w))):l;
 }
-function pickExercise(cb){
-  let mf=null;
+// m: Muskel, der zuerst gewählt ist
+function pickExercise(cb,m){
+  let mf=MUSCLES.includes(m)?m:null;
   const list=q=>{const xs=exSuche(q||'',S.exercises.filter(e=>!e.weg&&(!mf||e.muscle===mf))).sort((a,b)=>na(a.name).localeCompare(na(b.name),$t.s));return xs.length?xs.map(e=>{const b=`<button data-pick="${esc(e.id)}"><span class="grow">${esc(na(e.name))}</span><span class="tag">${esc(na(e.muscle))}</span></button>`;return e.custom?$t`<div class="eig">${b}<button class="ib" data-a="exEdit" data-v="${esc(e.id)}" aria-label="${esc(na(e.name))} ändern">${ic('edit')}</button></div>`:b}).join(''):$t`<p class="mu" style="padding:14px 4px">Nichts gefunden. Leg sie unten als eigene Übung an.</p>`};
-  const d=sheet($t('Übung wählen'),$t`<input id="exq" placeholder="Suchen … z. B. Bankdrücken" autocomplete="off"><div class="chips" style="margin:10px -20px 0;padding:0 20px 4px;flex-wrap:nowrap;overflow:auto" id="mchips"><button class="chip on" data-m="">Alle</button>${MUSCLES.map(m=>`<button class="chip" data-m="${m}">${na(m)}</button>`).join('')}</div><div class="exlist" id="exl">${list('')}</div><button class="btn full" style="margin-top:12px" id="newEx">${ic('plus')} Eigene Übung</button>`);
+  const d=sheet($t('Übung wählen'),$t`<input id="exq" placeholder="Suchen … z. B. Bankdrücken" autocomplete="off"><div class="chips" style="margin:10px -20px 0;padding:0 20px 4px;flex-wrap:nowrap;overflow:auto" id="mchips"><button class="chip ${mf?'':'on'}" data-m="">Alle</button>${MUSCLES.map(m=>`<button class="chip ${m===mf?'on':''}" data-m="${m}">${na(m)}</button>`).join('')}</div><div class="exlist" id="exl">${list('')}</div><button class="btn full" style="margin-top:12px" id="newEx">${ic('plus')} Eigene Übung</button>`);
   const q=$('#exq');q.oninput=()=>{$('#exl').innerHTML=list(q.value)};
   $('#mchips').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mf=b.dataset.m||null;d.querySelectorAll('#mchips .chip').forEach(c=>c.classList.toggle('on',c===b));$('#exl').innerHTML=list(q.value)};
   $('#exl').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;closeSheet(true);cb(b.dataset.pick)};
@@ -2245,7 +2289,7 @@ function vWorkout(){
     const{en,ei,si,pi,all}=q,s=en.sets[si],ps=parts(s),x=ps[pi],e=exById(en.exId),it={id:en.itemId,repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length},{B,G}=vorlage(en.exId,it),b=B&&topSet(B.en),ds=`data-e="${ei}" data-s="${si}" data-p="${pi}"`;
     const tgt=en.repMax?$t`Ziel ${en.sets.filter(isWork).length} × ${rng(en)}`:S.settings.timer?$t`Pause ${mmss(en.rest)}`:'';
     const sg=suggest(G,it);
-    h+=$t`<div class="exh">${head('h1',na(e.name).replace(/\s*\((Langhantel|Kurzhantel|Maschine|SZ|barbell|dumbbell|machine|EZ bar)\)$/i,''),54,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div>${technik(en.exId)?$t`<button class="sogeht" data-a="exTech" data-v="${esc(en.exId)}" aria-label="So geht die Übung"><span>${ic('hilfe')}So geht’s</span></button>`:''}`;
+    h+=$t`<div class="exh">${head('h1',na(e.name).replace(/\s*\((Langhantel|Kurzhantel|Maschine|SZ|barbell|dumbbell|machine|EZ bar)\)$/i,''),54,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div><div class="bildkn">${all?'':`<button class="sogeht bes" data-a="besetzt" data-e="${ei}"><span>${ic('swap')}<b>${istErsatz(en)?$t`Statt ${esc(ersatzName(en.ers,en.exId))}`:$t('Besetzt?')}</b></span></button>`}${technik(en.exId)?$t`<button class="sogeht" data-a="exTech" data-v="${esc(en.exId)}" aria-label="So geht die Übung"><span>${ic('hilfe')}So geht’s</span></button>`:''}</div>`;
     h+=`<div id="rod">${geraet(e,x.w)}</div>${einZeile(e)}`;
     h+=$t`<div class="satz"><h2 class="d">Satz ${si+1} von ${en.sets.length}</h2><span>${tgt}</span></div>`;
     if(S.settings.coach)h+=`<div class="coach" id="coach">${coachHtml(en,ei,si)}</div>`;
@@ -2301,7 +2345,7 @@ const mins=w=>Math.max(1,Math.round((w.end-w.start)/60000))+$t(' Min.');
 // an: Die Namen der Übungen öffnen ihre Kurve
 function detailTable(w,an){
   if(!w.entries.length)return $t`<div class="empty">Keine Sätze gespeichert.</div>`;
-  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return $t`<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${an?`<button class="zukurve" data-a="exStat" data-v="${esc(e.exId)}" data-von="1">${esc(na(e.name||exById(e.exId).name))}${ic('right')}</button>`:esc(na(e.name||exById(e.exId).name))}</h3>${pr?$t('<span class="tag fill">Rekord</span>'):''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:$t('Aufw.'),D:$t('Drop'),F:$t('Versagen')})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
+  return w.entries.map(e=>{let n=0;const pr=(w.prs||[]).some(r=>r.exId===e.exId);return $t`<section style="margin-bottom:26px"><div class="row" style="align-items:flex-start"><h3 class="grow d" style="font-size:28px;hyphens:auto">${an?`<button class="zukurve" data-a="exStat" data-v="${esc(e.exId)}" data-von="1">${esc(na(e.name||exById(e.exId).name))}${ic('right')}</button>`:esc(na(e.name||exById(e.exId).name))}</h3>${pr?$t('<span class="tag fill">Rekord</span>'):''}</div><table class="t" style="margin-top:6px"><tr><th>Satz</th><th class="r">kg</th><th class="r">Wdh.</th><th class="r">Max. ca.</th></tr>${e.sets.map(s=>{if(s.type==='N')n++;return `<tr><td>${s.type==='N'?n:({W:$t('Aufw.'),D:$t('Drop'),F:$t('Versagen')})[s.type]}</td><td class="r"><b>${fw(s.w)}</b></td><td class="r">${s.r}${s.rpe?' @'+s.rpe:''}</td><td class="r">${s.w&&isWork(s)?fw(Math.round(e1(s.w,s.r)*10)/10):'–'}</td></tr>${(s.drops||[]).map(x=>`<tr><td>+</td><td class="r"><b>${fw(x.w)}</b></td><td class="r">${x.r}</td><td class="r">${x.w&&isWork(s)?fw(Math.round(e1(x.w,x.r)*10)/10):'–'}</td></tr>`).join('')}`}).join('')}</table>${e.ers&&e.ers!==e.exId?$t`<p class="sm mu">Ersatz für ${esc(na(exById(e.ers).name))}</p>`:''}${e.note?`<p class="sm mu">${esc(e.note)}</p>`:''}</section>`}).join('');
 }
 
 const subNav=()=>$t`<nav class="sub" aria-label="Kalender und Fortschritt">${[['cal',$t('Kalender')],['ex',$t('Übungen')],['mus',$t('Muskeln')],['body',$t('Körper')]].map(([k,l])=>`<button class="${(UI.r==='history'?'cal':UI.statTab)===k?'on':''}" data-a="stTab" data-v="${k}">${l}</button>`).join('')}</nav>`;
@@ -3134,7 +3178,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -3443,11 +3487,45 @@ A.einListe=()=>{
   sheet($t('Geräte-Notizen'),$t`<p class="mu">Merk dir Sitzhöhe, Griff und was du sonst einstellst. Nur du siehst das.</p>${mit.length?`<div class="list" style="margin-top:10px">${mit.map(z).join('')}</div>`:kilo('kettle','kilo kl')}${ohne.length?$t`<h4 class="lbl">Noch ohne Notiz</h4><div class="list">${ohne.map(z).join('')}</div>`:''}<button class="btn full" style="margin-top:18px" data-a="einNeu">${ic('plus')}Andere Übung</button>`);
 };
 A.einNeu=()=>pickExercise(id=>einForm(id,()=>A.einListe()));
-A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(na(exById(en.exId).name)),$t`<div class="menu"><button data-a="einAuf" data-v="${esc(en.exId)}">${ic('sliders')}Geräte-Notizen</button><button data-a="exNote" data-e="${ei}">${ic('edit')}${en.note?$t('Notiz bearbeiten'):$t('Notiz hinzufügen')}</button>${S.settings.timer?$t`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>${ei>0?$t`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?$t`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
+A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(na(exById(en.exId).name)),$t`<div class="menu"><button data-a="einAuf" data-v="${esc(en.exId)}">${ic('sliders')}Geräte-Notizen</button><button data-a="exNote" data-e="${ei}">${ic('edit')}${en.note?$t('Notiz bearbeiten'):$t('Notiz hinzufügen')}</button>${S.settings.timer?$t`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}${offeneSaetze(en).length?$t`<button data-a="besetzt" data-e="${ei}">${ic('swap')}Gerät besetzt?</button>`:''}${en.ers?'':$t`<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>`}${ei>0?$t`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?$t`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
 A.exNote=async d=>{closeSheet(true);const v=await input($t('Notiz'),cur(d).note,$t('z. B. langsam ablassen'));if(v===null)return;cur(d).note=v;save();render()};
 A.exRest=d=>{const en=cur(d);sheet($t('Pause'),`<div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${en.rest===v?'on':''}" data-a="exRestSet" data-e="${d.e}" data-v="${v}">${mmss(v)}</button>`).join('')}</div>`)};
 A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
-A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask($t('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.'),$t('Tauschen'),true))return;pickExercise(id=>{const en=cur(d);const ne=mkHeute(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null,S.current.leicht,!!en.repMax);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
+A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask($t('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.'),$t('Tauschen'),true))return;pickExercise(id=>{const en=cur(d);zurueck(en);const ne=mkHeute(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null,S.current.leicht,!!en.repMax);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
+// Gerät besetzt: Ersatzübungen für heute. Ohne d.e geht es um die Übung, die gerade dran ist.
+A.besetzt=d=>{
+  const c=S.current,ei=d.e!=null?+d.e:(wPos()||{}).ei,en=c&&c.entries[ei];if(!en||!offeneSaetze(en).length)return;
+  const alt=exById(en.ers||en.exId),m=alt.muscle,l=ersatzFuer(en),fertig=en.sets.filter(s=>s.done).length,nx=nextOpen(ei);
+  const zuletzt=e=>{const x=lastEntry(e.id),b=x&&topSet(x.en);return b?b.w?$t`zuletzt ${fw(b.w)} kg × ${b.r}`:$t`zuletzt ${b.r} Wdh.`:''};
+  sheet($t('Gerät besetzt?'),$t`${istErsatz(en)?$t`<div style="margin:4px 0 16px"><button class="btn pri full" data-a="ersatzWeg" data-e="${ei}">Zurück zu ${esc(na(alt.name))}</button></div>`:''}<p class="mu">${dayOf(c)?$t('Tipp auf eine Ersatzübung. Sie gilt nur für heute, dein Plan bleibt, wie er ist.'):$t('Tipp auf eine Ersatzübung für dieses Training.')}${fertig?' '+$t`${plural(fertig,$t('fertiger Satz bleibt'),$t('fertige Sätze bleiben'))} stehen.`:''}</p>${l.length?`<h4 class="lbl">${esc(na(m))}</h4><div class="list">${l.map(e=>`<button class="li" data-a="ersatz" data-e="${ei}" data-v="${esc(e.id)}"><span class="grow"><b>${esc(na(e.name))}</b><small>${[GER[gerOf(e)],zuletzt(e)].filter(Boolean).join(', ')}</small></span>${ic('right')}</button>`).join('')}</div>`:kilo('kettle','kilo kl')+$t`<p class="mu">Dafür kenne ich gerade keinen Ersatz. Such dir selbst eine Übung aus.</p>`}<button class="btn full" style="margin-top:18px" data-a="ersatzWahl" data-e="${ei}">Andere Übung wählen</button>${nx>=0&&nx!==ei?$t`<button class="link" style="margin-top:6px" data-a="ersatzSpaeter" data-e="${nx}">Später machen, erst ${esc(kurz(c.entries[nx].exId))}</button>`:''}`);
+};
+A.ersatzSpaeter=d=>{closeSheet(true);A.toEx(d)};
+A.ersatzWahl=d=>{closeSheet(true);const en=cur(d);pickExercise(id=>A.ersatz({e:d.e,v:id}),exById(en.ers||en.exId).muscle)};
+A.ersatz=d=>{
+  closeSheet(true);const l=S.current.entries,ei=+d.e,en=l[ei],von=en.ers||en.exId,o=offeneSaetze(en);if(!o.length||d.v===en.exId)return;
+  if(d.v===von)return A.ersatzWeg(d);
+  const ne=mkHeute(d.v,{sets:o.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest},S.current.leicht,true),org=en.ers?en.org:en;
+  // Aufwärmsätze bleiben Aufwärmsätze, ihr Gewicht passt am anderen Gerät aber nicht
+  o.forEach((s,k)=>{const x=ne.sets[k];if(x&&s.type==='W'&&x.type!=='W')ne.sets[k]={w:null,r:null,type:'W',rpe:null,done:false}});
+  ne.ers=von;
+  if(en.sets.some(s=>s.done)){
+    if(en.ers){delete en.org;en.sets=en.sets.filter(s=>s.done);if(org)ne.org=org}else weglegen(en);
+    l.splice(ei+1,0,ne);UI.ei=ei+1;
+  }else{if(org)ne.org=org;l[ei]=ne;UI.ei=ei}
+  UI.si=null;save();go('workout');toast($t`Heute ${ersatzName(d.v,von)} statt ${ersatzName(von,d.v)}`);
+};
+// Das Gerät ist wieder frei. Fertige Sätze der Ersatzübung bleiben, die ursprüngliche Übung bekommt so viele, wie noch offen sind.
+A.ersatzWeg=d=>{
+  closeSheet(true);const l=S.current.entries,ei=+d.e,en=l[ei];if(!en||!en.ers)return;
+  const war=en.sets.some(s=>s.done),n=offeneSaetze(en).length,org=en.org,von=en.ers;let x=org;
+  if(!x)for(let i=0;i<l.length;i++)if(!l[i].ers&&l[i].exId===von&&l[i].offen&&(!x||i<ei))x=l[i];
+  // Wurde sie inzwischen aus dem Training entfernt, kommt sie nur für heute neu dazu
+  const neu=!x;if(neu){x=mkHeute(von,{sets:Math.max(1,n),repMin:en.repMin,repMax:en.repMax,rest:en.rest},S.current.leicht,true);x.ers=von}
+  delete en.org;
+  if(!org&&!neu)zurueck(x,n);else if(org&&war){weglegen(x);zurueck(x,n)}
+  if(war){en.sets=en.sets.filter(s=>s.done);if(org||neu)l.splice(ei+1,0,x)}else if(org||neu)l[ei]=x;else l.splice(ei,1);
+  UI.ei=l.indexOf(x);UI.si=null;save();go('workout');toast($t`Weiter mit ${kurz(von)}`);
+};
 A.exMove=d=>{const a=S.current.entries;const i=+d.e,j=i+(+d.v);[a[i],a[j]]=[a[j],a[i]];UI.ei=j;save();closeSheet(true);render()};
 A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask($t('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?'),$t('Entfernen'),true))return;const i=itemIdOf(en);if(i)(S.current.weg=S.current.weg||[]).push(i);S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
 const techTxt=id=>{const t=technik(id);return t?$t`${uebDa(id)?kiloUeb(id):''}<div class="tech">${['Start',$t('Bewegung'),$t('Achte auf')].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
@@ -4662,6 +4740,9 @@ const TOUR=[
   {id:'geraete',t:$t('Geräte-Notizen'),x:[$t('Tipp im Training auf „Sitzhöhe und Griff merken“ oder oben auf die drei Punkte.'),$t('Beim nächsten Mal steht es unter dem Bild, alles zusammen unter „Mehr“.')],
     b:()=>$t`<div class="ein"><span class="grow">${[[EIN.sitz[1],'4'],[EIN.lehne[1],'2'],[EIN.griff[1],$t('eng')]].map(([n,v])=>`<span>${n} <b>${v}</b></span>`).join(' ')}</span>${ic('edit')}</div><div class="einb">${kilo('stark','')}</div>`,
     k:$t('Notizen öffnen'),geh:()=>{go('home');A.einListe()}},
+  {id:'besetzt',t:$t('Gerät besetzt?'),x:[$t('Tipp im Training auf „Besetzt?“ und such dir eine Ersatzübung für denselben Muskel aus.'),$t('Sie gilt nur für heute, dein Plan bleibt, wie er ist.'),$t('Wird das Gerät frei, wechselst du mit einem Tipp zurück.')],
+    b:()=>`<div class="list">${[['bank_kh',30],['brustpresse',50],['liegestuetz',0]].map(([id,w])=>{const e=PRE.find(x=>x[0]===id);return `<div class="li"><span class="grow"><b>${na(e[1])}</b><small>${GER[gerOf({id,name:e[1]})]}${w?', '+$t`zuletzt ${w} kg × ${10}`:''}</small></span>${ic('right')}</div>`}).join('')}</div>`,
+    k:$t('Training aussuchen'),geh:()=>{if(S.current)go('workout');else if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
   {id:'plaene',t:$t('Pläne'),x:[$t('Nimm eine Vorlage oder bau deinen eigenen Plan.'),$t('Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.'),$t('„Neuer Plan“ legt noch einen an. Vorlagen wischst du nach links weg.')],
     b:()=>`<div class="kach">${[[$t('Push'),'brust',3],[$t('Pull'),'ruecken',0],[$t('Beine'),'beine',2],[$t('Ganzkörper'),'koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
     k:$t('Pläne ansehen'),geh:()=>go('plans')},
@@ -4746,7 +4827,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,ERSATZ,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`,kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -5338,7 +5419,6 @@ const fail = c => { throw new ApiError(c); };
 const val = id => { const i = $('#' + id); return i ? i.value : ''; };
 
 /* ================= Ansichten ================= */
-P.swap = '<path d="M4 8h15l-4-4M20 16H5l4 4"/>';
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
 TITLES.account = $t('Konto'); TITLES.friends = $t('Freunde'); SUB.account = 'settings'; TITLES.admin = $t('Admin'); SUB.admin = 'settings';
@@ -7354,7 +7434,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-19';
+const NEU = '2026-12-31-20';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
