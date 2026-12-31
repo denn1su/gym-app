@@ -309,6 +309,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 31.12.2026: Die App schickt dem Mail-Skript ihre Sprache mit, damit englische Nutzer englische E-Mails bekommen. Kein Fehler mehr, wenn man das Training verlässt, während Ferrito in 3D noch lädt. Keine Änderung bei Google nötig
 - 31.12.2026: Neue Namen: Die App heißt Eisento (vorher EISEN), das Maskottchen Ferrito (vorher Kilo). Geändert sind alle sichtbaren Texte in beiden Sprachen, Tour, Einrichtung, Mitteilungen und Manifest. Adresse, Zeichen „E“, Speicherschlüssel, Codes und Namen im Code bleiben. Die Namen auf den Hantelscheiben der Startseite sind auch neu
 - 31.12.2026: Neues Mail-Skript bei Google eingefügt (Version 7, wie in `server/Code.gs`, Datei `Eisen7.gs`). Melden, Blockieren und die Meldungen im Admin-Bereich laufen damit über den Server
 - 31.12.2026: E-Mails an Nutzer auch auf Englisch und mit dem neuen Namen Eisento. Bei Google eingefügt
