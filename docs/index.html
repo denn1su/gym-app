@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='11';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='12';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -601,6 +601,12 @@ table.t b{font-weight:700}
 /* Blättern: Knöpfe nah am Text und mit Fläche, damit sie nicht wie der Zurück-Pfeil wirken */
 .blatt{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}.blatt>:nth-child(2){flex:0 1 210px;min-width:0}
 .blatt .ib{background:var(--s2);border-radius:50%}.blatt .ib:disabled{opacity:.3}.blatt h2.d{font-size:26px}
+/* Fortschrittsfotos */
+.fob{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--s2);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.decke .fob{visibility:hidden}
+.fon{display:grid;grid-template-columns:1fr 1fr;gap:4px}.fos{position:relative;overflow:hidden;cursor:ew-resize;touch-action:pan-y;max-width:440px;margin:0 auto}.fov{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--s)) 0 0)}.fos i{position:absolute;top:0;bottom:0;left:var(--s);width:4px;margin-left:-2px;background:#fff;pointer-events:none}.fos i::after{content:"";position:absolute;top:50%;left:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--c)}.fos input{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;opacity:0;pointer-events:none}.fos input:focus-visible{opacity:1;background:none;appearance:none;-webkit-appearance:none}
+.fod{margin-top:8px;gap:4px}.fod select{padding-left:10px;padding-right:32px;background-position:right 8px center}@media (max-width:359px){.fod select{font-size:15px;padding-left:8px;padding-right:28px;background-position:right 4px center}}.fog{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:4px}.fog span{display:block;padding:6px 0 10px;font-size:14px;font-weight:600;color:var(--mu)}
+.fok{position:relative;width:min(100%,calc(46vh*.75));margin:0 auto}.fok .crop{width:100%;height:auto}.fok img{position:absolute;inset:0;opacity:.45;pointer-events:none;background:none}.fok img[hidden]{display:none}.fol .fob,.foh{width:min(100%,calc(56vh*.75));margin:0 auto}.foh{aspect-ratio:auto;object-fit:contain;max-height:50vh;width:100%}
+.fot>div{background:var(--a);text-align:center;padding:8px 8px 12px}.fot canvas{width:100%;height:auto;max-width:170px;margin:0 auto}
 main>.blatt{margin:0 0 18px}.rkz{display:flex;gap:6px;margin-bottom:12px}.rkz .chip{flex:1}.rkb{display:grid;place-items:center;height:clamp(260px,calc(100vh - 440px),560px);aspect-ratio:9/16;margin:0 auto 16px;background:var(--a);color:var(--mu);box-shadow:0 0 0 1px var(--line);overflow:hidden}.rkb img,.rkg{display:block;width:100%}.rkg{max-width:420px;margin:0 auto}.to .tb .tor{width:min(46vw,180px,24vh);aspect-ratio:9/16;display:block;margin:0 auto;background:var(--a)}.ess .blatt{margin:14px 0 12px}.ess .blatt .ib{background:#FFFFFF1F}.ess>.row{align-items:flex-start}.ess>.row .ib{margin-top:-4px}.ess>.row .ib svg{width:28px;height:28px;stroke-width:3}
 .kb{height:14px;background:#0C0D0F66;margin:12px 0 10px}
 .kb i{display:block;height:100%;background:var(--acc)}
@@ -781,6 +787,7 @@ const P={
  heim:'<path d="M4 4h16v16H4z"/><path d="M12 8v8M8 12h8"/>',
  globus:'<path d="M12 2.500 20.500 7.300v9.400L12 21.500 3.500 16.700V7.300zM3.500 12h17M12 2.500c-5 5-5 14 0 19c5-5 5-14 0-19"/>',
  foto:'<path d="M4 3h16v18H4z"/><path d="m4 17 5-5 4 4 3-3 4 4M9 7.500h.01"/>',
+ cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
  punkte:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500" stroke-linecap="round"/>',
  app:'<path d="M7 2.500h10v19H7z"/><path d="M12 7v7.500M9 11.500l3 3 3-3"/>',
  live:'<path d="M12 9.500 14.500 12 12 14.500 9.500 12zM7.500 6 3.500 12l4 6M16.500 6l4 6-4 6"/>',
@@ -1048,7 +1055,9 @@ window.__eisenExport=()=>JSON.stringify(BESITZER?{...S,konto:BESITZER}:S);
 /* --- Daten je Konto --- */
 const gefuellt=s=>!!s&&!!(s.workouts.length||s.plans.length||s.planned.length||s.body.length||s.meas.length||s.current||s.eaten.length||s.dishes.length||s.foods.length||s.diet.on||s.exercises.some(e=>e.custom&&!e.weg)||Object.values(s.me).some(Boolean));
 // Stand eines Kontos, das gerade nicht offen ist. null, wenn es dort nichts gibt.
-const stand=o=>{const x=lies(keyOf(o));if(!x||!x.v)return null;const s=migrate(x);return gefuellt(s)?s:null};
+const stand=o=>{const x=lies(keyOf(o));if(!x||!x.v)return null;const s=migrate(x);return gefuellt(s)||foZahl(o)?s:null};
+// Wie viele Fortschrittsfotos ein Konto auf diesem Gerät hat. Die Fotos selbst liegen in einer eigenen Datenbank (Block „Fortschrittsfotos“).
+function foZahl(o,n){const l=lies('eisen.fotozahl'),m=new Map(l&&typeof l==='object'&&!Array.isArray(l)?Object.entries(l):[]);if(n===undefined)return m.get(o)|0;if(n)m.set(o,n);else m.delete(o);try{localStorage.setItem('eisen.fotozahl',JSON.stringify(Object.fromEntries(m)))}catch(e){}}
 // Führt zwei Stände zusammen, ohne etwas zu verlieren. Bei Einzelwerten gilt a.
 function vereint(a,b){
   const dazu=(k,id)=>{const da=new Set(a[k].map(x=>x[id]));return a[k].concat(b[k].filter(x=>!da.has(x[id])))};
@@ -1067,7 +1076,7 @@ function oeffne(o,still){
   if(!still)save();
   BESITZER=o;if(!still)try{o?localStorage.setItem(BKEY,JSON.stringify(o)):localStorage.removeItem(BKEY)}catch(e){}
   S=load();neueNamen();timer=null;alarmUntil=0;plateTarget=null;
-  Object.assign(UI,{planId:null,histId:null,we:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined,rk:null});
+  Object.assign(UI,{planId:null,histId:null,we:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined,rk:null,fo:null});foSchluss();
   if(['fadd','dish','diet','ftag'].includes(UI.r))UI.r='food';
   if(['plan','hdetail','wedit','workout','summary'].includes(UI.r))UI.r='home';
   if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
@@ -1079,6 +1088,7 @@ function verschiebe(von,nach){
   const a=stand(nach),n=a?vereint(a,b):b;n.updatedAt=Date.now();
   const j=JSON.stringify(n);
   try{localStorage.setItem(keyOf(nach),j);if(localStorage.getItem(keyOf(nach))!==j)return false;localStorage.removeItem(keyOf(von))}catch(e){return false}
+  foUm(von,nach);
   if(nach===BESITZER){S=load();neueNamen();save()}
   return true;
 }
@@ -1722,8 +1732,8 @@ const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statT
 const TABS=[['home',$t('Start','Seite'),'home'],['plans',$t('Pläne'),'plans'],['history',$t('Kalender'),'cal']];
 // Leiste: zwei Felder, der runde Knopf, zwei Felder. Was kein eigenes Feld hat (Profil, oben rechts), bekommt keine Markierung.
 const platz=t=>{const i=TABS.findIndex(x=>x[0]===t);return i<0?2:i<2?i:i+1};
-const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),fotos:$t('Fotos'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',fotos:'stats',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
 const tabVon=r=>{while(SUB[r])r=SUB[r];return r==='stats'?'history':r};
@@ -1760,6 +1770,7 @@ function render(){
   if(r==='summary'&&!S.workouts.some(w=>w.id===UI.sum))UI.r='home';
   if(UI.r!==r)return render();
   if(window.EISEN&&window.EISEN.gesehen)window.EISEN.gesehen();
+  if(r!=='fotos')foSchluss();
   keepAwake(r==='workout');if(r!=='workout')UI.voll=false;
   const tone={home:'blau',tools:'oben',friend:'oben',chat:'blau',summary:'blau',food:S.diet.on?'blau':'',timer:'dunkel'}[r]||'';
   document.body.className=tone;
@@ -2598,7 +2609,7 @@ function einordnung(){
 function statBody(){
   const b=sorted(S.body),l=b[b.length-1];
   let h=l?`<div class="row" style="align-items:flex-end;margin-bottom:24px"><div class="grow"><div class="sm b">${sod(l.t)===sod(Date.now())?$t('Heute'):dDE(l.t,{day:'numeric',month:'long'})}</div><div class="d num" style="font-size:min(76px,19vw);white-space:nowrap">${fw(l.w)} kg</div></div>${b.length>1?diff(b[0].w,l.w,b[0].t,'kg'):''}</div>${chart(b.map(x=>({x:x.t,y:x.w})))}`:'';
-  h+=$t`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num">${tagFeld('bwD').replace('<input',$t('<input aria-label="Tag"'))}</div><button class="btn pri full" style="margin-top:10px" data-a="bwAdd">Eintragen</button><button class="link" style="margin-top:6px" data-a="msOpen">Messwerte eintragen</button>`;
+  h+=$t`<label class="field" for="bw" style="margin-top:${l?28:0}px"><span>Neues Gewicht in kg</span></label><div class="two"><input id="bw" inputmode="decimal" placeholder="${l?fw(l.w):'82,4'}" class="num">${tagFeld('bwD').replace('<input',$t('<input aria-label="Tag"'))}</div><button class="btn pri full" style="margin-top:10px" data-a="bwAdd">Eintragen</button><button class="link" style="margin-top:6px" data-a="msOpen">Messwerte eintragen</button><button class="btn full" style="margin-top:14px" data-a="sub" data-v="fotos">${ic('cam')}Fortschrittsfotos</button>`;
   h+=entwicklung()+einordnung()+$t('<p class="sm mu" style="margin-top:12px">Alle Werte sind Schätzungen und ersetzen keine ärztliche Diagnose. Deine Messwerte bleiben auf deinem Handy, solange du sie nicht im Konto sicherst.</p>')+rechLink();
   if(l)h+=$t`<h2 class="lbl">Gewogen</h2><div class="list">${b.slice(UI.bwAlle?0:-10).reverse().map(x=>wegZeile($t`<div class="li" style="padding:3px 0"><button class="row grow zei" data-a="bwEdit" data-v="${+x.t}"><span class="grow">${dDE(x.t,{day:'2-digit',month:'2-digit',year:'numeric'})}</span><b>${fw(x.w)} kg</b></button><button class="ib" style="margin-right:-10px" data-a="bwDel" data-v="${+x.t}" aria-label="Eintrag löschen">${ic('trash')}</button></div>`,'bwDel',+x.t,'',true)).join('')}</div>`+(b.length>10?`<button class="link" style="margin-top:6px" data-a="mehrZeigen" data-v="bwAlle">${UI.bwAlle?$t('Weniger zeigen'):$t('Alle zeigen')}</button>`:'');
   const ms=sorted(S.meas).slice(UI.msAlle?0:-10).reverse();
@@ -2784,7 +2795,7 @@ V.settings=()=>{
   const s=S.settings,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},l=x=>x.map(zeile).join('');
   return $t`<div class="list">${l([...k.zeilen.slice(0,1),...(k.eins?[]:[['sub','me','me',$t('Meine Daten')]])])}${EINST.push()}${EINST.frei()}${l([['sub','backup','box',$t('Daten sichern')],...k.zeilen.slice(1),['rechnung','','calc',$t('Gesundheit und Rechenwege'),$t('Schätzungen, kein ärztlicher Rat')],...(instOffen()?[['sub','inst','app',$t('Als App installieren'),$t('Ohne Browser, mit eigenem Symbol')]]:[]),['tour','','hilfe',$t('So geht Eisento'),$t('Kurze Tour durch alle Funktionen')]])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||$t('Alle Daten bleiben auf deinem Handy.')}</p><h2 class="lbl" id="spr">Sprache</h2>${spracheWahl()}<h2 class="lbl">Training</h2>${window.EISEN.uid&&window.EISEN.uid()?'':$t`<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>`}${pauseWahl()}<div class="field">${tg('coach',$t`<span class="grow">Ferrito als Coach<small style="display:block">Sagt vor jedem Satz, was heute drin ist, und wann eine Pause oder leichte Woche passt</small></span>`)}</div><div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet Eisento, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',$t`<span class="grow">Eisento-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate',$t('Vibration (Android)'))}${window.EISEN.uid()?tg('gelesen',$t('<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>'))+tg('online',$t('<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'))+tg('filter',$t('<span class="grow">Anstößige Nachrichten verdecken<small style="display:block">Du siehst sie erst, wenn du darauf tippst. Geprüft wird nur auf deinem Handy</small></span>')):''}</div>${k.raus||''}`;
 };
-V.backup=()=>$t`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,$t('Training'),$t('Trainings'))}, ${plural(S.plans.length,'Plan',$t('Pläne'))}, ${plural(S.exercises.filter(e=>e.custom).length,$t('eigene Übung'),$t('eigene Übungen'))}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
+V.backup=()=>$t`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,$t('Training'),$t('Trainings'))}, ${plural(S.plans.length,'Plan',$t('Pläne'))}, ${plural(S.exercises.filter(e=>e.custom).length,$t('eigene Übung'),$t('eigene Übungen'))}</p><p class="mu sm" style="margin-top:8px">Fortschrittsfotos sind in keiner dieser Sicherungen. Sie sicherst du auf ihrer eigenen Seite.</p><button class="btn full" style="margin-top:14px" data-a="sub" data-v="fotos">${ic('cam')}Fortschrittsfotos</button><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
 /* ================= Aktionen ================= */
 const A={};
@@ -2845,6 +2856,246 @@ A.rkZeig=d=>{const l=S.settings.bild;if(!RKTEIL.includes(d.v))return;S.settings.
 A.rkGross=()=>{if(rkBild&&rkBild.url)sheet(rkTitel(UI.rk),`<img class="rkg" src="${rkBild.url}" alt="">`)};
 A.rkTeil=()=>{if(rkBild&&rkBild.file)navigator.share({files:[rkBild.file]}).catch(e=>{if(e.name!=='AbortError')toast($t('Teilen hat nicht geklappt'))})};
 A.rkSichern=()=>{if(!rkBild||!rkBild.url)return;const a=document.createElement('a');a.href=rkBild.url;a.download=rkBild.file.name;a.click();toast($t('Bild gespeichert'))};
+/* ---- Fortschrittsfotos ----
+   Fotos liegen nur auf diesem Gerät, in der Datenbank eisen-fotos, getrennt vom Rest: Weder S noch Sicherung, Freigaben, Chat oder Rückblick kennen sie.
+   Jedes Foto hat einen eigenen Schlüssel (AES-GCM, nicht auslesbar), der mit ihm gelöscht wird. „klein“ enthält verschlüsselt Tag, Ansicht und Vorschau, „gross“ das Bild.
+   Lesbar steht dort nur, zu welchem Konto ein Foto gehört. Hinaus geht nur, was jemand selbst teilt (foHinaus()) oder als verschlüsselte Datei sichert (foDatei()).
+   FO: was gerade entschlüsselt ist, nur solange die Seite offen ist. l: {id, t, p, url}, gross: Bild je Kennung. UI.fo: p Ansicht, a und b die verglichenen Fotos, art und s Darstellung. */
+const FOANS=[['v',$t('Vorn')],['s',$t('Seite','Ansicht')],['h',$t('Hinten')]],FOW=1200,FOH=1600,FOKOPF='EISENTOFOTOS1',FORUNDEN=6e5;
+let foDbP=null,FO=null,foDran='',foFehl='';
+const foDb=()=>foDbP=foDbP||new Promise((ok,nein)=>{
+  const r=indexedDB.open('eisen-fotos',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('klein',{keyPath:'id'}).createIndex('o','o');r.result.createObjectStore('gross',{keyPath:'id'})};
+  r.onsuccess=()=>{const d=r.result;d.onclose=()=>{foDbP=null};d.onversionchange=()=>{d.close();foDbP=null};ok(d)};r.onerror=()=>nein(r.error);
+}).catch(e=>{foDbP=null;throw e});
+// Eine Transaktion über beide Listen: ganz oder gar nicht. Ergebnis ist das der Anfrage, die f zurückgibt.
+const foTx=async(art,f)=>{const d=await foDb();return new Promise((ok,nein)=>{const t=d.transaction(['klein','gross'],art),r=f(t.objectStore('klein'),t.objectStore('gross'));t.oncomplete=()=>ok(r&&r.result);t.onabort=()=>nein(t.error||Error('abbruch'));t.onerror=()=>{}})};
+const foTe=s=>new TextEncoder().encode(s);
+async function foZu(key,klar,dazu){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv,d:await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:foTe(dazu)},key,klar)}}
+const foAuf=async(key,x,dazu)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.iv,additionalData:foTe(dazu)},key,x.d));
+// Angaben und Bild in einem Stück: Länge der Angaben, Angaben als JSON, Bild
+function foPack(o,bild){const j=foTe(JSON.stringify(o)),b=new Uint8Array(4+j.length+bild.length);new DataView(b.buffer).setUint32(0,j.length);b.set(j,4);b.set(bild,4+j.length);return b}
+function foLos(b){const n=new DataView(b.buffer,b.byteOffset).getUint32(0);if(n>2000||4+n>b.length)throw Error('form');return{o:JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),bild:b.subarray(4+n)}}
+const foOk=o=>o&&typeof o==='object'&&Number.isFinite(o.t)&&o.t>9e11&&o.t<Date.now()+DAY&&FOANS.some(x=>x[0]===o.p);
+const foBlob=b=>new Blob([b],{type:'image/jpeg'});
+const foBytes=(c,q)=>new Promise((ok,nein)=>c.toBlob(async b=>b?ok(new Uint8Array(await b.arrayBuffer())):nein(Error('leer')),'image/jpeg',q));
+const foBild=async b=>{const u=URL.createObjectURL(b),i=new Image();try{i.src=u;await i.decode();return i}finally{URL.revokeObjectURL(u)}};
+const foMal=(b,h,q,x=0,y=0,w=q.naturalWidth||q.width,z=q.naturalHeight||q.height)=>{const c=document.createElement('canvas');c.width=b;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#000';g.fillRect(0,0,b,h);g.drawImage(q,x,y,w,z,0,0,b,h);return c};
+// bild: Leinwand oder Bild im Format 3:4, voll: das fertige JPEG dazu
+async function foLege(o,m,bild,voll){
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),k=await foBytes(foMal(300,400,bild),.8);
+  const klein={id:m.id,o,key,...await foZu(key,foPack({t:m.t,p:m.p},k),'k'+m.id)},gross={id:m.id,...await foZu(key,voll,'g'+m.id)};
+  await foTx('readwrite',(a,b)=>{a.add(klein);b.add(gross)});foZahl(o,foZahl(o)+1);
+}
+const foVoll=async id=>{let k;const g=await foTx('readonly',(a,b)=>{k=a.get(id);return b.get(id)});if(!k.result||!g)throw Error('fehlt');return foAuf(k.result.key,g,'g'+id)};
+const foPlatz=e=>e&&e.name==='QuotaExceededError'?$t('Auf deinem Handy ist kein Platz mehr.'):$t('Das hat nicht geklappt. Bitte versuch es noch einmal.');
+// Umzug zu einem anderen Konto. Der Auftrag steht in eisen.fotoum, bis er erledigt ist, denn beim Kontowechsel lädt die App neu.
+let foKette=Promise.resolve();
+const foAuftrag=()=>{const l=lies('eisen.fotoum');return Array.isArray(l)?l.filter(x=>Array.isArray(x)&&x.every(y=>typeof y==='string')&&x.length===2):[]};
+function foZiehe(){
+  return foKette=foKette.then(async()=>{
+    for(let l;(l=foAuftrag()).length;){
+      const[von,nach]=l[0];await foTx('readwrite',k=>{k.index('o').getAll(von).onsuccess=e=>e.target.result.forEach(x=>k.put({...x,o:nach}))});
+      localStorage.setItem('eisen.fotoum',JSON.stringify(foAuftrag().slice(1)));foSchluss();
+    }
+  }).catch(()=>{});
+}
+function foUm(von,nach){
+  const n=foZahl(von);if(!n)return;foZahl(nach,foZahl(nach)+n);foZahl(von,0);
+  try{localStorage.setItem('eisen.fotoum',JSON.stringify([...foAuftrag(),[von,nach]]))}catch(e){}foZiehe();
+}
+if(foAuftrag().length)foZiehe();
+// Entschlüsseltes verschwindet, sobald die Seite verlassen wird oder das Konto wechselt.
+function foSchluss(){if(!FO)return;FO.l.forEach(x=>URL.revokeObjectURL(x.url));FO.gross.forEach(u=>URL.revokeObjectURL(u));FO=null}
+async function foLade(){
+  const o=BESITZER;if(foDran===o+'!')return;foDran=o+'!';const l=[];
+  try{
+    await foZiehe();const r=await foTx('readonly',k=>k.index('o').getAll(o));
+    for(const x of r)try{const{o:m,bild}=foLos(await foAuf(x.key,x,'k'+x.id));if(foOk(m))l.push({id:x.id,t:m.t,p:m.p,url:URL.createObjectURL(foBlob(bild))})}catch(e){}
+    foFehl='';if(o===BESITZER)foZahl(o,r.length);
+  }catch(e){foFehl=o+'!'}
+  foDran='';if(o!==BESITZER||UI.r!=='fotos'){l.forEach(x=>URL.revokeObjectURL(x.url));if(UI.r==='fotos')render();return}
+  foSchluss();l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));FO={o,l,gross:new Map()};render();
+}
+// Das große Bild. Bis es da ist, steht die Vorschau dort.
+const foGross=async id=>{
+  const f=FO;if(!f)throw Error('zu');if(f.gross.has(id))return f.gross.get(id);
+  const u=URL.createObjectURL(foBlob(await foVoll(id)));if(f!==FO||f.gross.has(id)){URL.revokeObjectURL(u);if(f!==FO)throw Error('zu');return f.gross.get(id)}
+  f.gross.set(id,u);return u;
+};
+const foImg=(x,alt='')=>{const g=FO.gross.get(x.id);if(!g)foGross(x.id).then(u=>document.querySelectorAll(`img[data-fo="${x.id}"]`).forEach(i=>{i.src=u})).catch(()=>{});return `<img class="fob" data-fo="${x.id}" src="${g||x.url}" alt="${esc(alt)}" draggable="false">`};
+const foTag=t=>dDE(t,{day:'numeric',month:'short',year:'numeric'}),foAns=p=>FOANS.find(x=>x[0]===p)[1];
+// Gewicht aus dem Verlauf, höchstens zehn Tage vom Foto entfernt
+const foKg=t=>{const x=S.body.filter(y=>Math.abs(y.t-t)<=10*DAY).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];return x?x.w:null};
+const foZeit=(a,b)=>{const d=Math.round((sod(b)-sod(a))/DAY);return d<14?plural(d,$t('Tag'),$t('Tage')):d<70?$t`${Math.round(d/7)} Wochen`:$t`${Math.round(d/30.44)} Monate`};
+const foWahl=()=>UI.fo=UI.fo||{p:'v',a:null,b:null,art:'neben',s:50};
+// Die beiden verglichenen Fotos: das gewählte oder das erste und das neueste, immer das ältere links
+function foPaar(l){const f=foWahl(),a=l.find(x=>x.id===f.a)||l[0];let b=l.find(x=>x.id===f.b)||l[l.length-1];if(a===b)b=l.find(x=>x!==a);return l.indexOf(a)<l.indexOf(b)?[a,b]:[b,a]}
+V.fotos=()=>{
+  const f=foWahl(),knopf=$t`<div class="two" style="margin-top:14px"><button class="btn pri" data-a="foKam">${ic('cam')}Kamera</button><button class="btn" data-a="foAus">${ic('foto')}Aus Fotos</button></div>`;
+  if(foFehl===BESITZER+'!')return $t('<div class="empty">Dein Browser lässt hier keine Fotos zu. Im privaten Modus geht es nicht.</div>');
+  if(!FO||FO.o!==BESITZER){foSchluss();queueMicrotask(foLade);return $t('<div class="empty" role="status">Fotos werden geöffnet …</div>')}
+  const schutz=$t`<p class="sm mu" style="margin-top:14px">Deine Fotos liegen verschlüsselt nur auf diesem Handy. Freunde sehen sie nie. Löschst du die App, sind sie weg. Sichere sie vorher als Datei.</p>`;
+  const holen=$t`<button class="btn full" style="margin-top:10px" data-a="foHol">${ic('box')}Fotos zurückholen</button>`;
+  if(!FO.l.length)return $t`<p class="b">Mach heute ein Foto und in ein paar Wochen das nächste. Hier siehst du dann den Unterschied.</p>${kilo('stark')}${knopf}${schutz}${holen}`;
+  const l=FO.l.filter(x=>x.p===f.p),chip=(a,v,an,n)=>`<button class="chip ${an?'on':''}" aria-pressed="${an}" data-a="${a}" data-v="${v}">${n}</button>`;
+  let h=$t`<div class="rkz" role="group" aria-label="Ansicht">${FOANS.map(([k,n])=>chip('foAns',k,k===f.p,n)).join('')}</div>`;
+  if(l.length>1){
+    const[a,b]=foPaar(l),ka=foKg(a.t),kb=foKg(b.t),wahl=(i,x,n)=>`<select id="${i}" aria-label="${n}">${l.map(y=>`<option value="${y.id}"${y===x?' selected':''}>${foTag(y.t)}</option>`).join('')}</select>`;
+    h+=(f.art==='schieb'?$t`<div class="fos" style="--s:${f.s}%">${foImg(b,$t`Nachher, ${foTag(b.t)}`)}<div class="fov">${foImg(a,$t`Vorher, ${foTag(a.t)}`)}</div><i></i><input type="range" id="foS" min="0" max="100" value="${f.s}" aria-label="Zwischen vorher und nachher schieben"></div>`
+      :$t`<div class="fon"><button data-a="foSeh" data-v="${a.id}">${foImg(a,$t`Vorher, ${foTag(a.t)}`)}</button><button data-a="foSeh" data-v="${b.id}">${foImg(b,$t`Nachher, ${foTag(b.t)}`)}</button></div>`)
+      +$t`<div class="two fod">${wahl('foA',a,$t('Vorher'))}${wahl('foB',b,$t('Nachher'))}</div><p class="b" style="margin:12px 0" aria-live="polite">${foZeit(a.t,b.t)}${ka!=null&&kb!=null?`, ${fw(ka)} → ${fw(kb)} kg`:''}</p>
+<div class="rkz" role="group" aria-label="Darstellung">${chip('foArt','neben',f.art!=='schieb',$t('Nebeneinander'))}${chip('foArt','schieb',f.art==='schieb',$t('Schieberegler'))}</div><button class="btn full" data-a="foVgl">${ic('share')}Vergleich teilen</button>`;
+  }else h+=`<div class="empty">${l.length?$t('Mit dem zweiten Foto aus dieser Ansicht beginnt dein Vergleich. Gleicher Ort und gleiches Licht helfen.'):$t('Aus dieser Ansicht gibt es noch kein Foto.')}</div>`;
+  h+=knopf;
+  if(l.length)h+=$t`<h2 class="lbl">Alle Fotos</h2><div class="fog">${[...l].reverse().map(x=>`<button data-a="foSeh" data-v="${x.id}"><img class="fob" src="${x.url}" alt="" draggable="false"><span>${foTag(x.t)}</span></button>`).join('')}</div>`;
+  return h+schutz+$t`<h2 class="lbl">Neues Handy</h2><p>Sichere alle Fotos in einer verschlüsselten Datei und hol sie am neuen Handy zurück.</p><button class="btn full" style="margin-top:14px" data-a="foSich">${ic('box')}Fotos als Datei sichern</button>${holen}`;
+};
+A.foAns=d=>{if(!FOANS.some(x=>x[0]===d.v))return;Object.assign(foWahl(),{p:d.v,a:null,b:null});render()};
+// Der Schieber folgt dem Finger überall auf dem Bild. Das Feld darin ist für Tastatur und Vorlesen, weil das iPhone es nur am Griff bewegt.
+let foZieht=0;
+const foSchieb=e=>{const x=$('.fos');if(!x)return;const q=x.getBoundingClientRect(),v=Math.round(Math.max(0,Math.min(1,(e.clientX-q.left)/q.width))*100);foWahl().s=v;x.style.setProperty('--s',v+'%');$('#foS').value=v};
+document.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.target.closest&&e.target.closest('.fos')){foZieht=1;foSchieb(e)}});
+document.addEventListener('pointermove',e=>{if(foZieht)foSchieb(e)});
+for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>{foZieht=0});
+A.foArt=d=>{foWahl().art=d.v==='schieb'?'schieb':'neben';render()};
+document.addEventListener('input',e=>{if(e.target.id==='foS'){foWahl().s=+e.target.value;e.target.parentNode.style.setProperty('--s',e.target.value+'%')}});
+document.addEventListener('change',e=>{
+  const i=e.target.id;if(i!=='foA'&&i!=='foB'||!FO)return;
+  const f=foWahl(),[a,b]=foPaar(FO.l.filter(x=>x.p===f.p));f.a=a.id;f.b=b.id;const k=i==='foA'?'a':'b',o=k==='a'?'b':'a';if(f[o]===e.target.value)f[o]=f[k];f[k]=e.target.value;render();
+});
+// Das Feld hängt nicht an der Seite: Sie kann sich neu aufbauen, während die Kamera offen ist.
+let foFeld=null;
+function foDateiWahl(art,f,kamera){
+  if(foFeld)foFeld.remove();const i=foFeld=document.createElement('input'),wer=BESITZER;i.type='file';i.hidden=true;if(art)i.accept=art;if(kamera)i.setAttribute('capture','environment');
+  i.onchange=()=>{const x=i.files[0];i.remove();if(x&&wer===BESITZER&&UI.r==='fotos')f(x)};document.body.appendChild(i);i.click();
+}
+A.foKam=()=>foDateiWahl('image/jpeg,image/png,image/webp',foNeu,true);
+A.foAus=()=>foDateiWahl('image/jpeg,image/png,image/webp',foNeu);
+const foFelder=(p,t)=>$t`<input type="hidden" id="foP" value="${p}"><div class="field"><span>Ansicht</span><div class="chips">${FOANS.map(([k,n])=>`<button type="button" class="chip ${k===p?'on':''}" aria-pressed="${k===p}" data-a="foP" data-v="${k}">${n}</button>`).join('')}</div></div><label class="field"><span>Tag</span>${tagFeld('foD',t)}</label>`;
+// Ausschnitt im Format 3:4 wählen. Das Neuzeichnen entfernt auch Aufnahmeort und Kameradaten.
+let foSpur=()=>{};
+async function foNeu(datei){
+  const wer=BESITZER;let img;try{img=await foBild(datei)}catch(e){toast($t('Dieses Bild lässt sich nicht öffnen.'));return}
+  if(wer!==BESITZER||UI.r!=='fotos')return;
+  const f=Math.min(1,Math.sqrt(12e6/(img.naturalWidth*img.naturalHeight))),q=foMal(Math.max(1,Math.round(img.naturalWidth*f)),Math.max(1,Math.round(img.naturalHeight*f)),img),W=q.width,H=q.height,b=Math.min(W,H*3/4);
+  let w=b,x=(W-w)/2,y=(H-w*4/3)/2,letzt=null;
+  // Fotos aus der Mediathek bringen oft ihren Tag mit
+  const t=datei.lastModified>9e11&&datei.lastModified<Date.now()?datei.lastModified:Date.now();
+  const d=sheet($t('Neues Foto'),$t`<div class="fok"><canvas id="foCv" class="crop fob" width="${FOW}" height="${FOH}"></canvas><img id="foG" class="fob" alt="" hidden></div><label class="field"><span>Größe</span><input id="foZ" type="range" min="1" max="4" step="0.02" value="1" style="padding:0;accent-color:var(--acc)"></label><p class="sm mu">Zieh das Foto an die richtige Stelle.</p><button class="chip" id="foR" type="button" aria-pressed="false" style="margin-top:10px" data-a="foRicht" hidden>Am letzten Foto ausrichten</button>${foFelder(foWahl().p,t)}<button class="btn pri full" style="margin-top:20px" id="foSp">Speichern</button>`);
+  d.alt='neu';const cv=$('#foCv'),g=cv.getContext('2d');g.imageSmoothingQuality='high';
+  const mal=()=>{x=Math.max(0,Math.min(W-w,x));y=Math.max(0,Math.min(H-w*4/3,y));g.drawImage(q,x,y,w,w*4/3,0,0,FOW,FOH)};mal();
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);letzt=[e.clientX,e.clientY]};
+  cv.onpointermove=e=>{if(!letzt)return;const k=w/cv.clientWidth;x-=(e.clientX-letzt[0])*k;y-=(e.clientY-letzt[1])*k;letzt=[e.clientX,e.clientY];mal()};
+  cv.onpointerup=cv.onpointercancel=()=>{letzt=null};
+  $('#foZ').oninput=e=>{const n=b/e.target.value;x+=(w-n)/2;y+=(w-n)*2/3;w=n;mal()};
+  foSpur=()=>{const l=FO&&FO.l.filter(z=>z.p===$('#foP').value).pop(),r=$('#foR'),i=$('#foG');r.hidden=!l;const an=!!l&&r.classList.contains('on');i.hidden=!an;if(an){i.src=FO.gross.get(l.id)||l.url;foGross(l.id).then(u=>{if(i.isConnected)i.src=u}).catch(()=>{})}else i.removeAttribute('src')};foSpur();
+  $('#foSp').onclick=async e=>{
+    const k=e.currentTarget,tt=feldTag('#foD'),p=$('#foP').value;if(!tt||k.disabled)return;k.disabled=true;
+    try{await foLege(wer,{id:uid(),t:tt,p},cv,await foBytes(cv,.86))}catch(e){k.disabled=false;toast(foPlatz(e));return}
+    if(wer!==BESITZER)return;save();if(d.isConnected)closeSheet(true);Object.assign(foWahl(),{p,a:null,b:null});foSchluss();toast($t('Foto gespeichert'),'stark');render();
+  };
+}
+A.foP=d=>{$('#foP').value=d.v;document.querySelectorAll('#bd [data-a=foP]').forEach(b=>{const an=b.dataset.v===d.v;b.classList.toggle('on',an);b.setAttribute('aria-pressed',an)});foSpur()};
+A.foRicht=()=>{const r=$('#foR'),an=!r.classList.contains('on');r.classList.toggle('on',an);r.setAttribute('aria-pressed',an);foSpur()};
+const foVon=id=>FO&&FO.o===BESITZER&&FO.l.find(x=>x.id===id);
+A.foSeh=d=>{
+  const x=foVon(d.v);if(!x)return;const kg=foKg(x.t),k=(a,i,n,c='')=>`<button class="btn ${c}" data-a="${a}" data-v="${x.id}">${ic(i)}${n}</button>`;
+  sheet(foTag(x.t),$t`<p class="b" style="margin-bottom:12px">${foAns(x.p)}${kg!=null?`, ${fw(kg)} kg`:''}</p><div class="fol">${foImg(x,foTag(x.t))}</div><div class="two" style="margin-top:14px">${k('foAend','edit',$t('Ändern'))}${k('foTeil','share',$t('Teilen'))}</div><div style="height:10px"></div>${k('foDel','trash',$t('Löschen'),'bad full')}`);
+};
+A.foAend=d=>{
+  const x=foVon(d.v),wer=BESITZER;if(!x)return;foSpur=()=>{};
+  sheet($t('Foto ändern'),foFelder(x.p,x.t)+$t`<button class="btn pri full" style="margin-top:20px" id="foSp">Speichern</button>`);bewahren();
+  $('#foSp').onclick=async()=>{
+    const t=feldTag('#foD',x.t),p=$('#foP').value;if(!t)return;
+    try{
+      const alt=await foTx('readonly',k=>k.get(x.id)),{bild}=foLos(await foAuf(alt.key,alt,'k'+x.id)),neu={...alt,...await foZu(alt.key,foPack({t,p},bild),'k'+x.id)};
+      await foTx('readwrite',k=>{k.get(x.id).onsuccess=e=>{if(e.target.result)k.put({...neu,o:e.target.result.o})}});
+    }catch(e){toast(foPlatz(e));return}
+    if(wer!==BESITZER)return;closeSheet(true);Object.assign(foWahl(),{p,a:null,b:null});foSchluss();render();toast($t('Gespeichert'));
+  };
+};
+A.foDel=async d=>{
+  const x=foVon(d.v),wer=BESITZER;if(!x)return;let a,b;
+  try{await foTx('readwrite',(k,g)=>{k.get(x.id).onsuccess=e=>{a=e.target.result;k.delete(x.id)};g.get(x.id).onsuccess=e=>{b=e.target.result;g.delete(x.id)}})}catch(e){toast(foPlatz(e));return}
+  foZahl(wer,Math.max(0,foZahl(wer)-1));closeSheet(true);foSchluss();render();
+  weg($t('Foto gelöscht'),()=>{if(a&&b)foTx('readwrite',(k,g)=>{k.put(a);g.put(b)}).then(()=>{foZahl(wer,foZahl(wer)+1);foSchluss();if(UI.r==='fotos')render()}).catch(e=>toast(foPlatz(e)))});
+};
+const foAlleWeg=o=>foKette=foKette.then(()=>foTx('readwrite',(k,g)=>{k.index('o').getAllKeys(o).onsuccess=e=>e.target.result.forEach(i=>{k.delete(i);g.delete(i)})})).then(()=>{foZahl(o,0);foSchluss()}).catch(e=>{if(foZahl(o))toast(foPlatz(e))});
+// Einziger Weg, auf dem ein Foto lesbar hinausgeht: Vorschau, Hinweis, dann erst der Knopf. Die Datei liegt vorher bereit, weil das iPhone das Teilen nur direkt nach dem Tipp erlaubt.
+function foHinaus(b,name){
+  const file=new File([b],name,{type:'image/jpeg'}),u=URL.createObjectURL(b),teil=rkGeht(file);
+  sheet($t('Foto teilen'),$t`<img class="fob foh" src="${u}" alt=""><p style="margin:14px 0">Geteilt ist das Bild nicht mehr verschlüsselt. Wer es bekommt, kann es behalten und weitergeben.</p><button class="btn pri full" id="foJa">${teil?ic('share')+$t('Teilen'):ic('foto')+$t('Bild speichern')}</button>`,()=>URL.revokeObjectURL(u));
+  $('#foJa').onclick=()=>teil?navigator.share({files:[file]}).then(()=>closeSheet(),e=>{if(e.name!=='AbortError')toast($t('Teilen hat nicht geklappt'))}):(foLaden(u,name),toast($t('Bild gespeichert')));
+}
+const foLaden=(u,name)=>{const a=document.createElement('a');a.href=u;a.download=name;a.click()};
+A.foTeil=async d=>{const x=foVon(d.v),f=FO;if(!x)return;try{const b=foBlob(await foVoll(x.id));if(f===FO)foHinaus(b,`Eisento-${tag(x.t)}.jpg`)}catch(e){toast(foPlatz(e))}};
+A.foVgl=async()=>{
+  const f=FO,l=f&&f.l.filter(x=>x.p===foWahl().p);if(!l||l.length<2)return;const p=foPaar(l);
+  try{
+    const[i,j]=await Promise.all(p.map(async x=>foBild(foBlob(await foVoll(x.id))))),c=document.createElement('canvas'),g=c.getContext('2d');c.width=1608;c.height=1067+150;
+    await document.fonts.load('900 60px "Big Shoulders Display"').catch(()=>{});
+    g.imageSmoothingQuality='high';g.fillStyle='#16205E';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,800,1067);g.drawImage(j,808,0,800,1067);
+    g.font='900 60px "Big Shoulders Display"';g.textBaseline='middle';g.fillStyle='#FFFFFF';g.fillText(foTag(p[0].t).toUpperCase(),36,1145);g.textAlign='right';g.fillText(foTag(p[1].t).toUpperCase(),1572,1145);g.textAlign='center';g.fillStyle='#93A5FF';g.fillText('EISENTO',804,1145);
+    const b=foBlob(await foBytes(c,.9));if(f===FO)foHinaus(b,'Eisento-Vergleich.jpg');
+  }catch(e){toast(foPlatz(e))}
+};
+/* Datei zum Mitnehmen: Kopf (FOKOPF, 16 Zeichen Salz, Zahl der Fotos), dann je Foto Länge, iv und Verschlüsseltes. Der Schlüssel entsteht aus dem Passwort.
+   In jedes Stück geht der Kopf und die laufende Nummer als Prüfwert ein: Vertauschtes, Fehlendes oder Verändertes fällt auf. */
+const foSchl=async(pw,salz)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salz,iterations:FORUNDEN},await crypto.subtle.importKey('raw',foTe(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const foHex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const foU32=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n);return b};
+async function foDatei(pw,l){
+  const salz=crypto.getRandomValues(new Uint8Array(16)),key=await foSchl(pw,salz),kopf=new Uint8Array([...foTe(FOKOPF),...salz,...foU32(l.length)]),teile=[kopf];
+  for(let i=0;i<l.length;i++){const x=l[i],z=await foZu(key,foPack({id:x.id,t:x.t,p:x.p},await foVoll(x.id)),foHex(kopf)+i);teile.push(new Blob([foU32(z.d.byteLength),z.iv,z.d]))}
+  return new Blob(teile,{type:'application/octet-stream'});
+}
+// Gibt zurück, wie viele Fotos dazukamen und wie viele schon da waren
+async function foLies(datei,pw,o){
+  const lese=async(a,n)=>{if(a+n>datei.size)throw Error('form');return new Uint8Array(await datei.slice(a,a+n).arrayBuffer())},K=FOKOPF.length,kopf=await lese(0,K+20);
+  if(new TextDecoder().decode(kopf.subarray(0,K))!==FOKOPF)throw Error('form');
+  const n=new DataView(kopf.buffer).getUint32(K+16);if(!n||n>5000)throw Error('form');
+  const key=await foSchl(pw,kopf.slice(K,K+16)),da=new Set(await foTx('readonly',k=>k.index('o').getAllKeys(o)));let a=K+20,neu=0,alt=0;
+  for(let i=0;i<n;i++){
+    const len=new DataView((await lese(a,4)).buffer).getUint32(0);if(len>2e7)throw Error('form');
+    const iv=await lese(a+4,12),d=await lese(a+16,len);a+=16+len;let x;
+    try{x=await foAuf(key,{iv,d},foHex(kopf)+i)}catch(e){throw Error(i?'form':'pw')}
+    const{o:m,bild}=foLos(x);if(!foOk(m)||typeof m.id!=='string'||!/^[a-z0-9]{6,24}$/.test(m.id)||bild[0]!==0xFF||bild[1]!==0xD8)throw Error('form');
+    if(da.has(m.id)){alt++;continue}
+    const im=await foBild(foBlob(bild));if(im.naturalWidth!==FOW||im.naturalHeight!==FOH)throw Error('form');
+    // Gehört die Kennung auf diesem Gerät schon einem anderen Konto, bekommt das Foto eine neue.
+    const id=await foTx('readonly',k=>k.getKey(m.id))===undefined?m.id:uid();
+    if(o!==BESITZER)throw Error('zu');await foLege(o,{id,t:m.t,p:m.p},im,bild);da.add(m.id);neu++;
+  }
+  return{neu,alt};
+}
+const foPw=(neu)=>$t`<label class="field"><span>Passwort für die Datei</span><input id="foW" type="password" autocomplete="off" maxlength="200"></label>${neu?$t('<label class="field"><span>Noch einmal</span><input id="foW2" type="password" autocomplete="off" maxlength="200"></label>'):''}`;
+A.foSich=()=>{
+  const f=FO,wer=BESITZER;if(!f||!f.l.length)return;
+  sheet($t('Fotos sichern'),$t`<p>Die Datei enthält alle ${plural(f.l.length,$t('Foto'),$t('Fotos'))}. Öffnen lässt sie sich nur mit deinem Passwort. Vergisst du es, kann dir niemand helfen.</p>${foPw(true)}<button class="btn pri full" style="margin-top:20px" id="foJa">Datei erstellen</button>`);
+  const k=$('#foJa');k.onclick=async()=>{
+    const pw=$('#foW').value;if(pw.length<8){toast($t('Mindestens 8 Zeichen'));return}if(pw!==$('#foW2').value){toast($t('Die Passwörter sind verschieden'));return}
+    k.disabled=true;k.textContent=$t('Einen Moment …');let b;
+    try{b=await foDatei(pw,f.l)}catch(e){k.disabled=false;k.textContent=$t('Datei erstellen');toast(foPlatz(e));return}
+    if(wer!==BESITZER||!k.isConnected)return;
+    const name=`Eisento-Fotos-${tag(Date.now())}.eisento`,file=new File([b],name,{type:b.type}),u=URL.createObjectURL(b),teil=IOS&&rkGeht(file);
+    sheet($t('Datei ist fertig'),$t`<p style="margin-bottom:14px">Leg sie dort ab, wo du sie wiederfindest, zum Beispiel in deinen Dateien. Das Passwort steht nicht darin.</p><button class="btn pri full" id="foJa">${ic('box')}Datei speichern</button>`,()=>URL.revokeObjectURL(u));
+    $('#foJa').onclick=()=>teil?navigator.share({files:[file]}).then(()=>closeSheet(),e=>{if(e.name!=='AbortError')toast($t('Das hat nicht geklappt. Bitte versuch es noch einmal.'))}):(foLaden(u,name),toast($t('Gespeichert')));
+  };
+};
+A.foHol=()=>foDateiWahl('',datei=>{
+  const wer=BESITZER;sheet($t('Fotos zurückholen'),$t`<p>Was schon da ist, bleibt.</p>${foPw()}<button class="btn pri full" style="margin-top:20px" id="foJa">Zurückholen</button>`);
+  const k=$('#foJa');k.onclick=async()=>{
+    if(!$('#foW').value)return;k.disabled=true;k.textContent=$t('Einen Moment …');let r;
+    try{r=await foLies(datei,$('#foW').value,wer)}catch(e){
+      if(wer===BESITZER){foSchluss();render()}if(k.isConnected){k.disabled=false;k.textContent=$t('Zurückholen')}
+      toast(e.message==='pw'?$t('Das Passwort stimmt nicht oder die Datei ist beschädigt.'):e.message==='form'?$t('Diese Datei ist beschädigt oder keine Fotodatei von Eisento.'):foPlatz(e));return;
+    }
+    if(wer!==BESITZER)return;save();if(k.isConnected)closeSheet(true);foSchluss();render();toast(r.neu?$t`${plural(r.neu,$t('Foto'),$t('Fotos'))} zurückgeholt`:$t('Alle Fotos sind schon da'));
+  };
+});
+// Im Hintergrund sind die Fotos verdeckt, damit sie möglichst nicht in der Übersicht der offenen Apps stehen.
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('decke',document.visibilityState!=='visible'));
 A.level=()=>{UI.lvx=null;A.sub({v:'level'})};
 // Zurück führt auf die Hauptseite, von der man kam, sonst auf die übliche Seite darüber.
 const SUBSTD={};
@@ -2856,7 +3107,7 @@ const alles=()=>{
   return[
     [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()]]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
-    [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
+    [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
     [$t('Du und Eisento'),[['me',$t('Profil'),()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me',$t('Meine Daten'),sub('me')]]),...(A.shOpen?[['users',$t('Was Freunde sehen'),()=>A.shOpen()]]:[]),...(A.blAuf?[['sperre',$t('Blockierte Personen'),()=>A.blAuf()]]:[]),...(V.push?[['bell',$t('Mitteilungen'),sub('push')]]:[]),['zahnrad',$t('Einstellungen'),sub('settings')],['globus',$t('Sprache'),()=>{A.sub({v:'settings'});$('#spr').scrollIntoView({block:'center'})}],['box',$t('Daten sichern'),sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t===$t('Anmelden oder registrieren')?$t('Anmelden'):t,()=>A[a]({v})]),...(kp.einr?[['check',$t('Einrichtung'),()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app',$t('Als App installieren'),sub('inst')]]:[]),['calc',$t('Gesundheit'),()=>A.rechnung()],['hilfe',$t('So geht Eisento'),()=>A.tour()]]],
@@ -3681,7 +3932,7 @@ A.setVal=d=>{S.settings[d.k]=+d.v;if(d.k==='setMin')tpDauer(S);save();render()};
 A.setPlate=d=>{const v=+d.v;const p=S.settings.plates;S.settings.plates=p.includes(v)?p.filter(x=>x!==v):[...p,v].sort((a,b)=>b-a);save();render()};
 A.bkExport=()=>{const c='EISENBACKUP1:'+b64e(JSON.stringify(S));copy(c)};
 A.bkImport=()=>useCode($('#bkIn').value);
-A.wipe=async()=>{if(!await ask($t`${window.EISEN.uid&&window.EISEN.uid()?$t('Wirklich ALLES in diesem Konto löschen?'):$t('Wirklich ALLES löschen?')} Pläne, Trainings, Einstellungen. Das geht nicht rückgängig.`,$t('Löschen'),true))return;S=migrate(fresh());timer=null;save();freigabeNeu();go('home')};
+A.wipe=async()=>{if(!await ask($t`${window.EISEN.uid&&window.EISEN.uid()?$t('Wirklich ALLES in diesem Konto löschen?'):$t('Wirklich ALLES löschen?')} Pläne, Trainings, Einstellungen und die Fotos auf diesem Handy. Das geht nicht rückgängig.`,$t('Löschen'),true))return;foAlleWeg(BESITZER);S=migrate(fresh());timer=null;save();freigabeNeu();go('home')};
 
 /* ================= Essen =================
    Tagebuch, Suche, Barcode-Scanner und eigene Gerichte. Alles liegt in S, bleibt auf dem Gerät und geht nur mit der Sicherung im Konto hinaus.
@@ -4316,6 +4567,9 @@ const TOUR=[
   {id:'rueckblick',t:$t('Rückblick'),x:[$t('Dein Monat oder Jahr als fertiges Bild, mit deinem Ferrito.'),$t('Tipp auf den runden Knopf und dann auf „Rückblick“. Du wählst, was darauf steht.'),$t('Teil es, wo du magst. Ohne deinen Tipp geht nichts hinaus.')],
     b:()=>{queueMicrotask(()=>{const c=$('canvas.tor');if(c)rkMal(c,{kopf:'2026',neben:'',oben:$t('Mein Jahr'),zahl:['128',$t('Trainings')],werte:[[fk(412600),$t('bewegt')],['37',$t('Rekorde')]],liste:[$t('Stärker geworden'),[[$t('Bankdrücken'),fw(82.5)+' kg','+'+fw(17.5)],[$t('Kniebeuge'),'110 kg','+25']]],level:155,look:lookNr(meinLook()),bew:'pokal'}).catch(()=>{})});return '<canvas class="tor" width="1080" height="1920"></canvas>'},
     k:$t('Rückblick ansehen'),geh:()=>{go('home');A.rkOpen({})}},
+  {id:'fotos',t:$t('Fotos'),x:[$t('Mach ab und zu ein Foto und vergleich vorher und nachher.'),$t('Tipp auf den runden Knopf und dann auf „Fotos“.'),$t('Sie liegen verschlüsselt nur auf deinem Handy. Freunde sehen sie nie.')],
+    b:()=>`<div class="fon fot">${[[$t('Vorher'),[0,0,0,0,0,0]],[$t('Nachher'),[5,5,5,5,5,5]]].map(([n,st])=>`<div>${kiloStark({...meinLook(),st})}<b>${n}</b></div>`).join('')}</div>`,
+    k:$t('Fotos öffnen'),geh:()=>{go('home');A.sub({v:'fotos'})}},
   {id:'kilo',t:$t('Ferrito anziehen'),x:[$t('Jedes Level bringt 100 Münzen für 41 Teile. Was er trägt, färbst du um.'),$t('Seine Muskeln wachsen da, wo du trainierst.'),$t('Freunde sehen ihn, wenn du das freigibst.')],
     b:()=>kiloStark({st:[3,2,3,3,2,2],f:'gold',k:['cap.schwarz','kette']}),
     k:$t('Ferrito ansehen'),geh:()=>{go('home');A.kiloSeh()}},
@@ -4976,7 +5230,6 @@ const val = id => { const i = $('#' + id); return i ? i.value : ''; };
 /* ================= Ansichten ================= */
 P.swap = '<path d="M4 8h15l-4-4M20 16H5l4 4"/>';
 P.lock = '<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>';
-P.cam = '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>';
 P.users = '<path d="M9 3.500l3.500 2v4L9 11.500l-3.500-2v-4zM2 20.500v-3.500l3.500-2.500h7l3.500 2.500v3.500M16 4l3 1.700v3.600L16 11M18.500 14.500l3.500 2.500v3.500"/>';
 TITLES.account = $t('Konto'); TITLES.friends = $t('Freunde'); SUB.account = 'settings'; TITLES.admin = $t('Admin'); SUB.admin = 'settings';
 TITLES.friend = $t('Freund'); SUB.friend = 'friends'; TITLES.ftrain = $t('Training'); SUB.ftrain = 'friend';
@@ -5059,7 +5312,7 @@ const O = window.EISEN_OWNER;
 const PRIVACY = [
   [$t('Wer ist verantwortlich?'), $t`${esc(O.name)}, ${esc(O.mail)}. Dorthin kannst du dich mit allen Fragen zu deinen Daten wenden.`],
   [$t('Ohne Konto'), $t('Trainings und Pläne bleiben auf deinem Gerät. Auch mit Konto bleiben sie dort, solange du sie nicht im Konto sicherst oder für Freunde freigibst. Die Auswertung deiner Entwicklung rechnet nur dort. Die App hat keine Werbung und keine Auswertung deines Verhaltens. Die Seite liegt bei GitHub, das beim Abruf deine IP-Adresse verarbeitet.')],
-  [$t('Mit Konto'), $t('Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne und Körperdaten liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.')],
+  [$t('Mit Konto'), $t('Gespeichert werden deine E-Mail-Adresse, dein Benutzername und deine Freundschaften. Dein Passwort verlässt dein Gerät nie, übertragen wird nur ein daraus berechneter Wert. Nutzt du mehrere Konten auf einem Gerät, bleiben dort alle angemeldet, bis du sie abmeldest. Trainings, Pläne, Körperdaten und Fortschrittsfotos liegen auf dem Gerät für jedes Konto getrennt, auch nach dem Abmelden.')],
   [$t('Verschlüsselt'), $t('Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.')],
   [$t('Sicherung im Konto'), $t('Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.')],
   [$t('Freigaben für Freunde'), $t('In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, dein Ferrito mit Farbe, Kleidung und Muskelstufen, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Bei der Einrichtung und beim ersten Hinweis ist alles vorausgewählt, außer Alter, Größe und Gewicht. Die schaltest du selbst ein. Deine Freunde sehen es erst, wenn du es bestätigt hast. Kommt später eine Angabe dazu, fragt dich die App vorher. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.')],
@@ -5067,6 +5320,7 @@ const PRIVACY = [
   ['Chat', $t('Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Bevor eine Nachricht, eine Bio oder ein Benutzername hinausgeht, prüft ein Filter sie auf Beleidigungen, Drohungen und Sexuelles. Das geschieht nur auf deinem Gerät, niemand erfährt davon. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Mit einem Sticker geht verschlüsselt mit, wie dein Ferrito aussieht: Farbe und Kleidung, die Muskeln nur mit der Freigabe „Dein Ferrito“. Machst du bei einem Duell mit, sieht dein Freund deinen Punktestand für diese Woche (Trainingstage, Sätze oder bewegtes Gewicht), auch wenn du deine Trainings sonst nicht freigibst, und deinen Ferrito wie bei einem Sticker. Beides ist verschlüsselt. Deine Übungen und dein Körpergewicht gehen nicht mit. Lädst du einen Freund zum Live-Training ein, bekommt er Name und Übungen deines Trainings mit Sätzen, Wiederholungen und Pausen. Sobald er mitmacht, seht ihr gegenseitig Übungen, Gewichte und Wiederholungen aus diesem Training, auch wenn ihr Trainings sonst nicht freigebt, dazu euren Ferrito wie bei einem Sticker. Auch das ist verschlüsselt. Beendest du das Live-Training, wird dein Stand vom Server gelöscht. Sonst zeigt die App ihn nach 6 Stunden nicht mehr an und löscht ihn, wenn du sie das nächste Mal öffnest. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.')],
   [$t('Melden und Blockieren'), $t('Meldest du jemanden, bekommt der Betreiber die beiden Benutzernamen, den Grund, deinen Text und, wenn du eine Nachricht meldest, genau diese eine Nachricht. Nur dafür verlässt sie dein Gerät so, dass der Betreiber und die Admins sie lesen können. Du siehst vorher, was hinausgeht. Meldungen liegen bei Google und werden gelöscht, sobald sie erledigt sind, spätestens nach 90 Tagen oder wenn eines der beiden Konten gelöscht wird. Außerdem geht eine E-Mail ohne die Nachricht an das Postfach der App. Blockierst du jemanden, wird die Freundschaft mit Chat und geteilten Plänen gelöscht, und der Server merkt sich, dass diese Person dir keine Anfrage schicken darf, bis du es aufhebst oder eines der Konten gelöscht wird.')],
   [$t('Rückblick'), $t('Das Bild zu deinem Monat oder Jahr entsteht auf deinem Gerät. Du wählst, was darauf steht, Körperdaten sind nie dabei. Es verlässt dein Gerät erst, wenn du es teilst, und geht dann an die App, die du dafür auswählst. Sind Mitteilungen für Erfolge an, meldet sich dein Gerät am Ersten des Monats, der Server kennt davon nur die Uhrzeit.')],
+  [$t('Fortschrittsfotos'), $t('Fotos von deinem Fortschritt liegen verschlüsselt nur auf deinem Gerät. Sie sind nicht in der Sicherung im Konto, Freunde, Betreiber und Google bekommen sie nie. Aufnahmeort und Kameradaten entfernt die App beim Speichern. Ein Foto verlässt dein Gerät nur, wenn du es selbst teilst, dann unverschlüsselt an die App, die du auswählst, oder wenn du alle Fotos als Datei sicherst. Diese Datei ist mit deinem Passwort verschlüsselt. Löschst du ein Foto oder alle Daten in der App, ist es auf diesem Gerät weg.')],
   [$t('Privater Kalender'), $t('Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.')],
   [$t('Mitteilungen'), $t('Erst wenn du Mitteilungen erlaubst, werden sie eingeschaltet, dann alle Arten auf einmal. Jede einzelne kannst du in den Einstellungen ausschalten. Dafür speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du alle Mitteilungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bei Freundschaften, Konto, Anmeldungen und Updates merkt sich der Server, welche davon du eingeschaltet hast und welche Version der App du benutzt. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.')],
   [$t('Freigabe'), $t('Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Bis dahin wird auch die Sprache deiner App gespeichert, damit die Antwort in ihr kommt. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.')],
@@ -6660,7 +6914,7 @@ A.koWeg = async d => {
   const k = konten().find(x => x.ses.uid === d.v); if (!k) return;
   if (await ask($t`„${esc((k.me && k.me.username) || k.ses.email)}“ auf diesem Gerät abmelden? Konto und Trainings bleiben bestehen. Nach dem nächsten Anmelden sind sie wieder da.`, $t('Abmelden'))) { drop(d.v); altWeg(d.v); if (E.pushNeu) E.pushNeu(); toast($t('Abgemeldet')); render(); }
 };
-A.acDel = () => sheet($t('Konto löschen'), form('del', $t`<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings und Pläne bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw($t('Zur Sicherheit: dein Passwort'), 'delPw', 'current-password') + errBox + $t`<button class="btn bad full" type="submit">Endgültig löschen</button>`));
+A.acDel = () => sheet($t('Konto löschen'), form('del', $t`<p>Profil, Freundschaften, Chats, geteilte Pläne, Termine und Trainings werden sofort und endgültig gelöscht. Deine Trainings, Pläne und Fortschrittsfotos bleiben auf diesem Gerät, dann ohne Konto.</p>` + pw($t('Zur Sicherheit: dein Passwort'), 'delPw', 'current-password') + errBox + $t`<button class="btn bad full" type="submit">Endgültig löschen</button>`));
 A.mdFertig = async d => { if (await ask($t('Meldung als erledigt löschen?'), $t('Erledigt'))) run(null, async () => { try { await script('reportDone', { token: await token(), id: d.v }); toast($t('Erledigt')); } finally { A.admReload(); } }); };
 A.admReload = () => { X.adm = null; X.admErr = ''; render(); };
 const admUser = id => X.adm && X.adm.users.find(u => u.id === id);
@@ -6972,7 +7226,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-14';
+const NEU = '2026-12-31-15';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
@@ -7397,7 +7651,7 @@ const blatt = d => ({
 const zurueck = () => $('#app [data-a=back],#app [data-a=suBack]');
 const ziel = (d, rand) => d > 0 ? (rand && zurueck()) || blatt(1) || zurueck() : blatt(-1);
 // Was selbst gezogen, getippt oder seitlich gescrollt wird, behält seine Geste.
-const EIGEN = 'input:focus,textarea:focus,[type=range],canvas,.sl,.halt,.crop';
+const EIGEN = 'input:focus,textarea:focus,[type=range],canvas,.sl,.halt,.crop,.fos';
 const rollt = (el, quer) => {
   for (; el && el !== document.body; el = el.parentElement) {
     const c = getComputedStyle(el);
