@@ -24,7 +24,7 @@ const MAILS = {
     loeschen: 'Eisento: Code zum Löschen deines Kontos',
     codeWeg: ['Mit diesem Code wird dein Konto bei Eisento endgültig gelöscht: ', '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du dein Konto behalten möchtest, ignoriere diese Mail. Dann passiert nichts.'],
     ja: ['Willkommen bei Eisento', 'Dein Konto ist fertig. Öffne die App und lege dein Profil an.'],
-    weg: ['Dein Konto bei Eisento', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.']
+    weg: ['Dein Konto bei Eisento', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.\n\nMit dieser E-Mail-Adresse kannst du vorerst kein neues Konto anlegen. Bei Fragen antworte auf diese Mail.']
   },
   en: {
     neu: 'Your code for Eisento', passwort: 'Eisento: Code for your new password',
@@ -32,7 +32,7 @@ const MAILS = {
     loeschen: 'Eisento: Code to delete your account',
     codeWeg: ['This code permanently deletes your Eisento account: ', '\n\nIt is valid for 10 minutes. Don’t share it with anyone.\nIf you want to keep your account, ignore this email. Nothing will happen.'],
     ja: ['Welcome to Eisento', 'Your account is ready. Open the app and set up your profile.'],
-    weg: ['Your Eisento account', 'Your account was deleted by the operator, along with your profile, friendships and shared plans. The workouts on your device are kept.']
+    weg: ['Your Eisento account', 'Your account was deleted by the operator, along with your profile, friendships and shared plans. The workouts on your device are kept.\n\nFor now, you can’t create a new account with this email address. If you have questions, reply to this email.']
   }
 };
 function sprache_(l) { return typeof l === 'string' && Object.prototype.hasOwnProperty.call(MAILS, l) ? l : 'de'; }
@@ -63,7 +63,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const f = { sendCode: sendCode_, checkCode: checkCode_, state: state_, sendReset: sendReset_, checkReset: checkReset_, deleteAccount: deleteAccount_, sendDelete: sendDelete_, checkDelete: checkDelete_,
-      adminList: adminList_, adminDelete: adminDelete_, adminSet: adminSet_, block: block_, report: report_, reportDone: reportDone_,
+      adminList: adminList_, adminDelete: adminDelete_, adminFrei: adminFrei_, adminSet: adminSet_, block: block_, report: report_, reportDone: reportDone_,
       pushKey: pushKey_, push: push_, pushTest: pushTest_, pushChat: pushChat_, pushFreund: pushFreund_ };
     r = Object.prototype.hasOwnProperty.call(f, q.do) ? f[q.do](q) : { error: 'error' };
   } catch (err) {
@@ -102,11 +102,13 @@ function zulassen_(uid) {
     const l = admin_('accounts:lookup', { localId: [uid] }), k = l.users && l.users[0];
     if (!k || !k.emailVerified) fail_('not_signed_in');
     if (approved_(k)) return '';
+    if (!owner_(k) && PropertiesService.getScriptProperties().getProperty(sperre_(k.email))) return 'gesperrt';
     // Der Betreiber kommt immer hinein: Seine bestätigte Adresse ist das Postfach, in dem dieses Skript läuft.
     const voll = owner_(k) ? '' : platz_(k.email);
     if (!voll) { rights_(uid, { approved: true }); forget_(uid); }
     return voll || (owner_(k) ? '' : 'neu');
   });
+  if (r === 'gesperrt') fail_('gesperrt');
   if (r === 'tag' || r === 'erstmals') {
     if (r === 'erstmals') try {
       mail_(Session.getEffectiveUser().getEmail(), 'Eisento: Sehr viele neue Anmeldungen', 'Die Grenze für neue Konten ist erreicht (' + NEU_STUNDE + ' in der Stunde, ' + NEU_TAG + ' am Tag). Weitere müssen warten.' +
@@ -136,6 +138,14 @@ function platz_(email) {
   b.n++; b.s++;
   P.setProperty('neueKonten', JSON.stringify(b));
   return '';
+}
+// Wer von einem Admin gelöscht wurde, kommt mit demselben Postfach nicht wieder hinein, bis ein Admin die Sperre aufhebt.
+// Gespeichert ist statt der Adresse nur ein Hash mit einem eigenen Zufallswert, dazu Benutzername und Datum für die Liste im Admin-Bereich.
+function sperre_(email) {
+  const P = PropertiesService.getScriptProperties();
+  let s = P.getProperty('sperreZufall');
+  if (!s) { s = random_(); P.setProperty('sperreZufall', s); }
+  return 'sperre_' + hash_(s + '|' + postfach_(email).name);
 }
 // max+gym@gmail.com und m.a.x@googlemail.com sind dasselbe Postfach. Bei der Domain zählen Unterdomains zusammen.
 function postfach_(email) {
@@ -225,7 +235,9 @@ function adminList_(q) {
     (r.documents || []).forEach(d => { names[d.name.split('/').pop()] = d.fields && d.fields.username ? d.fields.username.stringValue : ''; });
     next = r.nextPageToken || '';
   } while (next);
-  return { ok: true, owner: owner_(b), reports: reports_(b), users: users_().map(u => {
+  const all = PropertiesService.getScriptProperties().getProperties();
+  const sperren = Object.keys(all).filter(k => k.startsWith('sperre_')).map(k => { const s = JSON.parse(all[k]); return { id: k.slice(7), name: s.n, at: s.t }; });
+  return { ok: true, owner: owner_(b), reports: reports_(b), sperren: sperren, users: users_().map(u => {
     return { id: u.localId, email: u.email || '', name: names[u.localId] || '', at: +u.createdAt,
       state: approved_(u) ? 'ok' : 'open', role: !isAdmin_(u) ? '' : owner_(u) ? 'owner' : 'admin' };
   }) };
@@ -237,10 +249,23 @@ function adminDelete_(q) {
     const u = target_(q, b);
     // Einen Admin löscht nur der Betreiber. Welche Sprache das Konto nutzt, ist hier nicht bekannt, die Mail nennt beide.
     if (isAdmin_(u) && !owner_(b)) fail_('not_allowed');
+    // Gesperrt wird nur eine bestätigte Adresse. Eine unbestätigte kann jemand anderem gehören.
+    if (u.emailVerified) {
+      const d = db_('GET', '/projects/' + PROJECT + '/databases/(default)/documents/public/' + u.localId);
+      PropertiesService.getScriptProperties().setProperty(sperre_(u.email), JSON.stringify({ n: d && d.fields.username ? d.fields.username.stringValue : '', t: Date.now() }));
+    }
     erase_(u.localId, approved_(u));
     if (u.emailVerified) try { mail_(u.email, MAILS.de.weg[0] + ' / ' + MAILS.en.weg[0], MAILS.de.weg[1] + '\n\n' + MAILS.en.weg[1]); } catch (e) {}
     return { ok: true };
   });
+}
+// Hebt eine Sperre auf. "id" ist der Hash aus adminList_, die Adresse kennt auch der Admin nicht mehr.
+function adminFrei_(q) {
+  boss_(q);
+  const id = String(q.id || '');
+  if (!/^[0-9a-f]{64}$/.test(id)) fail_('gone');
+  locked_(() => PropertiesService.getScriptProperties().deleteProperty('sperre_' + id));
+  return { ok: true };
 }
 // Ernennen nur mit einer Anmeldung per Passwort in den letzten 5 Minuten.
 function adminSet_(q) {

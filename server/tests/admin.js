@@ -31,6 +31,14 @@ await no('Admin löscht keinen Admin',S('adminDelete',{token:adm.t,uid:adm2.id})
 await no('Admin löscht sich hier nicht selbst',S('adminDelete',{token:adm.t,uid:adm.id}));
 await no('unbekanntes Konto',S('adminDelete',{token:adm.t,uid:'gibtsnicht'}),'gone');
 ok('Admin löscht Nutzer, Mail kommt',(await S('adminDelete',{token:adm.t,uid:bob.id})).ok&&!await konto(bob.id)&&!await da('usernames/bob')&&!await da('public/'+bob.id)&&await da('deleted/'+bob.id)&&/gelöscht/.test((await last('bob@test.de')).body));
+const wieder=async m=>{const x=await neu(m);await js(A+'projects/demo-eisen/accounts:update',{localId:x.id,emailVerified:true},own);return{id:x.id,r:await S('state',{token:x.t})}};
+const w1=await wieder('bob@test.de'),w2=await wieder('b.ob+neu@test.de'),w3=await wieder('bob+neu@test.de');ok('von einem Admin gelöscht: selbes Postfach gesperrt, andere nicht',w1.r.error==='gesperrt'&&w3.r.error==='gesperrt'&&w2.r.approved===true&&!(await konto(w1.id)).customAttributes);
+const sp=(await S('adminList',{token:adm.t})).sperren;ok('Sperre nennt Benutzername und Datum, nie die Adresse',sp.length===1&&sp[0].name==='bob'&&sp[0].at>0&&!/@|test\.de/.test(JSON.stringify(sp))&&!/bob@/.test(JSON.stringify(Object.entries(await js(B+'prop')).filter(x=>/^sperre/.test(x[0])))));
+await no('Sperre aufheben als Nutzer',S('adminFrei',{token:anna.t,id:sp[0].id}));await no('fremder Schlüssel',S('adminFrei',{token:adm.t,id:'../sperreZufall'}),'gone');
+ok('Admin hebt sie auf, dann geht es wieder',(await S('adminFrei',{token:adm.t,id:sp[0].id})).ok&&(await wieder('bob+drei@test.de')).r.approved===true);
+const un=await neu('unbest@test.de');await S('adminDelete',{token:adm.t,uid:un.id});ok('unbestätigte Adresse wird nicht gesperrt',(await wieder('unbest@test.de')).r.approved===true);
+const se=await neu('selbst@test.de',{approved:true});await S('deleteAccount',{token:se.t});ok('wer sich selbst löscht, bleibt frei',(await wieder('selbst@test.de')).r.approved===true);
+for(const m of['bob@test.de','b.ob+neu@test.de','bob+neu@test.de','bob+drei@test.de','unbest@test.de','selbst@test.de']){const u=((await js(A+'projects/demo-eisen/accounts:lookup',{email:[m]},own)).users||[])[0];if(u)await js(A+'projects/demo-eisen/accounts:delete',{localId:u.localId},own)}await js(B+'prop',{neueKonten:'{}'});
 const emil=await neu('emil@test.de',{approved:true});await skip(400);await no('Eigenes Konto löschen braucht frische Anmeldung',S('deleteAccount',{token:anna.t}),'reauth_required');ok('Anna noch da',!!await konto(anna.id));ok('Admin löscht auch ohne frische Anmeldung',(await S('adminDelete',{token:adm.t,uid:emil.id})).ok&&!await konto(emil.id));await skip(-400);
 // Betreiber ist nur, wer die Adresse bestätigt hat
 const g=await neu('owner@test.de',{approved:true});await js(A+'projects/demo-eisen/accounts:update',{localId:g.id,emailVerified:false},own);
@@ -61,7 +69,7 @@ await row('anna').click();await o.click('[data-a=admDel]');await shot(o,'admin-l
 await o.route('**/script',async r=>/adminDelete/.test(r.request().postData()||'')?r.fulfill({json:{error:'reauth_required'}}):r.continue());
 const halt=async()=>{const b=await o.locator('#askOk').boundingBox();await o.mouse.move(b.x+20,b.y+20);await o.mouse.down();await o.waitForSelector('#askOk',{state:'detached'});await o.mouse.up()};
 await halt();await o.waitForSelector('#admPw');ok('altes Mail-Skript: Passwortabfrage statt Fehler',!!await konto(anna.id));await o.unroute('**/script');await o.click('.sh-h .ib');
-await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>document.querySelector('[data-a=admUser]')&&!/anna/.test(document.querySelector('main').textContent));ok('Anna gelöscht',!await konto(anna.id));
+await row('anna').click();await o.click('[data-a=admDel]');await halt();await o.waitForFunction(()=>(l=>l.length&&!l.some(x=>/anna/.test(x.textContent)))([...document.querySelectorAll('[data-a=admUser]')]));ok('Anna gelöscht',!await konto(anna.id));ok('steht unter Gesperrt',/Gesperrt\d[\s\S]*anna[\s\S]*Aufheben/.test(await o.textContent('main')));await shot(o,'admin-gesperrt');{const z=await o.locator('[data-a=admFrei]').count();await o.locator('.li',{hasText:'anna'}).locator('[data-a=admFrei]').click();await o.click('#askOk');await o.waitForFunction(z=>document.querySelector('[data-a=admUser]')&&document.querySelectorAll('[data-a=admFrei]').length===z-1,z);ok('Sperre in der App aufgehoben',true)}
 await row('chef').click();ok('sich selbst nur ansehen',await o.locator('[data-a=admAsk]').count()===0);
 await c.click('.pb');await c.waitForSelector('[data-a=picOpen]');await c.waitForTimeout(500);
 // Ernannt, während die App offen ist: erscheint ohne neue Anmeldung, verschwindet nach dem Entzug
