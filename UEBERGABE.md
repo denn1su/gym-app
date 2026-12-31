@@ -339,6 +339,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 31.12.2026: Tests erreichen nie die echte Anmeldung, Datenbank oder das Mail-Skript (`sperre()` in `server/tests/pw.js`), auch wenn der Emulator fehlt. Tests mit eigenem Playwright rufen `sperre()` selbst auf. Keine Änderung an der App
 - 31.12.2026: „Gerät besetzt?“: Ersatzübungen für denselben Muskel im laufenden Training, nur für heute, der Plan bleibt. Seite in der Tour, neuer Test `server/tests/ersatz.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Monats-Challenge: Rangliste mit allen Freunden, die mitmachen, Münzen für die ersten drei Plätze. Neue Liste `monate` in den Daten, Seite in der Tour, Datenschutztext ergänzt. Neuer Test `server/tests/challenge.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Scanner schlägt bei unbekannten Barcodes Produkte desselben Herstellers vor und merkt sich die Wahl. Keine Änderung bei Google nötig

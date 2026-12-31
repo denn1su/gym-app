@@ -1,10 +1,10 @@
 // Tour: öffnet sich einmal von selbst, lässt sich durchwischen, unterbrechen, fortsetzen und einzeln öffnen, passt auf jedes Handy. Aufruf wie kalender.js, Anleitung in der README.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('playwright'), { sperre } = require('./pw');
 const A = require('assert'), fs = require('fs'), path = require('path');
 const URL = process.env.APP || 'http://localhost:8098/';
 (async () => {
   const b = await chromium.launch(), errs = [];
-  const neu = async (o, davor) => { const c = await b.newContext({ serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin', ...o }); await c.route('**/kilo3d.js*', r => r.abort()); if (davor) await c.addInitScript(davor); const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); return p; };
+  const neu = async (o, davor) => { const c = await b.newContext({ serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin', ...o }); await sperre(c); await c.route('**/kilo3d.js*', r => r.abort()); if (davor) await c.addInitScript(davor); const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); return p; };
   const r = p => p.evaluate(() => window.EISEN.UI.r), stand = p => p.evaluate(() => JSON.parse(localStorage.getItem('eisen.tour'))), h1 = p => p.textContent('.top h1');
   const ruhe = p => p.waitForTimeout(250);
 
