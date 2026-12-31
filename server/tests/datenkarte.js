@@ -53,7 +53,7 @@ await a.click('[data-a=daSend]');ok('lange Karte gekürzt',await bis(async()=>/w
 await karte(b).click();ok('Tippen zeigt alles',/181 cm/.test(await text(b,'.sheet')));await shot(b,'da-ganz');await b.click('.emo [data-e="🔥"]');ok('Reaktion darauf',await bis(async()=>await a.locator('.rk').count()===1));
 await karte(b).click();await b.click('[data-a=chAntw]');await sende(b,'Stark!');ok('Zitat ohne Werte',/Karte mit Daten/.test(await b.locator('.zi').last().textContent()));
 ok('nur verschlüsselt hinaus',!raus.some(x=>/daten|83[.,]4|38[.,]2|bank/i.test(x)));
-ok('Mitteilung ohne Werte',await a.evaluate(()=>{const s=[...document.scripts].map(x=>x.textContent).join('');return /daten: \(\) => 'Hat dir eine Karte mit Daten geschickt\.'/.test(s)}));
+ok('Mitteilung ohne Werte',await a.evaluate(()=>{const s=[...document.scripts].map(x=>x.textContent).join('');return /daten: \(\) => \$t\('Hat dir eine Karte mit Daten geschickt\.'\)/.test(s)}));
 
 /* ---- Prüfung fremder Karten ---- */
 const lese=o=>a.evaluate(o=>EISEN.readDaten(o),o);
