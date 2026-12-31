@@ -68,6 +68,7 @@ const cdp=await b.context().newCDPSession(b);let sw='';cdp.on('ServiceWorker.wor
 const push=x=>cdp.send('ServiceWorker.deliverPushMessage',{origin:B.slice(0,-1),registrationId:sw,data:JSON.stringify(x)}),da=()=>b.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(n=>({t:n.title,b:n.body,go:n.data.go})));
 await push(klar);ok('Mitteilung zeigt Name und Text',await bis(async()=>(await da()).some(n=>n.t==='anna'&&n.b==='Bin im Gym'&&n.go==='chat:'+a.uid)));
 await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text',await bis(async()=>{const l=await da();return l.some(n=>n.t==='EISENTO'&&n.b==='Neue Nachricht')&&!l.some(n=>/Ich bin/.test(n.b))}));
+await push({...klar,b:'Du Uherafbua'.replace(/U.*/,s=>s.replace(/[a-z]/gi,c=>String.fromCharCode(c.charCodeAt(0)+(c.toLowerCase()<'n'?13:-13))))});ok('Anstößiges steht nicht in der Mitteilung',await bis(async()=>(await da()).some(n=>n.t==='anna'&&n.b==='Neue Nachricht')));
 await b.goto(B+'?z='+encodeURIComponent('chat:'+a.uid));await b.waitForSelector('text=Bin im Gym');ok('Tipp öffnet den Chat und räumt die Mitteilung weg',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 await push(klar);ok('Chat schon offen: späte Mitteilung verschwindet von selbst',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 // Andere Mitteilungen verschwinden, sobald das Zugehörige offen ist, und keine vorher

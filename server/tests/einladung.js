@@ -109,7 +109,7 @@ await plane('Krafttag','10:00');await andere(b,'Krafttag','10:30');await taste(a
 await sagAb(a,'Krafttag');await bis(async()=>!(await pl(b)).some(x=>x.name==='Krafttag'));
 
 /* ---- Zurückgezogen und erfunden ---- */
-await plane('Bauch','07:00');await andere(b,'Bauch','07:30');await b.locator('.bl.kt.ich').last().click();await b.click('[data-a=chDel]');await b.waitForSelector('#bd',{state:'detached'});ok('gelöschter Vorschlag ist zurückgezogen',!(await D(b)).angebote.length&&await leer());
+await plane('Bauch','07:00');await andere(b,'Bauch','07:30');await b.locator('.bl.kt.ich',{hasText:'Bauch'}).last().click();await b.click('[data-a=chDel]');await b.waitForSelector('#bd',{state:'detached'});ok('gelöschter Vorschlag ist zurückgezogen',!(await D(b)).angebote.length&&await leer());
 const vor=await zeiten(b);ok('Zusage ohne eigenen Vorschlag trägt nichts ein',await b.evaluate(()=>window.EISEN.zusage({k:'zusage',i:'erfunden',s:Date.now()+9e7,j:1},'anna'))===false&&await zeiten(b)===vor);
 const wahr=await pl(b);await b.evaluate(()=>{const E=window.EISEN;E.ablehnen({k:'termin',v:1,i:'gibtsnicht',n:'x',s:Date.now()+9e7,m:60,c:0},'anna')});ok('Nein zu Unbekanntem ändert nichts',JSON.stringify(await pl(b))===JSON.stringify(wahr));
 
