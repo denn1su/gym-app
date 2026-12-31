@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='9';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='10';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -395,6 +395,9 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 @keyframes rein{from{transform:translate(62px,27px);opacity:0}}
 .seite{font-size:16px;font-weight:600;color:var(--mu);text-align:center;margin:4px 0 6px}
 .hint{background:var(--s1);padding:12px 14px;font-size:15px;margin:12px 0}
+.coach{background:var(--a);border-radius:4px;padding:9px 14px 11px;margin:0 0 12px;font-size:16px;line-height:1.35}.coach:empty{display:none}.coach.unten{margin:10px 0 0}.coach small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:1px}.coach p+p{margin-top:4px;font-size:15px}.coach .btn{margin-top:9px;min-height:44px;background:var(--c);color:var(--on)}
+.coz{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 12px;align-items:center;background:var(--a);border-radius:4px;padding:12px 16px 12px 10px;margin-top:18px}.coz .kilo{width:76px}.coz b{display:block;font-size:18px;line-height:1.25}.coz p{font-size:15px;line-height:1.35;margin-top:3px}.coz .kn{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-left:6px}
+@media (max-height:699px){.coach{padding:6px 12px 7px;margin-bottom:8px;font-size:15px}.coach small{display:none}}
 .wbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--s1);padding-bottom:var(--sb)}
 .wbar>*{display:flex;align-items:center;background:var(--s1);padding:0 max(12px,calc(50vw - 300px)) 0 max(20px,calc(50vw - 300px));font-size:15px;font-weight:700}
 .wbar>*+*{border-top:1px solid var(--line)}
@@ -906,7 +909,7 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,coach:true,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],coach:{von:0,bis:0,spaeter:0,ruhe:0},diet:{on:false,kcal:null,ew:null,alltag:''}}}
 /* Duelle mit Freunden: Was zählt, und bis wohin eine Zahl von einem Freund glaubhaft ist. Der Rest steht im Block „Duelle“ beim Chat.
    Gezählt werden Trainings, die zwischen Start und Ende des Duells begonnen haben. Körpergewicht steckt in keiner der Zahlen. */
 const DUELL={tage:8,kg:3e6,saetze:2000};
@@ -983,6 +986,7 @@ function migrate(s){
   const set=s.settings||{};for(const k in f.settings)if(typeof set[k]!==typeof f.settings[k]||set[k]===null||Array.isArray(set[k])!==Array.isArray(f.settings[k]))delete set[k];
   const alt=set.setMin===undefined;
   s.settings=Object.assign(f.settings,set);s.settings.setMin=Math.max(1,Math.min(15,s.settings.setMin));s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);s.settings.tplWeg=s.settings.tplWeg.filter(x=>typeof x==='string').slice(0,50);{const q=s.settings.kilo;s.settings.kilo={f:String(q.f||'').slice(0,20),k:(Array.isArray(q.k)?q.k:[]).filter(x=>typeof x==='string'&&x.length<30).slice(0,10)}}s.settings.bild=RKTEIL.filter(k=>s.settings.bild.includes(k));
+  {const q=s.coach&&typeof s.coach==='object'&&!Array.isArray(s.coach)?s.coach:{},z=k=>Number.isFinite(q[k])&&q[k]>0&&q[k]<1e14?q[k]:0;s.coach={von:z('von'),bis:z('bis'),spaeter:z('spaeter'),ruhe:z('ruhe')};if(s.coach.bis-s.coach.von>8*DAY)s.coach.von=s.coach.bis=0}
   s.exercises=s.exercises.filter(e=>e.id&&e.name);
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3));if(i.saetze){i.saetze=objs(i.saetze).slice(0,50);i.saetze.forEach(x=>{if(!'NWDF'.includes(x.type||'-'))x.type='N';if(x.drops)x.drops=objs(x.drops)})}})})});
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
@@ -1132,9 +1136,11 @@ function setAktiv(id,an){
 const letzterPlan=()=>{const l=aktivePlaene();for(let i=S.workouts.length-1;i>=0;i--){const p=l.find(x=>x.id===S.workouts[i].planId);if(p)return p}return activePlan()};
 
 /* ================= Logik ================= */
+// Trainings aus einer leichten Woche (leicht) zählen nur, wenn es sonst keins gibt: Danach geht es mit den Gewichten von davor weiter.
 function lastEntry(exId,itemId){
-  for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i],en=w.entries.find(e=>e.exId===exId&&(!itemId||e.itemId===itemId)&&e.sets.some(s=>s.done));if(en)return{en,w}}
-  return null;
+  let l=null;
+  for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i],en=w.entries.find(e=>e.exId===exId&&(!itemId||e.itemId===itemId)&&e.sets.some(s=>s.done));if(en){if(!w.leicht)return{en,w};l=l||{en,w}}}
+  return l;
 }
 // next: Sätze samt denen, die beim letzten Mal offen geblieben sind
 const setsOf=en=>en.next||en.sets;
@@ -1185,9 +1191,9 @@ const dayOf=c=>{const p=planById(c.planId);return p&&p.days.find(x=>x.id===c.day
 const itemIdOf=en=>{if(en.itemId)return en.itemId;const d=dayOf(S.current),i=d&&en.repMax&&d.items.find(x=>x.exId===en.exId);return i?i.id:null};
 // Übernimmt am Ende des Trainings, was gegenüber dem Plan geändert wurde: Übungen, Reihenfolge, Pause, Notiz und die Sätze mit Art,
 // Gewicht und Wiederholungen. Bei trainierten Übungen holt mkEntry die Sätze danach aus dem Training, sonst aus dem Plan (saetze).
-// ohne: Das Training wird verworfen, nur der Plan soll die Änderungen behalten.
+// ohne: Das Training wird verworfen, nur der Plan soll die Änderungen behalten. In einer leichten Woche bleibt der Plan, wie er ist.
 function syncPlan(c,ohne){
-  const d=dayOf(c),weg=c.weg||[];delete c.weg;if(!d)return null;
+  const d=dayOf(c),weg=c.weg||[];delete c.weg;if(!d||c.leicht)return null;
   const alt=JSON.parse(JSON.stringify(d.items)),vor0={},log=[],nm=id=>na(exById(id).name),used=new Map();
   const take=(en,i)=>{if(i&&![...used.values()].includes(i))used.set(en,i)};
   c.entries.forEach(en=>{if(en.itemId)take(en,d.items.find(i=>i.id===en.itemId))});
@@ -1234,12 +1240,106 @@ function bestOf(exId,uptoIdx){
   for(let i=0;i<lim;i++)S.workouts[i].entries.forEach(e=>{if(e.exId!==exId)return;doneParts(e).forEach(s=>{if(s.w){be=Math.max(be,e1(s.w,s.r));bw=Math.max(bw,s.w)}})});
   return{be,bw};
 }
+/* ---- Ferrito als Coach ----
+   Vor jedem Satz sagt Ferrito, was heute drin ist (coachSatz), auf der Startseite, wann ein Ruhetag oder eine leichte Woche passt (coachHome).
+   Alles wird aus den gespeicherten Trainings gerechnet, nichts verlässt das Gerät. Abschalten: Einstellungen > Training (settings.coach).
+   COACH: fest = so oft dasselbe Gewicht ohne mehr Wiederholungen, dann runter auf (Anteil), leicht = Anteil des Gewichts in der leichten Woche,
+   tage = ihre Dauer, reihe = Trainingstage am Stück bis zum Ruhetag, wochen = Wochen am Stück mit mindestens proWoche Trainings bis zur leichten Woche,
+   frisch = Stunden, in denen eine Muskelgruppe als gerade trainiert gilt, spaeter = Tage Ruhe nach „Nicht jetzt“.
+   S.coach: von und bis der leichten Woche, spaeter und ruhe: bis wann der Hinweis schweigt. Trainings der leichten Woche tragen leicht: 1.
+   Sie sind keine Vorlage (lastEntry), kein Vergleich (vorher) und ändern den Plan nicht (syncPlan), danach geht es mit den Gewichten von davor weiter.
+   Wer eine Regel ändert, ändert auch den Text im Fenster „Gesundheit“ (A.rechnung). */
+const COACH={fest:3,runter:.9,leicht:.9,tage:7,reihe:6,wochen:6,proWoche:2,frisch:36,spaeter:14};
+const leichtAn=(t=Date.now())=>S.coach.von<=t&&t<S.coach.bis;
+// Gewicht mal Anteil, auf den eingestellten Schritt gerundet. Kleine Gewichte bleiben, wie sie sind.
+const aufSchritt=(w,f)=>{const st=S.settings.step,x=Math.round(w*f/st)*st;return x>0?Math.round(x*100)/100:w};
+// Leichte Woche: etwa 10 % weniger Gewicht und ab drei Arbeitssätzen einer weniger. nurGewicht: Die Zahl der Sätze steht schon.
+function leichter(en,nurGewicht){
+  const ws=en.sets.filter(isWork);if(!nurGewicht&&ws.length>=3)en.sets.splice(en.sets.lastIndexOf(ws[ws.length-1]),1);
+  en.sets.forEach(s=>{if(isWork(s))parts(s).forEach(x=>{if(x.w)x.w=aufSchritt(x.w,COACH.leicht)})});
+  return en;
+}
+const mkHeute=(exId,it,lt=S.current&&S.current.leicht,nurGewicht)=>lt?leichter(mkEntry(exId,it),nurGewicht):mkEntry(exId,it);
+// Die letzten Male dieser Übung ohne leichte Wochen, das neueste zuerst
+function verlaufVon(exId,itemId,n){
+  const l=[];
+  for(let i=S.workouts.length-1;i>=0&&l.length<n;i--){const w=S.workouts[i];if(w.leicht)continue;const en=w.entries.find(e=>e.exId===exId&&(!itemId||e.itemId===itemId)&&doneParts(e).some(x=>x.r));if(en)l.push(en)}
+  return l;
+}
+// Das Gewicht, an dem es hängt: dreimal dasselbe schwerste Gewicht und zuletzt nicht mehr Wiederholungen damit als beim ersten der drei. Sonst 0.
+function fest(exId,itemId){
+  let l=itemId?verlaufVon(exId,itemId,COACH.fest):[];if(l.length<COACH.fest)l=verlaufVon(exId,null,COACH.fest);
+  if(l.length<COACH.fest)return 0;
+  const w=topSet(l[0]).w,sum=en=>doneParts(en).filter(x=>x.w===w).reduce((a,x)=>a+x.r,0);
+  return w&&l.every(en=>topSet(en).w===w)&&sum(l[0])<=sum(l[l.length-1])?w:0;
+}
+// Dieselbe Muskelgruppe in einem anderen Training der letzten Stunden: Gruppe und vor wie vielen Stunden
+function frisch(exId){
+  const gr=id=>{const m=exById(id).muscle;return GRUPPE[m]||m},g=gr(exId),now=Date.now();if(!MUSKELN.includes(g))return null;
+  const t=Math.max(0,...S.workouts.filter(w=>w.entries.reduce((n,e)=>n+(gr(e.exId)===g?doneParts(e).length:0),0)>=3).map(w=>w.end||w.start).filter(t=>t<=now));
+  return t>now-COACH.frisch*36e5?{g,h:Math.max(1,Math.round((now-t)/36e5))}:null;
+}
+// Was Ferrito vor diesem Satz sagt: a (fett) und b, dazu w, wenn er ein anderes Gewicht vorschlägt, und x als Zusatz. null: nichts zu sagen.
+function coachSatz(en,si){
+  const s=en.sets[si];if(!S.settings.coach||!s||s.done||!isWork(s))return null;
+  const it={id:en.itemId,repMin:en.repMin,repMax:en.repMax,sets:en.sets.filter(isWork).length},{B,G}=vorlage(en.exId,it),a=altVon(en,B)[si],st=S.settings.step;
+  const mal=x=>x.w?`${fw(x.w)} kg × ${x.r}`:$t`${x.r} Wdh.`,kg=w=>fw(w)+' kg',lt=S.current&&S.current.leicht,ziel=en.repMin?' × '+en.repMin:'';
+  const vor=en.sets.slice(0,si).reverse().find(x=>x.done&&isWork(x)),los=!si&&!en.sets.some(x=>x.done),f0=los&&!lt&&frisch(en.exId);
+  const x=f0?$t`${na(f0.g)} war vor ${plural(f0.h,$t('Stunde'),$t('Stunden'))} dran. Etwa 48 Stunden Pause tun dem Muskel gut.`:'';
+  // Heute: Der Satz davor lag unter dem Ziel oder klar darüber
+  if(!lt&&vor&&vor.w&&vor.w===s.w&&en.repMax&&vor.type==='N'&&s.type==='N'&&!(s.drops||[]).length&&!(vor.drops||[]).length){
+    const w=aufSchritt(s.w,.95)<s.w?aufSchritt(s.w,.95):Math.max(0,s.w-st);
+    if(vor.r<en.repMin&&w<s.w)return{a:$t`Eben ${mal(vor)}, das Ziel sind ${rng(en)}.`,b:$t`Nimm für diesen Satz ${kg(w)}.`,w};
+    if(vor.r>=en.repMax+2)return{a:$t`Eben ${mal(vor)}, das ist über dem Ziel.`,b:$t`Leg auf: ${kg(s.w+st)}.`,w:Math.round((s.w+st)*100)/100};
+  }
+  if(lt)return{a:$t('Leichte Woche.'),b:s.w?$t`Heute ${kg(s.w)}. Hör auf, bevor es schwer wird.`:$t('Hör auf, bevor es schwer wird.')};
+  if(!B)return los?{a:$t('Zum ersten Mal dabei.'),b:en.repMax?$t`Such ein Gewicht, mit dem du ${rng(en)} saubere Wiederholungen schaffst.`:$t('Fang leicht an und steigere dich von Satz zu Satz.'),x}:null;
+  const sg=suggest(G,it),b=topSet(B.en),f=fest(en.exId,en.itemId);
+  if(f&&s.w===f&&!(sg&&sg.up)){const w=aufSchritt(f,COACH.runter);if(w<f)return{a:$t`${COACH.fest}-mal ${kg(f)} ohne Fortschritt.`,b:$t`Geh auf ${kg(w)} und arbeite dich sauber wieder hoch.`,w,x}}
+  if(sg&&sg.up&&s.w===sg.w&&b)return{a:$t`Letztes Mal ${mal(b)} geschafft.`,b:$t`Heute ${kg(sg.w)}${ziel}.`,x};
+  const r=a||b;if(!r)return null;
+  const A=$t`Letztes Mal ${mal(r)}.`;
+  if((s.w||0)!==(r.w||0))return{a:A,b:(s.w||0)>(r.w||0)?$t`Heute ${kg(s.w)}${ziel}.`:s.w?$t`Heute ${kg(s.w)}.`:'',x};
+  if(en.repMax&&r.r>=en.repMax)return{a:A,b:G?$t('Schaff das in jedem Satz, dann lege ich nächstes Mal auf.'):$t('Das Ziel ist erreicht. Leg auf, wenn es sich gut anfühlt.'),x};
+  return{a:A,b:s.w?$t`Heute ${fw(s.w)} kg × ${r.r+1}.`:$t`Heute ${r.r+1} Wdh.`,x};
+}
+const coachHtml=(en,ei,si)=>{const c=coachSatz(en,si);return c?$t`<small>Ferrito</small><p><b>${c.a}</b> ${c.b}</p>${c.x?`<p class="mu">${c.x}</p>`:''}${c.w!=null?$t`<button class="btn sm" data-a="coachW" data-e="${ei}" data-s="${si}" data-v="${c.w}">${fw(c.w)} kg nehmen</button>`:''}`:''};
+// Trainingstage am Stück bis heute oder gestern
+function tageReihe(now=Date.now()){
+  const tage=new Set(S.workouts.filter(nSets).map(w=>sod(w.start)));let t=sod(now),n=0;if(!tage.has(t))t=sod(t-12*36e5);
+  while(tage.has(t)){n++;t=sod(t-12*36e5)}
+  return n;
+}
+// Passt eine leichte Woche? wochen: so viele Wochen am Stück trainiert. schwach: in den letzten zwei Trainings bei mehreren Übungen schwächer.
+function leichtFaellig(now=Date.now()){
+  const c=S.coach,l=S.workouts.filter(w=>!w.leicht&&nSets(w));if(leichtAn(now)||c.spaeter>now)return null;
+  const wo=new Map(),ab=wkStart(Math.max(c.bis,...S.workouts.filter(w=>w.leicht).map(w=>w.start),0));
+  l.forEach(w=>{const k=wkStart(w.start);wo.set(k,(wo.get(k)||0)+1)});
+  let t=wkStart(now),n=0;if((wo.get(t)||0)<COACH.proWoche)t=wkStart(t-3*DAY);
+  while(t>ab&&(wo.get(t)||0)>=COACH.proWoche){n++;t=wkStart(t-3*DAY)}
+  if(n>=COACH.wochen)return{wochen:n};
+  const z=l.slice(-2);
+  return z.length===2&&z[1].start>now-10*DAY&&z[0].start>c.bis&&z.every(w=>{const g=vergleich(w);return g.ab>=2&&g.ab>g.auf})?{schwach:1}:null;
+}
+const leichtBis=()=>dDE(S.coach.bis-1,{weekday:'short',day:'2-digit',month:'2-digit'});
+const LEICHT_TXT=()=>$t('Eine Woche lang etwa 10 % weniger Gewicht und ab drei Sätzen einer weniger. Danach geht es mit deinen Gewichten von vorher weiter.');
+// Karte auf der Startseite: leichte Woche läuft, leichte Woche fällig oder Ruhetag fällig. Sonst nichts.
+function coachHome(){
+  const now=Date.now(),karte=(bew,t,x,kn)=>`<div class="coz">${kilo(bew,'kilo')}<div><b>${t}</b><p>${x}</p></div><div class="kn">${kn}</div></div>`;
+  if(leichtAn(now))return karte('ruhe',$t`Leichte Woche bis ${leichtBis()}`,$t('Etwa 10 % weniger Gewicht, ab drei Sätzen einer weniger.'),$t('<button class="link" data-a="leichtEnde">Leichte Woche beenden</button>'));
+  if(!S.settings.coach||S.current)return '';
+  const f=leichtFaellig(now);
+  if(f)return karte('ruhe',$t('Zeit für eine leichte Woche'),f.wochen?$t`Du trainierst seit ${f.wochen} Wochen ohne Pause. Eine leichtere Woche bringt dich danach weiter.`:$t('In den letzten zwei Trainings warst du bei mehreren Übungen schwächer. Dein Körper braucht Erholung.'),$t('<button class="btn pri sm" data-a="leichtStart">Leichte Woche starten</button><button class="link" data-a="leichtSpaeter">Nicht jetzt</button>'));
+  const n=tageReihe(now);
+  if(n>=COACH.reihe&&S.coach.ruhe<now)return karte('ruhe',$t`${n} Tage am Stück trainiert`,$t('Mach heute Pause. Muskeln wachsen in der Erholung, nicht im Training.'),$t('<button class="link" data-a="ruheOk">Verstanden</button>'));
+  return '';
+}
 /* ---- Vergleich mit dem letzten Mal ---- */
 // Letztes Mal für diese Übung: zuerst im selben Trainingstag des Plans, sonst im letzten Training, in dem sie vorkam.
 function vorher(w,ix,en){
   const nr=w.entries.filter(e=>e.exId===en.exId).indexOf(en);let sonst=null;
   for(let i=ix-1;i>=0;i--){
-    const v=S.workouts[i],tag=!!w.dayId&&v.planId===w.planId&&v.dayId===w.dayId;if(!tag&&sonst)continue;
+    const v=S.workouts[i],tag=!!w.dayId&&v.planId===w.planId&&v.dayId===w.dayId;if(v.leicht||(!tag&&sonst))continue;
     const l=v.entries.filter(e=>e.exId===en.exId&&doneParts(e).some(x=>x.r));if(!l.length)continue;
     const o={w:v,en:(en.itemId&&l.find(e=>e.itemId===en.itemId))||l[nr]||l[0],tag};
     if(tag)return o;sonst=o;
@@ -1271,7 +1371,7 @@ function messen(a,b,prs=[]){
 function vergleich(w){
   const ix=S.workouts.indexOf(w),l=w.entries.filter(en=>doneParts(en).some(x=>x.r)).map(en=>{const o=vorher(w,ix,en);return{en,o,m:o&&messen(o.en,en,w.prs)}});
   const z=k=>l.filter(x=>x.m&&x.m.v===k).length;
-  return{l,alt:w.dayId&&S.workouts.slice(0,ix).reverse().find(v=>v.planId===w.planId&&v.dayId===w.dayId),auf:z(1),gl:z(0),ab:z(-1)};
+  return{l,alt:w.dayId&&S.workouts.slice(0,ix).reverse().find(v=>!v.leicht&&v.planId===w.planId&&v.dayId===w.dayId),auf:z(1),gl:z(0),ab:z(-1)};
 }
 /* ---- Level ----
    Wird immer aus den gespeicherten Trainings gerechnet und nirgends abgelegt, so passt es nach Ändern, Löschen, Sicherung und Kontowechsel von selbst.
@@ -1496,8 +1596,8 @@ function exVon(i){
 function startWorkout(planId,dayId,geplant){
   const p=planById(planId);const d=p&&p.days.find(x=>x.id===dayId),g=S.planned.find(x=>x.id===geplant)||plannedOn(sod(Date.now())).find(x=>d&&x.dayId===d.id);
   // Aus einer Einladung: die Übungen des Freundes, Gewichte kommen aus dem eigenen Verlauf.
-  const it=!d&&g&&g.items||[];
-  S.current={id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:g?g.name:d?tpName(p,d):'Freies Training',planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkEntry(it.exId,it)):it.map(({sets,repMin,repMax,rest,...i})=>mkEntry(exVon(i),{sets,repMin,repMax,rest}))};
+  const it=!d&&g&&g.items||[],lt=leichtAn();
+  S.current={...(lt?{leicht:1}:{}),id:uid(),planId:p?p.id:null,dayId:d?d.id:null,name:g?g.name:d?tpName(p,d):'Freies Training',planName:p?p.name:'',start:Date.now(),entries:d?d.items.map(it=>mkHeute(it.exId,it,lt)):it.map(({sets,repMin,repMax,rest,...i})=>mkHeute(exVon(i),{sets,repMin,repMax,rest},lt))};
   save();go('workout');
 }
 function finishWorkout(){
@@ -1626,7 +1726,7 @@ function render(){
   const tone={home:'blau',tools:'oben',friend:'oben',chat:'blau',summary:'blau',food:S.diet.on?'blau':'',timer:'dunkel'}[r]||'';
   document.body.className=tone;
   $('meta[name=theme-color]').content=tone==='blau'?'#16205E':'#0C0D0F';
-  if(r==='workout'){const a=$('#rod .ueb');app.innerHTML=vWorkout();const b=$('#rod .ueb');if(uebGleich(a,b))b.replaceWith(a);tick();gerPasst();return}
+  if(r==='workout'){const a=$('#rod .ueb');app.innerHTML=vWorkout();const b=$('#rod .ueb');if(uebGleich(a,b))b.replaceWith(a);tick();gerPasst();coachPasst();return}
   if(r==='summary'){app.innerHTML=`<main>${vSummary()}</main>`;return}
   if(r==='setup'){app.innerHTML=V.setup();return}
   if(r==='tour'){app.innerHTML=V.tour();return}
@@ -1884,7 +1984,7 @@ V.home=()=>{
       +(heute?slide($t('Training starten'),`data-p="${o?o.p.id:''}" data-d="${o?o.d.id:''}" data-x="${x.id}"`)+$t`<button class="btn full sm" style="margin-top:10px" data-a="chooseDay">Anderes Training</button>`
       :$t`<button class="btn pri full" data-a="tpOpen" data-v="${x.id}">Termin ansehen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`);
     if(it){
-      const{B}=vorlage(it.exId,it),b=B&&topSet(B.en),w=Math.max(0,...mkEntry(it.exId,it).sets.filter(isWork).flatMap(parts).map(s=>s.w||0));
+      const{B}=vorlage(it.exId,it),b=B&&topSet(B.en),w=Math.max(0,...mkHeute(it.exId,it,leichtAn()).sets.filter(isWork).flatMap(parts).map(s=>s.w||0));
       erste=$t`<h2 class="lbl">${esc(na(exById(it.exId).name))}</h2><div class="duel">${b?$t`<div><small>Letztes Mal</small><span class="d">${load1(b.w,b.r)}</span></div>`:''}<div class="h"><small>Heute</small><span class="d">${w?fw(w)+' kg':it.sets+' × '+rng(it)}</span></div></div>`;
     }
   }else if(S.plans.length){
@@ -1893,7 +1993,7 @@ V.home=()=>{
     h=bild('','EISENTO',[$t('Dein Trainingsbuch')])+$t`${tplDa().length?$t`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}`:''}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
   const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
-  h+=c?'':tourZeile()||instZeile();
+  h+=coachHome()+(c?'':tourZeile()||instZeile());
   if(c?S.diet.on:S.workouts.length||S.plans.length||S.diet.on)h+=`<div class="stand">${essHome()}</div>`;
   h+=$t`<h2 class="lbl">Diese Woche<span class="r">${plural(n,$t('Training'),$t('Trainings'))}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+erste;
   const r=records(1)[0];
@@ -2015,6 +2115,8 @@ function gerPasst(){
   const kilo=x.querySelector('.ueb'),jetzt=(kilo?x.closest('.ger'):x).offsetHeight-(kilo&&innerHeight>699?x.nextElementSibling.offsetHeight:0),frei=w.getBoundingClientRect().top-10-(b.getBoundingClientRect().bottom+scrollY-jetzt),h=Math.max(kilo?126:50,Math.min(gerVoll(kilo),Math.floor(frei)));
   if(h!==jetzt){gerH=h;wSync()}
 }
+// Reicht der Platz trotzdem nicht, steht Ferritos Vorschlag unter dem Knopf statt darüber
+function coachPasst(){const b=$('.fertig'),w=$('.wbar'),co=$('#coach');if(b&&w&&co&&b.nextElementSibling!==co&&b.getBoundingClientRect().bottom+scrollY>w.getBoundingClientRect().top){co.classList.add('unten');b.after(co)}}
 const seite=u=>u.length?$t('Pro Seite: ')+u.map(fw).join(' + ')+' kg':$t('Nur die Stange');
 function geraet(e,w){
   const g=gerOf(e),room=Math.min(innerWidth,640)-64,z=barOf(g),vor=innerHeight>599&&uebDa(e.id),H=gerH||gerVoll(vor);let bild='',txt='',pl=[20];
@@ -2066,7 +2168,8 @@ function vWorkout(){
     h+=$t`<div class="exh">${head('h1',na(e.name).replace(/\s*\((Langhantel|Kurzhantel|Maschine|SZ|barbell|dumbbell|machine|EZ bar)\)$/i,''),54,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div>${technik(en.exId)?$t`<button class="sogeht" data-a="exTech" data-v="${esc(en.exId)}" aria-label="So geht die Übung"><span>${ic('hilfe')}So geht’s</span></button>`:''}`;
     h+=`<div id="rod">${geraet(e,x.w)}</div>`;
     h+=$t`<div class="satz"><h2 class="d">Satz ${si+1} von ${en.sets.length}</h2><span>${tgt}</span></div>`;
-    if(sg&&sg.up&&!all)h+=$t`<p class="sm b" style="margin:-2px 0 10px">Letztes Mal alles geschafft. Heute ${fw(sg.w)} kg.</p>`;
+    if(S.settings.coach)h+=`<div class="coach" id="coach">${coachHtml(en,ei,si)}</div>`;
+    else if(sg&&sg.up&&!all)h+=$t`<p class="sm b" style="margin:-2px 0 10px">Letztes Mal alles geschafft. Heute ${fw(sg.w)} kg.</p>`;
     h+=$t`<div class="st2"><div>Kilogramm<div class="stepper"><button data-a="wStep" ${ds} data-v="-1" aria-label="Gewicht verringern">${ic('minus')}</button><input class="win num" inputmode="decimal" ${ds} value="${x.w==null?'':fw(x.w)}" placeholder="–" aria-label="Gewicht in kg"><button data-a="wStep" ${ds} data-v="1" aria-label="Gewicht erhöhen">${ic('plus')}</button></div></div><div>Wiederholungen<div class="stepper"><button data-a="rStep" ${ds} data-v="-1" aria-label="Eine Wiederholung weniger">${ic('minus')}</button><input class="rin num" inputmode="numeric" ${ds} value="${planR(en,si,pi)}" aria-label="Wiederholungen"><button data-a="rStep" ${ds} data-v="1" aria-label="Eine Wiederholung mehr">${ic('plus')}</button></div></div></div>`;
     h+=ps.length>1?$t`<div class="chips teile" role="group" aria-label="Gewichte in Satz ${si+1}">${ps.map((_,p)=>`<button class="chip ${p===pi?'on':''}" aria-pressed="${p===pi}" data-a="part" data-e="${ei}" data-s="${si}" data-v="${p}" id="pt${p}">${partTxt(en,si,p)}</button>`).join('')}${ps.length<5?$t`<button class="chip" data-a="partAdd" ${ds} aria-label="Weiteres Gewicht im selben Satz">${ic('plus')}</button>`:''}<button class="chip" data-a="partDel" ${ds} aria-label="Gewähltes Gewicht entfernen">${ic('trash')}</button></div>`:'';
     const nx=nextOpen(ei);
@@ -2088,6 +2191,7 @@ function wSync(){
   const r=$('#rod'),q=r&&S.current&&wPos();if(!q)return;const{en,si,pi}=q,s=parts(en.sets[si])[pi];
   const alt=altJetzt(en);en.sets.forEach((x,k)=>{const b=$('#bx'+k);if(b)b.innerHTML=setTxt(en,k,alt)});
   parts(en.sets[si]).forEach((x,p)=>{const b=$('#pt'+p);if(b)b.textContent=partTxt(en,si,p)});
+  const co=$('#coach');if(co)co.innerHTML=coachHtml(en,q.ei,si);
   // Bleibt das Bild gleich, macht Ferrito ohne Neustart weiter
   const t=document.createElement('template');t.innerHTML=geraet(exById(en.exId),s.w);
   const a=r.querySelector('.ueb'),b=t.content.querySelector('.ueb');
@@ -2106,6 +2210,7 @@ const URT={1:[$t('Stärker'),'up'],0:[$t('Gleich'),''],'-1':[$t('Schwächer'),'d
 function vsLast(w){
   const g=vergleich(w),tag=t=>dDE(t,{day:'2-digit',month:'2-digit'}),n=g.auf+g.gl+g.ab;
   if(!g.l.length)return '';
+  if(w.leicht)return $t`<h2 class="lbl">Vergleich</h2><p class="mu">Leichte Woche. Dieses Training zählt nicht für den Vergleich.</p>`;
   if(!n)return $t`<h2 class="lbl">Vergleich</h2><p class="mu">Beim nächsten Mal siehst du hier, wo du stärker oder schwächer geworden bist.</p>`;
   const wort=g.auf>g.ab?$t('Stärker'):g.auf<g.ab?$t('Schwächer'):$t('Gleich stark'),satz=x=>x.w?`${fw(x.w)} kg × ${x.r}`:$t`${x.r} Wdh.`;
   return $t`<h2 class="lbl">Vergleich${g.alt?$t`<span class="r">mit ${dDE(g.alt.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span>`:''}</h2><div class="urteil"><div class="d">${wort}</div><p class="r b">${[[g.auf,$t('stärker')],[g.gl,$t('gleich','Zahl')],[g.ab,$t('schwächer')]].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}</p></div>${g.l.map(({en,o,m})=>`<div class="li vs"><div class="row"><b class="grow">${esc(na(exById(en.exId).name))}</b><span class="d ${m?URT[m.v][1]:''}">${m?URT[m.v][0]:$t('Neu')}</span></div>${m?$t`<div class="row num"><span class="grow"><span class="vh">Letztes Mal </span><span class="mu">${satz(m.x)}</span> → <span class="vh">Heute </span><b>${satz(m.y)}</b></span></div>${m.info.length||o.w!==g.alt?`<small>${[...m.info,...(o.w!==g.alt?[$t`zuletzt am ${tag(o.w.start)}`]:[])].join(', ')}</small>`:''}`:$t('<small>Zum ersten Mal gemacht</small>')}</div>`).join('')}`;
@@ -2636,7 +2741,7 @@ spracheMerk($t.s);
 const EINST={frei:()=>'',push:()=>''};
 V.settings=()=>{
   const s=S.settings,k=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},l=x=>x.map(zeile).join('');
-  return $t`<div class="list">${l([...k.zeilen.slice(0,1),...(k.eins?[]:[['sub','me','me',$t('Meine Daten')]])])}${EINST.push()}${EINST.frei()}${l([['sub','backup','box',$t('Daten sichern')],...k.zeilen.slice(1),['rechnung','','calc',$t('Gesundheit und Rechenwege'),$t('Schätzungen, kein ärztlicher Rat')],...(instOffen()?[['sub','inst','app',$t('Als App installieren'),$t('Ohne Browser, mit eigenem Symbol')]]:[]),['tour','','hilfe',$t('So geht Eisento'),$t('Kurze Tour durch alle Funktionen')]])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||$t('Alle Daten bleiben auf deinem Handy.')}</p><h2 class="lbl" id="spr">Sprache</h2>${spracheWahl()}<h2 class="lbl">Training</h2>${window.EISEN.uid&&window.EISEN.uid()?'':$t`<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>`}${pauseWahl()}<div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet Eisento, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',$t`<span class="grow">Eisento-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate',$t('Vibration (Android)'))}${window.EISEN.uid()?tg('gelesen',$t('<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>'))+tg('online',$t('<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'))+tg('filter',$t('<span class="grow">Anstößige Nachrichten verdecken<small style="display:block">Du siehst sie erst, wenn du darauf tippst. Geprüft wird nur auf deinem Handy</small></span>')):''}</div>${k.raus||''}`;
+  return $t`<div class="list">${l([...k.zeilen.slice(0,1),...(k.eins?[]:[['sub','me','me',$t('Meine Daten')]])])}${EINST.push()}${EINST.frei()}${l([['sub','backup','box',$t('Daten sichern')],...k.zeilen.slice(1),['rechnung','','calc',$t('Gesundheit und Rechenwege'),$t('Schätzungen, kein ärztlicher Rat')],...(instOffen()?[['sub','inst','app',$t('Als App installieren'),$t('Ohne Browser, mit eigenem Symbol')]]:[]),['tour','','hilfe',$t('So geht Eisento'),$t('Kurze Tour durch alle Funktionen')]])}</div><p class="mu sm" style="margin-top:14px">${k.fuss||$t('Alle Daten bleiben auf deinem Handy.')}</p><h2 class="lbl" id="spr">Sprache</h2>${spracheWahl()}<h2 class="lbl">Training</h2>${window.EISEN.uid&&window.EISEN.uid()?'':$t`<label class="field" style="margin-top:0"><span>Dein Name</span><input id="sName" value="${esc(s.name)}" maxlength="24" placeholder="optional"></label>`}${pauseWahl()}<div class="field">${tg('coach',$t`<span class="grow">Ferrito als Coach<small style="display:block">Sagt vor jedem Satz, was heute drin ist, und wann eine Pause oder leichte Woche passt</small></span>`)}</div><div class="field"><span>Minuten pro Satz</span><div class="stepper"><button data-a="setVal" data-k="setMin" data-v="${Math.max(1,s.setMin-.5)}" aria-label="Eine halbe Minute weniger">${ic('minus')}</button><input class="num" readonly value="${fw(s.setMin)}" aria-label="Minuten pro Satz"><button data-a="setVal" data-k="setMin" data-v="${Math.min(15,s.setMin+.5)}" aria-label="Eine halbe Minute mehr">${ic('plus')}</button></div><p class="mu sm" style="margin-top:8px">Vom Start eines Satzes bis zum Start des nächsten, mit Pause. Damit berechnet Eisento, wie lange ein Training dauert.</p></div>${schrittWahl()}<div class="field"><span>Stangengewicht</span><div class="chips">${[20,15,10].map(v=>`<button class="chip ${s.bar===v?'on':''}" data-a="setVal" data-k="bar" data-v="${v}">${v} kg</button>`).join('')}</div></div><div class="field"><span>Verfügbare Scheiben</span><div class="chips">${[25,20,15,10,5,2.5,1.25,0.5].map(v=>`<button class="chip ${s.plates.includes(v)?'on':''}" data-a="setPlate" data-v="${v}">${fw(v)}</button>`).join('')}</div></div><div class="field">${tg('sound',$t`<span class="grow">Eisento-Ton<small style="display:block">Automatisch bei offener App: wenn die Zeit um ist, ein Freund schreibt oder du ein neues Level erreichst. Mitteilungen haben den Ton deines Handys</small></span>`)}${tg('vibrate',$t('Vibration (Android)'))}${window.EISEN.uid()?tg('gelesen',$t('<span class="grow">Lesebestätigung im Chat<small style="display:block">Freunde sehen, ob du ihre Nachrichten gelesen hast, und du siehst es bei ihnen</small></span>'))+tg('online',$t('<span class="grow">Online-Status im Chat<small style="display:block">Freunde sehen, ob du gerade online bist oder schreibst und wann du zuletzt da warst. Du siehst es auch bei ihnen</small></span>'))+tg('filter',$t('<span class="grow">Anstößige Nachrichten verdecken<small style="display:block">Du siehst sie erst, wenn du darauf tippst. Geprüft wird nur auf deinem Handy</small></span>')):''}</div>${k.raus||''}`;
 };
 V.backup=()=>$t`<p>Kopiere den Code und speichere ihn zum Beispiel in deinen Notizen. Damit holst du alles zurück, auch auf einem neuen Handy.</p><button class="btn pri full" style="margin-top:14px" data-a="bkExport">${ic('copy')}Code kopieren</button><h2 class="lbl">Wiederherstellen</h2><textarea id="bkIn" class="code" placeholder="Code hier einfügen" aria-label="Code zum Wiederherstellen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p class="mu sm" style="margin:8px 0 12px">Eine Sicherung ersetzt alle aktuellen Daten. Lade nur Sicherungen, die du selbst erstellt hast. Ein Plan-Code fügt nur den Plan hinzu.</p><button class="btn full" data-a="bkImport">Wiederherstellen</button><h2 class="lbl">Auf diesem Handy</h2><p>${plural(S.workouts.length,$t('Training'),$t('Trainings'))}, ${plural(S.plans.length,'Plan',$t('Pläne'))}, ${plural(S.exercises.filter(e=>e.custom).length,$t('eigene Übung'),$t('eigene Übungen'))}</p><button class="btn bad full" style="margin-top:14px" data-a="wipe">${ic('trash')}Alle Daten löschen</button>`;
 
@@ -2708,7 +2813,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[])]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()]]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -2936,6 +3041,12 @@ A.editItem=d=>{
 
 /* --- Training --- */
 const cur=(d)=>S.current.entries[+d.e];
+A.coachW=d=>{const en=cur(d);if(!en||!en.sets[+d.s]||!(+d.v>=0))return;setW(en,+d.s,0,+d.v);save();render()};
+A.leichtStart=()=>{const now=Date.now();S.coach.von=now;S.coach.bis=sod(sod(now)+COACH.tage*DAY+12*36e5);S.coach.spaeter=0;save();closeSheet(true);toast($t`Leichte Woche bis ${leichtBis()}`);render()};
+A.leichtEnde=()=>{S.coach.bis=Date.now();save();closeSheet(true);toast($t('Leichte Woche beendet'));render()};
+A.leichtSpaeter=()=>{S.coach.spaeter=Date.now()+COACH.spaeter*DAY;save();render()};
+A.ruheOk=()=>{S.coach.ruhe=Date.now()+36*36e5;save();render()};
+A.leicht=()=>{const an=leichtAn();sheet($t('Leichte Woche'),kilo('ruhe','kilo kl')+`<p>${LEICHT_TXT()}</p>`+$t`<p class="mu" style="margin-top:10px">Diese Trainings zählen für Level und Verlauf, aber nicht für den Vergleich, und dein Plan bleibt, wie er ist.</p>${an?$t`<p class="b" style="margin-top:14px">Läuft bis ${leichtBis()}.</p><button class="btn full" style="margin-top:14px" data-a="leichtEnde">Leichte Woche beenden</button>`:$t`<button class="btn pri full" style="margin-top:18px" data-a="leichtStart">Leichte Woche starten</button>`}`+rechLink())};
 A.hintOk=()=>{S.settings.hintSeen=true;save();render()};
 A.pick=d=>{UI.si=+d.s;render()};
 A.toEx=d=>{UI.ei=+d.e;UI.si=null;go('workout')};
@@ -2986,14 +3097,14 @@ A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.e
 A.exNote=async d=>{closeSheet(true);const v=await input($t('Notiz'),cur(d).note,$t('z. B. Sitzhöhe 4, enger Griff'));if(v===null)return;cur(d).note=v;save();render()};
 A.exRest=d=>{const en=cur(d);sheet($t('Pause'),`<div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${en.rest===v?'on':''}" data-a="exRestSet" data-e="${d.e}" data-v="${v}">${mmss(v)}</button>`).join('')}</div>`)};
 A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
-A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask($t('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.'),$t('Tauschen'),true))return;pickExercise(id=>{const en=cur(d);const ne=mkEntry(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
+A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask($t('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.'),$t('Tauschen'),true))return;pickExercise(id=>{const en=cur(d);const ne=mkHeute(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null,S.current.leicht,!!en.repMax);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
 A.exMove=d=>{const a=S.current.entries;const i=+d.e,j=i+(+d.v);[a[i],a[j]]=[a[j],a[i]];UI.ei=j;save();closeSheet(true);render()};
 A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask($t('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?'),$t('Entfernen'),true))return;const i=itemIdOf(en);if(i)(S.current.weg=S.current.weg||[]).push(i);S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
 const techTxt=id=>{const t=technik(id);return t?$t`${uebDa(id)?kiloUeb(id):''}<div class="tech">${['Start',$t('Bewegung'),$t('Achte auf')].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
 A.uebNoch=(d,c)=>{k3Da().then(m=>m.nochmal(c)).catch(()=>0)};
 A.exTech=d=>{if(technik(d.v))sheet(esc(na(exById(d.v).name)),techTxt(d.v)+$t('<button class="btn pri full" style="margin-top:20px" data-a="close">Verstanden</button>'))};
 A.exHist=d=>{delete SUB.stats;UI.statEx=cur(d).exId;UI.statTab='ex';closeSheet(true);go('stats')};
-A.wAddEx=()=>pickExercise(id=>{S.current.entries.push(mkEntry(id,null));UI.ei=S.current.entries.length-1;UI.si=null;save();go('workout')});
+A.wAddEx=()=>pickExercise(id=>{S.current.entries.push(mkHeute(id,null));UI.ei=S.current.entries.length-1;UI.si=null;save();go('workout')});
 A.wMenu=()=>sheet($t('Training'),$t`<div class="menu"><button data-a="wRename">${ic('edit')}Umbenennen</button><button data-a="finish">${ic('flag')}Training beenden</button><button class="bad" data-a="wDiscard">${ic('trash')}Training verwerfen</button></div>`);
 A.wRename=async()=>{closeSheet(true);const n=await input($t('Training umbenennen'),na(S.current.name));if(!n)return;S.current.name=nd(n,S.current.name);save();render()};
 A.wDiscard=async()=>{closeSheet(true);if(!await ask($t('Das komplette Training wird gelöscht und nicht gespeichert.'),$t('Verwerfen'),true))return;await verwerfen()};
@@ -3600,6 +3711,7 @@ const QUELLEN={
   mifflin:['Mifflin, St Jeor 1990','https://pubmed.ncbi.nlm.nih.gov/2305711/'],dge:['DGE 2015','https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Energie-2015.pdf'],
   morton:['Morton 2018','https://pubmed.ncbi.nlm.nih.gov/28698222/'],helms:['Helms 2014','https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/'],iraki:['Iraki 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/'],
   navyM:['Hodgdon, Beckett 1984 (1)','https://apps.dtic.mil/sti/pdfs/ADA143890.pdf'],navyW:['Hodgdon, Beckett 1984 (2)','https://apps.dtic.mil/sti/pdfs/ADA146456.pdf'],
+  acsm:['ACSM 2009','https://pubmed.ncbi.nlm.nih.gov/19204579/'],garber:['ACSM 2011','https://pubmed.ncbi.nlm.nih.gov/21694556/'],bell:['Bell 2023','https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/'],
   who:['WHO','https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight'],nice:['NICE NG246','https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity'],
 };
 const quellen=(...k)=>`<p class="sm mu">${$t('Quellen')}: ${k.map(x=>`<a href="${QUELLEN[x][1]}" target="_blank" rel="noopener noreferrer" style="color:var(--acc);display:inline-block;padding:4px 0">${QUELLEN[x][0]}</a>`).join(', ')}</p>`;
@@ -3619,6 +3731,7 @@ A.rechnung=()=>{
   +d($t('Körperfett'),$t('<p>Formel der US-Marine aus deinen Umfängen in cm, log ist der Zehnerlogarithmus.</p><p>Männer: 495 ÷ (1,0324 − 0,19077 × log(Bauch − Hals) + 0,15456 × log(Größe)) − 450</p><p>Frauen: 495 ÷ (1,29579 − 0,35004 × log(Bauch + Hüfte − Hals) + 0,221 × log(Größe)) − 450</p><p>Bei „Divers“ siehst du die Spanne beider Formeln. Üblich sind 3 bis 4 Punkte Abweichung, im Einzelfall mehr.</p>')+quellen('navyM','navyW'))
   +d($t('BMI und Bauchumfang'),$t('<p>BMI: Gewicht in kg geteilt durch Größe in m im Quadrat. Als normal gelten 18,5 bis 25. Mit viel Muskeln passt er oft nicht, und für Menschen mit asiatischer, afrikanischer oder nahöstlicher Herkunft gelten teils niedrigere Grenzen.</p><p>Bauch geteilt durch Größe: Günstig ist 0,4 bis unter 0,5.</p>')+quellen('who','nice'))
   +d($t('Tempo beim Gewicht'),$t('<p>Verglichen wird dein mittleres Gewicht zweier Monate. Als gutes Tempo gelten beim Abnehmen etwa 0,5 bis 1 % deines Gewichts pro Woche, beim Zunehmen 0,25 bis 0,5 %. Die Werte stammen aus dem Kraftsport.</p>')+quellen('helms','iraki'))
+  +d($t('Ferrito als Coach'),$t`<p>Mehr Gewicht: Hast du mit dem schwersten Gewicht in jedem Satz das obere Ziel geschafft, schlägt Ferrito einen Gewichtsschritt mehr vor. Sonst ist das Ziel eine Wiederholung mehr als beim letzten Mal.</p><p>Im Training: Liegt ein Satz unter dem Ziel, schlägt er etwa 5 % weniger vor, bei zwei Wiederholungen über dem Ziel einen Schritt mehr.</p><p>Hängst du ${COACH.fest}-mal beim selben Gewicht, ohne mehr Wiederholungen zu schaffen, schlägt er 10 % weniger vor.</p><p>Pause: Den Hinweis gibt es, wenn dieselbe Muskelgruppe in den letzten ${COACH.frisch} Stunden dran war, und nach ${COACH.reihe} Trainingstagen am Stück.</p><p>Leichte Woche: nach ${COACH.wochen} Wochen am Stück mit mindestens ${COACH.proWoche} Trainings, oder wenn du in zwei Trainings nacheinander bei mehreren Übungen schwächer warst. Sie dauert ${COACH.tage} Tage, mit etwa 10 % weniger Gewicht und ab drei Sätzen einem weniger.</p><p>Die genauen Grenzen hat Eisento festgelegt. Es sind Vorschläge, kein Trainingsplan vom Fachmann: Bei Schmerzen, Krankheit oder nach einer Verletzung gilt ärztlicher Rat.</p>`+quellen('acsm','garber','bell'))
   +d($t('Maximalkraft'),$t('<p>Gewicht × (1 + Wiederholungen ÷ 30), die Formel von Epley. Ein geschätztes Maximum ist keine Aufforderung, es allein zu versuchen.</p>'))
   +$t('<p class="sm mu" style="margin-top:20px">Unter 18 zeigt Eisento kein Kalorienziel, keinen BMI und kein geschätztes Körperfett. Die Quellen öffnen sich im Browser.</p>')+'</div>');
 };
@@ -4144,8 +4257,8 @@ const TOUR=[
   {id:'alles',t:$t('Alles finden'),x:[$t('Tipp unten auf den runden Knopf in der Mitte, dort steht das Wichtigste.'),$t('Schieb nach oben, darunter findest du alles andere.'),$t('Dein Profil öffnest du oben rechts mit deinem Bild.')],
     b:()=>`<div class="fach">${[['stats',$t('Fortschritt')],['smile',$t('Dein Ferrito')],['star',$t('Level')]].map(([i,t])=>`<div>${i==='smile'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
     k:$t('„Mehr“ öffnen'),geh:()=>{go('home');A.alles()}},
-  {id:'training',t:$t('Trainieren'),x:[$t('Gewicht und Wiederholungen vom letzten Mal stehen schon da.'),$t('Satz geschafft? Tipp auf „Satz fertig“.'),$t('Ferrito macht dir die Übung vor. Mehr steht unter „So geht’s“.')],
-    b:()=>$t`<div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10',fw(62.5)+' × 10','done')}${tourSatz(2,'60 kg × 9',fw(62.5)+' × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
+  {id:'training',t:$t('Trainieren'),x:[$t('Ferrito sagt dir vor jedem Satz, was heute drin ist.'),$t('Satz geschafft? Tipp auf „Satz fertig“.'),$t('Ferrito macht dir die Übung vor. Mehr steht unter „So geht’s“.')],
+    b:()=>$t`<div class="coach" style="margin:0"><small>Ferrito</small><p><b>Letztes Mal 60 kg × 10 geschafft.</b> Heute ${fw(62.5)} kg × 8.</p></div><div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10',fw(62.5)+' × 10','done')}${tourSatz(2,'60 kg × 9',fw(62.5)+' × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:$t('Training aussuchen'),geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
   {id:'plaene',t:$t('Pläne'),x:[$t('Nimm eine Vorlage oder bau deinen eigenen Plan.'),$t('Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.'),$t('„Neuer Plan“ legt noch einen an. Vorlagen wischst du nach links weg.')],
     b:()=>`<div class="kach">${[[$t('Push'),'brust',3],[$t('Pull'),'ruecken',0],[$t('Beine'),'beine',2],[$t('Ganzkörper'),'koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
@@ -4227,7 +4340,7 @@ window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
-  meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
+  meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`,kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 function neueNamen(){S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}})}
@@ -6599,7 +6712,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-12';
+const NEU = '2026-12-31-13';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
