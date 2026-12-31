@@ -206,7 +206,8 @@ EISEN gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen > Sprache**,
 - Texte von Mitteilungen stehen in `docs/sw.js` (`ART` und `TEXT`). `docs/neu.json` braucht den Text auch als `en`.
 - `node server/tests/sprache.js` findet Texte ohne `$t`, ohne Übersetzung und mit falschem Platzhalter, `node server/tests/sprache.js liste` zeigt nur die Liste. Was in allen Sprachen gleich ist, steht in `server/tests/sprache-gleich.json`.
 - **Neue Sprache:** `docs/sprache/en.js` kopieren und übersetzen, eine Zeile in `SPRACHEN` (`docs/index.html`) und je eine in `SPRACHE` und `TEXT` (`docs/sw.js`), Lebensmittelnamen als `docs/data/lebensmittel.<kürzel>.json` in derselben Reihenfolge wie `lebensmittel.json`, Text in `neu.json` und die Sprache in `LAND` im Test.
-- Deutsch bleiben: E-Mails und Seiten des Mail-Skripts (`server/Code.gs`). Mitteilungen an einen Freund kommen in der Sprache dessen, der sie auslöst.
+- E-Mails an Nutzer stehen in `MAILS` in `server/Code.gs`. Die App schickt ihre Sprache mit (`l`), ohne sie ist die Mail deutsch. Bei der Bitte um Freigabe merkt sich das Skript die Sprache bis zur Entscheidung. Löscht ein Admin ein Konto, nennt die Mail beide Sprachen. Mails an den Betreiber und die Freigabe-Seite bleiben deutsch. Eine neue Sprache braucht dort auch einen Eintrag.
+- Mitteilungen an einen Freund kommen in der Sprache dessen, der sie auslöst.
 
 ### Tour aktuell halten
 
@@ -252,7 +253,7 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 
 Eingefügt sind bei Google das Mail-Skript Version 6 vom 24.12.2026 und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Das Mail-Skript kennt den Punkt nicht: Die App schickt ihm bei der Anfrage `_` statt `.` und schreibt den echten Wunschnamen in die Nachricht. Die Datenbank liegt in `eur3`, also in der EU.
 
-**Noch einzufügen:** das Mail-Skript mit Melden und Blockieren (`block`, `report`, `reportDone`). Die Zugriffsregeln bleiben, wie sie sind. Bis dahin nutzt die App die beschriebenen Umwege.
+**Noch einzufügen:** das Mail-Skript mit Melden und Blockieren (`block`, `report`, `reportDone`), den englischen E-Mails (`MAILS`) und dem neuen Namen Eisento. Die Zugriffsregeln bleiben, wie sie sind. Bis dahin nutzt die App die beschriebenen Umwege.
 
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
@@ -307,6 +308,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 31.12.2026: E-Mails an Nutzer auch auf Englisch und mit dem neuen Namen Eisento. Kommt mit dem noch einzufügenden Mail-Skript zu Google
 - 31.12.2026: EISEN auf Englisch: App, Übungen, Sticker, Lebensmittel, Tour und Mitteilungen, umschaltbar in den Einstellungen. Neuer Abschnitt „Sprachen“, neuer Test `server/tests/sprache.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Mail-Skript: Namen mit Punkt werden in der Mail über eine Meldung nicht zu einem Link. Kommt mit dem noch einzufügenden Mail-Skript zu Google
 - 31.12.2026: Personen und Nachrichten melden, Personen blockieren, Meldungen im Admin-Bereich, Datenschutztext ergänzt. Neuer Test `server/tests/melden.js`. Das Mail-Skript muss bei Google neu eingefügt werden, die Zugriffsregeln nicht

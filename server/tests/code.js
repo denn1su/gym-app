@@ -10,7 +10,7 @@ if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/code-fehler.pn
 await p.click('[data-a=acResend]');await p.waitForFunction(()=>document.querySelector('#acErr').textContent.length>5);ok('erneut senden: Fehler steht da',/warte eine Minute/.test(await text())&&!await p.locator('.toast:has-text("Code gesendet")').count());
 await p.click('[data-a=acAdr]');await p.waitForSelector('#acPw2');ok('falsche Adresse: neu registrieren, abgemeldet',await p.inputValue('#acMail')===''&&!await p.evaluate(()=>localStorage.getItem('eisen.session')&&JSON.parse(localStorage.getItem('eisen.session'))));
 await reg(' Gross@Test.DE ');t=await text();ok('Leerzeichen und Großbuchstaben stören nicht',/an gross@test\.de geschickt/.test(t)&&(await mails('gross@test.de')).length===1);
-ok('Hilfe nennt den echten Betreff, nicht nach einem Fehler',t.includes((await mails('gross@test.de'))[0].subject)&&!/Such sonst/.test(fehler));
+ok('Hilfe passt zum echten Betreff, nicht nach einem Fehler',(await mails('gross@test.de'))[0].subject.includes(/nach „([^“]+)“/.exec(t)[1].replace(/ EISEN$/,''))&&!/Such sonst/.test(fehler));
 if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/code-ok.png'});
 await p.click('[data-a=acResend]');await p.waitForFunction(()=>/schon unterwegs/.test(document.querySelector('#acErr').textContent));ok('innerhalb einer Minute keine zweite Mail',(await mails('gross@test.de')).length===1);
 await fetch(B+'skip?s=70');await p.click('[data-a=acResend]');await p.waitForSelector('text=Code gesendet');const m=await mails('gross@test.de');ok('danach kommt ein neuer Code',m.length===2);
