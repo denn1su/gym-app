@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='12';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='13';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -395,6 +395,10 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 @keyframes rein{from{transform:translate(62px,27px);opacity:0}}
 .seite{font-size:16px;font-weight:600;color:var(--mu);text-align:center;margin:4px 0 6px}
 .hint{background:var(--s1);padding:12px 14px;font-size:15px;margin:12px 0}
+.ein{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 12px;background:var(--s1);border-top:1px solid var(--line);text-align:left;font-size:16px;line-height:1.3}.ein>.grow{min-width:0;display:flex;flex-wrap:wrap;gap:1px 14px;overflow-wrap:anywhere}.ein .grow span{min-width:0}.ein b{font-weight:700;font-size:18px}.ein svg.i{flex:none;width:18px;height:18px;color:var(--acc)}.ein.leer{color:var(--acc);font-size:15px;font-weight:700}
+.einb{height:min(230px,23vh);margin-top:14px;text-align:center}.einb>*{height:100%;width:auto;max-width:100%;display:inline-block}
+.einf{column-gap:16px}.einf .stepper{grid-template-columns:44px minmax(0,1fr) 44px;gap:0}.einf .stepper input{font-size:28px;text-overflow:ellipsis}
+@media (max-height:699px){.tr .ein.leer{display:none}.tr .ein{min-height:44px;padding-top:4px;padding-bottom:4px}}
 .coach{background:var(--a);border-radius:4px;padding:9px 14px 11px;margin:0 0 12px;font-size:16px;line-height:1.35}.coach:empty{display:none}.coach.unten{margin:10px 0 0}.coach small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:1px}.coach p+p{margin-top:4px;font-size:15px}.coach .btn{margin-top:9px;min-height:44px;background:var(--c);color:var(--on)}
 .coz{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 12px;align-items:center;background:var(--a);border-radius:4px;padding:12px 16px 12px 10px;margin-top:18px}.coz .kilo{width:76px}.coz b{display:block;font-size:18px;line-height:1.25}.coz p{font-size:15px;line-height:1.35;margin-top:3px}.coz .kn{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-left:6px}
 @media (max-height:699px){.coach{padding:6px 12px 7px;margin-bottom:8px;font-size:15px}.coach small{display:none}}
@@ -942,7 +946,7 @@ const tag=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth
 const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
 // Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
 // Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
-const FREITEXT=new Set(['name','planName','note','mit','marke']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr','saetzeT','edT']);
+const FREITEXT=new Set(['name','planName','note','mit','marke','sitz','lehne','polster','kabel','ablage','sicher','bank','griff','fuss','sonst']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr','saetzeT','edT']);
 function clean(v,k){
   if(Array.isArray(v))return v.map(x=>clean(x,k));
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
@@ -950,6 +954,11 @@ function clean(v,k){
   if(FREITEXT.has(k))return typeof v==='string'?v.slice(0,2000):'';
   if(typeof v==='string')return v.replace(/[<>"'`&]/g,'');
   return v===undefined?null:v;
+}
+// Geräte-Notizen einer Übung (ein): kurze Texte je Einstellung. Ohne eine einzige bleibt nichts übrig.
+function einOk(q){
+  const o={};if(q&&typeof q==='object'&&!Array.isArray(q))for(const k of Object.keys(q).slice(0,12)){const v=q[k];if(/^[a-z]{2,10}$/.test(k)&&typeof v==='string'&&v.trim())o[k]=v.trim().slice(0,k==='sonst'?60:20)}
+  return Object.keys(o).length?o:null;
 }
 const objs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
 // Dauer eines Trainingstags: Sätze mal Minuten von Satzstart zu Satzstart
@@ -1001,7 +1010,7 @@ function migrate(s){
   const alt=set.setMin===undefined;
   s.settings=Object.assign(f.settings,set);s.settings.setMin=Math.max(1,Math.min(15,s.settings.setMin));s.settings.plates=s.settings.plates.filter(x=>typeof x==='number'&&x>0);s.settings.tplWeg=s.settings.tplWeg.filter(x=>typeof x==='string').slice(0,50);{const q=s.settings.kilo;s.settings.kilo={f:String(q.f||'').slice(0,20),k:(Array.isArray(q.k)?q.k:[]).filter(x=>typeof x==='string'&&x.length<30).slice(0,10)}}s.settings.bild=RKTEIL.filter(k=>s.settings.bild.includes(k));
   {const q=s.coach&&typeof s.coach==='object'&&!Array.isArray(s.coach)?s.coach:{},z=k=>Number.isFinite(q[k])&&q[k]>0&&q[k]<1e14?q[k]:0;s.coach={von:z('von'),bis:z('bis'),spaeter:z('spaeter'),ruhe:z('ruhe')};if(s.coach.bis-s.coach.von>8*DAY)s.coach.von=s.coach.bis=0}
-  s.exercises=s.exercises.filter(e=>e.id&&e.name);
+  s.exercises=s.exercises.filter(e=>e.id&&e.name);s.exercises.forEach(e=>{if(e.ein===undefined)return;const x=einOk(e.ein);if(x)e.ein=x;else delete e.ein});
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3));if(i.saetze){i.saetze=objs(i.saetze).slice(0,50);i.saetze.forEach(x=>{if(!'NWDF'.includes(x.type||'-'))x.type='N';if(x.drops)x.drops=objs(x.drops)})}})})});
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops)})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
   s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
@@ -2094,6 +2103,18 @@ const gerOf=e=>{
     :has(/klimmz|dips|liegest|hyperext|hängend|roller|plank|sit-?up|pull-?up|chin-?up|push-?up|leg raise|burpee/i)?'kg'
     :has(/langhantel|\blh\b|kniebeuge|kreuzheben|hip thrust|bankdrücken|rudern|barbell|squat|deadlift|bench|\brow/i)?'lh':'';
 };
+/* ---- Geräte-Notizen ----
+   Sitzhöhe, Griff und andere Einstellungen am Gerät. Sie stehen an der Übung (ein) und gelten deshalb in jedem Plan und jedem Training.
+   Freunde bekommen sie nie: Pläne, Einladungen und Freigaben nehmen von einer Übung nur Name und Muskel mit.
+   EIN: langer Name, kurzer Name, z = Wert mit Plus und Minus. EINFUER: was es an welchem Gerät (gerOf) gibt. Neue Einstellung: auch in FREITEXT ergänzen. */
+const EIN={sitz:[$t('Sitzhöhe'),$t('Sitz'),1],lehne:[$t('Rückenlehne'),$t('Lehne'),1],polster:[$t('Polster'),$t('Polster'),1],kabel:[$t('Höhe vom Kabel'),$t('Kabel'),1],ablage:[$t('Höhe der Ablage'),$t('Ablage'),1],sicher:[$t('Sicherung'),$t('Sicherung'),1],bank:[$t('Lehne der Bank'),$t('Bank','Gerät'),1],griff:[$t('Griff'),$t('Griff')],fuss:[$t('Füße'),$t('Füße')]};
+const EINFUER={st:['sitz','lehne','polster','kabel','griff','fuss'],ma:['sitz','lehne','polster','ablage','griff','fuss'],lh:['ablage','sicher','bank','griff'],sz:['bank','griff'],kh:['bank','griff'],tb:['griff','fuss'],kg:['griff','polster']};
+const EINPH={griff:$t('z. B. eng'),fuss:$t('z. B. Mitte')};
+// Maschinen haben fast immer etwas einzustellen, dort bietet das Training es von selbst an
+const einGer=e=>['st','ma',''].includes(gerOf(e));
+const einTeile=e=>[...Object.keys(EIN).filter(k=>e.ein&&e.ein[k]).map(k=>[EIN[k][1],e.ein[k]]),...(e.ein&&e.ein.sonst?[['',e.ein.sonst]]:[])];
+const einTxt=e=>einTeile(e).map(x=>x.filter(Boolean).join(' ')).join(', ');
+const einZeile=e=>{const l=einTeile(e);return l.length||einGer(e)?$t`<button class="ein${l.length?'':' leer'}" data-a="einAuf" data-v="${esc(e.id)}"><span class="grow">${l.length?`<span class="vh">${$t('Geräte-Notizen')}: </span>`+l.map(([n,v])=>`<span>${n?n+' ':''}<b>${esc(v)}</b></span>`).join(' '):$t('Sitzhöhe und Griff merken')}</span>${ic(l.length?'edit':'plus')}</button>`:''};
 const SZ=10,barOf=g=>g==='lh'?S.settings.bar:g==='sz'?SZ:0;
 function wPos(){
   const c=S.current,n=c.entries.length;
@@ -2161,7 +2182,7 @@ let gerH=0;
 const gerVoll=k=>k?innerHeight<700?170:230:innerHeight<700?100:170;
 function gerPasst(){
   const b=$('.fertig'),w=$('.wbar'),x=$('#rod .bild'),q=wPos();if(!b||!w||!x||!q)return;
-  const kilo=x.querySelector('.ueb'),jetzt=(kilo?x.closest('.ger'):x).offsetHeight-(kilo&&innerHeight>699?x.nextElementSibling.offsetHeight:0),frei=w.getBoundingClientRect().top-10-(b.getBoundingClientRect().bottom+scrollY-jetzt),h=Math.max(kilo?126:50,Math.min(gerVoll(kilo),Math.floor(frei)));
+  const kilo=x.querySelector('.ueb'),jetzt=(kilo?x.closest('.ger'):x).offsetHeight-(kilo&&innerHeight>699?x.nextElementSibling.offsetHeight:0),frei=w.getBoundingClientRect().top-10-(b.getBoundingClientRect().bottom+scrollY-jetzt),h=Math.max(kilo?126:$('.tr .ein:not(.leer)')?36:50,Math.min(gerVoll(kilo),Math.floor(frei)));
   if(h!==jetzt){gerH=h;wSync()}
 }
 // Reicht der Platz trotzdem nicht, steht Ferritos Vorschlag unter dem Knopf statt darüber
@@ -2217,7 +2238,7 @@ function vWorkout(){
     const tgt=en.repMax?$t`Ziel ${en.sets.filter(isWork).length} × ${rng(en)}`:S.settings.timer?$t`Pause ${mmss(en.rest)}`:'';
     const sg=suggest(G,it);
     h+=$t`<div class="exh">${head('h1',na(e.name).replace(/\s*\((Langhantel|Kurzhantel|Maschine|SZ|barbell|dumbbell|machine|EZ bar)\)$/i,''),54,84)}<button class="ib" data-a="exMenu" data-e="${ei}" aria-label="Übungs-Optionen">${ic('more')}</button></div>${technik(en.exId)?$t`<button class="sogeht" data-a="exTech" data-v="${esc(en.exId)}" aria-label="So geht die Übung"><span>${ic('hilfe')}So geht’s</span></button>`:''}`;
-    h+=`<div id="rod">${geraet(e,x.w)}</div>`;
+    h+=`<div id="rod">${geraet(e,x.w)}</div>${einZeile(e)}`;
     h+=$t`<div class="satz"><h2 class="d">Satz ${si+1} von ${en.sets.length}</h2><span>${tgt}</span></div>`;
     if(S.settings.coach)h+=`<div class="coach" id="coach">${coachHtml(en,ei,si)}</div>`;
     else if(sg&&sg.up&&!all)h+=$t`<p class="sm b" style="margin:-2px 0 10px">Letztes Mal alles geschafft. Heute ${fw(sg.w)} kg.</p>`;
@@ -3105,7 +3126,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()]]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -3302,12 +3323,13 @@ A.editItem=d=>{
   const num=(k,p,f,x,ph)=>$t`<input class="num" data-z="${k}.${p}.${f}" inputmode="${f==='w'?'decimal':'numeric'}" value="${x[f]==null||(f==='w'&&!x.w)?'':fw(x[f])}" placeholder="${ph}" aria-label="Satz ${k+1}, ${f==='w'?$t('Gewicht in kg'):$t('Wiederholungen')}">`;
   const draw=()=>{
     const it=hol(),t=tagJetzt();if(!it)return '';const ii=t.items.indexOf(it),en=mkEntry(it.exId,it),l=fuerPlan(en),offen=!!$('#ieb details[open]');
-    return $t`<div class="mu" style="margin:-4px 0 6px">${esc(na(e.muscle))}</div>${eigeneUeb(e.id)?$t`<button class="link" data-a="exEdit" data-v="${esc(e.id)}">Name ändern oder löschen</button>`:''}${technik(e.id)?$t`<details class="mehr" ${offen?'open':''}><summary>So geht die Übung${ic('down')}</summary>${techTxt(e.id)}</details>`:''}<div class="field"><span>Sätze</span><div class="stepper"><button data-ie="sets" data-v="-1" aria-label="Ein Satz weniger">−</button><input class="num" readonly value="${it.sets}" aria-label="Zahl der Sätze"><button data-ie="sets" data-v="1" aria-label="Ein Satz mehr">+</button></div></div><div class="ps k" aria-hidden="true"><span></span><span>Satzart</span><span>kg</span><span>Wdh.</span></div>${l.map((x,k)=>parts(x).map((y,q)=>`<div class="ps"><span class="b">${q?'+':k+1}</span>${q?$t('<span class="mu sm">im selben Satz</span>'):$t`<select data-art="${k}" aria-label="Satz ${k+1}, Satzart">${Object.entries(TYPE).map(([v,n])=>`<option value="${v}" ${x.type===v?'selected':''}>${n}</option>`).join('')}</select>`}${num(k,q,'w',y,'–')}${num(k,q,'r',y,planR(en,k,q))}</div>`).join('')).join('')}<div class="two"><div class="field"><span>Wdh. von</span><div class="stepper"><button data-ie="repMin" data-v="-1">−</button><input class="num" readonly value="${it.repMin}"><button data-ie="repMin" data-v="1">+</button></div></div><div class="field"><span>Wdh. bis</span><div class="stepper"><button data-ie="repMax" data-v="-1">−</button><input class="num" readonly value="${it.repMax}"><button data-ie="repMax" data-v="1">+</button></div></div></div>${S.settings.timer?$t`<div class="field"><span>Pause</span><div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${it.rest===v?'on':''}" data-ir="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<label class="field"><span>Notiz</span><input id="ieN" maxlength="60" value="${esc(en.note)}" placeholder="z. B. Sitzhöhe 4, enger Griff"></label><div class="row" style="margin-top:18px;gap:8px">${ii>0?$t`<button class="btn sm" data-im="-1" aria-label="nach oben">${ic('up')}</button>`:''}${ii<t.items.length-1?$t`<button class="btn sm" data-im="1" aria-label="nach unten">${ic('down')}</button>`:''}<button class="btn sm bad" data-idel="1">${ic('trash')} Entfernen</button><button class="btn sm pri grow" data-a="close">Fertig</button></div>`;
+    return $t`<div class="mu" style="margin:-4px 0 6px">${esc(na(e.muscle))}</div>${eigeneUeb(e.id)?$t`<button class="link" data-a="exEdit" data-v="${esc(e.id)}">Name ändern oder löschen</button>`:''}${technik(e.id)?$t`<details class="mehr" ${offen?'open':''}><summary>So geht die Übung${ic('down')}</summary>${techTxt(e.id)}</details>`:''}<div class="field"><span>Sätze</span><div class="stepper"><button data-ie="sets" data-v="-1" aria-label="Ein Satz weniger">−</button><input class="num" readonly value="${it.sets}" aria-label="Zahl der Sätze"><button data-ie="sets" data-v="1" aria-label="Ein Satz mehr">+</button></div></div><div class="ps k" aria-hidden="true"><span></span><span>Satzart</span><span>kg</span><span>Wdh.</span></div>${l.map((x,k)=>parts(x).map((y,q)=>`<div class="ps"><span class="b">${q?'+':k+1}</span>${q?$t('<span class="mu sm">im selben Satz</span>'):$t`<select data-art="${k}" aria-label="Satz ${k+1}, Satzart">${Object.entries(TYPE).map(([v,n])=>`<option value="${v}" ${x.type===v?'selected':''}>${n}</option>`).join('')}</select>`}${num(k,q,'w',y,'–')}${num(k,q,'r',y,planR(en,k,q))}</div>`).join('')).join('')}<div class="two"><div class="field"><span>Wdh. von</span><div class="stepper"><button data-ie="repMin" data-v="-1">−</button><input class="num" readonly value="${it.repMin}"><button data-ie="repMin" data-v="1">+</button></div></div><div class="field"><span>Wdh. bis</span><div class="stepper"><button data-ie="repMax" data-v="-1">−</button><input class="num" readonly value="${it.repMax}"><button data-ie="repMax" data-v="1">+</button></div></div></div>${S.settings.timer?$t`<div class="field"><span>Pause</span><div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${it.rest===v?'on':''}" data-ir="${v}">${mmss(v)}</button>`).join('')}</div></div>`:''}<label class="field"><span>Notiz</span><input id="ieN" maxlength="60" value="${esc(en.note)}" placeholder="z. B. langsam ablassen"></label><div class="field"><span>Geräte-Notizen</span><button class="ein" data-ein="1"><span class="grow">${esc(einTxt(exById(e.id)))||$t('Sitzhöhe und Griff merken')}</span>${ic('edit')}</button></div><div class="row" style="margin-top:18px;gap:8px">${ii>0?$t`<button class="btn sm" data-im="-1" aria-label="nach oben">${ic('up')}</button>`:''}${ii<t.items.length-1?$t`<button class="btn sm" data-im="1" aria-label="nach unten">${ic('down')}</button>`:''}<button class="btn sm bad" data-idel="1">${ic('trash')} Entfernen</button><button class="btn sm pri grow" data-a="close">Fertig</button></div>`;
   };
   sheet(esc(na(e.name)),`<div id="ieb">${draw()}</div>`,()=>render());
   const box=$('#ieb');let gleich=[];
   box.addEventListener('click',ev=>{
     const b=ev.target.closest('button'),it=hol();if(!b||b.dataset.a)return;if(!it){closeSheet();return}
+    if(b.dataset.ein){einForm(e.id,()=>{const t=tagJetzt(),i=t?t.items.findIndex(x=>x.id===id):-1;if(i>=0)A.editItem({d:d.d,i})});return}
     if(b.dataset.ie){
       const k=b.dataset.ie,v=Math.max(1,Math.min(k==='sets'?12:100,it[k]+(+b.dataset.v)));
       if(k==='sets'){const l=stand(it);if(v<l.length)l.length=v;while(l.length<v){const y=l[l.length-1];l.push({w:y.type==='W'?null:y.w,r:null,type:y.type==='W'?'N':y.type})}fertig(it,l)}
@@ -3385,8 +3407,36 @@ const rekJetzt=id=>prsVon(S.current,S.workouts.length,new Set([id])).sort((a,b)=
 function markDone(en,s){s.done=true;S.settings.hintSeen=true;if(s.w==null)s.w=0;save();if(S.settings.timer)startTimer(en.rest);vib(30);render()}
 A.exEq=d=>{const e=exById(d.v),g=gerOf(e);sheet($t('Gerät'),$t`<p class="mu" style="margin-bottom:8px">Womit machst du ${esc(na(e.name))}? Die App merkt es sich für diese Übung.</p><div class="menu">${Object.entries(GER).map(([k,l])=>`<button data-a="exEqSet" data-v="${esc(e.id)}" data-k="${k}" ${k===g?'aria-current="true"':''}><span class="grow">${l}</span>${k===g?ic('check'):''}</button>`).join('')}</div>`)};
 A.exEqSet=d=>{const e=S.exercises.find(x=>x.id===d.v);if(e&&GER[d.k]){e.eq=d.k;save()}closeSheet(true);render()};
-A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(na(exById(en.exId).name)),$t`<div class="menu"><button data-a="exNote" data-e="${ei}">${ic('edit')}${en.note?$t('Notiz bearbeiten'):$t('Notiz hinzufügen')}</button>${S.settings.timer?$t`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>${ei>0?$t`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?$t`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
-A.exNote=async d=>{closeSheet(true);const v=await input($t('Notiz'),cur(d).note,$t('z. B. Sitzhöhe 4, enger Griff'));if(v===null)return;cur(d).note=v;save();render()};
+// Geräte-Notizen einer Übung ändern. nach: wohin es danach geht, sonst bleibt die Seite.
+function einForm(id,nach){
+  const e=exById(id),q=e.ein||{},l=Object.keys(EIN).filter(k=>q[k]||(EINFUER[gerOf(e)]||EINFUER.st).includes(k));
+  const feld=k=>{const[n,,z]=EIN[k],i=`<input data-k="${k}" maxlength="20" autocomplete="off" value="${esc(q[k]||'')}" aria-label="${n}" placeholder="${z?'–':EINPH[k]}">`;return `<div class="field"><span>${n}</span>${z?$t`<div class="stepper"><button data-st="-1" aria-label="${n} niedriger">${ic('minus')}</button>${i}<button data-st="1" aria-label="${n} höher">${ic('plus')}</button></div>`:i}</div>`};
+  const d=sheet(esc(na(e.name)),$t`<p class="mu">Gilt für diese Übung in jedem Plan. Du siehst es bei jedem Training.</p><div class="two einf">${l.map(feld).join('')}</div><label class="field"><span>Sonst noch</span><input data-k="sonst" maxlength="60" autocomplete="off" value="${esc(q.sonst||'')}" placeholder="z. B. zweites Gerät von links"></label><button class="btn pri full" style="margin-top:18px" id="einOk">Speichern</button>`,nach);
+  bewahren();
+  d.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-st]');if(!b)return;
+    // Zahlen zählen, Buchstaben gehen im Alphabet weiter, anderes bleibt, wie es ist
+    const i=b.parentNode.querySelector('input'),v=i.value.trim(),s=+b.dataset.st;
+    if(!v){if(s>0)i.value='1'}
+    else if(/^\d{1,4}([.,]\d)?$/.test(v)){const n=Math.round((parseFloat(v.replace(',','.'))+s)*10)/10;i.value=n<0||n===0&&s<0&&v==='1'?'':fw(n)}
+    else if(/^[a-z]$/i.test(v)){const c=String.fromCharCode(v.charCodeAt(0)+s);if(/[a-z]/i.test(c))i.value=c}
+  });
+  $('#einOk').onclick=()=>{
+    const x=S.exercises.find(y=>y.id===id),n={...(x&&x.ein)};d.querySelectorAll('[data-k]').forEach(i=>{n[i.dataset.k]=i.value});
+    if(x){const o=einOk(n);if(o)x.ein=o;else delete x.ein;save()}
+    closeSheet(true);render();if(nach)nach();toast($t('Gemerkt'));
+  };
+}
+A.einAuf=d=>einForm(d.v,d.z?()=>A.einListe():null);
+// Alle Übungen mit Geräte-Notizen, darunter die Maschinen aus den aktiven Plänen und dem laufenden Training, bei denen noch nichts steht
+A.einListe=()=>{
+  const mit=S.exercises.filter(e=>!e.weg&&einTeile(e).length).sort((a,b)=>na(a.name).localeCompare(na(b.name),$t.s)),ids=[...(S.current?S.current.entries:[]),...aktivePlaene().flatMap(p=>p.days.flatMap(t=>t.items))].map(x=>x.exId);
+  const ohne=[...new Set(ids)].map(id=>S.exercises.find(e=>e.id===id)).filter(e=>e&&!e.weg&&!einTeile(e).length&&einGer(e)),z=e=>`<button class="li" data-a="einAuf" data-v="${esc(e.id)}" data-z="1"><span class="grow"><b>${esc(na(e.name))}</b>${e.ein?`<small>${esc(einTxt(e))}</small>`:''}</span>${ic(e.ein?'edit':'plus')}</button>`;
+  sheet($t('Geräte-Notizen'),$t`<p class="mu">Merk dir Sitzhöhe, Griff und was du sonst einstellst. Nur du siehst das.</p>${mit.length?`<div class="list" style="margin-top:10px">${mit.map(z).join('')}</div>`:kilo('kettle','kilo kl')}${ohne.length?$t`<h4 class="lbl">Noch ohne Notiz</h4><div class="list">${ohne.map(z).join('')}</div>`:''}<button class="btn full" style="margin-top:18px" data-a="einNeu">${ic('plus')}Andere Übung</button>`);
+};
+A.einNeu=()=>pickExercise(id=>einForm(id,()=>A.einListe()));
+A.exMenu=d=>{const ei=+d.e;const n=S.current.entries.length;const en=S.current.entries[ei];sheet(esc(na(exById(en.exId).name)),$t`<div class="menu"><button data-a="einAuf" data-v="${esc(en.exId)}">${ic('sliders')}Geräte-Notizen</button><button data-a="exNote" data-e="${ei}">${ic('edit')}${en.note?$t('Notiz bearbeiten'):$t('Notiz hinzufügen')}</button>${S.settings.timer?$t`<button data-a="exRest" data-e="${ei}">${ic('timer')}Pause ändern (${mmss(en.rest)})</button>`:''}<button data-a="exSwap" data-e="${ei}">${ic('copy')}Übung tauschen</button>${ei>0?$t`<button data-a="exMove" data-e="${ei}" data-v="-1">${ic('up')}Nach oben</button>`:''}${ei<n-1?$t`<button data-a="exMove" data-e="${ei}" data-v="1">${ic('down')}Nach unten</button>`:''}<button data-a="exHist" data-e="${ei}">${ic('stats')}Fortschritt ansehen</button><button class="bad" data-a="exDel" data-e="${ei}">${ic('trash')}Übung entfernen</button></div>`)};
+A.exNote=async d=>{closeSheet(true);const v=await input($t('Notiz'),cur(d).note,$t('z. B. langsam ablassen'));if(v===null)return;cur(d).note=v;save();render()};
 A.exRest=d=>{const en=cur(d);sheet($t('Pause'),`<div class="chips">${[45,60,90,120,150,180,240,300].map(v=>`<button class="chip ${en.rest===v?'on':''}" data-a="exRestSet" data-e="${d.e}" data-v="${v}">${mmss(v)}</button>`).join('')}</div>`)};
 A.exRestSet=d=>{cur(d).rest=+d.v;save();closeSheet(true);render()};
 A.exSwap=async d=>{closeSheet(true);const en0=cur(d);if(en0.sets.some(s=>s.done)&&!await ask($t('Die abgehakten Sätze dieser Übung gehen beim Tauschen verloren.'),$t('Tauschen'),true))return;pickExercise(id=>{const en=cur(d);const ne=mkHeute(id,en.repMax?{id:itemIdOf(en),sets:en.sets.length,repMin:en.repMin,repMax:en.repMax,rest:en.rest}:null,S.current.leicht,!!en.repMax);S.current.entries[+d.e]=ne;UI.si=null;save();render()})};
@@ -4552,6 +4602,9 @@ const TOUR=[
   {id:'training',t:$t('Trainieren'),x:[$t('Ferrito sagt dir vor jedem Satz, was heute drin ist.'),$t('Satz geschafft? Tipp auf „Satz fertig“.'),$t('Ferrito macht dir die Übung vor. Mehr steht unter „So geht’s“.')],
     b:()=>$t`<div class="coach" style="margin:0"><small>Ferrito</small><p><b>Letztes Mal 60 kg × 10 geschafft.</b> Heute ${fw(62.5)} kg × 8.</p></div><div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10',fw(62.5)+' × 10','done')}${tourSatz(2,'60 kg × 9',fw(62.5)+' × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:$t('Training aussuchen'),geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
+  {id:'geraete',t:$t('Geräte-Notizen'),x:[$t('Tipp im Training auf „Sitzhöhe und Griff merken“ oder oben auf die drei Punkte.'),$t('Beim nächsten Mal steht es unter dem Bild, alles zusammen unter „Mehr“.')],
+    b:()=>$t`<div class="ein"><span class="grow">${[[EIN.sitz[1],'4'],[EIN.lehne[1],'2'],[EIN.griff[1],$t('eng')]].map(([n,v])=>`<span>${n} <b>${v}</b></span>`).join(' ')}</span>${ic('edit')}</div><div class="einb">${kilo('stark','')}</div>`,
+    k:$t('Notizen öffnen'),geh:()=>{go('home');A.einListe()}},
   {id:'plaene',t:$t('Pläne'),x:[$t('Nimm eine Vorlage oder bau deinen eigenen Plan.'),$t('Tipp im Plan auf eine Übung, um Sätze, Satzart und Gewicht zu ändern.'),$t('„Neuer Plan“ legt noch einen an. Vorlagen wischst du nach links weg.')],
     b:()=>`<div class="kach">${[[$t('Push'),'brust',3],[$t('Pull'),'ruecken',0],[$t('Beine'),'beine',2],[$t('Ganzkörper'),'koerper',4]].map(([name,icon,ton])=>kachel({name,icon,ton,days:[]},true,'div')).join('')}</div>`,
     k:$t('Pläne ansehen'),geh:()=>go('plans')},
@@ -7226,7 +7279,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-15';
+const NEU = '2026-12-31-16';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
