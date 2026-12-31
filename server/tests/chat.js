@@ -67,7 +67,7 @@ ok('Inhalt verschlüsselt nach RFC 8291',klar.b==='Bin im Gym'&&p1.headers['Cont
 const cdp=await b.context().newCDPSession(b);let sw='';cdp.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(r=>sw=r.registrationId));await cdp.send('ServiceWorker.enable');await bis(()=>sw);
 const push=x=>cdp.send('ServiceWorker.deliverPushMessage',{origin:B.slice(0,-1),registrationId:sw,data:JSON.stringify(x)}),da=()=>b.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(n=>({t:n.title,b:n.body,go:n.data.go})));
 await push(klar);ok('Mitteilung zeigt Name und Text',await bis(async()=>(await da()).some(n=>n.t==='anna'&&n.b==='Bin im Gym'&&n.go==='chat:'+a.uid)));
-await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text',await bis(async()=>{const l=await da();return l.some(n=>n.t==='Eisento'&&n.b==='Neue Nachricht')&&!l.some(n=>/Ich bin/.test(n.b))}));
+await push({s:'erfunden',b:'Ich bin Anna'});ok('unbekannter Absender: ohne Text',await bis(async()=>{const l=await da();return l.some(n=>n.t==='EISENTO'&&n.b==='Neue Nachricht')&&!l.some(n=>/Ich bin/.test(n.b))}));
 await b.goto(B+'?z='+encodeURIComponent('chat:'+a.uid));await b.waitForSelector('text=Bin im Gym');ok('Tipp öffnet den Chat und räumt die Mitteilung weg',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 await push(klar);ok('Chat schon offen: späte Mitteilung verschwindet von selbst',await bis(async()=>!(await da()).some(n=>n.t==='anna')));
 // Andere Mitteilungen verschwinden, sobald das Zugehörige offen ist, und keine vorher

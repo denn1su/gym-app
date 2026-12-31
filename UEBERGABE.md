@@ -1,4 +1,4 @@
-# Übergabe: Eisento (Gym-App)
+# Übergabe: EISENTO (Gym-App)
 
 **Stand: 31.12.2026**
 
@@ -176,6 +176,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ### Worauf man achten muss
 
+- Schreibweise: **EISENTO** im Logo, in Überschriften, als App-Name und in Titeln von Mitteilungen, **Eisento** im Fließtext.
 - Namen: Die App hieß bis 31.12.2026 EISEN, das Maskottchen Kilo. Im Code stehen die alten Namen weiter (`window.EISEN`, `eisen.*`, `kilo()`, `meinKilo`, `img/kilo/`), ebenso `EISEN1:` und `EISENBACKUP1:`. **Nicht umbenennen**, sonst gehen Trainings, Anmeldungen, Codes und Sticker verloren. Auf den fertigen Bildern für Geräte ohne 3D (`img/kilo/start-*`) steht noch „EISEN“.
 - Abstand oben: iOS zeichnet bei installierten Apps ab Version 26 den oberen Rand weich, tiefer als die Statusleiste (gemessen auf einem Handy mit 390 Punkten Breite: bis 82 bei 47). `--ob` sagt, ab wo oben etwas stehen darf, gesetzt über `html.weich`. Neue Köpfe und Fenster ganz oben beginnen mit `max(var(--st) + …px, var(--ob))`. Auf Android und im Browser ist `--ob` null. Prüft `server/tests/abstand.js`.
 - Android zeigt Adressleiste und Browser-Symbol an Mitteilungen, solange Eisento nicht richtig installiert ist. Das kann nur Chrome (auf Samsung-Handys auch Samsung Internet), andere Browser legen Verknüpfungen an ([web.dev](https://web.dev/learn/pwa/installation)). Chrome und installierte App teilen sich den Speicher, ein anderer Browser hat einen eigenen. Geht beim Installieren die Erlaubnis für Mitteilungen verloren, fragt `pushFragen()` in der App noch einmal. Prüft `server/tests/installieren.js`.
@@ -309,6 +310,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 31.12.2026: Schreibweise des Namens: EISENTO in Logo, Überschriften, App-Name und Titeln von Mitteilungen, Eisento im Fließtext. Keine Änderung bei Google nötig
 - 31.12.2026: Die App schickt dem Mail-Skript ihre Sprache mit, damit englische Nutzer englische E-Mails bekommen. Kein Fehler mehr, wenn man das Training verlässt, während Ferrito in 3D noch lädt. Keine Änderung bei Google nötig
 - 31.12.2026: Neue Namen: Die App heißt Eisento (vorher EISEN), das Maskottchen Ferrito (vorher Kilo). Geändert sind alle sichtbaren Texte in beiden Sprachen, Tour, Einrichtung, Mitteilungen und Manifest. Adresse, Zeichen „E“, Speicherschlüssel, Codes und Namen im Code bleiben. Die Namen auf den Hantelscheiben der Startseite sind auch neu
 - 31.12.2026: Neues Mail-Skript bei Google eingefügt (Version 7, wie in `server/Code.gs`, Datei `Eisen7.gs`). Melden, Blockieren und die Meldungen im Admin-Bereich laufen damit über den Server
