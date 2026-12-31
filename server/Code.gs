@@ -1,4 +1,4 @@
-// EISEN: verschickt Codes und Freigabe-Mails und löscht Konten. Läuft als Google Apps Script
+// Eisento: verschickt Codes und Freigabe-Mails und löscht Konten. Läuft als Google Apps Script
 // im Google-Konto der App. Hier stehen keine Geheimnisse, die Rechte kommen vom Konto selbst.
 //
 // Funktionen ohne "_" am Ende kann jeder Besucher der Freigabe-Seite aufrufen.
@@ -11,6 +11,25 @@ const DB = 'https://firestore.googleapis.com';
 const CODE_SEC = 600, MAX_TRIES = 5, MAX_CODES = 5, WAIT_DAYS = 7;
 // Mails für alle zusammen, getrennt für neue Konten (c), vergessene Passwörter (p) und Meldungen (m). Gmail erlaubt 100 am Tag.
 const PER_DAY = { c: 50, p: 20, m: 10 }, PER_HOUR = { c: 20, p: 10, m: 5 }, MAX_OPEN = 30;
+
+// Mails an Nutzer in der Sprache, die ihre App mitschickt (l), sonst auf Deutsch. Mails an den Betreiber und die Freigabe-Seite sind immer deutsch.
+const MAILS = {
+  de: {
+    neu: 'Dein Code für Eisento', passwort: 'Eisento: Code für dein neues Passwort',
+    code: ['Dein Code: ', '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du das nicht warst, kannst du diese Mail ignorieren.'],
+    ja: ['Willkommen bei Eisento', 'Dein Konto wurde zugelassen. Öffne die App und lege dein Profil an.'],
+    nein: ['Deine Anmeldung bei Eisento', 'Deine Anmeldung wurde nicht zugelassen. Deine Daten wurden gelöscht.'],
+    weg: ['Dein Konto bei Eisento', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.']
+  },
+  en: {
+    neu: 'Your code for Eisento', passwort: 'Eisento: Code for your new password',
+    code: ['Your code: ', '\n\nIt is valid for 10 minutes. Don’t share it with anyone.\nIf this wasn’t you, you can ignore this email.'],
+    ja: ['Welcome to Eisento', 'Your account has been approved. Open the app and set up your profile.'],
+    nein: ['Your sign-up for Eisento', 'Your sign-up was not approved. Your data has been deleted.'],
+    weg: ['Your Eisento account', 'Your account was deleted by the operator, along with your profile, friendships and shared plans. The workouts on your device are kept.']
+  }
+};
+function sprache_(l) { return typeof l === 'string' && Object.prototype.hasOwnProperty.call(MAILS, l) ? l : 'de'; }
 
 // Einmal im Editor ausführen: richtet das tägliche Aufräumen ein und prüft die Verbindung.
 // Das Ergebnis steht im Ausführungsprotokoll.
@@ -52,7 +71,7 @@ function fail_(code) { const e = new Error(code); e.app = code; throw e; }
 function sendCode_(q) {
   const u = user_(q);
   if (u.emailVerified) return { ok: true };
-  mailCode_('c', 'c_' + u.localId, 'c_' + u.localId, u.email, 6, 'Dein Code für EISEN');
+  mailCode_('c', 'c_' + u.localId, 'c_' + u.localId, u.email, 6, 'neu', q.l);
   return { ok: true };
 }
 function checkCode_(q) {
@@ -79,13 +98,13 @@ function request_(q) {
     // Rest für die Antworten auf Anfragen aufheben
     if (MailApp.getRemainingDailyQuota() < 5) fail_('mail_limit');
     const token = random_(), h = hash_(token);
-    mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + name + ' möchte beitreten',
+    mail_(Session.getEffectiveUser().getEmail(), 'Eisento: ' + name + ' möchte beitreten',
       'E-Mail: ' + u.email + '\nWunschname: ' + name +
       '\n\nZulassen oder ablehnen:\n' + ScriptApp.getService().getUrl() + '?a=' + token +
       '\n\nDas Öffnen des Links entscheidet noch nichts. Ohne Antwort wird das Konto nach ' + WAIT_DAYS + ' Tagen gelöscht.' +
       '\nLeite diese Mail nicht weiter: Wer den Link hat, kann entscheiden.' +
       '\n\n----------\nAb hier schreibt der Bewerber selbst. Links wurden unbrauchbar gemacht.\n' + noLinks_(msg));
-    P.setProperty('r_' + h, JSON.stringify({ uid: u.localId, email: u.email, name: name, msg: msg }));
+    P.setProperty('r_' + h, JSON.stringify({ uid: u.localId, email: u.email, name: name, msg: msg, l: sprache_(q.l) }));
     P.setProperty('u_' + u.localId, h);
     return true;
   });
@@ -108,7 +127,7 @@ function sendReset_(q) {
   const e = email_(q.email), id = String(q.id || '').slice(0, 80);
   if (!budget_('p')) fail_('mail_limit');
   const u = byEmail_(e);
-  if (u) { try { mailCode_('p', 'p_' + u.localId, resetKey_(e, id), u.email, id ? 8 : 6, 'EISEN: Code für dein neues Passwort'); } catch (err) { if (!err.app) throw err; } }
+  if (u) { try { mailCode_('p', 'p_' + u.localId, resetKey_(e, id), u.email, id ? 8 : 6, 'passwort', q.l); } catch (err) { if (!err.app) throw err; } }
   return { ok: true };
 }
 // Gibt nach richtigem Code einen Einmal-Schlüssel zurück. Das neue Passwort geht direkt an Google, nie hierher.
@@ -178,10 +197,10 @@ function adminDelete_(q) {
   const b = boss_(q);
   return locked_(() => {
     const u = target_(q, b);
-    // Einen Admin löscht nur der Betreiber.
+    // Einen Admin löscht nur der Betreiber. Welche Sprache das Konto nutzt, ist hier nicht bekannt, die Mail nennt beide.
     if (isAdmin_(u) && !owner_(b)) fail_('not_allowed');
     erase_(u.localId, approved_(u));
-    if (u.emailVerified) try { mail_(u.email, 'Dein Konto bei EISEN', 'Dein Konto wurde vom Betreiber gelöscht, zusammen mit deinem Profil, deinen Freundschaften und geteilten Plänen. Die Trainings auf deinem Gerät bleiben erhalten.'); } catch (e) {}
+    if (u.emailVerified) try { mail_(u.email, MAILS.de.weg[0] + ' / ' + MAILS.en.weg[0], MAILS.de.weg[1] + '\n\n' + MAILS.en.weg[1]); } catch (e) {}
     return { ok: true };
   });
 }
@@ -254,7 +273,7 @@ function report_(q) {
   // Namen dürfen Punkte enthalten, daraus soll im Postfach kein Link werden.
   // Die Meldung ist gespeichert. Klappt die Nachricht darüber nicht, steht sie trotzdem im Admin-Bereich.
   try {
-    if (locked_(() => budget_('m', true))) mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + noLinks_(r.nt) + ' wurde gemeldet', 'Gemeldet von: ' + noLinks_(r.nf) + '\n\nGrund und Inhalt stehen in der App unter Profil > Einstellungen > Admin-Bereich.');
+    if (locked_(() => budget_('m', true))) mail_(Session.getEffectiveUser().getEmail(), 'Eisento: ' + noLinks_(r.nt) + ' wurde gemeldet', 'Gemeldet von: ' + noLinks_(r.nf) + '\n\nGrund und Inhalt stehen in der App unter Profil > Einstellungen > Admin-Bereich.');
   } catch (err) { console.error(err && err.stack || err); }
   melde_('a');
   return { ok: true };
@@ -292,10 +311,10 @@ function doGet(e) {
     'google.script.run.withSuccessHandler(m=>{document.getElementById("b").remove();document.getElementById("s").textContent=m})' +
     '.withFailureHandler(()=>{document.querySelectorAll("button").forEach(b=>b.disabled=false);document.getElementById("s").textContent="Das hat nicht geklappt. Bitte noch einmal."}).decide(T,ja)}' +
     'document.getElementById("y").onclick=()=>go(true);document.getElementById("n").onclick=()=>go(false)</script>' +
-    '<? } else { ?><h1>EISEN</h1><p>Hier ist nichts offen. Der Link wurde schon benutzt oder ist abgelaufen.</p><? } ?></body></html>');
+    '<? } else { ?><h1>Eisento</h1><p>Hier ist nichts offen. Der Link wurde schon benutzt oder ist abgelaufen.</p><? } ?></body></html>');
   t.r = r;
   t.token = r ? JSON.stringify(e.parameter.a) : '""';
-  return t.evaluate().setTitle('EISEN').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return t.evaluate().setTitle('Eisento').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 // Von der Freigabe-Seite aufgerufen. Der geheime Link aus der Mail ist die Berechtigung und gilt einmal.
 function decide(token, yes) {
@@ -307,15 +326,16 @@ function decide(token, yes) {
 }
 // Zulassen oder ablehnen, vom Link in der Mail oder aus dem Admin-Bereich. Nur innerhalb von locked_ aufrufen.
 function settle_(r, yes) {
+  const M = MAILS[sprache_(r.l)];
   if (yes === true) {
     rights_(r.uid, { approved: true });
     forget_(r.uid);
-    try { mail_(r.email, 'Willkommen bei EISEN', 'Dein Konto wurde zugelassen. Öffne die App und lege dein Profil an.'); } catch (e) {}
+    try { mail_(r.email, M.ja[0], M.ja[1]); } catch (e) {}
     return r.name + ' ist zugelassen.';
   }
   if (yes !== false) fail_('error');
   erase_(r.uid);
-  try { mail_(r.email, 'Deine Anmeldung bei EISEN', 'Deine Anmeldung wurde nicht zugelassen. Deine Daten wurden gelöscht.'); } catch (e) {}
+  try { mail_(r.email, M.nein[0], M.nein[1]); } catch (e) {}
   return 'Abgelehnt. Die Daten sind gelöscht.';
 }
 function read_(token) {
@@ -693,7 +713,7 @@ function random_() { return hash_(Utilities.getUuid() + Utilities.getUuid() + Ut
 
 function mail_(to, subject, text) {
   if (MailApp.getRemainingDailyQuota() < 1) fail_('mail_limit');
-  MailApp.sendEmail({ to: to, subject: subject, body: text, name: 'EISEN' });
+  MailApp.sendEmail({ to: to, subject: subject, body: text, name: 'Eisento' });
 }
 // Macht aus Adressen reinen Text, damit das Postfach daraus keinen Link baut.
 function noLinks_(s) { return s.replace(/:\/\//g, ': / /').replace(/[.。．｡](?=[^\s])/g, ' . ').replace(/@/g, ' at '); }
@@ -711,7 +731,7 @@ function budget_(kind, add) {
   return true;
 }
 // "who" begrenzt die Mails je Konto, unter "key" liegt der Code. Er gilt nur für genau diese Adresse.
-function mailCode_(kind, who, key, to, digits, subject) {
+function mailCode_(kind, who, key, to, digits, art, l) {
   const C = CacheService.getScriptCache();
   const code = String(parseInt(random_().slice(0, 12), 16) % Math.pow(10, digits)).padStart(digits, '0');
   locked_(() => {
@@ -723,7 +743,8 @@ function mailCode_(kind, who, key, to, digits, subject) {
     C.put('w' + who, '1', 60);
     C.put(key, JSON.stringify({ h: codeHash_(key, to, code), n: 0, exp: Date.now() + CODE_SEC * 1000 }), CODE_SEC);
   });
-  mail_(to, subject, 'Dein Code: ' + code + '\n\nEr gilt 10 Minuten. Gib ihn niemandem weiter.\nWenn du das nicht warst, kannst du diese Mail ignorieren.');
+  const M = MAILS[sprache_(l)];
+  mail_(to, M[art], M.code[0] + code + M.code[1]);
 }
 function codeHash_(key, email, code) { return hash_(key + '|' + String(email).toLowerCase() + '|' + code); }
 function useCode_(key, email, code) {

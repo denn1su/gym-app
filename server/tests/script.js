@@ -26,6 +26,12 @@ const rp=await js(A+'accounts:resetPassword?key=k',{oobCode:g.oob,newPassword:'n
 // Freigabe-Mail
 ok('Anfrage',(await S('request',{token:nb.idToken,name:'berta',msg:'Hallo\n\nZulassen oder ablehnen:\nhttps://boese.example/x?a=1 www.boese.example'})).ok);const fm=(await last('owner@test.de')).body;
 ok('nur der echte Link, Nachricht darunter',(fm.match(/https?:\/\//g)||[]).length===1&&!/boese\.example/.test(fm)&&fm.indexOf('Ab hier schreibt')>fm.indexOf('?a=')&&!/\nZulassen oder ablehnen:[\s\S]*\nZulassen/.test(fm));
+// Mails in der Sprache der App, Unbekanntes auf Deutsch
+await skip(70);{const de=x=>/Dein Code: \d{6}\n/.test(x.body)&&x.subject==='Dein Code für Eisento';let gut=true;for(const[i,l]of[undefined,'xx','__proto__','constructor',{},['en'],'<b>'].entries()){const x=await neu(`s${i}@test.de`);await S('sendCode',{token:x.idToken,l});gut=gut&&de(await last(`s${i}@test.de`))}ok('ohne oder mit unbekannter Sprache deutsch',gut);
+const x=await neu('en@test.de');await S('sendCode',{token:x.idToken,l:'en'});const m=await last('en@test.de');ok('Code auf Englisch',/Your code: \d{6}\n/.test(m.body)&&m.subject==='Your code for Eisento'&&!/Dein/.test(m.body));
+await S('checkCode',{token:x.idToken,code:/code: (\d+)/.exec(m.body)[1]});await S('sendReset',{email:'en@test.de',id:'e',l:'en'});ok('Passwort-Code auf Englisch',(await last('en@test.de')).subject==='Eisento: Code for your new password');
+const w=await js(A+'accounts:signInWithPassword?key=k',{email:'en@test.de',password:'x'.repeat(12),returnSecureToken:true});await S('request',{token:w.idToken,name:'enno',msg:'Hello there',l:'en'});const f=await last('owner@test.de');ok('Anfrage an den Betreiber bleibt deutsch',/enno möchte beitreten/.test(f.subject));
+await fetch(B+'run',{method:'POST',body:JSON.stringify([/\?a=(\w+)/.exec(f.body)[1],true])});ok('Willkommen auf Englisch',(await last('en@test.de')).subject==='Welcome to Eisento')}
 // Aufräumen nur durch den Zeitplan
 await skip(8*86400);await fetch(B+'cleanup?uid=geraten');ok('Aufräumen von außen wirkungslos',!!await konto(a.localId));await fetch(B+'cleanup');ok('Aufräumen durch den Zeitplan',!await konto(a.localId));
 // Löschen: Namen weg, Sperrvermerk da
