@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='15';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='16';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -4427,13 +4427,29 @@ A.fScan=async()=>{
     sag(e&&e.name==='NotAllowedError'?$t('Eisento darf die Kamera nicht benutzen. Erlaub sie in den Einstellungen deines Handys für diese App oder den Browser.'):e&&(e.name==='NotFoundError'||e.message==='ohne')?$t('Hier gibt es keine Kamera, die Eisento nutzen kann.'):$t('Der Scanner ließ sich nicht starten.'));
   }
 };
+// Produkte desselben Herstellers: Die ersten Ziffern eines Barcodes gehören der Firma. Handelsketten mit vielen Marken scheiden aus.
+function codeNah(c,o){
+  const l=PROD||[];let t=[];
+  if(c.length===13)for(const n of[9,8,7]){t=l.filter(x=>x.code.length===13&&x.code.startsWith(c.slice(0,n)));if(t.length)break}
+  // Biere ohne eigenen Barcode gehören zur Marke dazu. „Richtwert“ allein ist keine Marke, dann zählt das erste Wort im Namen.
+  const firma=x=>falt(x.marke===$t('Richtwert')?x.name:x.marke||x.name).split(/[ ,]/)[0],m=new Set(t.map(firma).filter(Boolean));
+  if(m.size>2||t.length>40)t=[];else t=[...t,...l.filter(x=>!x.code&&m.has(firma(x)))];
+  if(o&&!t.length)t=essSuchen(o.name+' '+o.marke).filter(x=>!istDish(x)).slice(0,8);
+  return[...new Set(t)].sort((a,b)=>a.name.localeCompare(b.name));
+}
+// Die Wahl merkt sich den Barcode, der nächste Scan findet sie sofort
+function codeWahl(c,l,o){
+  sheet($t('Welches ist es?'),$t`<p class="mu" style="margin-bottom:8px">Dieser Barcode ist noch neu. Tipp auf dein Produkt, beim nächsten Scan erkennt Eisento es sofort.</p><div id="cwL">${l.map((x,i)=>$t`<button class="row li" style="width:100%;text-align:left;min-height:58px" data-i="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(x.name)}</b><small class="num">${x.marke?esc(x.marke)+', ':''}${kcalT(x.kcal)} kcal je ${x.ml?'100 ml':'100 g'}</small></span></button>`).join('')}</div><button class="btn full" style="margin-top:18px" id="cwX">Nichts davon, selbst eingeben</button>`);
+  $('#cwL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=l[+b.dataset.i];closeSheet(true);essWahl({...f,id:'o'+c,code:c,q:'off',g:null})};
+  $('#cwX').onclick=()=>{closeSheet(true);eigenSheet(o?{name:o.name,marke:o.marke,ml:o.ml,port:o.port,code:c}:{code:c,ml:UI.fm===TR&&!UI.fz?1:0},$t('Schreib die Werte von der Packung ab, beim nächsten Scan sind sie da.'))};
+}
 async function essCode(c){
   const f=S.foods.find(x=>x.code===c);if(f)return essWahl(f);
   sheet($t('Barcode'),$t('<p class="mu" role="status" id="scW">Sucht das Produkt …</p>')+kilo('warte','kilo kl'));const w=$('#scW');
   try{
-    let o,weg;try{o=await offCode(c)}catch(e){weg=e}
-    // Ohne Internet oder ohne Nährwerte hilft die Liste, die der App beiliegt
-    if(!o||o.luecke){await prodLaden();const p=(PROD||[]).find(x=>x.code===c);if(p){if(!w.isConnected)return;closeSheet(true);return essWahl(p)}}
+    // Zuerst die Liste, die der App beiliegt, dann das Internet. Kennt keiner den Code, hilft der Hersteller weiter.
+    await prodLaden();let o=(PROD||[]).find(x=>x.code===c),weg;
+    if(!o){try{o=await offCode(c)}catch(e){weg=e}if(!o||o.luecke){const l=codeNah(c,o);if(l.length){if(!w.isConnected)return;closeSheet(true);return codeWahl(c,l,o)}}}
     if(weg)throw weg;if(!w.isConnected)return;closeSheet(true);
     if(o&&!o.luecke)essWahl(o);
     else eigenSheet(o?{name:o.name,marke:o.marke,ml:o.ml,port:o.port,code:c}:{code:c,ml:UI.fm===TR&&!UI.fz?1:0},o?$t('Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Scan sind sie da.'):$t('Dieses Produkt ist noch nicht bekannt. Schreib die Werte von der Packung ab, beim nächsten Scan sind sie da.'));
@@ -4730,7 +4746,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`,kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -7338,7 +7354,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-18';
+const NEU = '2026-12-31-19';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt

@@ -2637,5 +2637,9 @@ texte:{
 "Nährwerte fehlen noch":"Nutrition facts missing",
 "{0} kcal je {1}":"{0} kcal per {1}",
 "Meinst du das?":"Did you mean this?",
-"Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Mal sind sie da.":"This product has no nutrition facts yet. Copy them from the package and they’ll be there next time."
+"Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Mal sind sie da.":"This product has no nutrition facts yet. Copy them from the package and they’ll be there next time.",
+"Welches ist es?":"Which one is it?",
+"Dieser Barcode ist noch neu. Tipp auf dein Produkt, beim nächsten Scan erkennt Eisento es sofort.":"This barcode is new. Tap your product and Eisento will recognise it right away next time.",
+"Nichts davon, selbst eingeben":"None of these, enter manually",
+"Schreib die Werte von der Packung ab, beim nächsten Scan sind sie da.":"Copy the values from the package and they’ll be there next time you scan."
 }});
