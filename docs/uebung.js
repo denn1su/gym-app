@@ -136,13 +136,13 @@ export function haltung(id,zeit){
  const u=UEB[id],h=ruhe(zeit/DAUER),p=u.f(h),M=rumpfM(p),paar=l=>l.length>1?l:[l[0],sp(l[0])],B=[];
  let ha=p.koerper?p.koerper.map(v=>an(M,v)):p.ha;const S=[SCH,sp(SCH)].map(v=>an(M,v));if(p.haengt)ha=S.map((s,i)=>[(i?-1:1)*p.haengt,s[1]-.04,s[2]-1.05]);ha=paar(ha);
  const fu=paar(p.fu),fw=Array.isArray(p.fw)?p.fw:[p.fw||0,p.fw||0],hand=[];
- for(const i of[0,1]){const s=i?-1:1,ae=[p.ae[0]*s,p.ae[1],p.ae[2]],[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,LA*.42)),rn=kr(d,[0,1,0]);hand[i]=H;
-  B[1-i]=[knochen(r,d,rn,LA*.42,S[i],E,n),knochen(el,d,rn,LA*.52,E,H,n)];B[1-i][2]=B[1-i][1];
+ for(const i of[0,1]){const s=i?-1:1,ae=[p.ae[0]*s,p.ae[1],p.ae[2]],[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,.50)),rn=kr(d,[0,1,0]);hand[i]=H;
+  B[1-i]=[knochen(r,d,rn,.50,S[i],E,n),knochen(el,d,rn,.60,E,H,n)];B[1-i][2]=B[1-i][1];
   const kn=p.kn||[0,-1,0],Q=an(M,[HU[0]*s,HU[1],HU[2]]),[K,F,m]=glied(Q,fu[i],.52,.52,[(kn[0]||0)*s,kn[1],kn[2]],1.35),v=[0,0,-1],b0=kr(v,[0,-1,0]),A=rx(fw[i]);
   // Faust um den Griff: x läuft den Griff entlang
   const F2=norm(sub(H,E)),gr=u.st==='kh'&&(!p.nur||!i)?dreh(rmal(rz((p.quer??(typeof u.quer==='number'?u.quer:0))*s),ry(-(p.kipp||0)*s)),[1,0,0]):p.gr?[p.gr[0]*s,p.gr[1],p.gr[2]]:Math.abs(F2[0])>.93?[0,1,0]:[1,0,0],FX=norm(sub(gr,mul(F2,dot(gr,F2)*.75))),FY=norm(kr(F2,FX)),FM=mat(FX,FY,kr(FX,FY),H);B[(1-i)+4]=[FM,FM,FM];
   B[i+2]=[knochen([0,0,0],v,b0,.5,Q,K,m),knochen([0,0,-.5],v,b0,.5,K,F,m),mat(...A,sub(F,dreh(A,[0,0,-1])))]}
- const w=dreh([[M[0],M[1],M[2]],[M[4],M[5],M[6]],[M[8],M[9],M[10]]],[0,0,1]);B[6]=Array(3).fill(pendel(rx((p.th||0)*.45),an(M,[0,.43,.80]),zeit,w[2]>.3&&!SITZT.has(id)));
+ const w=dreh([[M[0],M[1],M[2]],[M[4],M[5],M[6]],[M[8],M[9],M[10]]],[0,0,1]);B[6]=pendel(rx(p.th||0),an(M,[0,.44,.80]),zeit,w[2]>.3&&!SITZT.has(id));
  return{h,p,M,B,hand,kopf:p.kopf||0,vor:p.vor||0,u}}
 /* ---- Dieselbe Figur für Sticker, Startseite und „Dein Kilo“ ----
    Deren Bewegungen beschreiben Regler (heb, vorn, ell, vor, twist, H …) an einer gedachten Grundfigur mit kurzen Beinen. alt() sagt, wo dort Hände, Ellbogen, Füße und Kopf sind, figur() stellt Kilo mit Knochen auf diese Punkte. So greifen die Hände die Gegenstände. */
@@ -153,21 +153,21 @@ function altArm(c,p,s){const n=s<0?'l':'r',S=[s*.62,-.06,1.52],D=[s*.60,-.10,-.4
 export const altKopf=(c,p)=>{let r=sub(p,[0,0,1.66]);const w=.55+.45*gl(0,1.1,r[2]);r=um(um(r,XA,c.kn*G*w),YA,c.ks*G*w);return starr(c,biege(c,add(r,[0,0,1.66+c.kz])))};
 export const altHand=(c,s,q=[0,0,0])=>altArm(c,add([s*1.22,-.16,1.08],q),s);
 // g Größe, h Höhe der Hüfte, l halbes Bein, k Kopf. voll steht wie beim Training, stick hat für kleine Bilder einen größeren Kopf
-const ART={voll:{g:1,h:1.2,l:.52,k:.82},stick:{g:.90,h:.88,l:.365,k:.95},geist:{g:.90,h:.88,l:.365,k:.70}};
+const ART={voll:{g:1,h:1.40,l:.615,k:.66},stick:{g:.87,h:1.08,l:.465,k:.76},geist:{g:.90,h:.88,l:.365,k:.70}};
 // Der Kopf sitzt anders als bei der Grundfigur: was vor Mund oder Augen gehalten wird, rückt mit
 export function rueck(c,p){const v=starr({...c,yaw:-c.yaw,roll:0,salto:0,X:0,tief:0,H:0},sub(p,[c.X,0,c.tief])),z=v[2]-c.H,o=gl(1.75,2.9,z),n=gl(1.0,.45,Math.abs(v[0]))*gl(-.35,-.75,v[1])*gl(1.55,1.95,z)*gl(3.2,2.7,z);if(Math.abs(c.roll)>60||Math.abs(c.salto)>60)return p;const a=c.yaw*G;return[p[0]+.24*n*Math.sin(a),p[1]-.24*n*Math.cos(a),p[2]-.22*o]}
 export function figur(c,n,id){const K=ART[n],g=K.g,voll=n==='voll',q=1+(c.q-1)*.45,sink=(1-c.q)*1.52*.55*(voll?1.2:1),B=[],hand=[],
  fig=p=>mul(p,1/g),dre=v=>sub(starr(c,v),starr(c,[0,0,0])),o=fig(starr(c,[0,0,g*(K.h-.62)-sink])),M=mat(dre(XA),dre(YA),dre(ZA),o),W=m=>m.map((x,i)=>i%4===3?x:x*g),lok=p=>an(M,biege(c,p,q));
  for(const i of[0,1]){const s=i?-1:1,S=lok([SCH[0]*s,SCH[1],SCH[2]]),h0=altHand(c,s),e0=altArm(c,add([s*.62,-.06,1.52],mul([s*.60,-.10,-.44],.42)),s),s0=altArm(c,[s*.62,-.06,1.52],s);let T;
-  if(voll){const w=dre;const r=sub(h0,s0),ax=dot(r,w(XA)),ay=dot(r,w(YA)),az=dot(r,w(ZA));T=add(S,add(add(mul(w(XA),ax*.62),mul(w(YA),ay*1.35-.08)),mul(w(ZA),az*1.95)))}else{const v=rueck(c,h0);if(id==='heben'){const o=gl(.8,1.2,v[2]);v[0]+=(s*.72-v[0])*o;v[1]+=(-1.25-v[1])*o;v[2]=Math.min(v[2]+.12*o,1.72)}T=fig(v)} // die Hantel bleibt vor der Brust, unter dem Maul
-  const mt=mul(add(s0,h0),.5),pol=add(mul(sub(e0,mt),4),dre([s*.45,.45,-.35])),[E,H,nn]=glied(S,T,.50,.60,pol,1.22),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,LA*.42)),rn=kr(d,[0,1,0]);hand[i]=mul(H,g);
-  B[1-i]=[knochen(r,d,rn,LA*.42,S,E,nn),knochen(el,d,rn,LA*.52,E,H,nn)];B[1-i][2]=B[1-i][1];
+  if(c.arm){const a=c.arm[i],w=dre;T=add(S,add(add(mul(w(XA),a[0]*s),mul(w(YA),a[1])),mul(w(ZA),a[2])))}else if(voll){const w=dre;const r=sub(h0,s0),ax=dot(r,w(XA)),ay=dot(r,w(YA)),az=dot(r,w(ZA));T=add(S,add(add(mul(w(XA),ax*.42),mul(w(YA),ay*.75+.10)),mul(w(ZA),az*2.45)))}else{const v=rueck(c,h0);if(id==='heben'){const o=gl(.8,1.2,v[2]);v[0]+=(s*.72-v[0])*o;v[1]+=(-1.25-v[1])*o;v[2]=Math.min(v[2]+.12*o,1.72)}T=fig(v)} // die Hantel bleibt vor der Brust, unter dem Maul
+  const mt=mul(add(s0,h0),.5),pol=c.arm?dre([s*.14,1,-.25]):add(mul(sub(e0,mt),4),dre([s*.45,.45,-.35])),[E,H,nn]=glied(S,T,.50,.60,pol,1.22),d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,.50)),rn=kr(d,[0,1,0]);hand[i]=mul(H,g);
+  B[1-i]=[knochen(r,d,rn,.50,S,E,nn),knochen(el,d,rn,.60,E,H,nn)];B[1-i][2]=B[1-i][1];
   const F2=norm(sub(H,E)),gr=sub(altHand(c,s,[0,.1,0]),h0),FX=norm(sub(gr,mul(F2,dot(gr,F2)*.95))),FY=norm(kr(F2,FX)),FM=mat(FX,FY,kr(FX,FY),H);B[(1-i)+4]=[FM,FM,FM];
   const nl=i?'l':'r',fx=voll?.36:.36,F0=fig(starr(c,[s*fx*g,c['fy'+nl],.2*g+c['f'+nl]])),Q=lok([HU[0]*s,HU[1],HU[2]]),[Kn,F,m]=glied(Q,F0,K.l,K.l,dre([.25*s,-1,.1]),1.25),v=[0,0,-1],b0=kr(v,[0,-1,0]),kipp=Math.max(-40,Math.min(40,c['f'+nl]*90)),A=rmal([dre(XA),dre(YA),dre(ZA)],rx(kipp));
   B[i+2]=[knochen([0,0,0],v,b0,.5,Q,Kn,m),knochen([0,0,-.5],v,b0,.5,Kn,F,m),mat(...A,sub(F,dreh(A,[0,0,-1])))]}
- B[6]=Array(3).fill(pendel([dre(XA),dre(YA),dre(ZA)],lok([0,.43,.80]),performance.now()/1000,1));
+ B[6]=pendel([dre(XA),dre(YA),dre(ZA)],lok([0,.44,.80]),c.zeit??performance.now()/1000,1);
  {const U_=(x,v)=>dre(um(um(v,XA,c.vor*G*.75),ZA,c.twist*G*.75)),o2=lok([0,0,1.45]),m=mat(U_(0,XA),U_(0,YA),U_(0,ZA),[0,0,0]),b=an(m,[0,0,1.45]);m.set(sub(o2,b),12);B[7]=[m,m,m]} // Umhang: hängt an den Schultern, ohne die schmale Taille mitzumachen
- return{M:W(M),B:B.map(l=>l.map(W)),hand,kg:K.k,q,g,kopf:p=>{let r=sub(p,[0,0,1.66]);r=[r[0]*K.k*.943,r[1]*K.k*1.087,r[2]*K.k];const w=.55+.45*gl(0,1.1,r[2]);r=um(um(r,XA,c.kn*G*w),YA,c.ks*G*w);return mul(lok(add(r,[0,0,1.66+c.kz])),g)}}}
+ return{M:W(M),B:B.map(l=>l.map(W)),hand,kg:K.k,q,g,kopf:p=>{let r=sub(p,[0,0,1.80]);r=[r[0]*K.k*.943,r[1]*K.k*1.087,r[2]*K.k];const w=.55+.45*gl(0,1.1,r[2]);r=um(um(r,XA,c.kn*G*w),YA,c.ks*G*w);return mul(lok(add(r,[0,0,1.66+c.kz])),g)}}}
 // Was außer Kilo zu sehen ist: [Name des Netzes, Lage]
 export function sachen(id,H){
  const{p,u,hand}=H,l=[['fest',lage([0,0,0])]],zw=(a,b,r='seil')=>{const d=sub(b,a),z=norm(d),x=norm(kr(Math.abs(z[2])<.9?[0,0,1]:[1,0,0],z));l.push([r,mat(x,kr(z,x),d,a)])};
@@ -215,6 +215,10 @@ export function bein(hose=0){const K=40,v=[],i=[],RI=[[.10,.0],[.06,.16],[-.02,.
  const n=v.length/3,m=new Int8Array(n*8);return{kurz:v.filter((_,q)=>q%3===2).map(z=>1-.72*Math.max(0,Math.min(1,(-.93-z)/.08))),v:Float32Array.from(v),i:Uint16Array.from(i),m,frei:null,no:null}}
 
 // Schwanz: hängt an der Hüfte und pendelt, die Spitze ist dunkel wie die Hufe
-export function schwanz(){const K=14,v=[],i=[],L=[[.05,0],[.02,.10],[-.10,.105],[-.30,.085],[-.50,.072],[-.70,.066],[-.84,.08],[-.94,.135],[-1.04,.165],[-1.14,.15],[-1.24,.10],[-1.32,.03],[-1.33,0]];for(const[z,r]of L)for(let k=0;k<K;k++){const w=k/K*2*Math.PI;v.push(r*Math.cos(w),r*Math.sin(w)+.16*Math.sin(Math.min(1,-z/.9)*Math.PI*.55),z)}
- for(let j=0;j<L.length-1;j++)for(let k=0;k<K;k++){const a=j*K+k,b=j*K+(k+1)%K,c=a+K,d=b+K;i.push(a,c,b,b,c,d)}const n=v.length/3;return{v:Float32Array.from(v),i:Uint16Array.from(i),m:new Int8Array(n*8),kurz:Array(n).fill(.75),frei:null,no:null}}
-const pendel=(R,o,t,an)=>{const g=an?.62:0,A=rmal(R,rmal(rx(14+5*Math.sin(t*1.3)),ry(13*Math.sin(t*1.9))));return mat(mul(A[0],g),mul(A[1],g),mul(A[2],g),o)};
+export function schwanz(){const K=14,v=[],i=[],L=[[.05,0],[.02,.075],[-.10,.070],[-.30,.058],[-.55,.050],[-.80,.046],[-1.00,.05],[-1.10,.085],[-1.20,.105],[-1.32,.10],[-1.44,.07],[-1.52,.02],[-1.53,0]];for(const[z,r]of L)for(let k=0;k<K;k++){const w=k/K*2*Math.PI;v.push(r*Math.cos(w),r*Math.sin(w)+.16*Math.sin(Math.min(1,-z/.9)*Math.PI*.55),z)}
+ for(let j=0;j<L.length-1;j++)for(let k=0;k<K;k++){const a=j*K+k,b=j*K+(k+1)%K,c=a+K,d=b+K;i.push(a,c,b,b,c,d)}const n=v.length/3;return{v:Float32Array.from(v),i:Uint16Array.from(i),m:new Int8Array(n*8),kurz:Array.from({length:n},(_,q)=>{const z=v[q*3+2];return z<-1.02?3.4:.8}),frei:null,no:null}}
+// Der Schwanz hängt in drei Gliedern nach unten und schwingt nach: je weiter unten, desto später und weiter. R ist die Lage des Rumpfs, er zieht nur den Ansatz mit
+const pendel=(R,o,t,an)=>{const g=an?.62:0,l=[],GE=[0,-.5,-.94];let p=o;
+ for(let k=0;k<3;k++){const mit=[.55,.2,0][k],W=rmal(rx((16+7*k)+(4+3*k)*Math.sin(t*1.25-.7*k)),ry((7+6*k)*Math.sin(t*1.75-.8*k))),A=[0,1,2].map(i=>norm(mi(W[i],dreh(R,W[i]),mit)));
+  if(k)p=sub(add(p,mul(l[k-1].A[2],GE[k]*g)),mul(A[2],GE[k]*g));l.push({A,m:mat(mul(A[0],g),mul(A[1],g),mul(A[2],g),p)})}
+ return l.map(x=>x.m)};
