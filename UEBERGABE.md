@@ -252,9 +252,9 @@ Die ganze Tour öffnet sich deshalb nicht noch einmal: Wer sie kennt, erfährt N
 
 ## Änderungen am Server
 
-Eingefügt sind bei Google das Mail-Skript Version 6 vom 24.12.2026 und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Das Mail-Skript kennt den Punkt nicht: Die App schickt ihm bei der Anfrage `_` statt `.` und schreibt den echten Wunschnamen in die Nachricht. Die Datenbank liegt in `eur3`, also in der EU.
+Eingefügt sind bei Google das Mail-Skript Version 7 vom 31.12.2026 (mit Melden und Blockieren und englischen E-Mails) und die Zugriffsregeln vom 29.12.2026 (Punkt im Benutzernamen). Das Mail-Skript kennt den Punkt nicht: Die App schickt ihm bei der Anfrage `_` statt `.` und schreibt den echten Wunschnamen in die Nachricht. Die Datenbank liegt in `eur3`, also in der EU.
 
-**Noch einzufügen:** das Mail-Skript mit Melden und Blockieren (`block`, `report`, `reportDone`), den englischen E-Mails (`MAILS`) und dem neuen Namen Eisento. Die Zugriffsregeln bleiben, wie sie sind. Bis dahin nutzt die App die beschriebenen Umwege.
+**Noch einzufügen:** nichts. Mit einem älteren Mail-Skript nutzt die App bei Melden und Blockieren die beschriebenen Umwege.
 
 Ein Push auf GitHub ändert **nur die App**. Mail-Skript und Regeln müssen von Hand bei Google eingefügt werden, angemeldet mit dem Google-Konto der App:
 
@@ -291,7 +291,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Noch offen
 
-- Mail-Skript mit Melden und Blockieren bei Google einfügen, danach beides mit echten Konten ausprobieren
+- Melden und Blockieren mit echten Konten ausprobieren
 - Eisento-Ton auf einem echten iPhone und Android-Handy anhören
 - Bebilderte Installationsanleitung auf einem echten iPhone in Safari mit den Schritten dort vergleichen
 - „Als App installieren“ auf einem echten Android-Handy ausprobieren, auch ob Mitteilungen danach das Zeichen von Eisento tragen
@@ -310,10 +310,11 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 ## Verlauf
 
 - 31.12.2026: Neue Namen: Die App heißt Eisento (vorher EISEN), das Maskottchen Ferrito (vorher Kilo). Geändert sind alle sichtbaren Texte in beiden Sprachen, Tour, Einrichtung, Mitteilungen und Manifest. Adresse, Zeichen „E“, Speicherschlüssel, Codes und Namen im Code bleiben. Die Namen auf den Hantelscheiben der Startseite sind auch neu
-- 31.12.2026: E-Mails an Nutzer auch auf Englisch und mit dem neuen Namen Eisento. Kommt mit dem noch einzufügenden Mail-Skript zu Google
+- 31.12.2026: Neues Mail-Skript bei Google eingefügt (Version 7, wie in `server/Code.gs`, Datei `Eisen7.gs`). Melden, Blockieren und die Meldungen im Admin-Bereich laufen damit über den Server
+- 31.12.2026: E-Mails an Nutzer auch auf Englisch und mit dem neuen Namen Eisento. Bei Google eingefügt
 - 31.12.2026: EISEN auf Englisch: App, Übungen, Sticker, Lebensmittel, Tour und Mitteilungen, umschaltbar in den Einstellungen. Neuer Abschnitt „Sprachen“, neuer Test `server/tests/sprache.js`. Keine Änderung bei Google nötig
-- 31.12.2026: Mail-Skript: Namen mit Punkt werden in der Mail über eine Meldung nicht zu einem Link. Kommt mit dem noch einzufügenden Mail-Skript zu Google
-- 31.12.2026: Personen und Nachrichten melden, Personen blockieren, Meldungen im Admin-Bereich, Datenschutztext ergänzt. Neuer Test `server/tests/melden.js`. Das Mail-Skript muss bei Google neu eingefügt werden, die Zugriffsregeln nicht
+- 31.12.2026: Mail-Skript: Namen mit Punkt werden in der Mail über eine Meldung nicht zu einem Link. Bei Google eingefügt
+- 31.12.2026: Personen und Nachrichten melden, Personen blockieren, Meldungen im Admin-Bereich, Datenschutztext ergänzt. Neuer Test `server/tests/melden.js`. Zugriffsregeln unverändert
 - 31.12.2026: Alter, Größe und Gewicht sind für Freunde nicht mehr vorausgewählt. Bisherige Freigaben dafür sind zurückgenommen, die App fragt einmal neu. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo ist jetzt ein Stier, überall dieselbe Figur: Startseite, „Dein Kilo“, alle 54 Übungen, alle 120 Sticker, 95 neue Gesichter, Hüte und Brillen angepasst, Hosen mit Beinen, alle fertigen Bilder neu. Alte Sticker mit Text und die alten Bögen gelöscht. Keine Änderung bei Google nötig
 - 30.12.2026: Kilo hat beim Vormachen der Übungen Fäuste um den Griff, schmalere Unterarme und eine schlankere Hüfte, mehrere Haltungen nachgebessert. Keine Änderung bei Google nötig
