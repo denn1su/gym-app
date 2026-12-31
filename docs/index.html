@@ -1364,9 +1364,9 @@ const abText=g=>g>100?lvZahl(g)===1?$t`ab Rang ${lvRang(g)[1]}`:$t`ab ${lvRang(g
 const KN=480;
 const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0).map(na),F=KILOFARBEN.find(q=>q[0]===f),z=k.map(e=>KILOZEUG.find(q=>q[0]===e.split('.')[0])[1]);return `Ferrito${F&&f!=='blau'?$t` in ${F[1]}`:''}${z.length?$t` mit ${z.join(', ')}`:''}${l.length?`. Muskeln: ${l.join(', ')}`:''}`};
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
-/* Ferrito in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, mit Fell, allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Ferrito zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
+/* Ferrito in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, gezeichnet, mit allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Ferrito zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?11').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?12').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Ferrito in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
@@ -6076,7 +6076,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-6';
+const NEU = '2026-12-31-7';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
