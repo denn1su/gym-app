@@ -251,9 +251,10 @@ function report_(q) {
   const fields = { at: { integerValue: String(Date.now()) } };
   Object.keys(r).forEach(k => { fields[k] = { stringValue: r[k] }; });
   db_('POST', root + ':commit', { writes: [{ update: { name: root.slice(1) + '/reports/' + random_().slice(0, 32), fields: fields }, currentDocument: { exists: false } }] });
+  // Namen dürfen Punkte enthalten, daraus soll im Postfach kein Link werden.
   // Die Meldung ist gespeichert. Klappt die Nachricht darüber nicht, steht sie trotzdem im Admin-Bereich.
   try {
-    if (locked_(() => budget_('m', true))) mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + r.nt + ' wurde gemeldet', 'Gemeldet von: ' + r.nf + '\n\nGrund und Inhalt stehen in der App unter Profil > Einstellungen > Admin-Bereich.');
+    if (locked_(() => budget_('m', true))) mail_(Session.getEffectiveUser().getEmail(), 'EISEN: ' + noLinks_(r.nt) + ' wurde gemeldet', 'Gemeldet von: ' + noLinks_(r.nf) + '\n\nGrund und Inhalt stehen in der App unter Profil > Einstellungen > Admin-Bereich.');
   } catch (err) { console.error(err && err.stack || err); }
   melde_('a');
   return { ok: true };

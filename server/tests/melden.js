@@ -47,7 +47,8 @@ const no=async(n,p,c)=>ok(n,(await p).error===c);
 await no('Melden ohne Anmeldung',S('report',{to:b.uid,g:'hass'}),'not_signed_in');await no('Blockieren ohne Anmeldung',S('block',{to:b.uid}),'not_signed_in');
 await no('sich selbst melden',S('report',{token:ta,to:a.uid,g:'hass'}),'not_allowed');await no('sich selbst blockieren',S('block',{token:ta,to:a.uid}),'not_allowed');
 await no('Fremde ohne Kontakt melden',S('report',{token:ta,to:'fremd',g:'hass'}),'not_allowed');await no('unbekanntes Konto blockieren',S('block',{token:ta,to:'fremd'}),'gone');await no('Pfad als Kennung',S('block',{token:ta,to:'a/../b'}),'not_allowed');await no('unbekannter Grund',S('report',{token:ta,to:b.uid,g:'__proto__'}),'error');
-await S('report',{token:ta,to:b.uid,g:'spam',text:'x'.repeat(9999),x:{a:1},t:'nein'});R=await docs('reports');ok('Längen begrenzt, Unsinn fällt weg',R.some(d=>d.fields.text.stringValue.length===500&&d.fields.x.stringValue===''&&d.fields.t.stringValue==='0'));
+const heisst=n=>fetch(N+'/public/'+b.uid+'?updateMask.fieldPaths=username',{method:'PATCH',headers:{'content-type':'application/json',...own},body:JSON.stringify({fields:{username:{stringValue:n}}})});
+await heisst('bob.com');await S('report',{token:ta,to:b.uid,g:'spam',text:'x'.repeat(9999),x:{a:1},t:'nein'});R=await docs('reports');ok('Längen begrenzt, Unsinn fällt weg',R.some(d=>d.fields.text.stringValue.length===500&&d.fields.x.stringValue===''&&d.fields.t.stringValue==='0'));ok('Name mit Punkt wird in der Mail kein Link',/bob . com wurde gemeldet/.test((await mails()).pop().subject));await heisst('bob');
 for(let i=0;i<8;i++)await S('report',{token:ta,to:b.uid,g:'spam'});await no('nach 10 Meldungen ist Schluss',S('report',{token:ta,to:b.uid,g:'spam'}),'TOO_MANY_ATTEMPTS_TRY_LATER');ok('Mails sind begrenzt',(await mails()).filter(x=>/gemeldet/.test(x.subject)).length<=5);
 
 /* ---- Blockieren aus dem Chat ---- */
