@@ -46,9 +46,12 @@ def richtwert(n, vol):
     return [round(vol * .789 * 7 + fest) if vol and .5 < vol <= 14 and not re.search('radler|cola|alkoholfrei|0.0', f) else s[1], s[2], s[3], 0]
 
 # Fehlt dort oder steht nur zum Teil drin. Alkoholgehalt: Brauerei. Alkoholfrei: Nährwerte vom Etikett
+# Reihenfolge nicht ändern: Aus der Stelle entsteht die Kennung x1, x2 und so weiter
 KARMELITEN = [('', 'Karmeliten Kloster Urtyp', 4.9), ('', 'Karmeliten Pils', 4.9), ('', 'Karmeliten Kloster Dunkel', 5.1), ('', 'Karmeliten Weizen Hell', 5.4), ('', 'Karmeliten Luggi Helles', 4.6),
-              ('4029261003007', 'Karmeliten Bio Bier', 5.0), ('4029261002857', 'Karmeliten Kloster Gold', 5.1), ('4029261000129', 'Karmeliten Helles Vollbier', None), ('', 'Karmeliten Radler', None),
-              ('', 'Karmeliten Festbier', 5.5), ('', 'Karmeliten Kirtabier', 5.5), ('', 'Karmeliten Kloster Doppelbock', 8), ('', 'Karmeliten Karmentinus Heller Weizen-Doppelbock', 8)]
+              ('4029261003007', 'Karmeliten Bio Bier 0,33 l', 5.0, 330),
+              ('4029261002857', 'Karmeliten Kloster Gold', 5.1, 330), ('4029261000129', 'Karmeliten Helles Vollbier', None), ('', 'Karmeliten Radler', None),
+              ('', 'Karmeliten Festbier', 5.5), ('', 'Karmeliten Kirtabier', 5.5), ('', 'Karmeliten Kloster Doppelbock', 8), ('', 'Karmeliten Karmentinus Heller Weizen-Doppelbock', 8),
+              ('4029261001454', 'Karmeliten Bio Bier 0,5 l', 5.0, 500), ('4029261000280', 'Karmeliten Kloster Gold 0,33 l', 5.1, 330)]
 
 def main():
     csvr = csv.reader((l.decode('utf-8', 'replace') for l in sys.stdin.buffer), delimiter='\t', quoting=csv.QUOTE_NONE)
@@ -84,7 +87,7 @@ def main():
         if (k, round(x[4] / 25)) in da or x[1] and x[1] in codes: return
         if not frei and not x[3] and x[0] < 8: return
         da.add((k, round(x[4] / 25))); codes.add(x[1]); out.append(x[1:])
-    for i, (c, n, v) in enumerate(KARMELITEN): nimm([0, c or f'x{i + 1}', n, 'Karmeliten', *richtwert(n, v), 13, 0], True)
+    for i, (c, n, v, *p) in enumerate(KARMELITEN): nimm([0, c or f'x{i + 1}', n, 'Karmeliten', *richtwert(n, v), 13, *(p or [0])], True)
     nimm([0, 'x90', 'Karmeliten alkoholfrei', 'Karmeliten', 27, .4, 5.9, 0, 5, 0], True)
     for x in gut:
         if x[8] & 4 or len(out) < MENGE: nimm(x, bool(x[8] & 4))

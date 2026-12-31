@@ -29,6 +29,18 @@ const X = '<img class="pwn" src=x onerror="window.PWN=1">';
   await such('zzzz'); await p.click('[data-a=fNetz]'); await p.waitForSelector('#fres :text("Mit Werten")'); { const t = await p.innerText('#fres'); ok('ohne Nährwerte wird angezeigt, am Ende', t.indexOf('Mit Werten') < t.indexOf('Ohne Werte') && /Nährwerte fehlen noch/.test(t)) }
   await p.click('#fres [data-a=fPick]:has-text("Ohne Werte")'); await p.waitForSelector('#feK'); ok('fragt nach den Werten, Name steht da', (await p.inputValue('#feN')).startsWith('Ohne Werte') && !await p.evaluate(() => window.PWN || document.querySelector('.pwn')));
   await p.fill('#feK', '40'); await p.click('#feOk'); await p.waitForSelector('#fmG'); await p.click('#fmOk'); ok('danach eingetragen', (await p.evaluate(() => JSON.parse(window.__eisenExport()).eaten.length)) === 2);
+  // Scannen: bekannte Flasche ohne Internet, unbekannte Flasche derselben Brauerei, fremder Code
+  const scan = async c => { await p.evaluate(c => { window.EISEN.essCode(c) }, c); await p.waitForSelector('#fmG, #cwL, #feK') }, zu = async () => { await p.evaluate(() => window.EISEN.closeSheet()); await p.waitForTimeout(400) }, gz = c => { const s = [...c].reverse().reduce((a, x, i) => a + x * (i % 2 ? 1 : 3), 0); return c + (10 - s % 10) % 10 };
+  netz.length = 0; await scan('4029261001454'); ok('Flasche Bio Bier erkannt, ohne Internet', !netz.length && /Karmeliten Bio Bier/i.test(await p.innerText('.sheet')) && await p.inputValue('#fmG') === '500'); await zu();
+  const neu = gz('402926100777');
+  for (const [n, a] of [['nirgends bekannt', { status: 0 }], ['ohne Nährwerte', { product: { product_name: 'Karmeliten ' + X, brands: 'Sturm' } }], ['ohne Internet', null]]) {
+    ant = a; await scan(neu); const t = await p.innerText('.sheet'); ok('neue Karmeliten-Flasche, ' + n, /Welches ist es/i.test(t) && ['Kloster Urtyp', 'Weizen Hell', 'Pils', 'Dunkel', 'alkoholfrei', 'Radler'].every(x => t.includes('Karmeliten ' + x) || t.includes('Karmeliten Kloster ' + x)) && await p.locator('#cwL [data-i]').count() === 16);
+    if (process.env.SHOTS && a) { await p.waitForTimeout(400); await p.screenshot({ path: process.env.SHOTS + '/scan.png' }) } if (a) await zu();
+  }
+  await p.click('#cwL :text("Kloster Urtyp")'); await p.waitForSelector('#fmG'); await p.click('#fmOk'); await scan(neu); ok('nächster Scan erkennt sie sofort', /Kloster Urtyp/i.test(await p.innerText('.sheet')) && await p.locator('#cwL').count() === 0); await zu();
+  ant = { status: 0 }; await scan(gz('402926100778')); await p.click('#cwX'); await p.waitForSelector('#feK'); ok('„Nichts davon“ führt zum Selbsteingeben', true); await zu();
+  await scan(gz('406145899999')); ok('Handelsmarken werden nicht geraten', await p.locator('#feK').count() === 1); await zu();
+  ok('fremde Namen harmlos', !await p.evaluate(() => window.PWN || document.querySelector('.pwn')));
   const e = await mk('en'); await e.fill('#fq', 'karmeliten beer'); { const t = await e.innerText('#fres'); ok('Englisch', /Karmeliten/.test(t) && /estimate/i.test(t) && !/Richtwert/.test(t)) }
   ok('keine Fehler ' + errs.join(), !errs.length); await br.close();
 })().catch(e => { console.error(e.message.slice(0, 900)); process.exit(1) });
