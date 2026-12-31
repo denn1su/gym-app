@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='8';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='9';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -326,7 +326,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .kachel .d{max-width:100%;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-top:.22em;margin-top:-.22em}
 .rk2{display:flex;flex-direction:column;min-width:0;padding:14px 14px 15px;background:var(--s1);border-radius:4px}
 .rk2 .d{line-height:1.1;color:var(--acc)}.rk2 b{margin-top:6px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}.rk2 small{margin-top:3px;font-size:15px;color:var(--mu)}
-.frk{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:18px}.frk .btn{padding-left:8px;padding-right:8px}
+.frk:has(>:nth-child(3))>:first-child{grid-column:1/-1}.frk:has(>:nth-child(3)){grid-template-columns:1fr 1fr!important}.frk{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:18px}.frk .btn{padding-left:8px;padding-right:8px}
 .kachel.aus{background:var(--s2);color:var(--mu);box-shadow:inset 0 4px 0 var(--k)}
 .pic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pic button{height:52px;display:flex;align-items:center;justify-content:center;background:var(--s2);border-radius:4px}
@@ -501,6 +501,20 @@ body:has(.wbar) .toast,body:has(.bd) .toast{bottom:auto;top:max(var(--st) + 20px
 .zuchat{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;font-weight:700}
 .zuchat svg.i{width:22px;height:22px}.zuchat:active{background:var(--s3)}
 .zuchat.neu{background:var(--c);color:var(--on)}
+/* Duelle: zwei Ferritos gegeneinander, darunter Namen, Stand und wer wie viel geschafft hat */
+.dua{display:block;overflow:hidden;width:100%;background:var(--a);border-radius:4px;padding:14px 16px 16px;margin-top:10px;text-align:center}
+.dur{display:flex;justify-content:space-between;gap:12px;text-align:left;font-weight:600}.dur span{color:#DDE2FF;text-align:right;white-space:nowrap}
+.duf{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}
+.duf>div{min-width:0}.duf>i{font-style:normal;font-size:30px;color:var(--acc)}
+.duf :is(canvas,img){display:block;width:min(100%,170px);aspect-ratio:1;margin:0 auto}.duf :is(canvas,img){transform:scale(1.35)}.duf .er :is(canvas,img){transform:scale(-1.35,1.35)}
+.duf .dun{display:block;position:relative;margin-top:6px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duf .d{display:block}.duf div>.d{font-size:min(58px,15vw);line-height:1}.duf div>.d.lang{font-size:min(34px,8.6vw);line-height:1.25}
+.dub{display:flex;height:10px;gap:3px;margin-top:12px;background:none}.dub i{display:block;height:100%;min-width:4px;background:var(--acc)}.dub i+i{background:#ECEEF159}
+.dus{margin-top:10px;font-weight:700;overflow-wrap:anywhere}.dua .mz{margin:0}
+.dua .two{margin-top:14px}
+@media (max-height:640px){.to .dua{padding:8px 14px}.to .duf{margin-top:8px}.to .duf :is(canvas,img){width:68px}.to .duf div>.d{font-size:34px}.to .duf .dun{margin-top:2px}}
+.duw{display:grid;gap:8px;margin:6px 0 4px}.duw button{padding:12px 14px;background:var(--s2);border-radius:4px;text-align:left}.duw button.on{background:var(--c);color:var(--on)}
+.duw b,.duw small{display:block}.duw small{font-size:15px;color:var(--mu)}.duw .on small{color:#DDE2FF}
 /* Was auf eine Antwort wartet: Einladungen, Pläne, Anfragen */
 .wart{background:var(--s1);border-radius:4px;padding:16px;margin-top:10px}
 form+.wart{margin-top:22px}
@@ -760,6 +774,7 @@ const P={
  foto:'<path d="M4 3h16v18H4z"/><path d="m4 17 5-5 4 4 3-3 4 4M9 7.500h.01"/>',
  punkte:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500" stroke-linecap="round"/>',
  app:'<path d="M7 2.500h10v19H7z"/><path d="M12 7v7.500M9 11.500l3 3 3-3"/>',
+ pokal:'<path d="M7 3h10v7l-3 4h-4l-3-4zM7 5H3v3l4 3M17 5h4v3l-4 3M12 14v4M7 21v-3h10v3z"/>',
  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
  copyplan:'<path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/>',
  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
@@ -891,7 +906,15 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],diet:{on:false,kcal:null,ew:null,alltag:''}}}
+/* Duelle mit Freunden: Was zählt, und bis wohin eine Zahl von einem Freund glaubhaft ist. Der Rest steht im Block „Duelle“ beim Chat.
+   Gezählt werden Trainings, die zwischen Start und Ende des Duells begonnen haben. Körpergewicht steckt in keiner der Zahlen. */
+const DUELL={tage:8,kg:3e6,saetze:2000};
+function duStand(a,von,bis){
+  const l=S.workouts.filter(w=>w.start>=von&&w.start<bis&&w.entries.some(e=>doneParts(e).length));
+  const n=a==='tage'?new Set(l.map(w=>sod(w.start))).size:a==='kg'?Math.round(l.reduce((x,w)=>x+vol(w),0)):l.reduce((x,w)=>x+w.entries.reduce((y,e)=>y+e.sets.filter(q=>q.done&&isWork(q)).length,0),0);
+  return Math.min(DUELL[a],n);
+}
 // Kleinstes Tagesziel in kcal, das die App annimmt oder vorschlägt
 const KMIN=1200;
 // Getränke stehen im Tagebuch als m: 3 mit tr: 1. Fassungen der App vor dem 24.12.2026 zeigen sie so bei den Snacks, statt sie zu verwerfen.
@@ -982,6 +1005,8 @@ function migrate(s){
   s.me=Object.assign(f.me,objs([s.me])[0]);
   // Käufe für Ferrito: jedes Teil einmal. Kennungen, die diese Fassung nicht kennt, bleiben stehen.
   {const da=new Set();s.kaeufe=s.kaeufe.filter(x=>typeof x.id==='string'&&/^[a-z0-9]{2,30}$/.test(x.id)&&!da.has(x.id)&&da.add(x.id)).slice(0,500).map(x=>({id:x.id,p:Number.isInteger(x.p)&&x.p>=0&&x.p<1e6?x.p:0,t:x.t||0}))}
+  // Beendete Duelle, jedes einmal. Aus den gewonnenen ergeben sich Münzen.
+  {const da=new Set(),z=x=>Number.isInteger(x)&&x>=0&&x<1e8;s.duelle=s.duelle.filter(x=>typeof x.id==='string'&&/^[\w-]{6,24}$/.test(x.id)&&!da.has(x.id)&&da.add(x.id)&&Object.hasOwn(DUELL,x.a)&&z(x.ich)&&z(x.er)&&Number.isFinite(x.s)&&Number.isFinite(x.e)).slice(-500).map(x=>({id:x.id,f:String(x.f||'').slice(0,128),n:String(x.n||'').slice(0,20),a:x.a,s:x.s,e:x.e,ich:x.ich,er:x.er}))}
   delete s.konto;
   essenOk(s);
   const have=new Set(s.exercises.map(e=>e.id));
@@ -1004,6 +1029,7 @@ function save(){
   try{if(window.AndroidBridge&&AndroidBridge.save)AndroidBridge.save(window.__eisenExport())}catch(e){}
   if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
   if(window.EISEN&&window.EISEN.sichern)window.EISEN.sichern();
+  if(window.EISEN&&window.EISEN.duellNeu)window.EISEN.duellNeu();
 }
 window.__eisenExport=()=>JSON.stringify(BESITZER?{...S,konto:BESITZER}:S);
 
@@ -1020,7 +1046,7 @@ function vereint(a,b){
     const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(e=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
     if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
   }
-  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),serien:dazu('serien','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),kaeufe:dazu('kaeufe','id'),diet:a.diet.on?a.diet:b.diet,
+  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),serien:dazu('serien','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),kaeufe:dazu('kaeufe','id'),duelle:dazu('duelle','id'),diet:a.diet.on?a.diet:b.diet,
     activePlanId:a.activePlanId||b.activePlanId,current:a.current||b.current,me:Object.fromEntries(Object.keys({...b.me,...a.me}).map(k=>[k,a.me[k]||b.me[k]]))};
 }
 // Öffnet die Daten eines Kontos ('' = ohne Konto). "still": ein anderer Tab hat schon gewechselt und gespeichert.
@@ -1378,13 +1404,15 @@ function kiloLook(x,g=1/0,hat=()=>true){
 const kiloStufen=x=>Array.isArray(x)&&x.length===6&&x.every(n=>Number.isInteger(n)&&n>=0&&n<=5)?x.slice():[0,0,0,0,0,0];
 const meinG=()=>levelAus(punkte()).g;
 /* ---- Münzen ----
-   Jedes Level bringt MUENZEN, auch jedes schon erreichte. Wie das Level werden sie immer aus den Trainings gerechnet und nie gespeichert. Gespeichert sind nur die Käufe (S.kaeufe: Teil, Preis, Zeit), der Rest ergibt sich.
+   Jedes Level bringt MUENZEN, auch jedes schon erreichte. Wie das Level werden sie immer aus den Trainings gerechnet und nie gespeichert. Gespeichert sind nur die Käufe (S.kaeufe: Teil, Preis, Zeit) und beendete Duelle (S.duelle), der Rest ergibt sich.
    So kann nichts doppelt entstehen, auch nicht mit mehreren Geräten oder nach dem Löschen und Wiederherstellen von Trainings. Reicht es danach nicht mehr für die Käufe, steht dort 0, gekaufte Teile bleiben.
    Nur Spielmünzen, kein echtes Geld. ALT: Bis zu diesem Tag gab es Kleidung nach Level. Wer ein Teil damit schon frei hatte, behält es. */
 const MUENZEN=100,ALT=Date.UTC(2026,11,29,23);
 const altG=()=>levelAus(punkte(S.workouts.filter(w=>w.start<ALT))).g;
 const kiloHat=(k,alt=altG())=>S.kaeufe.some(x=>x.id===k)||KILOZEUG.some(q=>q[0]===k&&q[3]>0&&q[3]<=alt);
-const muenzen=()=>Math.max(0,(meinG()-1)*MUENZEN-S.kaeufe.reduce((a,x)=>a+x.p,0));
+// Dazu kommen gewonnene Duelle: 100 für den Sieg, 50 bei Gleichstand. Hat keiner trainiert, gibt es nichts.
+const DUMUENZ=100,duLohn=x=>x.ich>x.er?DUMUENZ:x.ich===x.er&&x.ich?DUMUENZ/2:0;
+const muenzen=()=>Math.max(0,(meinG()-1)*MUENZEN+S.duelle.reduce((a,x)=>a+duLohn(x),0)-S.kaeufe.reduce((a,x)=>a+x.p,0));
 const muZahl=n=>`<span class="mz"><img src="img/level/muenze.webp" alt="">${n.toLocaleString($t.l)}</span>`;
 // Das eigene Aussehen: nur, was da ist
 const eigen=x=>{const alt=altG();return kiloLook(x,meinG(),k=>kiloHat(k,alt))};
@@ -2071,7 +2099,7 @@ function vSummary(){
   let h=$t`<section class="hero ende"><div class="row b" style="justify-content:space-between"><span>${esc(na(w.name))}</span><span>${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span></div><div class="ek">${muEnde(w)}<h1 class="d" style="font-size:min(68px,17vw)">Training<br>beendet</h1></div>${lvEnde(w)}${muPlus(w)}`;
   if(prs.length)h+=`<h2 class="lbl">${one?$t('Neuer Rekord'):prs.length+$t(' neue Rekorde')}</h2><div class="${one?'':'two'}">${prs.map(r=>{const pv=bestOf(r.exId,ix),g=r.kind!=='1RM',f=v=>fw(g?v:Math.round(v*10)/10);return $t`<div class="card" style="padding:14px"><div style="font-weight:700;line-height:1.25;hyphens:auto">${esc(na(exById(r.exId).name))}</div><div class="sm b" style="margin-top:10px">${g?$t('Bisher'):$t('Maximum bisher')}</div><div style="font-weight:700;font-size:19px">${f(g?pv.bw:pv.be)} kg</div><div class="sm b" style="margin-top:8px">Heute</div><div class="d" style="font-size:56px;color:var(--acc)">${f(r.v)}</div></div>`}).join('')}</div>`;
   const y=UI.sync&&UI.sync.w===w.id?UI.sync:null;
-  h+=$t`</section>${vsLast(w)}${y?$t`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?$t`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:$t`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
+  h+=$t`</section>${window.EISEN.duellNach?window.EISEN.duellNach():''}${vsLast(w)}${y?$t`<h2 class="lbl">Im Plan gemerkt</h2><div class="list">${y.log.map(t=>`<div class="li" style="min-height:48px"><span class="grow b">${esc(t)}</span></div>`).join('')}</div><button class="link" data-a="syncUndo">Plan so lassen, wie er war</button>`:''}<div style="height:14px"></div>${facts(w)}<div style="height:28px"></div>${detailTable(w)}<div class="two" style="grid-template-columns:1.5fr 1fr;margin-top:26px"><button class="btn pri" data-a="sumDone">Fertig</button>${planById(w.planId)?$t`<button class="btn" data-a="sharePlan" data-v="${w.planId}">Plan teilen</button>`:$t`<button class="btn" data-a="tab" data-v="history">Verlauf</button>`}</div>`;
   return h;
 }
 const URT={1:[$t('Stärker'),'up'],0:[$t('Gleich'),''],'-1':[$t('Schwächer'),'down']};
@@ -2581,7 +2609,7 @@ V.level=()=>{
   return $t`<div class="lvb">${pf(-1,'left',$t('Vorherige Scheibe'))}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right',$t('Nächste Scheibe'))}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>${muSeite()}
 <h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?$t('Jetzt'):v>mein?$t`Ab Level ${q[0]}`:$t('Geschafft'))}).join('')}</div>
 <h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rahmen. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge ra">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?$t('Dein Rang'):i>jetzt?$t`Rang ${i+1}`:$t('Geschafft'))).join('')}</div>
-<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz($t('Training'),$t('einmal am Tag'),'+'+LV.tag)}${pz($t('Satz'),$t`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz($t('Neuer Rekord'),$t`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz($t('Dranbleiben'),$t('jede weitere Woche in Folge'),'+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Jedes Level bringt dir ${MUENZEN} Münzen für Ferritos Kleidung.</p><p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,$t('Punkt'),$t('Punkte'))}.</p></details>`;
+<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz($t('Training'),$t('einmal am Tag'),'+'+LV.tag)}${pz($t('Satz'),$t`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz($t('Neuer Rekord'),$t`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz($t('Dranbleiben'),$t('jede weitere Woche in Folge'),'+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Jedes Level bringt dir ${MUENZEN} Münzen für Ferritos Kleidung, ein gewonnenes Duell ${DUMUENZ}.</p><p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,$t('Punkt'),$t('Punkte'))}.</p></details>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -2680,7 +2708,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()]]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()]]:[])]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -4143,6 +4171,9 @@ const TOUR=[
   {id:'zusammen',t:$t('Zusammen trainieren'),x:[$t('Tipp im Chat auf das Plus und schlag ein Training vor.'),$t('Wer „Bin dabei“ antippt, hat es im Kalender.'),$t('Passt die Zeit nicht, schlägt man eine andere vor.')],
     b:()=>$t`<div class="chl"><div class="bl kt"><span class="sm b">Gemeinsames Training</span><span class="d h-m">Push</span><span class="b">Freitag, 18:00 Uhr</span><div class="two"><div class="btn sm">Ablehnen</div><div class="btn pri sm">Bin dabei</div></div></div><div class="bl ich"><span>Bin um sechs da</span></div></div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
+  {id:'duelle',t:$t('Duelle'),x:[$t('Fordere einen Freund für 7 Tage heraus.'),$t('Es zählen Trainingstage, Sätze oder bewegtes Gewicht. Dein Freund sieht nur deinen Punktestand.'),$t('Der Sieger bekommt 100 Münzen.')],
+    b:()=>$t`<div class="dua"><div class="dur"><b>Trainingstage</b><span>Noch 3 Tage</span></div><div class="duf"><div>${kilo('st/boxen','')}<span class="dun">Du</span><span class="d">3</span></div><i class="d">vs</i><div class="er">${kiloBew('st/boxen',lookNr({st:[2,2,2,2,2,2],f:'gold',k:[]}))}<span class="dun">Max</span><span class="d">2</span></div></div></div>`,
+    k:$t('Duelle öffnen'),geh:()=>{if(A.duAuf)A.duAuf();else go('friends')}},
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
@@ -4194,7 +4225,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -4471,7 +4502,7 @@ const clear = () => Object.assign(X, { mailErr: '', link: false, prof: undefined
 let me = ses ? store.get(MEKEY) : null;
 function setMe(o) { me = o; store.set(MEKEY, o); E.kopfBild(); }
 function signedOut() { if (ses) altWeg(ses.uid); store.set(SETUP, null); setSes(null); setMe(null); clear(); X.step = 'login'; if (UI.r === 'setup') UI.r = 'account'; if (here()) render(); }
-const here = () => ['account', 'me', 'friends', 'friend', 'ftrain', 'chat', 'shares', 'tools', 'admin'].includes(UI.r);
+const here = () => ['account', 'me', 'friends', 'friend', 'ftrain', 'chat', 'shares', 'tools', 'admin', 'duell'].includes(UI.r);
 // Im Hintergrund wird nur neu gezeichnet, wenn die Seite gerade darauf wartet. Sonst gingen Eingaben verloren.
 const waiting = () => !!$('main .lade');
 let running = null, geladen = false;
@@ -4501,7 +4532,7 @@ async function loadNow(quiet) {
   if (X.state === 'ok') { nachziehen(); await siStart(); }
   geraete().catch(() => {}); leseWeg(); puls(); glockeLaden();
   if (setupStart()) return;
-  zeigNeu(); shFragen();
+  zeigNeu(); shFragen(); duPflege();
   if (here() && !$('#bd') && !(X.add && UI.r === 'account') && (!quiet || waiting())) E.meBehalten(render);
 }
 // Ohne Benutzernamen findet einen niemand. Der Wunschname aus der Anfrage wird nach der Freigabe von selbst eingetragen.
@@ -4688,7 +4719,7 @@ async function altHolen() {
     const r = await (await caches.open(ALTBOX)).match(uid); if (!r) return;
     const o = JSON.parse(await unpack(await unsealRaw(await aes(ub64(key)), await r.text(), altBind(uid)), 2e7));
     if (o.t < Date.now() - 30 * 864e5) return altWeg(uid);
-    for (const f of o.l) for (const k of ['cin', 'cout']) f[k].e = new Map(f[k].e);
+    for (const f of o.l) for (const k of ['cin', 'cout']) { f[k].e = new Map(f[k].e); f[k].du = f[k].du || []; }
     if (ses && ses.uid === uid) X.alt = o;
   } catch (e) {}
 }
@@ -4718,7 +4749,7 @@ async function loadFriends() {
   const all = await Promise.all(fs.map(async f => {
     const uid = f.users.find(u => u !== me), p = await get('public/' + uid);
     if (!p) return null;
-    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, block: f.block === 1, bio: '', pic: '', big: '', tr: null, pub: p.pub, neu: false, key: null, cin: { u: '', l: [], d: [] }, cout: { u: '', l: [], d: [] } };
+    const o = { id: uid, username: p.username, status: f.status, mine: f.from === me, block: f.block === 1, bio: '', pic: '', big: '', tr: null, pub: p.pub, neu: false, key: null, cin: { u: '', l: [], d: [], du: [] }, cout: { u: '', l: [], d: [], du: [] } };
     const pin = pins()[uid];
     if (f.status === 'accepted' && !pin) setPin(uid, p.pub);
     if (f.status === 'accepted' && pin && pin !== p.pub) o.neu = true; else o.key = await shared(p.pub).catch(() => null);
@@ -4876,7 +4907,7 @@ const PRIVACY = [
   [$t('Sicherung im Konto'), $t('Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.')],
   [$t('Freigaben für Freunde'), $t('In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, dein Ferrito mit Farbe, Kleidung und Muskelstufen, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Bei der Einrichtung und beim ersten Hinweis ist alles vorausgewählt, außer Alter, Größe und Gewicht. Die schaltest du selbst ein. Deine Freunde sehen es erst, wenn du es bestätigt hast. Kommt später eine Angabe dazu, fragt dich die App vorher. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.')],
   [$t('Essen'), $t('Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Die tägliche Auswertung rechnet dein Gerät selbst, der Server kennt nur die Uhrzeit. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.')],
-  ['Chat', $t('Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Bevor eine Nachricht, eine Bio oder ein Benutzername hinausgeht, prüft ein Filter sie auf Beleidigungen, Drohungen und Sexuelles. Das geschieht nur auf deinem Gerät, niemand erfährt davon. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Mit einem Sticker geht verschlüsselt mit, wie dein Ferrito aussieht: Farbe und Kleidung, die Muskeln nur mit der Freigabe „Dein Ferrito“. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.')],
+  ['Chat', $t('Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Bevor eine Nachricht, eine Bio oder ein Benutzername hinausgeht, prüft ein Filter sie auf Beleidigungen, Drohungen und Sexuelles. Das geschieht nur auf deinem Gerät, niemand erfährt davon. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Mit einem Sticker geht verschlüsselt mit, wie dein Ferrito aussieht: Farbe und Kleidung, die Muskeln nur mit der Freigabe „Dein Ferrito“. Machst du bei einem Duell mit, sieht dein Freund deinen Punktestand für diese Woche (Trainingstage, Sätze oder bewegtes Gewicht), auch wenn du deine Trainings sonst nicht freigibst, und deinen Ferrito wie bei einem Sticker. Beides ist verschlüsselt. Deine Übungen und dein Körpergewicht gehen nicht mit. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.')],
   [$t('Melden und Blockieren'), $t('Meldest du jemanden, bekommt der Betreiber die beiden Benutzernamen, den Grund, deinen Text und, wenn du eine Nachricht meldest, genau diese eine Nachricht. Nur dafür verlässt sie dein Gerät so, dass der Betreiber und die Admins sie lesen können. Du siehst vorher, was hinausgeht. Meldungen liegen bei Google und werden gelöscht, sobald sie erledigt sind, spätestens nach 90 Tagen oder wenn eines der beiden Konten gelöscht wird. Außerdem geht eine E-Mail ohne die Nachricht an das Postfach der App. Blockierst du jemanden, wird die Freundschaft mit Chat und geteilten Plänen gelöscht, und der Server merkt sich, dass diese Person dir keine Anfrage schicken darf, bis du es aufhebst oder eines der Konten gelöscht wird.')],
   [$t('Rückblick'), $t('Das Bild zu deinem Monat oder Jahr entsteht auf deinem Gerät. Du wählst, was darauf steht, Körperdaten sind nie dabei. Es verlässt dein Gerät erst, wenn du es teilst, und geht dann an die App, die du dafür auswählst. Sind Mitteilungen für Erfolge an, meldet sich dein Gerät am Ersten des Monats, der Server kennt davon nur die Uhrzeit.')],
   [$t('Privater Kalender'), $t('Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.')],
@@ -4918,7 +4949,8 @@ V.friends = () => {
   if (!X.fr) { if (!X.err) load(); return spin(); }
   const { friends, incoming, outgoing } = X.fr;
   let h = form('add', $t`<div class="suche">${ic('lupe')}<label class="field"><input id="frName" type="search" enterkeyhint="send" aria-label="Freund suchen" placeholder="Benutzername suchen" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label><button class="btn pri" type="submit">Anfragen</button></div>` + errBox);
-  h += incoming.map(anfrage).join('') + X.inbox.map(wartet).join('');
+  h += incoming.map(anfrage).join('') + X.inbox.map(wartet).join('') + duAlleOffen().filter(d => d.st === 'offen' && !d.vonMir).map(duAngebot).join('');
+  if (X.chat && friends.some(f => f.key)) h += duReihe();
   // Wer zuletzt geschrieben hat, steht vorn.
   h += friends.length ? freundeKacheln([...friends].sort((a, b) => neueste(b) - neueste(a))) : $t`<div class="empty" style="margin-top:22px">Noch keine Freunde. Such oben nach dem Benutzernamen deines Gym Bros.${me && me.username ? $t` Du heißt hier <b style="color:var(--tx)">${esc(me.username)}</b>.` : ''}</div>${E.kilo('hi')}`;
   if (outgoing.length) h += $t`<h2 class="lbl">Angefragt</h2>${outgoing.map(f => $t`<div class="li">${face(f.username, f.big || f.pic, ' s')}<span class="grow" style="overflow-wrap:anywhere"><b>${esc(f.username)}</b><small>Wartet auf Antwort</small></span><button class="ib" data-a="frWeg" data-v="${esc(f.id)}" aria-label="Anfrage an ${esc(f.username)} zurückziehen">${ic('x')}</button></div>`).join('')}`;
@@ -4935,7 +4967,7 @@ V.friend = () => {
   const i = f.tr ? f.tr.i : {}, more = E.freundTraining(f.tr, X.fmon, E.gemeinsam(f.username)), liste = f.neu ? '' : E.freundKopf(f.tr);
   return `<section class="hero prof">${E.profKopf({ ...foto(f.username, f, f.id), name: f.username, oben: $t`<button class="ib back" data-a="back" aria-label="Zurück zu Freunde">${ic('left')}</button>`, marke: i.level ? `<div class="marke">${E.lvMedaille(i.level)}</div>` : '',
     zeilen: [f.bio, [E.koerperTxt(i), nameOf(GOALS, i.goal), nameOf(LEVELS, i.exp)].filter(Boolean).join(', ')] })}</section>` +
-    (ohneNetz() && !f.neu ? `<p class="sm mu" style="margin:0 0 12px">${altStand()}</p><button class="btn pri full" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat</button>` : '') + (f.key && !f.neu ? $t`<div class="frk">${X.chat ? `<button class="btn pri" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : ''}<button class="btn" data-a="tpNew" data-an="${esc(f.id)}" aria-label="Training mit ${esc(f.username)} planen">${ic('cal')}Planen</button></div>` : '') + (i.kilo && !f.neu ? `<section class="muk"><h2 class="lbl">Ferrito</h2>${E.kiloStark(i.kilo)}</section>` : '') + liste +
+    (ohneNetz() && !f.neu ? `<p class="sm mu" style="margin:0 0 12px">${altStand()}</p><button class="btn pri full" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat</button>` : '') + (f.key && !f.neu ? $t`<div class="frk">${X.chat ? `<button class="btn pri" data-a="chOpen" data-v="${esc(f.id)}">${ic('chat')}Chat${zahl(ungelesen(f))}</button>` : ''}<button class="btn" data-a="tpNew" data-an="${esc(f.id)}" aria-label="Training mit ${esc(f.username)} planen">${ic('cal')}Planen</button>${X.chat ? $t`<button class="btn" data-a="${duFrei(f) ? 'duNeu' : 'duAuf'}" data-v="${esc(f.id)}" aria-label="Duell mit ${esc(f.username)}">${ic('pokal')}Duell</button>` : ''}</div>` : '') + (i.kilo && !f.neu ? `<section class="muk"><h2 class="lbl">Ferrito</h2>${E.kiloStark(i.kilo)}</section>` : '') + liste +
     (f.neu ? $t`<div class="empty" style="margin-top:22px">Bestätige zuerst den neuen Schlüssel, dann siehst du hier wieder alles.</div><button class="btn pri full" style="margin-top:12px" data-a="frPin" data-v="${esc(f.id)}">Prüfen</button>` :
       more || (liste ? '' : $t`<div class="empty" style="margin-top:22px">Erfolge und Trainings siehst du hier, sobald ${esc(f.username)} sie in den Einstellungen freigibt.</div>${E.kilo('warte', 'kilo kl')}`)) +
     (ohneNetz() ? '' : $t`<button class="btn bad full" style="margin-top:34px" data-a="frDel" data-v="${esc(f.id)}">${ic('trash')}Freund entfernen</button><div class="two" style="margin-top:10px"><button class="btn" data-a="mdAuf" data-v="${esc(f.id)}">${ic('fahne')}Melden</button><button class="btn" data-a="blJa" data-v="${esc(f.id)}">${ic('sperre')}Blockieren</button></div>`);
@@ -5421,8 +5453,9 @@ document.addEventListener('submit', e => {
 // Ein Text mit z antwortet auf die Nachricht z, b heißt bearbeitet. Reaktionen (e) stehen beim, der reagiert: je Nachricht höchstens eine.
 // daten (d) ist eine Karte mit eigenen Daten zum Zeitpunkt des Sendens, geprüft von readDaten().
 // sticker (st) nennt nur die Kennung aus STICKER und kann wie ein Text mit z antworten.
+// duell, duja, dunein und duab sind Herausforderung, Zusage, Absage und Abbruch eines Duells (a: was zählt). Der Stand selbst steht in du, siehe „Duelle“.
 // Ein Termin mit m ersetzt den aus dieser Nachricht, v heißt: Vorschlag des Eingeladenen für eine andere Zeit.
-const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab', 'daten', 'sticker'];
+const CHAT_MAX = 40000, CHAT_LANG = 1000, CHAT_ZAHL = 300, KINDS = ['text', 'plan', 'termin', 'ja', 'nein', 'ab', 'daten', 'sticker', 'duell', 'duja', 'dunein', 'duab'];
 // Sticker von Ferrito: Je Gruppe stehen hier Kennung und drei Vorschläge für den Text. Die Bilder liegen ohne Text in docs/img/kilo/st/, den Text zeichnet die App darüber.
 // Verschickt werden nur Kennung (st) und Text (x). Eine Kennung, die hier fehlt, wird beim Lesen verworfen. Leerer Text heißt ohne Text, kein x hat nur eine Nachricht aus älteren Fassungen.
 const STICKER_ART = [
@@ -5447,6 +5480,7 @@ function readMsg(m, max) {
   if (m.k === 'text') return istText(m.x, CHAT_LANG) ? { ...o, x: m.x, ...(istId(m.z) ? { z: m.z } : {}), ...(m.b === 1 ? { b: 1 } : {}) } : null;
   if (m.k === 'daten') { const d = E.readDaten(m.d); return d && { ...o, d }; }
   if (m.k === 'sticker') return STICKER.has(m.st) ? { ...o, st: m.st, x: typeof m.x === 'string' ? stRein(m.x) : STICKER.get(m.st).x[0], ...(m.l && typeof m.l === 'object' ? { l: { ...E.kiloLook(m.l), st: E.kiloStufen(m.l.st) } } : {}), ...(istId(m.z) ? { z: m.z } : {}) } : null;
+  if (m.k.startsWith('du')) return Object.hasOwn(E.DUELL, m.a) ? { ...o, a: m.a, ...(istId(m.m) ? { m: m.m } : {}) } : null;
   o.n = istText(m.n, 200) ? m.n.slice(0, 60) : 'Training';
   if (Number.isFinite(m.s) && Math.abs(m.s - max) < 1e11) o.s = Math.round(m.s);
   if (/^[\w-]{6,24}$/.test(m.m)) o.m = m.m;
@@ -5463,10 +5497,11 @@ const readReakt = l => new Map((Array.isArray(l) ? l.slice(-100) : []).filter(x 
 const readStand = r => r && typeof r.i === 'string' && /^[\w-]{6,24}$/.test(r.i) && Number.isFinite(r.t) ? { i: r.i, t: r.t } : undefined;
 const readDev = d => d && /^[0-9a-f]{64}$/.test(d.k) && istText(d.p, 100) && istText(d.a, 40) && istText(d.s, 40) ? { k: d.k, p: d.p, a: d.a, s: d.s } : null;
 async function readChat(f, d) {
-  const o = { u: d ? d._u : '', l: [], d: [], e: new Map() }; if (!d || !f.key) return o;
+  const o = { u: d ? d._u : '', l: [], d: [], du: [], e: new Map() }; if (!d || !f.key) return o;
   try {
     const r = JSON.parse(await unpack(await unsealRaw(f.key, d.enc, d.id + '|chat'))), max = Date.parse(d._u) + 6e4, da = new Set();
     o.l = (Array.isArray(r.l) ? r.l.slice(-CHAT_ZAHL) : []).map(m => readMsg(m, max)).filter(m => m && !da.has(m.i) && da.add(m.i));
+    o.du = readDu(r.du, max);
     o.r = readStand(r.r); o.e = readReakt(r.e); o.o = [1, 2, 3].includes(r.o) ? r.o : 0;
     o.d = (Array.isArray(r.d) ? r.d.slice(-5) : []).map(readDev).filter(Boolean);
   } catch (e) {} // Nach einem neuen Schlüssel ist der alte Verlauf nicht mehr lesbar.
@@ -5483,7 +5518,7 @@ async function schreib(uid, f, fn) {
   for (let n = 0; ; n++) {
     const d = await get('chats/' + id), c = await readChat(f, d); fn(c); c.o = zeigtOnline() ? (document.visibilityState !== 'visible' ? 2 : tippt === f.id ? 3 : 1) : 0; c.l = c.l.slice(-CHAT_ZAHL);
     // Passt nicht alles hinein, fallen die ältesten Nachrichten weg.
-    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r, o: c.o || undefined, e: c.e.size ? [...c.e].slice(-100) : undefined })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
+    let enc; while ((enc = await sealRaw(f.key, await pack(JSON.stringify({ l: c.l, d: c.d, r: c.r, o: c.o || undefined, e: c.e.size ? [...c.e].slice(-100) : undefined, du: c.du.length ? c.du.slice(-20) : undefined })), id + '|chat')).length > CHAT_MAX) { if (c.l.length < 2) fail('too_big'); c.l = c.l.slice(Math.ceil(c.l.length / 6)); }
     if (!ses || ses.uid !== uid) fail('not_signed_in');
     try { c.u = (await commit(put('chats/' + id, { from: uid, to: f.id, enc }, d ? { currentDocument: { updateTime: d._u } } : NEW))).writeResults[0].updateTime; uhrAb = Date.parse(c.u) - Date.now(); }
     catch (e) { if (n < 4 && (e.status === 409 || e.status === 400)) continue; if (e.status === 403) fail('not_friends'); throw e; }
@@ -5503,7 +5538,7 @@ const sagLeise = (f, m) => { if (X.chat && f && f.key) sag(f, { i: mid(), t: Dat
 /* ---- Mitteilungen ---- */
 const wann = m => m.s ? ', ' + E.tpWhen(m.s) : '';
 const stName = x => x ? $t('Sticker: ') + x : $t('Sticker');
-const kurzTxt = m => ({ text: () => m.x, daten: () => $t('Hat dir eine Karte mit Daten geschickt.'), sticker: () => stName(m.x), reakt: () => $t`${m.x} auf „${na(m.n)}“`, plan: () => $t`Hat dir „${na(m.n)}“ geschickt.`, termin: () => `${m.v || m.m ? $t('Andere Uhrzeit?') : $t('Bist du dabei?')} ${na(m.n)}${wann(m)}`, ja: () => m.w ? $t`Ist dabei: ${na(m.n)}${wann(m)}` : $t`Hat „${na(m.n)}“ angenommen.`, nein: () => $t`Hat „${na(m.n)}“ abgelehnt.`, ab: () => `${m.a ? $t('Hat dich ausgeladen') : $t('Hat abgesagt')}: ${na(m.n)}${wann(m)}` })[m.k]();
+const kurzTxt = m => ({ text: () => m.x, daten: () => $t('Hat dir eine Karte mit Daten geschickt.'), sticker: () => stName(m.x), duell: () => $t`Fordert dich zum Duell heraus: ${DUTXT[m.a][0]}`, duja: () => $t('Nimmt das Duell an. Los geht’s!'), dunein: () => $t('Will gerade kein Duell.'), duab: () => $t('Hat das Duell beendet.'), duvor: () => $t`Liegt im Duell jetzt vorne: ${duZahl(m.a, m.p)} zu ${duZahl(m.a, m.q)}`, duende: () => m.p === m.q ? $t`Euer Duell ist vorbei: Gleichstand mit ${duZahl(m.a, m.p)}` : m.q > m.p ? $t`Du hast das Duell gewonnen: ${duZahl(m.a, m.q)} zu ${duZahl(m.a, m.p)}` : $t`Hat das Duell gewonnen: ${duZahl(m.a, m.p)} zu ${duZahl(m.a, m.q)}`, reakt: () => $t`${m.x} auf „${na(m.n)}“`, plan: () => $t`Hat dir „${na(m.n)}“ geschickt.`, termin: () => `${m.v || m.m ? $t('Andere Uhrzeit?') : $t('Bist du dabei?')} ${na(m.n)}${wann(m)}`, ja: () => m.w ? $t`Ist dabei: ${na(m.n)}${wann(m)}` : $t`Hat „${na(m.n)}“ angenommen.`, nein: () => $t`Hat „${na(m.n)}“ abgelehnt.`, ab: () => `${m.a ? $t('Hat dich ausgeladen') : $t('Hat abgesagt')}: ${na(m.n)}${wann(m)}` })[m.k]();
 const cat = (...l) => { const a = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; l.forEach(x => { a.set(x, i); i += x.length; }); return a; };
 const un64 = t => ub64(t.replace(/-/g, '+').replace(/_/g, '/'));
 // Web-Push-Verschlüsselung (RFC 8291). Lesen kann den Text nur der Browser des Empfängers, nicht das Mail-Skript und nicht Apple oder Google.
@@ -5639,6 +5674,7 @@ function zeigNeu() {
   if (E.glockeNeu) E.glockeNeu();
   if (UI.r === 'chat' && frBy(X.fid) && $('#chL')) malRuhig();
   const t = $('.tabs [data-v=friends]'); if (t) { const i = $('.nz', t); if (i) i.remove(); t.insertAdjacentHTML('beforeend', zahl(E.ungelesen())); }
+  malDuelle();
   if (UI.r === 'friends' && !$('#bd') && $('#frName') && !$('#frName').value && document.activeElement !== $('#frName')) render();
 }
 
@@ -5651,10 +5687,11 @@ E.lage = () => {
   if (isAdmin()) admMeld().forEach(r => l.push({ k: 'md:' + r.id, i: 'fahne', x: $t`${r.nt} wurde gemeldet`, b: GRUND[r.g] || GRUND.anderes, g: 'admin' }));
   incoming.forEach(f => l.push({ k: 'fr:' + f.id, i: 'users', x: $t`${f.username} möchte mit dir befreundet sein`, b: $t('Annehmen oder ablehnen'), g: 'freunde' }));
   X.inbox.forEach(p => l.push({ k: 'in:' + p.id, i: p.termin ? 'cal' : 'plans', x: p.termin ? (p.payload.v === 1 ? $t`${p.from} schlägt eine andere Uhrzeit vor` : $t`${p.from} lädt dich zum Training ein`) : $t`${p.from} schickt dir einen Plan`, b: na(p.name) + (p.termin ? ', ' + E.tpWhen(p.termin.t) : ''), g: 'freunde' }));
+  duAlleOffen().filter(d => d.st === 'offen' && !d.vonMir).forEach(d => l.push({ k: 'du:' + d.i, i: 'pokal', x: $t`${d.f.username} fordert dich zum Duell heraus`, b: DUTXT[d.a][0], g: 'duell' }));
   friends.filter(f => f.neu).forEach(f => l.push({ k: 'key:' + f.id + f.pub.slice(-12), i: 'lock', x: $t`${f.username} hat einen neuen Schlüssel`, b: $t('Bitte prüfen, vorher könnt ihr nichts teilen'), g: 'freund:' + f.id }));
   // Einladungen, Pläne und Zu- oder Absagen zu Trainings haben eigene Einträge, hier zählt der Rest.
   friends.forEach(f => {
-    const n = neueVon(f).filter(m => ['text', 'daten', 'sticker'].includes(m.k) || (m.k === 'ab' ? !(E.glockeHat && E.glockeHat(f.username, m.s)) : ['ja', 'nein'].includes(m.k) && !m.w)), m = n[n.length - 1];
+    const n = neueVon(f).filter(m => ['text', 'daten', 'sticker', 'duja', 'dunein', 'duab'].includes(m.k) || (m.k === 'ab' ? !(E.glockeHat && E.glockeHat(f.username, m.s)) : ['ja', 'nein'].includes(m.k) && !m.w)), m = n[n.length - 1];
     if (m) l.push({ k: 'chat:' + f.id + ':' + m.i, i: 'chat', x: n.length === 1 ? $t`Neue Nachricht von ${f.username}` : $t`${n.length} neue Nachrichten von ${f.username}`, b: deckt(m) ? VERDECKT : kurzTxt(m).slice(0, 120), g: 'chat:' + f.id });
   });
   return { uid: ses.uid, l, freunde: friends.map(f => [f.id, f.username]), angefragt: outgoing.map(f => f.id) };
@@ -5700,6 +5737,7 @@ const stBild = (st, x, l, cls = 'stb', still) => `<span class="${cls} stx${stZei
 // Fremde Nachrichten, die der Filter erkennt, bis man darauf tippt
 const gezeigt = new Set(), deckt = m => E.verdeckt() && !gezeigt.has(m.i) && [m.x, m.n].some(x => boese(x));
 const VERDECKT = $t('Verdeckte Nachricht');
+const zeit0 = m => `<small>${uhr(m.t)}</small>`;
 function chatHtml(f) {
   const all = [...f.cout.l.map(m => ({ ...m, ich: 1 })), ...X.pend.filter(m => m.fid === f.id && !f.cout.l.some(x => x.i === m.i)).map(m => ({ ...m, ich: 1, p: 1 })), ...f.cin.l.map(m => deckt(m) ? { ...m, zu: 1, n: m.n && '•••' } : m)].sort((a, b) => a.t - b.t);
   if (!all.length) return $t`<div class="empty">Noch keine Nachrichten. Schreib ${esc(f.username)} oder schick einen Sticker.</div>${E.kilo('hi')}`;
@@ -5709,6 +5747,8 @@ function chatHtml(f) {
     const n = $t`„${esc(na(m.n || ''))}“`, w = esc(wann(m));
     if (m.k === 'ja') return h + `<p class="ev ja">${ic('check')}<span>${m.w ? (m.ich ? $t`Du bist dabei: ${esc(na(m.n)) + w}` : $t`${name} ist dabei: ${esc(na(m.n)) + w}`) : m.ich ? $t`Du hast ${n} angenommen` : $t`${name} hat ${n} angenommen`}</span></p>`;
     if (m.k === 'ab' && m.a) return h + `<p class="ev">${ic('x')}<span>${m.ich ? $t`Du hast ${name} von ${n} ausgeladen` : $t`${name} hat dich von ${n} ausgeladen`}</span></p>`;
+    if (m.k === 'duja' || m.k === 'dunein' || m.k === 'duab') return h + `<p class="ev${m.k === 'duja' ? ' ja' : ''}">${ic(m.k === 'duja' ? 'pokal' : 'x')}<span>${m.k === 'duja' ? (m.ich ? $t('Du nimmst das Duell an') : $t`${name} nimmt das Duell an`) : m.k === 'dunein' ? (m.ich ? $t('Du hast das Duell abgelehnt') : $t`${name} hat das Duell abgelehnt`) : m.ich ? $t('Du hast das Duell beendet') : $t`${name} hat das Duell beendet`}</span></p>`;
+    if (m.k === 'duell') return h + duBlase(f, m, zeit0(m));
     if (m.k === 'nein' || m.k === 'ab') return h + `<p class="ev">${ic('x')}<span>${m.k === 'ab' ? m.ich ? $t`Du hast ${n} abgesagt` : $t`${name} hat ${n} abgesagt` : m.ich ? $t`Du hast ${n} abgelehnt` : $t`${name} hat ${n} abgelehnt`}</span></p>`;
     const mein = f.cout.e.get(m.i), sein = f.cin.e.get(m.i);
     const rk = mein || sein ? `<i class="rk">${mein === sein ? mein + ' 2' : [sein, mein].filter(Boolean).join(' ')}</i>` : '', kl = (m.ich ? ' ich' : '') + (rk ? ' mr' : '');
@@ -5814,7 +5854,7 @@ async function holen(sofort) {
       const c = m ? await readChat(f, await get(id)) : null, g = frBy(f.id); if (!ses || ses.uid !== uid) return;
       // Der Verlauf ist weg: Vermutlich ist die Freundschaft beendet. Neu laden klärt es.
       if (!c || !c.u) { await syncQuiet(); if (UI.r === 'chat' && X.fr && !frBy(f.id)) render(); }
-      else if (g && !neuer(g.cin.u, c.u)) { const da = new Set(g.cin.l.map(x => x.i)); neu = c.l.some(x => !da.has(x.i)); g.cin = c; if (c.l.some(x => !da.has(x.i) && (x.k === 'plan' || x.k === 'termin' || x.w))) await syncQuiet(); zeigNeu(); }
+      else if (g && !neuer(g.cin.u, c.u)) { const da = new Set(g.cin.l.map(x => x.i)); neu = c.l.some(x => !da.has(x.i)); g.cin = c; if (c.l.some(x => !da.has(x.i) && (x.k === 'plan' || x.k === 'termin' || x.w))) await syncQuiet(); zeigNeu(); duPflege(); }
     }
   } catch (e) {}
   malOnline();
@@ -5910,7 +5950,7 @@ A.chAdd = () => run(null, async () => {
   eigene();
   const f = frBy(X.fid), t = E.teilbar(); if (!f) return;
   const b = (v, d, k, l, i) => `<button data-a="shareGo" data-f="${esc(f.id)}" data-v="${esc(v)}" data-d="${esc(d)}" data-k="${k}">${ic(i)}<span class="grow" style="overflow-wrap:anywhere">${l}</span></button>`;
-  sheet($t('Senden'), $t`<button class="btn pri full" data-a="tpNew" data-an="${esc(f.id)}">${ic('cal')}Training planen</button><button class="btn full" style="margin-top:10px" data-a="daAuf">${ic('stats')}Meine Daten senden</button>` + (t.termine.length ? $t`<h2 class="lbl">Eigenes Training weitergeben</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(na(x.name))}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
+  sheet($t('Senden'), $t`<button class="btn pri full" data-a="tpNew" data-an="${esc(f.id)}">${ic('cal')}Training planen</button><button class="btn full" style="margin-top:10px" data-a="daAuf">${ic('stats')}Meine Daten senden</button>${duFrei(f) ? $t`<button class="btn full" style="margin-top:10px" data-a="duNeu" data-v="${esc(f.id)}">${ic('pokal')}Zum Duell herausfordern</button>` : ''}` + (t.termine.length ? $t`<h2 class="lbl">Eigenes Training weitergeben</h2><div class="menu">${t.termine.map(x => b(x.id, '', 'termin', `${esc(na(x.name))}<small class="mu" style="display:block">${esc(E.tpWhen(x.t))}</small>`, 'cal')).join('')}</div>` : '') +
     (t.plaene.length ? t.plaene.map(p => `<h2 class="lbl">${esc(na(p.name))}</h2><div class="menu">${b(p.id, '', '', $t('Ganzer Plan'), 'plans')}${p.days.length > 1 ? p.days.map(x => b(p.id, x.id, '', esc(na(x.name)), 'push')).join('') : ''}</div>`).join('') : ''));
 });
 /* Sticker: Gruppe und Motiv aussuchen, dann Vorschau mit vorgeschlagenem, eigenem oder ohne Text. Gesendet werden Kennung und Text. */
@@ -5971,6 +6011,181 @@ A.daSend = () => run(null, async () => {
   X.pend.push({ ...m, fid: f.id }); malen(true); takt(4000);
   sag(f, m).then(() => { fertig(); zeigNeu(); }, e => { fertig(); toast(msg(e.code)); malen(); });
 });
+/* ================= Duelle =================
+   Eine Woche lang gegen einen Freund: Trainingstage, Sätze oder bewegtes Gewicht. Alles läuft über die beiden Chat-Dokumente, verschlüsselt und ohne eigenen Server.
+   Jeder schreibt nur in sein eigenes, unter du: i Kennung, a was zählt (Schlüssel in E.DUELL), t wann gefordert, v 1 = Herausforderer, j 1 angenommen, -1 abgelehnt oder beendet,
+   s und e Start und Ende (setzt, wer annimmt), p eigener Punktestand, z 1 = endgültig, g welches eigene Gerät zählt, l wie der eigene Ferrito aussieht.
+   Den Stand rechnet jedes Handy selbst aus seinen Trainings. Nach dem Ende hat jeder DUFRIST Zeit, seinen letzten Stand zu schicken. Danach bleibt der zuletzt geschickte, damit beide dasselbe Ergebnis sehen.
+   Fertige Duelle liegen in S.duelle, daraus ergeben sich die Münzen. Ein abgebrochenes Duell zählt nicht. */
+const DUTXT = { tage: [$t('Trainingstage'), $t('Wer trainiert an mehr Tagen?')], saetze: [$t('Sätze'), $t('Wer schafft mehr Sätze? Aufwärmen zählt nicht.')], kg: [$t('Bewegtes Gewicht'), $t('Wer bewegt zusammen mehr Kilo? Sätze ohne Gewicht zählen nicht.')] };
+const DUTAG = 864e5, DUFRIST = 2 * DUTAG, DUWARTET = 7 * DUTAG;
+const duZahl = (a, n) => n.toLocaleString($t.l) + (a === 'kg' ? ' kg' : '');
+// Kommt auch von anderen: nur bekannte Arten, ganze Zahlen in Grenzen, eine Woche Dauer, kein Start in der Zukunft.
+function readDu(l, max) {
+  const da = new Set(), ganz = Number.isFinite;
+  return (Array.isArray(l) ? l.slice(-20) : []).map(x => {
+    if (!x || !istId(x.i) || da.has(x.i) || typeof x.a !== 'string' || !Object.hasOwn(E.DUELL, x.a) || !ganz(x.t)) return null; da.add(x.i);
+    const o = { i: x.i, a: x.a, t: Math.max(0, Math.min(max, Math.round(x.t))), p: Number.isInteger(x.p) && x.p > 0 ? Math.min(E.DUELL[x.a], x.p) : 0, l: { ...E.kiloLook(x.l && typeof x.l === 'object' ? x.l : {}), st: E.kiloStufen(x.l && x.l.st) } };
+    if (x.v === 1) o.v = 1; if (x.j === 1 || x.j === -1) o.j = x.j; if (x.z === 1) o.z = 1; if (typeof x.g === 'string' && /^[\w+/=-]{1,8}$/.test(x.g)) o.g = x.g;
+    if (ganz(x.s) && ganz(x.e)) { const s = Math.min(max, Math.round(x.s)), e = Math.round(x.e); if (s >= o.t - 36e5 && e - s > 5.9 * DUTAG && e - s < 8.1 * DUTAG) { o.s = s; o.e = e; } }
+    if (o.j === 1 && !o.v && !o.s) return null;
+    return o;
+  }).filter(Boolean);
+}
+// Beide Seiten zusammen. st: offen, alt (nie beantwortet), nein, weg (zurückgezogen), ab (abgebrochen), laeuft, ende. Fertige kennt S.duelle.
+function duelle(f) {
+  if (!f || !f.key || !f.cout.du || !f.cin.du) return [];
+  const eins = (c, r, vonMir) => {
+    const x = r && r.a === c.a && !r.v ? r : null, mit = x && x.s && x.j, jetzt = Date.now();
+    const st = c.j === -1 ? (mit ? 'ab' : 'weg') : x && x.j === -1 ? (mit ? 'ab' : 'nein') : !mit ? (jetzt - c.t > DUWARTET ? 'alt' : 'offen') : jetzt < x.e ? 'laeuft' : 'ende';
+    return { f, i: c.i, a: c.a, t: c.t, s: mit ? x.s : 0, e: mit ? x.e : 0, vonMir, st, mein: vonMir ? c : x, sein: vonMir ? x : c };
+  };
+  const zu = (l, i) => l.find(x => x.i === i);
+  return [...f.cout.du.filter(x => x.v).map(c => eins(c, zu(f.cin.du, c.i), true)), ...f.cin.du.filter(x => x.v && !f.cout.du.some(y => y.v && y.i === x.i)).map(c => eins(c, zu(f.cout.du, c.i), false))].sort((a, b) => b.t - a.t);
+}
+const duFertig = i => D.offen() === (ses && ses.uid) ? E.duAlle().find(x => x.id === i) : null;
+const duAlleOffen = () => X.fr && X.chat ? X.fr.friends.flatMap(duelle).filter(d => ['offen', 'laeuft', 'ende'].includes(d.st) && !duFertig(d.i)) : [];
+const duFrei = f => !!f && !!f.key && X.chat && !duelle(f).some(d => ['offen', 'laeuft', 'ende'].includes(d.st) && !duFertig(d.i));
+const duSuche = i => duAlleOffen().find(d => d.i === i);
+const duGeraet = () => device().slice(0, 8);
+const duAlt = x => Date.now() - (x.e || x.t) > (x.s ? 30 : 14) * DUTAG;
+// Ändert die eigenen Einträge und schickt auf Wunsch gleich eine Zeile für den Verlauf mit.
+const duPost = (f, fn, m) => post(f, c => { c.du = fn(c.du.filter(x => !duAlt(x))); if (m && !c.l.some(x => x.i === m.i)) c.l.push(m); }).then(() => { if (m) klingel(f.id, m); });
+
+/* ---- Stand abgleichen und Ergebnis festhalten ---- */
+let duLauf = false, duNoch = false, duUhr = 0;
+E.duellNeu = () => { clearTimeout(duUhr); duUhr = setTimeout(duPflege, 800); };
+async function duPflege() {
+  if (!ses || !X.fr || !X.chat || D.offen() !== ses.uid || herrenlos()) return;
+  if (duLauf) { duNoch = true; return; }
+  duLauf = true; const uid = ses.uid, da = () => ses && ses.uid === uid && D.offen() === uid && X.fr;
+  try {
+    for (const { id } of X.fr.friends) for (const { i } of duelle(frBy(id)).filter(d => ['laeuft', 'ende'].includes(d.st) && !duFertig(d.i))) {
+      if (!da()) return;
+      const f = frBy(id), hol = () => duelle(frBy(id)).find(d => d.i === i); let d = f && hol(); if (!d || !d.mein) continue;
+      const frist = d.e + DUFRIST, m = d.mein, n = E.duStand(d.a, d.s, d.e), hier = !m.g || m.g === duGeraet(), schluss = Date.now() >= d.e;
+      // Ein zweites Gerät ohne diese Trainings darf den Stand nicht verkleinern. Nach der Frist ändert sich nichts mehr.
+      if (Date.now() < frist && !m.z && (hier ? n !== m.p || schluss : n > m.p)) {
+        const vor = m.p, er = d.sein.p;
+        try { await duPost(f, l => l.map(x => x.i === i ? { ...x, p: n, g: duGeraet(), ...(schluss ? { z: 1 } : {}) } : x)); } catch (e) { continue; }
+        if (!da()) return;
+        d = hol(); if (!d || !d.mein) continue;
+        if (!schluss && vor <= er && n > er) klingel(id, { k: 'duvor', a: d.a, p: n, q: er });
+        if (schluss && d.sein.z) klingel(id, { k: 'duende', a: d.a, p: n, q: d.sein.p });
+      }
+      if (Date.now() >= d.e && ((d.mein.z && d.sein.z) || Date.now() >= frist)) duErgebnis(d);
+    }
+  } finally { duLauf = false; if (duNoch) { duNoch = false; E.duellNeu(); } }
+}
+function duErgebnis(d) {
+  const x = { id: d.i, f: d.f.id, n: d.f.username, a: d.a, s: d.s, e: d.e, ich: d.mein.p, er: d.sein.p }; if (!E.duMerk(x)) return;
+  const lohn = E.duLohn(x), stand = $t`${duZahl(x.a, x.ich)} zu ${duZahl(x.a, x.er)}`;
+  E.melde({ k: 'due:' + x.id, i: 'pokal', x: x.ich > x.er ? $t`Duell gegen ${x.n} gewonnen` : x.ich < x.er ? $t`Duell gegen ${x.n} verloren` : $t`Duell gegen ${x.n}: Gleichstand`, b: stand + (lohn ? $t`, ${lohn} Münzen für dich` : ''), g: 'duell' });
+  // Nur auf einer ruhigen Hauptseite geht das Ergebnis von selbst auf.
+  if (E.HAUPT.includes(UI.r) && !$('#bd') && document.visibilityState === 'visible' && !(E.tourDran && E.tourDran()) && !D.laeuft()) sheet(x.ich > x.er ? $t('Duell gewonnen') : x.ich < x.er ? $t('Duell verloren') : $t('Gleichstand'), duKarte(d, x) + $t`<div class="two" style="margin-top:14px"><button class="btn" data-a="close">Schließen</button><button class="btn pri" data-a="duNeu" data-v="${esc(d.f.id)}">Revanche</button></div>`);
+  malDuelle();
+}
+
+/* ---- Bilder ---- */
+const duBild = (n, l) => E.kiloBew('st/' + n, E.lookNr(l));
+const duRest = d => { const n = Math.ceil((d.e - Date.now()) / DUTAG); return n > 1 ? $t`Noch ${n} Tage` : $t('Letzter Tag'); };
+// fertig: Eintrag aus S.duelle, sonst zählt der Stand der beiden Dokumente. Der eigene Stand kommt frisch aus den Trainings, wenn dieses Gerät zählt.
+function duKarte(d, fertig, knoepfe = '') {
+  const m = d.mein, hier = m && (!m.g || m.g === duGeraet()), ich = fertig ? fertig.ich : !m ? 0 : m.z || D.offen() !== ses.uid ? m.p : Math.max(hier ? 0 : m.p, E.duStand(d.a, d.s, d.e)), er = fertig ? fertig.er : d.sein.p, name = esc(d.f.username);
+  const vorbei = !!fertig, bild = (a, b) => !vorbei ? 'boxen' : a > b ? 'pokal' : a < b ? 'platt' : 'highfive', lang = Math.max(duZahl(d.a, ich).length, duZahl(d.a, er).length) > 4, z = n => `<span class="d${lang ? ' lang' : ''}">${duZahl(d.a, n)}</span>`, lohn = fertig ? E.duLohn(fertig) : 0;
+  const satz = vorbei ? (ich > er ? $t('Du hast gewonnen') : ich < er ? $t`${name} hat gewonnen` : $t('Gleichstand')) : d.st === 'ende' ? $t`Vorbei. Es fehlt noch der letzte Stand von ${name}.` : ich > er ? $t('Du liegst vorne') : ich < er ? $t`${name} liegt vorne` : ich ? $t('Gleichstand') : $t('Noch steht es null zu null');
+  return `<div class="dua"><div class="dur"><b>${DUTXT[d.a][0]}</b><span>${vorbei || d.st === 'ende' ? $t('Vorbei') : duRest(d)}</span></div><div class="duf"><div>${duBild(bild(ich, er), E.meinLook())}<span class="dun">${$t('Du')}</span>${z(ich)}</div><i class="d">vs</i><div class="er">${duBild(bild(er, ich), d.sein.l)}<span class="dun">${name}</span>${z(er)}</div></div>` +
+    `<div class="dub" aria-hidden="true"><i style="flex:${ich || (er ? 0 : 1)}"></i><i style="flex:${er || (ich ? 0 : 1)}"></i></div><p class="dus">${satz}</p>${lohn ? `<p class="dus">${$t`${E.muZahl(lohn)} Münzen für dich`}</p>` : ''}${knoepfe}</div>`;
+}
+const duAngebot = d => $t`<div class="wart"><p class="sm b">${esc(d.f.username)} fordert dich zum Duell heraus</p><span class="d h-m">${DUTXT[d.a][0]}</span><p class="b">${DUTXT[d.a][1]} Es geht 7 Tage, ab jetzt.</p>${duKnopf(d)}</div>`;
+const duKnopf = d => $t`<div class="two"><button class="btn sm" data-a="duNein" data-v="${esc(d.i)}">Ablehnen</button><button class="btn pri sm" data-a="duJa" data-v="${esc(d.i)}">Annehmen</button></div><p class="sm" style="margin-top:10px">${esc(d.f.username)} sieht dann deinen Punktestand und deinen Ferrito.</p>`;
+function duBlase(f, m, zeit) {
+  const d = duelle(f).find(x => x.i === m.i && x.vonMir === !!m.ich), x = d && duFertig(d.i), kl = m.ich ? ' ich' : '';
+  const st = !d ? '' : x ? (x.ich > x.er ? $t('Du hast gewonnen') : x.ich < x.er ? $t`${esc(f.username)} hat gewonnen` : $t('Gleichstand')) : { offen: m.ich ? $t('Noch keine Antwort') : '', alt: $t('Abgelaufen'), nein: $t('Abgelehnt'), weg: $t('Zurückgezogen'), ab: $t('Abgebrochen'), ende: $t('Vorbei'), laeuft: d.st === 'laeuft' ? duRest(d) : '' }[d.st];
+  return `<div class="bl kt${kl}"><span class="sm b">${$t('Duell, 7 Tage')}</span><span class="d h-m">${DUTXT[m.a][0]}</span>${st ? `<span class="st">${st}</span>` : ''}${d && d.st === 'offen' && !m.ich ? duKnopf(d) : d && (d.st === 'laeuft' || x) ? $t`<button class="btn sm full" style="margin:12px 0 8px" data-a="duAuf">Duell ansehen</button>` : ''}${zeit}</div>`;
+}
+// Eine Zeile auf der Freunde-Seite
+function duReihe() {
+  const l = duAlleOffen().filter(d => d.st === 'laeuft'), d = l[0];
+  return $t`<button class="tool" style="margin-top:12px" data-a="duAuf"><span class="ic">${ic('pokal')}</span><span class="grow"><b>Duelle</b><small>${l.length > 1 ? $t`${l.length} Duelle laufen` : d ? $t`Gegen ${esc(d.f.username)}, ${duRest(d)}` : $t('7 Tage gegen einen Freund')}</small></span>${ic('right')}</button>`;
+}
+// Nach dem Training: der neue Stand
+E.duellNach = () => { const l = duAlleOffen().filter(d => d.st === 'laeuft'); return l.length ? $t`<h2 class="lbl">Dein Duell</h2>` + l.map(d => duKarte(d)).join('') : ''; };
+
+/* ---- Seite ---- */
+TITLES.duell = $t('Duelle'); SUB.duell = 'friends';
+V.duell = () => {
+  if (!ses || nameless() || !X.fr || !X.chat) return V.friends();
+  const l = duAlleOffen(), alt = D.offen() === ses.uid ? [...E.duAlle()].sort((a, b) => b.e - a.e) : [], wer = x => { const f = frBy(x.f); return f ? f.username : x.n; };
+  const s = alt.filter(x => x.ich > x.er).length, v = alt.filter(x => x.ich < x.er).length;
+  let h = l.filter(d => d.st === 'offen' && !d.vonMir).map(duAngebot).join('') +
+    l.filter(d => d.st !== 'offen').map(d => duKarte(d, null, $t`<div class="two"><button class="btn sm" data-a="chOpen" data-v="${esc(d.f.id)}">${ic('chat')}Chat</button>${d.st === 'laeuft' ? $t`<button class="btn sm" data-a="duAb" data-v="${esc(d.i)}">${$t('Beenden', 'Duell')}</button>` : ''}</div>`)).join('') +
+    l.filter(d => d.st === 'offen' && d.vonMir).map(d => $t`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(d.f.username)}</b><small>${DUTXT[d.a][0]}, noch keine Antwort</small></span><button class="ib" data-a="duWeg" data-v="${esc(d.i)}" aria-label="Herausforderung an ${esc(d.f.username)} zurückziehen">${ic('x')}</button></div>`).join('');
+  if (!h) h = $t`<div class="empty">Fordere einen Freund heraus. Wer in 7 Tagen mehr schafft, bekommt ${E.DUMUENZ} Münzen.</div>${E.kilo('st/boxen')}`;
+  h += $t`<button class="btn pri full" style="margin-top:18px" data-a="duNeu">${ic('plus')}Neues Duell</button>`;
+  if (alt.length) h += $t`<h2 class="lbl">Bisher<span class="r">${s} gewonnen, ${v} verloren</span></h2>` + alt.slice(0, 30).map(x => $t`<div class="li"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(wer(x))}</b><small>${DUTXT[x.a][0]}, ${new Date(x.e - 1).toLocaleDateString($t.l, { day: 'numeric', month: 'long' })}</small></span><span style="text-align:right"><b>${x.ich > x.er ? $t('Gewonnen') : x.ich < x.er ? $t('Verloren') : $t('Gleichstand')}</b><small>${$t`${duZahl(x.a, x.ich)} zu ${duZahl(x.a, x.er)}`}</small></span></div>`).join('');
+  return h;
+};
+// Neu gezeichnet wird nur, wenn sich etwas geändert hat, sonst fingen die Ferritos ständig von vorn an.
+let duBildStand = '';
+const duMerkmal = () => JSON.stringify([duAlleOffen().map(d => [d.i, d.st, d.mein, d.sein]), E.duAlle().length]);
+function malDuelle() { if (UI.r !== 'duell' || $('#bd')) return; const m = duMerkmal(); if (m !== duBildStand) { duBildStand = m; render(); } }
+A.duAuf = () => { closeSheet(true); if (UI.r !== 'duell') { SUB.duell = E.HAUPT.includes(UI.r) || UI.r === 'chat' || UI.r === 'friend' ? UI.r : 'friends'; go('duell'); } duBildStand = duMerkmal(); if (E.frisch) E.frisch(); };
+
+/* ---- Herausfordern, annehmen, beenden ---- */
+let duWahl = null;
+A.duNeu = d => {
+  if (!ses || !X.fr || !X.chat) { closeSheet(true); go('friends'); return; }
+  const l = X.fr.friends.filter(duFrei);
+  if (!l.length) { sheet($t('Neues Duell'), X.fr.friends.length ? $t('<p>Mit jedem Freund geht nur ein Duell auf einmal, und überall läuft schon eins oder wartet auf eine Antwort.</p>') : $t('<p>Dafür brauchst du mindestens einen Freund in Eisento.</p><button class="btn pri full" style="margin-top:16px" data-a="toFriends">Freunde hinzufügen</button>')); return; }
+  duWahl = { f: d.v && l.some(f => f.id === d.v) ? d.v : l.length === 1 ? l[0].id : '', a: 'tage' };
+  sheet($t('Neues Duell'), '<div id="duW"></div>'); malDuWahl();
+};
+function malDuWahl() {
+  const l = X.fr.friends.filter(duFrei), f = l.find(x => x.id === duWahl.f);
+  $('#duW').innerHTML = (l.length > 1 ? `<div class="chips" role="group" aria-label="${$t('Gegen wen?')}" style="margin-bottom:14px">${l.map(x => `<button class="chip ${x === f ? 'on' : ''}" aria-pressed="${x === f}" data-a="duMit" data-v="${esc(x.id)}">${esc(x.username)}</button>`).join('')}</div>` : '') +
+    `<div class="duw">${Object.keys(DUTXT).map(k => `<button class="${k === duWahl.a ? 'on' : ''}" aria-pressed="${k === duWahl.a}" data-a="duArt" data-v="${k}"><b>${DUTXT[k][0]}</b><small>${DUTXT[k][1]}</small></button>`).join('')}</div>` +
+    $t`<p style="margin-top:14px">Das Duell geht 7 Tage und startet, sobald dein Freund annimmt. Der Sieger bekommt ${E.DUMUENZ} Münzen.</p><button class="btn pri full" style="margin-top:14px" data-a="duLos" ${f ? '' : 'disabled'}>${f ? $t`${esc(f.username)} herausfordern` : $t('Wähl einen Freund')}</button><p class="sm mu" style="margin-top:12px">Dein Freund sieht nur deinen Punktestand und deinen Ferrito, nicht deine Trainings.</p>`;
+}
+A.duMit = d => { if (duWahl && $('#duW')) { duWahl.f = d.v; malDuWahl(); } };
+A.duArt = d => { if (duWahl && $('#duW') && Object.hasOwn(DUTXT, d.v)) { duWahl.a = d.v; malDuWahl(); } };
+A.duLos = (d, b) => run(b, async () => {
+  eigene(); const f = duWahl && frBy(duWahl.f), a = duWahl && duWahl.a; if (!f || !f.key) fail('not_friends');
+  if (!duFrei(f)) { closeSheet(true); toast($t('Mit diesem Freund läuft schon ein Duell')); return; }
+  const i = mid(), t = Date.now(); await duPost(f, l => [...l, { i, a, t, v: 1, p: 0, g: duGeraet(), l: stMein() }], { i, t, k: 'duell', a });
+  duWahl = null; closeSheet(true); toast($t`${f.username} ist herausgefordert`, 'st/boxen'); if (UI.r === 'chat') malen(true); else if (UI.r !== 'duell') A.duAuf(); else malDuelle();
+});
+// Vor dem Annehmen einmal frisch nachsehen, ob die Herausforderung noch steht.
+async function duFrisch(i) {
+  eigene(); const uid = ses.uid, d = duSuche(i), f = d && d.f; if (!f) return null;
+  const c = await readChat(f, await get('chats/' + f.id + '_' + uid)); if (!ses || ses.uid !== uid) return null;
+  const g = frBy(f.id); if (g && !neuer(g.cin.u, c.u)) g.cin = c;
+  return duSuche(i) || null;
+}
+const duVorbei = () => { toast($t('Diese Herausforderung gibt es nicht mehr')); if (UI.r === 'chat') malen(); else render(); };
+const duNeuMalen = () => { if (UI.r === 'chat') malen(true); else { duBildStand = duMerkmal(); render(); } };
+A.duJa = (d, b) => run(b, async () => {
+  const x = await duFrisch(d.v); if (!x || x.vonMir || x.st !== 'offen') return duVorbei();
+  // Heute zählt als erster Tag, Schluss ist um Mitternacht nach dem siebten. Eine eigene, noch offene Herausforderung an denselben Freund fällt weg.
+  const s = Date.now(), e = new Date(s); e.setHours(0, 0, 0, 0); e.setDate(e.getDate() + 7);
+  await duPost(x.f, l => [...l.filter(y => y.i !== x.i).map(y => y.v && y.j !== -1 && duelle(x.f).some(q => q.i === y.i && q.st === 'offen') ? { ...y, j: -1 } : y), { i: x.i, a: x.a, t: x.t, j: 1, s, e: e.getTime(), p: 0, g: duGeraet(), l: stMein() }], { i: mid(), t: s, k: 'duja', a: x.a, m: x.i });
+  toast($t('Das Duell läuft'), 'st/boxen'); if (UI.r === 'friends') A.duAuf(); else duNeuMalen();
+});
+A.duNein = (d, b) => run(b, async () => {
+  const x = await duFrisch(d.v); if (!x || x.vonMir || x.st !== 'offen') return duVorbei();
+  await duPost(x.f, l => [...l.filter(y => y.i !== x.i), { i: x.i, a: x.a, t: x.t, j: -1, p: 0 }], { i: mid(), t: Date.now(), k: 'dunein', a: x.a, m: x.i }); duNeuMalen();
+});
+const duAus = async (x, m) => { await duPost(x.f, l => l.map(y => y.i === x.i ? { ...y, j: -1 } : y), m); duNeuMalen(); };
+A.duWeg = (d, b) => run(b, async () => {
+  const x = await duFrisch(d.v); if (!x || !x.vonMir || x.st !== 'offen') return duVorbei();
+  await duPost(x.f, l => l.map(y => y.i === x.i ? { ...y, j: -1 } : y)); toast($t('Zurückgezogen')); duNeuMalen();
+});
+A.duAb = async d => {
+  const x = duSuche(d.v); if (!x || x.st !== 'laeuft') return;
+  if (!await ask($t`Duell gegen ${esc(x.f.username)} vorzeitig beenden? Es zählt dann für keinen von euch, und niemand bekommt Münzen.`, $t('Beenden', 'Duell'), true)) return;
+  run(null, async () => { const y = await duFrisch(d.v); if (!y || y.st !== 'laeuft') return duVorbei(); await duAus(y, { i: mid(), t: Date.now(), k: 'duab', a: y.a, m: y.i }); });
+};
+
 E.neuZahl = zahl;
 
 /* ---- Profilbild ---- */
@@ -6384,7 +6599,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-11';
+const NEU = '2026-12-31-12';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
@@ -6770,6 +6985,7 @@ A.glGo = d => {
   else if (was === 'tour') E.tourAuf(id);
   else if (was === 'essen') E.infoAuf(id);
   else if (was === 'rueck') E.rkAuf(id);
+  else if (was === 'duell') { if (A.duAuf) A.duAuf(); }
   else if (was === 'freunde') A.tab({ v: 'friends' });
   else if (was === 'chat') E.chatAuf(id);
   else if (was === 'freund') A.frOpen({ v: id });
