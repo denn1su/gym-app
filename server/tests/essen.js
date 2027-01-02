@@ -50,7 +50,7 @@ function kamera(code) {
   await p.click('main [data-a=fAdd] >> nth=0'); await p.fill('#fq', 'skyr'); await p.click('[data-a=fNetz]'); await p.waitForSelector('#fres :text("Marke")');
   ok('Produktsuche: nur gültige Treffer, sicher angezeigt', await p.locator('#fres [data-a=fPick]:has-text("Marke")').count() === 1 && !/kaputt|Zu viel/.test(await p.textContent('#fres')) && !await p.evaluate(() => window.PWN || document.querySelector('.pwn')));
   { const r = netz[0], h = r.headers(); ok('Anfrage ohne Herkunftsseite und Cookies', !h.referer && !h.cookie && /q=skyr/.test(r.url())) }
-  status = 503; await p.fill('#fq', 'skyr x'); await p.click('[data-a=fNetz]'); await p.waitForSelector('#fres :text("zu viele")'); ok('Überlastung wird erklärt', true); status = 200;
+  status = 503; await p.fill('#fq', 'skyr natur'); await p.click('[data-a=fNetz]'); await p.waitForSelector('#fres :text("zu viele")'); ok('Überlastung wird erklärt', true); status = 200;
   // Scanner
   offen = { product: { product_name_de: 'Riegel', nutriments: { energy_100g: 1674, proteins_100g: '30', carbohydrates_100g: 35, fat_100g: 12 }, serving_quantity: 45 } };
   await p.click('[data-a=fScan]'); await p.waitForSelector('#fmG', { timeout: 20000 });
@@ -96,8 +96,8 @@ function kamera(code) {
   await g.click('main [data-a=fAdd] >> nth=0'); await g.fill('#fq', 'apfel'); await g.click('#fres [data-a=fPick] >> nth=0'); ok('Essen bleibt bei den Mahlzeiten', await g.locator('#fmM .on').textContent() !== 'Getränke'); await g.evaluate(() => window.EISEN.closeSheet());
   // Produkte: Getränk nur mit passender Kategorie
   const pr = (code, name, kat, ein, port) => ({ code, product_name: name, categories_tags: kat, product_quantity_unit: ein, serving_quantity: port, nutriments: nw(42, 0, 10, 0) });
-  ant = { hits: [pr('5449000000996', 'Limo Dose', ['en:beverages'], 'ml', 330), pr('4001234567891', 'Vanilleeis', ['en:ice-creams'], 'ml', 100), pr('4006381333931', 'Kakaopulver', ['en:beverages', 'en:instant-beverages'], undefined, 20), pr('96385074', 'Saft', ['en:beverages', X, 7], undefined, 100)] };
-  await g.fill('#fq', 'zzz'); await g.click('[data-a=fNetz]'); await g.waitForSelector('#fres :text("Vanilleeis")');
+  ant = { hits: [pr('5449000000996', 'Limo Dose Probe', ['en:beverages'], 'ml', 330), pr('4001234567891', 'Vanilleeis Probe', ['en:ice-creams'], 'ml', 100), pr('4006381333931', 'Kakaopulver Probe', ['en:beverages', 'en:instant-beverages'], undefined, 20), pr('96385074', 'Saft Probe', ['en:beverages', X, 7], undefined, 100)] };
+  await g.fill('#fq', 'probe'); await g.click('[data-a=fNetz]'); await g.waitForSelector('#fres :text("Vanilleeis")');
   for (const [n, menge, wo] of [['Limo Dose', '330', true], ['Vanilleeis', '100', false], ['Kakaopulver', '20', false], ['Saft', '200', true]]) { await g.click(`#fres [data-a=fPick]:has-text("${n}")`); ok('Produkt ' + n, await g.inputValue('#fmG') === menge && (await g.locator('#fmM .on').textContent() === 'Getränke') === wo); await g.evaluate(() => window.EISEN.closeSheet()); await g.waitForTimeout(400) }
   // Alte und kaputte Daten
   await g.evaluate(() => { const s = JSON.parse(window.__eisenExport()), h = s.eaten[0].d, e = (id, o) => ({ id, d: h, m: 3, name: id, g: 100, kcal: 10, ew: 0, kh: 0, fe: 0, ml: 1, por: 0, ...o }); s.eaten.push(e('alt', {}), e('komisch', { m: 1, tr: '<b>' }), e('zuviel', { m: 4 })); s.foods.push({ id: 'bM111300', q: 'bls', name: 'Vollmilch frisch', kcal: 62, ew: 3, kh: 5, fe: 3, ml: 0, t: Date.now(), g: 200 }); s.updatedAt = Date.now() + 1e7; localStorage.setItem('eisen.v1', JSON.stringify(s)); Storage.prototype.setItem = () => { } });

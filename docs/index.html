@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='20';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='21';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -951,7 +951,7 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,coach:true,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],monate:[],coach:{von:0,bis:0,spaeter:0,ruhe:0},diet:{on:false,kcal:null,ew:null,alltag:''}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,coach:true,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],monate:[],coach:{von:0,bis:0,spaeter:0,ruhe:0},diet:{on:false,kcal:null,ew:null,alltag:'',netz:false}}}
 /* Duelle mit Freunden: Was zählt, und bis wohin eine Zahl von einem Freund glaubhaft ist. Der Rest steht im Block „Duelle“ beim Chat.
    Gezählt werden Trainings, die zwischen Start und Ende des Duells begonnen haben. Körpergewicht steckt in keiner der Zahlen. */
 const DUELL={tage:8,kg:3e6,saetze:2000};
@@ -4113,7 +4113,7 @@ function essenOk(s){
   s.dishes=s.dishes.filter(id);s.dishes.forEach(x=>{name(x);x.port=Math.min(100,menge(x.port,1));x.t=typeof x.t==='number'?x.t:0;x.items=objs(x.items);x.items.forEach(i=>{i.por=0;lm(i);i.g=menge(i.g)})});
   s.eaten=s.eaten.filter(x=>id(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&[0,1,2,3].includes(x.m));s.eaten.forEach(x=>{x.por=x.por?1:0;lm(x);x.g=menge(x.g);x.tr=x.tr&&!x.sum?1:0;if(x.tr)x.m=3});
   const d=objs([s.diet])[0]||{},z=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?Math.round(v):null;
-  s.diet={on:d.on===true,kcal:z(d.kcal,KMIN,8000),ew:z(d.ew,10,400),alltag:ALLTAG.some(a=>a[0]===d.alltag)?d.alltag:''};
+  s.diet={on:d.on===true,kcal:z(d.kcal,KMIN,8000),ew:z(d.ew,10,400),alltag:ALLTAG.some(a=>a[0]===d.alltag)?d.alltag:'',netz:d.netz===true};
   // Tage, die älter als ein Jahr sind, bleiben als Tagessumme erhalten. Sonst wird der Speicher im Handy zu voll.
   const ab=tag(Date.now()-366*DAY);
   if(s.eaten.some(x=>x.d<ab&&!x.sum)){
@@ -4193,7 +4193,7 @@ A.rechnung=()=>{
 /* ---- Lebensmittel suchen ---- */
 // Auszug aus dem Bundeslebensmittelschlüssel, liegt der App bei und funktioniert offline: [Kennung, Name, kcal, Eiweiß, Kohlenhydrate, Fett, 1 = Getränk]
 let BLS=null,blsLaedt=null;
-const falt=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+const falt=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/['’´`]/g,'');
 function blsLaden(){return blsLaedt||(blsLaedt=Promise.all(['',...($t.s==='de'?[]:['.'+$t.s])].map(x=>fetch(`data/lebensmittel${x}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(!x)throw e}))).then(([l,nm])=>{if(nm&&nm.length===l.length)l.forEach((x,i)=>x[1]=nm[i]);BLS=l.map(([id,name,kcal,ew,kh,fe,ml])=>({id:'b'+id,name,kcal,ew,kh,fe,ml:ml||0,tr:ml||0,q:'bls',s:falt(name)}))}).catch(()=>{blsLaedt=null}))}
 /* Häufige Produkte und deutsche Biere aus Open Food Facts, liegen der App bei: [Barcode, Name, Marke, kcal, Eiweiß, Kohlenhydrate, Fett, Art, Portion].
    Art: 1 Getränk, 2 ml, 4 Bier, 8 Richtwert. Gebaut mit server/produkte.py. Fehlt die Datei, geht die Suche ohne sie weiter. */
@@ -4203,9 +4203,11 @@ function prodLaden(){return prodLaedt||(prodLaedt=fetch('data/produkte.json').th
 const trinkNach=()=>{const g=S.foods.filter(f=>f.q==='bls'&&!f.ml);if(!BLS||!g.length)return;const m=new Set(BLS.filter(x=>x.ml).map(x=>x.id));g.forEach(f=>{if(m.has(f.id))f.ml=f.tr=1})};
 // Die Liste schreibt oft anders, als man sucht: „Teigwaren“ statt Nudeln, „Hafer Flocken“, Einzahl statt Mehrzahl
 const ALIAS=$t.alias||{nudeln:'teigwaren',nudel:'teigwaren',spaghetti:'teigwaren',ei:'huhnerei',eier:'huhnerei',eiweiss:'eiklar',brokkoli:'broccoli',haferflocken:'hafer flocken',rinderhack:'rind hackfleisch',hack:'hackfleisch',quark:'speisequark',hahnchenbrust:'hahnchen brust',putenbrust:'pute brust',wasser:'trinkwasser',milch:'vollmilch',brot:'mischbrot',bier:'pilsner bier',gurke:'salatgurke',cashews:'cashewkern',sahne:'schlagsahne',cola:'colagetrank',colazero:'colagetrank sussungsmitteln',spezi:'cola misch',fanta:'orangenlimonade',limo:'limonade',limonade:'zitronenlimonade',apfelschorle:'fruchtsaftschorle apfel',schorle:'fruchtsaftschorle',tee:'schwarztee',kakao:'milchmischgetrank kakao',weizen:'weizenbier',pils:'pilsner',sprudel:'mineralwasser',saft:'mehrfruchtsaft',hafermilch:'haferdrink',mandelmilch:'mandeldrink',sojamilch:'sojadrink',reismilch:'reisdrink',milchkaffee:'kaffee halb milch',prosecco:'perlwein',rotwein:'rotwein trocken',weisswein:'weisswein trocken',isodrink:'isotonisch',susskartoffeln:'susskartoffel',thunfischdose:'thunfisch konserve'};
+// So heißen die Ketten im Alltag
+const KETTEN={mcces:'mcdonalds',mecces:'mcdonalds',maccas:'mcdonalds',mackes:'mcdonalds',macces:'mcdonalds',mcd:'mcdonalds',mcdonald:'mcdonalds',mcdo:'mcdonalds',bk:'burger king',burgerking:'burger king',bigmac:'big mac',kentucky:'kfc',mcnugget:'mcnuggets',cheesburger:'cheeseburger'};
 function varianten(q){
   if($t.alias)q=q.replace(/\b(oat|almond|soya?|rice)\s+milk\b/i,(_,a)=>a.replace(/^soy$/i,'soya')+' drink');
-  const w=falt(q).split(/[\s,]+/).filter(Boolean).slice(0,8);if(!w.length)return[];
+  const w=falt(q).split(/[\s,]+/).filter(Boolean).slice(0,8).flatMap(x=>(Object.prototype.hasOwnProperty.call(KETTEN,x)?KETTEN[x]:x).split(' '));if(!w.length)return[];
   const mit=f=>w.flatMap(x=>f(x).split(' ')),l=[w,mit(x=>Object.prototype.hasOwnProperty.call(ALIAS,x)?ALIAS[x]:x),mit(x=>x.length>4?x.replace($t.alias?/s$/:/(en|n|s)$/,''):x),mit(x=>x.length>4?x.replace($t.alias?/(ies|es|s)$/:/(en|n|s)$/,m=>m==='en'?'e':''):x)];
   return[...new Map(l.map(x=>[x.join(' '),x])).values()];
 }
@@ -4226,7 +4228,7 @@ function abstandW(a,b,m){
 }
 // Kein Treffer: Tippfehler verzeihen, und wenn das nicht reicht, zählen die Einträge mit den meisten passenden Wörtern
 function essAehnlich(q){
-  const w=falt(q).split(/[\s,]+/).filter(x=>x.length>2).slice(0,6);if(!w.length)return[];
+  const w=(varianten(q)[0]||[]).filter(x=>x.length>2).slice(0,6);if(!w.length)return[];
   const cache=new Map(),nah=(x,y)=>{const k=x+' '+y;let p=cache.get(k);if(p==null){const m=x.length>7?2:x.length>4?1:0,d=y.startsWith(x)?0:m&&y[0]===x[0]?Math.min(abstandW(x,y,m),y.length>x.length?abstandW(x,y.slice(0,x.length),m):9):9;p=d>m?0:10-d*2;cache.set(k,p)}return p};
   const l=[...S.foods.map(x=>({...x,s:falt(x.name+' '+(x.marke||'')),f:x})),...(PROD||[]),...(BLS||[])],da=new Set();
   const t=l.map(x=>{const ws=x.s.split(/[\s,\/()]+/);let n=0,p=0;for(const y of w){let b=0;for(const z of ws)b=Math.max(b,nah(y,z));if(b){n++;p+=b*y.length}}return{f:x.f||x,n,p:p-x.s.length/50}}).filter(x=>x.n&&x.n*2>=w.length&&!da.has(x.f.id)&&da.add(x.f.id)).sort((a,b)=>b.n-a.n||b.p-a.p);
@@ -4239,7 +4241,8 @@ function essSuchen(q){
 }
 
 /* ---- Open Food Facts ----
-   Wird nur nach einem Scan oder einem Tipp auf „Produkte im Internet suchen“ gefragt, nie beim Tippen.
+   Wird nach einem Scan oder einem Tipp auf „Im Internet suchen“ gefragt. Wer „Immer gleich mitsuchen“ wählt (S.diet.netz),
+   bekommt die Suche nach einer Tipppause oder mit der Eingabetaste von selbst, höchstens achtmal in der Minute.
    Die Einträge schreibt die Allgemeinheit: readOff() übernimmt nur Text und Zahlen in festen Grenzen. */
 const offZahl=v=>{const n=typeof v==='string'?parseFloat(v):v;return typeof n==='number'&&isFinite(n)?n:null};
 function readOff(o){
@@ -4262,9 +4265,18 @@ async function offHolen(url){
 const offFehler=e=>navigator.onLine===false?$t('Dafür brauchst du Internet.'):e&&e.message==='voll'?$t('Gerade fragen zu viele Leute. Versuch es in einer Minute noch einmal.'):$t('Open Food Facts antwortet gerade nicht.');
 const OFF_FELDER='code,product_name,product_name_de,'+($t.s==='de'?'':`product_name_${$t.s},`)+'brands,serving_quantity,serving_quantity_unit,product_quantity_unit,categories_tags,nutriments';
 const offCode=async c=>{const o=await offHolen(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${OFF_FELDER}`);return o&&o.product?readOff({...o.product,code:c}):null};
+// Eine Anfrage genügt: Jedes Wort darf einen Tippfehler haben und eines fehlen. Sortiert wird hier, nach passenden Wörtern.
+const offWort=q=>[...new Set(q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' '))].filter(x=>x.length>1||/\d/.test(x)).slice(0,7);
+const offAlt=new Map(),offZeit=[];
 async function offSuche(q){
-  const o=await offHolen('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:q.replace(/[^\p{L}\p{N}]+/gu,' ').trim(),langs:$t.s,page_size:30,fields:OFF_FELDER})),da=new Set();
-  return(o&&Array.isArray(o.hits)?o.hits:[]).map(readOff).filter(f=>f&&!(f.luecke&&f.kcal)&&!da.has(f.id)&&da.add(f.id)).sort((a,b)=>a.luecke-b.luecke).slice(0,20);
+  const w=offWort(q),k=w.join(' ');if(!w.length)return[];if(offAlt.has(k))return offAlt.get(k);
+  offZeit.push(Date.now());
+  const o=await offHolen('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:w.map(x=>x.length>3&&!/\d/.test(x)?x+'~1':x).join(' OR '),langs:$t.s,page_size:50,fields:OFF_FELDER})),da=new Set(),s=w.map(falt);
+  const passt=f=>{const ws=falt(f.name+' '+f.marke).split(/[^\p{L}\p{N}]+/u);let n=0,p=0;for(const x of s){const b=Math.max(...ws.map(y=>y===x?3:y.startsWith(x)||x.length>3&&y.includes(x)?2:x.length>3&&abstandW(x,y,1)<2?1:0));if(b)n++;p+=b}return{f,n,p:p-ws.length/10}};
+  const l=(o&&Array.isArray(o.hits)?o.hits:[]).map(readOff).filter(f=>f&&!(f.luecke&&f.kcal)&&!da.has(f.id)&&da.add(f.id)).map(passt).filter(x=>x.n*2>=s.length),m=Math.max(0,...l.map(x=>x.n));
+  // Gibt es Treffer mit mehr passenden Wörtern, fallen die übrigen weg. Dasselbe Produkt steht nur einmal da.
+  const gl=new Set(),r=l.filter(x=>x.n===m).sort((a,b)=>a.f.luecke-b.f.luecke||b.p-a.p).map(x=>x.f).filter(f=>{const k=falt(f.name+f.marke).replace(/[^\p{L}\p{N}]/gu,'')+Math.round(f.kcal/15);return!gl.has(k)&&gl.add(k)}).slice(0,20);
+  offAlt.set(k,r);if(offAlt.size>40)offAlt.delete(offAlt.keys().next().value);return r;
 }
 // EAN-13, EAN-8 und UPC-A mit gültiger Prüfziffer, sonst ''
 function eanOk(c){
@@ -4304,12 +4316,12 @@ V.diet=()=>{
   return felder+$t`<button class="btn pri full" style="margin-top:24px" data-a="fZiel">${an?$t('Speichern'):$t('Einschalten')}</button>${an?$t`<button class="btn full" style="margin-top:12px" data-a="fAus">Tracker ausschalten</button>`:''}<p class="sm mu" style="margin-top:20px">Dein Tagebuch bleibt auf deinem Handy, solange du es nicht mit deinen Trainings im Konto sicherst. Beim Scannen und bei der Suche im Internet geht nur die Nummer oder das Suchwort an Open Food Facts.</p>`;
 };
 // Trefferliste. Die Zeilen verweisen über ihre Stelle in FL, damit keine fremden Kennungen im HTML stehen.
-let FL=[],offL=null,offQ='',offLaedt=false,offErr='';
+let FL=[],offL=null,offQ='',offLaedt='',offErr='',offUhr=0;
 const OFT=['N120000','N410100','N414000','N630000','N330000','N331000','N256000','F603600','M111300','P163000'].map(x=>'b'+x);
 const istDish=f=>Array.isArray(f.items);
 function essZeile(f,schnell){
-  const i=FL.push(f)-1,p=istDish(f)?alsPortion(f):f,g=startG(f);
-  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${f.luecke?$t('Nährwerte fehlen noch'):$t`${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}`}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g})} eintragen">${ic('plus')}</button>`:''}</div>`;
+  const i=FL.push(f)-1,p=istDish(f)?alsPortion(f):f,g=startG(f),kette=f.port&&/^ox[1-9]\d\d$/.test(f.id);
+  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${f.luecke?$t('Nährwerte fehlen noch'):kette?`${kcalT(f.kcal*f.port/100)} kcal, ${mengeT({...f,g:f.port})}`:$t`${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}`}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g})} eintragen">${ic('plus')}</button>`:''}</div>`;
 }
 function essListe(){
   const q=(UI.fq||'').trim(),nurT=UI.fm===TR&&!UI.fz;FL=[];trinkNach();
@@ -4320,11 +4332,12 @@ function essListe(){
   const l=essSuchen(q),nah=l.length?[]:essAehnlich(q);let h=l.map(f=>essZeile(f)).join('');
   if(nah.length)h=$t('<h2 class="lbl" style="margin-top:26px">Meinst du das?</h2>')+nah.map(f=>essZeile(f)).join('');
   else if(!l.length)h=`<p class="mu" style="padding:14px 0">${BLS?$t('Nichts Passendes in der Liste.'):blsLaedt?$t('Lädt …'):$t('Die Liste ließ sich nicht laden. Prüf dein Internet.')}</p>`;
-  h+=$t`<h2 class="lbl">Produkte</h2>`;
-  if(offLaedt)h+=$t('<p class="mu" role="status">Sucht …</p>');
-  else if(offL&&offQ===q)h+=offL.length?offL.map(f=>essZeile(f)).join(''):$t('<p class="mu">Dazu gibt es dort kein Produkt. Mit „Selbst eingeben“ legst du es an.</p>');
+  h+=$t`<h2 class="lbl">Aus dem Internet</h2>`;
+  const hier=new Set(l.map(f=>f.id)),netz=offL&&offQ===q?offL.filter(f=>!hier.has(f.id)):null;
+  if(offLaedt===q)h+=$t('<p class="mu" role="status">Sucht …</p>');
+  else if(netz)h+=netz.length?netz.map(f=>essZeile(f)).join(''):offL.length?$t('<p class="mu">Nichts weiter gefunden.</p>'):$t('<p class="mu">Dazu gibt es dort kein Produkt. Mit „Selbst eingeben“ legst du es an.</p>');
   else h+=$t`${offErr?`<p style="margin-bottom:12px">${offErr}</p>`:''}<button class="btn full" data-a="fNetz">Im Internet suchen</button>`;
-  return h;
+  return h+(S.diet.netz?$t('<button class="link" style="margin-top:8px" data-a="fImmer">Nicht mehr von selbst suchen</button>'):$t('<button class="link" style="margin-top:8px" data-a="fImmer">Immer gleich mitsuchen</button><p class="sm mu">Dann geht nach jeder Eingabe dein Suchwort an Open Food Facts.</p>'));
 }
 // Für welchen Tag: heute, gestern oder ein anderer. Älter als ein Jahr geht nicht, solche Tage bleiben nur als Summe.
 const nachAb=()=>tagPlus(tag(Date.now()),-365);
@@ -4343,7 +4356,7 @@ document.addEventListener('click',e=>{if(e.target.id==='fDat')try{e.target.showP
 V.fadd=()=>{
   const was=UI.fz?$t('Zutat suchen'):UI.fm===TR?$t('Getränk suchen'):$t('Essen oder Getränk suchen');
   const da=()=>{if(UI.r==='fadd'&&$('#fres'))$('#fres').innerHTML=essListe()};if(!BLS)blsLaden().then(da);if(!PROD)prodLaden().then(da);
-  return (UI.fz?'':essTagWahl())+$t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung. „Richtwert“ heißt: Die Werte sind für diese Biersorte geschätzt.</p>`;
+  return (UI.fz?'':essTagWahl())+$t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung. Restaurants: Angaben der Ketten, Stand Januar 2027. „Richtwert“ heißt: Die Werte sind zum Teil geschätzt.</p>`;
 };
 V.dishes=()=>(S.dishes.length?[...S.dishes].sort((a,b)=>b.t-a.t).map(g=>`<button class="li" data-a="fDish" data-v="${esc(g.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(g.name)}</b><small class="num">${g.items.length?$t`${kcalT(alsPortion(g).kcal)} kcal je Portion, ${plural(g.items.length,$t('Zutat'),$t('Zutaten'))}`:$t('Noch keine Zutaten')}</small></span>${ic('right')}</button>`).join(''):$t('<div class="empty">Leg ein Gericht mit seinen Zutaten an. Danach trägst du es mit einem Tipp ein.</div>')+kilo('shake','kilo kl'))+$t`<button class="btn pri full" style="margin-top:22px" data-a="fDishNeu">Neues Gericht</button>`;
 const dishById=id=>S.dishes.find(x=>x.id===id);
@@ -4575,10 +4588,21 @@ A.fEigen=()=>eigenSheet({name:(UI.fq||'').trim(),ml:UI.fm===TR&&!UI.fz?1:0});
 A.essPlus=()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})};
 A.fWasser=()=>{const d=essTag(),x=amTag(d).find(y=>y.tr&&y.ml&&!y.kcal&&y.name===$t('Wasser'));if(x)x.g=Math.min(10000,x.g+200);else S.eaten.push({id:uid(),d,...mAls(TR),...kern({name:$t('Wasser'),ml:1,kcal:0,ew:0,kh:0,fe:0}),por:0,g:200});save();render()};
 A.fNetz=async()=>{
-  const q=(UI.fq||'').trim();if(q.length<2||offLaedt)return;
-  const zeig=()=>{const e=$('#fres');if(e)e.innerHTML=essListe()};offLaedt=true;offErr='';zeig();
-  try{offL=await offSuche(q);offQ=q}catch(e){offL=null;offErr=offFehler(e)}finally{offLaedt=false;zeig()}
+  const q=(UI.fq||'').trim();clearTimeout(offUhr);if(q.length<2||offLaedt===q)return;
+  const zeig=()=>{const e=$('#fres');if(e&&UI.r==='fadd')e.innerHTML=essListe()};offLaedt=q;offErr='';zeig();
+  // Wer inzwischen weitergetippt hat, bekommt nur noch die Antwort auf das neue Wort
+  let l=null,f='';try{l=await offSuche(q)}catch(e){f=offFehler(e)}
+  if(offLaedt!==q)return;offLaedt='';if((UI.fq||'').trim()===q){offL=l;offQ=q;offErr=f}zeig();
 };
+// Von selbst nur, wenn es eingeschaltet ist. Open Food Facts erlaubt zehn Suchen in der Minute, zwei bleiben für den Knopf.
+const offSelbst=ms=>{
+  clearTimeout(offUhr);if(!S.diet.netz)return;
+  offUhr=setTimeout(()=>{
+    const q=(UI.fq||'').trim();if(UI.r!=='fadd'||!S.diet.netz||q.length<3||offL&&offQ===q||navigator.onLine===false)return;
+    while(offZeit.length&&offZeit[0]<Date.now()-60000)offZeit.shift();if(offZeit.length<8)A.fNetz();
+  },ms);
+};
+A.fImmer=()=>{S.diet.netz=!S.diet.netz;save();$('#fres').innerHTML=essListe();if(S.diet.netz){toast($t('Sucht jetzt immer mit'));offSelbst(0)}else{clearTimeout(offUhr);toast($t('Ausgeschaltet'))}};
 A.fDel=d=>{const x=S.eaten.find(y=>y.id===d.v);if(!x)return;S.eaten=S.eaten.filter(y=>y!==x);save();render();weg(x.name.length>24?$t('Gelöscht'):$t`${x.name} gelöscht`,()=>{if(!S.eaten.some(y=>y.id===x.id))S.eaten.push(x)})};
 A.fEdit=d=>{
   const x=S.eaten.find(y=>y.id===d.v);
@@ -4607,8 +4631,8 @@ A.fDI=d=>{const g=dishById(UI.fi),x=g.items[+d.v];if(x)mengeSheet(x,{g:x.g,ok:$t
 A.fDishEss=()=>{UI.fz=null;UI.fm=null;if(!S.diet.on)return go('diet');essWahl(dishById(UI.fi))};
 A.fDishRen=async()=>{const g=dishById(UI.fi),n=await input($t('Umbenennen'),g.name);if(!n)return;g.name=n;save();render()};
 A.fDishDel=async()=>{const g=dishById(UI.fi);if(!await ask($t`„${esc(g.name)}“ wird gelöscht. Was du schon eingetragen hast, bleibt im Tagebuch.`,$t('Löschen'),true))return;S.dishes=S.dishes.filter(x=>x!==g);save();go('dishes')};
-document.addEventListener('input',e=>{if(e.target.id==='fq'){UI.fq=e.target.value;offErr='';$('#fres').innerHTML=essListe()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.target.blur()}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){UI.fq=e.target.value;offErr='';$('#fres').innerHTML=essListe();offSelbst(1200)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.target.blur();offSelbst(0)}});
 
 /* ================= Events ================= */
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
@@ -4815,7 +4839,7 @@ const TOUR=[
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
-  {id:'essen',t:$t('Kalorien'),x:[$t('Such unter 20.000 Lebensmitteln oder scann den Barcode.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
+  {id:'essen',t:$t('Kalorien'),x:[$t('Such Lebensmittel und Fast Food oder scann den Barcode.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
     b:()=>$t`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:$t('Kalorien öffnen'),geh:()=>{go('home');A.sub({v:'food'})}},
   {id:'glocke',t:$t('Die Glocke'),x:[$t('Oben links steht, was dich betrifft und was neu ist.'),$t('Ist Eisento offen, klingen Nachrichten nach Hantelscheiben.')],
@@ -5542,7 +5566,7 @@ const PRIVACY = [
   [$t('Verschlüsselt'), $t('Bild, Bio, Ziel, Erfahrung, Nachrichten sowie geteilte Pläne und Trainingstermine werden auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen. Freunde sehen deinen Benutzernamen, alles andere nur mit deiner Freigabe. Ein früher eingetragenes Geburtsjahr wird entfernt, sobald du dein Profil das nächste Mal speicherst.')],
   [$t('Sicherung im Konto'), $t('Nur wenn du zustimmst, werden Trainings, Pläne, Einstellungen, Essen und Körperdaten, auch Geburtstag, Geschlecht und Maße, bei Google gespeichert. Sie werden vorher auf deinem Gerät verschlüsselt. Der Betreiber und Google können sie nicht lesen, sie sehen nur Größe und Zeitpunkt der Sicherung. Schaltest du die Sicherung aus oder löschst dein Konto, wird sie gelöscht.')],
   [$t('Freigaben für Freunde'), $t('In den Einstellungen legst du für jede Angabe einzeln fest, ob deine Freunde sie sehen: Bild, Bio, Ziel, Erfahrung, Alter, Größe, Gewicht, Erfolge (Zahl der Trainings, Wochen am Stück und Rekorde), Level, dein Ferrito mit Farbe, Kleidung und Muskelstufen, Trainings des letzten Jahres mit Tag, Uhrzeit, Dauer, Übungen, Sätzen und Gewichten, geplante Trainings mit Tag, Uhrzeit und Name sowie deine aktiven Pläne. Bei der Einrichtung und beim ersten Hinweis ist alles vorausgewählt, außer Alter, Größe und Gewicht. Die schaltest du selbst ein. Deine Freunde sehen es erst, wenn du es bestätigt hast. Kommt später eine Angabe dazu, fragt dich die App vorher. Was du freigibst, sehen auch Freunde, die später dazukommen. Es wird auf deinem Gerät für jeden Freund einzeln verschlüsselt. Der Betreiber und Google können es nicht lesen. Nimmst du eine Freigabe zurück, wird die Angabe vom Server gelöscht. Geburtstag, Geschlecht und Notizen sehen Freunde nie. Körpermaße und Körperfett sehen sie nur, wenn du sie ihnen selbst im Chat schickst. Lädst du Freunde zum Training ein, bekommen sie Name, Zeit und die Übungen mit Sätzen, Wiederholungen und Pausen, aber nicht deine Gewichte. Nimmst du eine Einladung zum Training an, lehnst sie ab, schlägst eine andere Uhrzeit vor oder sagst wieder ab, erfährt das verschlüsselt der Freund, der dich eingeladen hat.')],
-  [$t('Essen'), $t('Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Die tägliche Auswertung rechnet dein Gerät selbst, der Server kennt nur die Uhrzeit. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.')],
+  [$t('Essen'), $t('Was du isst und trinkst, deine Gerichte und dein Tagesziel bleiben auf deinem Gerät, solange du sie nicht im Konto sicherst. Freunde sehen davon nichts. Die tägliche Auswertung rechnet dein Gerät selbst, der Server kennt nur die Uhrzeit. Beim Scannen wertet dein Gerät das Kamerabild selbst aus und speichert es nicht. Ist das Produkt noch nicht auf deinem Gerät, geht die Nummer vom Strichcode an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Tippst du auf „Im Internet suchen“, geht dein Suchwort dorthin. Mit „Immer gleich mitsuchen“ passiert das nach jeder Eingabe, bis du es wieder ausschaltest. Dabei sieht Open Food Facts auch deine IP-Adresse, aber nicht dein Konto und nicht dein Tagebuch.')],
   ['Chat', $t('Nachrichten an Freunde werden auf deinem Gerät verschlüsselt, lesen kann sie nur ihr beide. Der Betreiber und Google könnten sehen, wer mit wem schreibt und wann zuletzt, aber nicht was. Bevor eine Nachricht, eine Bio oder ein Benutzername hinausgeht, prüft ein Filter sie auf Beleidigungen, Drohungen und Sexuelles. Das geschieht nur auf deinem Gerät, niemand erfährt davon. Gespeichert werden je Person höchstens die letzten 300 Nachrichten, ältere fallen weg. Eigene Nachrichten kannst du jederzeit für beide löschen. Mit „Meine Daten senden“ schickst du einem Freund eine Karte mit dem Stand von jetzt: Erfolge, Trainings der Woche, Gewicht, Körperfett, Umfänge, Größe und Alter. Jede Angabe wählst du selbst aus und siehst vorher, was hinausgeht. Auch die Karte ist verschlüsselt, in der Mitteilung stehen keine Werte. Mit einem Sticker geht verschlüsselt mit, wie dein Ferrito aussieht: Farbe und Kleidung, die Muskeln nur mit der Freigabe „Dein Ferrito“. Machst du bei einem Duell mit, sieht dein Freund deinen Punktestand für diese Woche (Trainingstage, Sätze oder bewegtes Gewicht), auch wenn du deine Trainings sonst nicht freigibst, und deinen Ferrito wie bei einem Sticker. Beides ist verschlüsselt. Deine Übungen und dein Körpergewicht gehen nicht mit. Machst du bei der Monats-Challenge mit, sehen alle deine Freunde, auch die, die später dazukommen, deine Trainingstage, Sätze und dein bewegtes Gewicht für diesen und den letzten Monat, dazu deinen Ferrito wie bei einem Sticker. Auch das ist für jeden Freund einzeln verschlüsselt. Steigst du aus, werden deine Zahlen vom Server gelöscht. Lädst du einen Freund zum Live-Training ein, bekommt er Name und Übungen deines Trainings mit Sätzen, Wiederholungen und Pausen. Sobald er mitmacht, seht ihr gegenseitig Übungen, Gewichte und Wiederholungen aus diesem Training, auch wenn ihr Trainings sonst nicht freigebt, dazu euren Ferrito wie bei einem Sticker. Habt ihr ein Training mit Live-Training geplant, gilt das als Zusage, sobald ihr es beide startet. Auch das ist verschlüsselt. Beendest du das Live-Training, wird dein Stand vom Server gelöscht. Sonst zeigt die App ihn nach 6 Stunden nicht mehr an und löscht ihn, wenn du sie das nächste Mal öffnest. Dein Freund sieht, bis wohin du seine Nachrichten gelesen hast. Auch das wird auf deinem Gerät verschlüsselt. In den Einstellungen kannst du es ausschalten, dann wird dein Lesestand gelöscht, und du siehst auch den deiner Freunde nicht. Damit Gelesenes auch nach einer neuen Anmeldung gelesen bleibt, liegt dein Lesestand dann nur noch so verschlüsselt im Chat, dass allein du ihn lesen kannst. Genauso sehen Freunde, mit denen du schreibst, ob du gerade online bist oder ihnen schreibst und wann du zuletzt online warst. Auch das ist verschlüsselt und lässt sich ausschalten. Den Zeitpunkt der letzten Änderung am Chat könnte der Betreiber trotzdem sehen. Entfernt einer den anderen aus seinen Freunden oder löscht sein Konto, wird der ganze Chat gelöscht. Sind Mitteilungen für Nachrichten eingeschaltet, speichert der Server dazu dein Konto und die Push-Adresse deines Geräts. Der Text wird verschlüsselt über den Server und den Dienst deines Browsers zugestellt, lesen kann ihn nur dein Gerät.')],
   [$t('Melden und Blockieren'), $t('Meldest du jemanden, bekommt der Betreiber die beiden Benutzernamen, den Grund, deinen Text und, wenn du eine Nachricht meldest, genau diese eine Nachricht. Nur dafür verlässt sie dein Gerät so, dass der Betreiber und die Admins sie lesen können. Du siehst vorher, was hinausgeht. Meldungen liegen bei Google und werden gelöscht, sobald sie erledigt sind, spätestens nach 90 Tagen oder wenn eines der beiden Konten gelöscht wird. Außerdem geht eine E-Mail ohne die Nachricht an das Postfach der App. Blockierst du jemanden, wird die Freundschaft mit Chat und geteilten Plänen gelöscht, und der Server merkt sich, dass diese Person dir keine Anfrage schicken darf, bis du es aufhebst oder eines der Konten gelöscht wird.')],
   [$t('Rückblick'), $t('Das Bild zu deinem Monat oder Jahr entsteht auf deinem Gerät. Du wählst, was darauf steht, Körperdaten sind nie dabei. Es verlässt dein Gerät erst, wenn du es teilst, und geht dann an die App, die du dafür auswählst. Sind Mitteilungen für Erfolge an, meldet sich dein Gerät am Ersten des Monats, der Server kennt davon nur die Uhrzeit.')],
@@ -7633,7 +7657,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-2';
+const NEU = '2027-01-02-3';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt

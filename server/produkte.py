@@ -9,6 +9,8 @@ Bundeslebensmittelschlüssel, dazu die Energie aus dem Alkoholgehalt, wenn er be
 """
 import csv, html, json, re, sys, unicodedata
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import fastfood
 
 MENGE = 12000
 csv.field_size_limit(10**9)
@@ -89,6 +91,7 @@ def main():
         da.add((k, round(x[4] / 25))); codes.add(x[1]); out.append(x[1:])
     for i, (c, n, v, *p) in enumerate(KARMELITEN): nimm([0, c or f'x{i + 1}', n, 'Karmeliten', *richtwert(n, v), 13, *(p or [0])], True)
     nimm([0, 'x90', 'Karmeliten alkoholfrei', 'Karmeliten', 27, .4, 5.9, 0, 5, 0], True)
+    for x in fastfood.zeilen(): nimm([0, *x], True)
     for x in gut:
         if x[8] & 4 or len(out) < MENGE: nimm(x, bool(x[8] & 4))
     for x in biere: nimm(x, True)
