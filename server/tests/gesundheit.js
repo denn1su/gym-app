@@ -24,7 +24,7 @@ const ok = (n, c) => { console.log(c ? 'ok  ' : 'FEHLER', n); if (!c) process.ex
   // 10 × 80 + 6,25 × 180 − 5 × 30 + 5 = 1.780, × 1,4 = 2.492, − 15 % = 2.118, auf 50 gerundet 2.100
   { const t = await blatt(p); ok('eigener Rechenweg stimmt', /1\.780 kcal/.test(t) && /1\.780 × 1,4\b/.test(t) && /2\.492 kcal/.test(t) && /2\.100 kcal/.test(t)); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/gesundheit.png' }) }
   { const t = await alles(p); ok('Formeln und Hinweise vollständig', ['kein Medizinprodukt', '0,19077', '0,35004', '1.200 kcal', '1,6 g je kg', '75 bis 105', 'Epley', '1,56-mal'].every(x => t.includes(x))); if (process.env.SHOTS) { await p.locator('#bd details').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOTS + '/gesundheit-auf.png' }) } }
-  const a = await p.$$eval('#bd a', l => l.map(x => [x.protocol, x.rel, x.target].join())); ok('Quellen sicher verlinkt', a.length === 17 && a.every(x => x === 'https:,noopener noreferrer,_blank'));
+  const a = await p.$$eval('#bd a', l => l.map(x => [x.protocol, x.rel, x.target].join())); ok('Quellen sicher verlinkt', a.length === 18 && a.every(x => x === 'https:,noopener noreferrer,_blank'));
   const f = await mk({ ...M, sex: 'w', h: 150, bday: '1956-01-01' }, 45); await zu(f); ok('untere Grenze wird genannt', /untere Grenze/.test(await blatt(f)) && /1\.200 kcal/.test(await blatt(f)));
   const j = await mk({ ...M, bday: '2010-01-01' }, 60); await zu(j); ok('unter 18: Hinweis ohne eigene Rechnung', /ersetzt keinen Arzt/.test(await blatt(j)) && !/Dein Rechenweg/i.test(await blatt(j)));
   const l = await mk({ sex: '', bday: '' }, 80); await zu(l); ok('ohne Körperdaten: keine eigene Rechnung', !/Dein Rechenweg/i.test(await blatt(l)));
