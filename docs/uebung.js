@@ -126,6 +126,71 @@ const TEIL={platte:()=>new Netz().q([0,0,0],[1.35,1.0,.12],ROHR).q([0,0,-.02],[1
 const ruhe=t=>{t-=Math.floor(t);const s=(a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};return s(.06,.44)-s(.54,.94)};
 const SITZT=new Set('hipthrust bank eng_bank schraeg_lh bank_kh schraeg_kh butterfly brustpresse latzug kh_rudern sd_kh arnold revfly scott konz french beinpresse beinstrecker bb_liegend bb_sitzend abduktor wade_si'.split(' ')); // im Sitzen und Liegen ist kein Platz für den Schwanz
 export const DAUER=3.6,kennt=id=>Object.hasOwn(UEB,id);
+/* ---- Häufige Fehler ----
+   Je Übung zwei Fehler in derselben Reihenfolge wie FEHLER in index.html. Ein Fehler verändert die richtige Bewegung:
+   m(p,h,zeit) ändert die Haltung aus f(h), h(h) nimmt einen anderen Teil des Wegs, f(h) ersetzt die Haltung ganz,
+   x macht schneller, t(Anteil der Wiederholung) gibt den Weg selbst vor, b ist der Zeitpunkt für das Standbild (Anteil, sonst Ende der Bewegung). */
+const und=(...f)=>(p,h,z)=>{for(const g of f)g(p,h,z)},neig=(a,b=0)=>(p,h)=>{p.th=(p.th||0)+a*h+b},huefte=(y,z)=>(p,h)=>{p.hip=[p.hip[0]+y*h,p.hip[1]+z*h]},hohl=v=>(p,h)=>{p.vor=(p.vor||0)+v*h};
+const knieIn=x=>(p,h)=>{const k=p.kn||[0,-1,0];p.kn=[k[0]-x*h,k[1],k[2]]},ellb=a=>(p,h)=>{p.ae=mi(p.ae,a,h)},hand=d=>(p,h)=>{for(let k=0;k<3;k++)p.ha[0][k]+=d[k]*h},fest=g=>p=>g(p,1);
+const sm=(a,b,t)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)},fall=t=>sm(.06,.44,t)-sm(.56,.66,t),wipp=t=>.5-.26*Math.cos(t*6*Math.PI),ungleich=(id,k)=>(p,h)=>{p.ha=[p.ha[0],sp(UEB[id].f(h*k).ha[0])]};
+const FALSCH={
+ bank:[{m:und(huefte(0,.24),neig(-15))},{m:und(hand([0,.42,0]),ellb([1,.3,-.45]))}],
+ schraeg_lh:[{h:h=>.5*h},{m:und(hand([0,.25,.12]),ellb([1,.45,-.3]))}],
+ bank_kh:[{h:h=>1.3*h},{m:ungleich('bank_kh',.45)}],
+ schraeg_kh:[{m:und(hand([0,.3,.1]),ellb([1,.5,-.5]))},{m:fest(und(hohl(-18),huefte(-.1,0)))}],
+ butterfly:[{m:neig(16)},{t:fall}],
+ crossover:[{m:neig(22)},{h:h=>-.35+1.35*h,b:.02}],
+ brustpresse:[{m:neig(16)},{h:h=>.5*h}],
+ dips_b:[{h:h=>1.4*h},{m:(p,h,z)=>{p.fu[0][1]+=.5*Math.sin(z/DAUER*4*Math.PI)},b:.12}],
+ liegestuetz:[{m:fest(und(huefte(0,-.2),neig(-14)))},{m:fest(und(huefte(0,.38),neig(14)))}],
+ kreuzheben:[{m:(p,h)=>{p.vor=15*(1-h*.7);p.th-=8*(1-h)},b:.02},{m:(p,h)=>{p.ha[0][1]-=.4*Math.sin(Math.PI*h)+.25*(1-h)},b:.25}],
+ klimmzug:[{m:(p,h,z)=>{const s=Math.sin(z/DAUER*4*Math.PI);p.fu[0][1]+=.55*s;p.hip=[p.hip[0]+.2*s,p.hip[1]]},b:.12},{h:h=>.15+.42*h}],
+ latzug:[{m:neig(-30)},{m:(p,h)=>{p.ha[0][1]+=1.3*h;p.ha[0][2]+=.3*h+.55*Math.sin(Math.PI*h);p.th=mi(-8,12,h);p.kopf=-10-28*h}}],
+ lh_rudern:[{m:neig(-32)},{m:fest(und(hohl(15),neig(-8)))}],
+ kh_rudern:[{x:2,m:neig(-14)},{m:fest(und(hohl(13),neig(-8)))}],
+ kabelrudern:[{m:(p,h)=>{p.th=mi(38,-30,h)}},{m:fest(ellb([1,.4,.5]))}],
+ tbar:[{m:fest(und(hohl(15),neig(-8)))},{m:neig(-30)}],
+ pullover:[{m:(p,h)=>{const S=an(rumpfM(p),SCH),H=p.ha[0];for(let k=1;k<3;k++)H[k]=S[k]+(H[k]-S[k])*(1-.4*h)}},{m:neig(24)}],
+ hyper:[{m:und(neig(-26),hohl(-14))},{x:2.2}],
+ sd_lh:[{m:und(neig(-26),huefte(-.2,0))},{m:hand([0,-.75,-.3])}],
+ sd_kh:[{m:und(hohl(-20),neig(-10))},{h:h=>.45+.55*h,b:.02}],
+ arnold:[{x:2.1},{m:und(neig(-16),hohl(-14))}],
+ seitheben:[{x:1.8,m:neig(-18)},{h:h=>1.38*h}],
+ seitheben_k:[{h:h=>1.4*h},{x:2,m:neig(-12)}],
+ facepull:[{m:(p,h)=>{p.ha[0][2]-=.5*h;p.ae=[1,.4,-1]}},{m:neig(-24)}],
+ revfly:[{t:fall},{m:neig(-16)}],
+ curl_lh:[{m:und(neig(-20),huefte(-.12,0))},{m:und(ellb([.1,-.7,-.5]),hand([0,-.3,.2]))}],
+ curl_kh:[{m:und(neig(-20),huefte(-.12,0))},{h:h=>.4+.6*h,b:.02}],
+ hammer:[{x:1.6,m:und(neig(-20),huefte(-.12,0))},{m:(p,h)=>{p.quer=mi(90,10,h);p.kipp=0}}],
+ scott:[{t:fall},{m:und(neig(-16),huefte(0,.12))}],
+ curl_k:[{m:neig(-22)},{m:und(ellb([.1,-.7,-.5]),hand([0,-.3,.2]))}],
+ konz:[{h:h=>.3+.45*h},{m:neig(-22)}],
+ tri_kabel:[{m:(p,h)=>{p.ae=mi(p.ae,[.5,-.8,0],1-h);p.ha[0][2]+=.45*(1-h)},b:.02},{m:neig(24)}],
+ french:[{m:fest(ellb([1,.1,.4]))},{m:hand([0,.5,-.1])}],
+ tri_oh:[{m:und(neig(-30),hohl(-8))},{m:fest(ellb([1,-.3,.5]))}],
+ dips_t:[{h:h=>1.4*h},{m:p=>{p.ae=[.9,.9,.2];p.th=26}}],
+ eng_bank:[{m:p=>{p.ha[0][0]=.13}},{m:fest(ellb([1,-.25,-.8]))}],
+ squat:[{m:knieIn(1.25)},{f:h=>kniebeuge(h,58,p=>({ha:[an(p.M,[.95,.40,1.58])],ae:[.4,.6,-1],bar:an(p.M,[0,.52,1.62])}))}],
+ frontsquat:[{f:h=>kniebeuge(h,38,p=>({ha:[an(p.M,[.52,-.62,1.62])],ae:mi([.5,-1,.1],[.5,-.2,-1],h),bar:an(p.M,[0,-.68,1.60])}))},{m:knieIn(1.25)}],
+ beinpresse:[{m:knieIn(1.3)},{h:h=>1.3*h,m:und(huefte(0,.1),neig(12))}],
+ hacken:[{m:knieIn(1.1)},{h:h=>.5*h}],
+ beinstrecker:[{x:1.8,m:und(huefte(0,.14),neig(-14))},{h:h=>.55*h}],
+ bulgarian:[{m:knieIn(.9)},{m:neig(30)}],
+ ausfall:[{m:(p,h)=>{p.fu[0][1]+=.42*h}},{m:neig(28)}],
+ rdl:[{m:und(hohl(15),neig(-8))},{m:und(huefte(-.2,-.38),neig(-26))}],
+ bb_liegend:[{m:und(huefte(0,.2),neig(12))},{t:fall}],
+ bb_sitzend:[{m:neig(22)},{h:h=>.55*h}],
+ hipthrust:[{h:h=>1.4*h},{h:h=>.5*h}],
+ abduktor:[{t:fall},{m:neig(24)}],
+ kickback:[{h:h=>1.45*h},{m:neig(30)}],
+ wade_st:[{t:wipp},{m:(p,h)=>{const d=.2*(1-h);p.hip=[p.hip[0]+.12*(1-h),p.hip[1]-d];p.ha[0][2]-=d;p.D[0][1][14]-=d},b:.02}],
+ wade_si:[{t:wipp},{h:h=>.45+.55*h,b:.02}],
+ crunch_k:[{m:(p,h)=>{p.vor=0;p.hip=[p.hip[0]+.25*h,p.hip[1]-.22*h];p.th=12+30*h}},{m:(p,h)=>{p.vor=0;p.th=12;const H=mi([.62,-.55,2.38],[.5,-.75,1.45],h);p.ha=[H];p.S=s=>[[0,-1.2,4.0],[s*H[0],H[1],H[2]]]}}],
+ beinheben:[{m:(p,h)=>{p.hip=[p.hip[0]-.4*h,p.hip[1]+.05*h];p.th=-24*h}},{h:h=>.62*h,m:p=>{p.th=0}}],
+ abroller:[{m:und(huefte(0,-.26),neig(-8))},{m:(p,h)=>{p.hip=[.55-.1*h,1.0+.12*h];p.th=52+14*h}}],
+};
+export const fehlerDa=id=>Object.hasOwn(FALSCH,id)?FALSCH[id].length:0,standbild=(id,fe)=>{const F=fe!=null&&fe>=0&&FALSCH[id]&&FALSCH[id][fe];return F?F.b??.5:.27};
+
 // Knochen mit Biegung um dieselbe Achse: rest [Anfang, Richtung, Achse, Länge] nach [a, b, Achse]
 function knochen(rs,rd,rn,rl,a,b,n){const d=norm(sub(b,a)),N=norm(sub(n,mul(d,dot(n,d)))),C=kr(d,N),rN=norm(sub(rn,mul(rd,dot(rn,rd)))),rC=kr(rd,rN),k=len(sub(b,a))/rl,X=[0,1,2].map(j=>add(add(mul(d,rd[j]*k),mul(N,rN[j])),mul(C,rC[j])));return mat(...X,sub(a,add(add(mul(X[0],rs[0]),mul(X[1],rs[1])),mul(X[2],rs[2]))))}
 function glied(S,T,l1,l2,pol,dehn){// Gelenk zwischen S und T, das Gelenk zeigt nach pol
@@ -150,8 +215,8 @@ function weiche(u,p,ha,stoss,fest){
    if(stab){ha[0]=add(ha[0],D);ha[1]=add(ha[1],D)}else ha[i]=add(ha[i],D)}
   if(stab&&!p.bar){let D=[0,0,0];const m=mul(add(ha[0],ha[1]),.5),r=norm(sub(ha[0],ha[1]));for(let x=-.9;x<=.91;x+=.15){const d=stoss(add(m,mul(r,x)),.06);if(len(d)>len(D))D=d}ha[0]=add(ha[0],D);ha[1]=add(ha[1],D)}}
  return ha}
-export function haltung(id,zeit){
- const u=UEB[id],h=ruhe(zeit/DAUER),p=u.f(h),M=rumpfM(p),paar=l=>l.length>1?l:[l[0],sp(l[0])],B=[];
+export function haltung(id,zeit,fe){
+ const u=UEB[id],F=fe!=null&&fe>=0&&FALSCH[id]?FALSCH[id][fe]:null,tt=zeit/DAUER,h=F&&F.t?F.t(tt-Math.floor(tt)):ruhe(tt*(F&&F.x||1)),p=(F&&F.f||u.f)(F&&F.h?F.h(h):h);if(F&&F.m)F.m(p,h,zeit);const M=rumpfM(p),paar=l=>l.length>1?l:[l[0],sp(l[0])],B=[];
  let ha=p.koerper?p.koerper.map(v=>an(M,v)):p.ha;const S=[SCH,sp(SCH)].map(v=>an(M,v));if(p.haengt)ha=S.map((s,i)=>[(i?-1:1)*p.haengt,s[1]-.04,s[2]-1.05]);ha=paar(ha);
  const fu=paar(p.fu),fw=Array.isArray(p.fw)?p.fw:[p.fw||0,p.fw||0],hand=[],stoss=koerperform(p,M,fu);if(!(p.S||p.haengt||p.koerper||p.fest))ha=weiche(u,p,ha,stoss,!!p.tb);if(p.tb)p.tb=[ha[0][1],ha[0][2]];
  for(const i of[0,1]){const s=i?-1:1;let ae=norm([p.ae[0]*s,p.ae[1],p.ae[2]]),[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3);for(let k=0;k<3;k++){const d=stoss(E,.16,0);if(len(d)<.01)break;ae=norm(add(ae,mul(norm(d),.8)));[E,H,n]=glied(S[i],ha[i],.50,.60,ae,p.dehn||1.3)}const d=[DA[0]*s,DA[1],DA[2]],r=[SA[0]*s,SA[1],SA[2]],el=add(r,mul(d,.50)),rn=kr(d,[0,1,0]);hand[i]=H;
@@ -210,9 +275,9 @@ export function netz(id,n,o){const u=UEB[id];
  return TEIL[n]().fertig()}
 const kam=new Map;
 // Die Kamera sucht sich den Ausschnitt selbst: Kopf, Hände, Füße und Hantel sind am Anfang, in der Mitte und am Ende im Bild
-export function kamera(id,hoch){const s=id+hoch;if(kam.has(s))return kam.get(s);const u=UEB[id],a=u.az*G,el=(u.el||12)*G,d=14,v=[Math.sin(a)*Math.cos(el),-Math.cos(a)*Math.cos(el),Math.sin(el)],r=norm(kr([0,0,1],v)),o=kr(v,r),B=[9,-9,9,-9];
+export function kamera(id,hoch,alle){const s=id+hoch+(alle?'a':'');if(kam.has(s))return kam.get(s);const u=UEB[id],a=u.az*G,el=(u.el||12)*G,d=14,v=[Math.sin(a)*Math.cos(el),-Math.cos(a)*Math.cos(el),Math.sin(el)],r=norm(kr([0,0,1],v)),o=kr(v,r),B=[9,-9,9,-9];
  const nimm=(p,m)=>{const x=dot(p,r),y=dot(p,o);B[0]=Math.min(B[0],x-m);B[1]=Math.max(B[1],x+m);B[2]=Math.min(B[2],y-m);B[3]=Math.max(B[3],y+m)};
- for(const t of[0,.16,.25,.34,.5]){const H=haltung(id,t*DAUER);const w=v=>an(H.M,add([0,0,1.66],um([v[0]*.773,v[1]*.891,v[2]*.82],XA,H.kopf*G)));nimm(w([0,.05,1.1]),.72);for(const s of[-1,1]){nimm(w([s*.95,-.45,2.24]),.08);nimm(w([s*.98,.05,1.6]),.12)}nimm(w([0,-1.35,.45]),.12);nimm(an(H.M,[0,0,1.2]),.7);H.hand.forEach(p=>{nimm(p,u.st==='kh'?.52:.44);0});nimm([0,0,0],.08);H.B.slice(2,4).forEach(b=>nimm(an(b[2],[0,-.15,-1.05]),.26));
+ for(const[t,fe]of[...[0,.16,.25,.34,.5].map(t=>[t]),...(alle?(FALSCH[id]||[]).flatMap((_,i)=>[0,.1,.2,.3,.4,.5,.6,.7,.8,.9].map(t=>[t,i])):[])]){const H=haltung(id,t*DAUER,fe);const w=v=>an(H.M,add([0,0,1.66],um([v[0]*.773,v[1]*.891,v[2]*.82],XA,H.kopf*G)));nimm(w([0,.05,1.1]),.72);for(const s of[-1,1]){nimm(w([s*.95,-.45,2.24]),.08);nimm(w([s*.98,.05,1.6]),.12)}nimm(w([0,-1.35,.45]),.12);nimm(an(H.M,[0,0,1.2]),.7);H.hand.forEach(p=>{nimm(p,u.st==='kh'?.52:.44);0});nimm([0,0,0],.08);H.B.slice(2,4).forEach(b=>nimm(an(b[2],[0,-.15,-1.05]),.26));
   if(u.st==='lh'||u.st==='sz'){const m=H.p.bar||mul(add(H.hand[0],H.hand[1]),.5),x=u.st==='sz'?.95:u.klein?1.3:1.5;for(const q of[-x,x])nimm([q,m[1],m[2]],.5)}if(H.p.S)nimm(mi(H.p.S(1)[1],H.p.S(1)[0],u.zug??.75),.1)}
  const b=Math.max(B[1]-B[0],(B[3]-B[2])/hoch)*1.04,x=(B[0]+B[1])/2+Math.min(.06*b,(b-B[1]+B[0])/4),y=(B[2]+B[3])/2,z=add(mul(r,x),mul(o,y)),K={ort:add(z,mul(v,d)),ziel:z,mm:36*d/b};kam.set(s,K);return K}
 // Faust: runde Tatze, die Finger liegen als Wülste um den Griff

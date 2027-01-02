@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='28';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='29';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -379,6 +379,8 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .ger{background:var(--s1);padding:0 12px}
 .ger .bild{margin:0 -12px;background:var(--a);display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
 .ueb{display:block;width:100%;height:min(240px,34vh);touch-action:manipulation}.ger .ueb{align-self:stretch}.sheet .ueb{margin:0 0 14px;background:var(--a);border-radius:4px}
+.vor{position:relative}.vor .marke{position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:4px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}.vor .marke.bad{background:#A31621;color:#fff}
+.chips.fe{flex-wrap:nowrap;margin-bottom:4px}.chips.fe .chip{flex:1 1 0;min-width:0;padding:0 6px}.tech h4.bad{color:var(--bad)}
 .ger .zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;font-weight:700;line-height:1.25}
 .ger .zeile button{display:flex;align-items:center;gap:4px;min-height:46px;color:var(--acc);text-align:left;flex:none}
 .ger .zeile svg{width:18px;height:18px}
@@ -908,6 +910,65 @@ const TECHNIK={
  abroller:[$t('Knien, Hände am Griff, Bauch und Po fest.'),$t('Langsam nach vorn rollen und wieder zurückziehen.'),$t('Nur so weit, wie der Rücken nicht durchhängt.')],
 };
 const technik=id=>Object.hasOwn(TECHNIK,id)?TECHNIK[id]:null;
+/* Häufige Fehler je Übung: [Fehler, so geht es besser]. Selbst geschrieben. Ferrito macht sie vor, deshalb dieselbe Reihenfolge wie in FALSCH (docs/uebung.js).
+   Wer hier einen Fehler ändert oder tauscht, ändert dort die Bewegung mit. */
+const FEHLER={
+ bank:[[$t('Der Po hebt von der Bank ab'),$t('Füße fest in den Boden drücken, der Po bleibt liegen. Klappt das nicht, ist es zu schwer.')],[$t('Ellbogen weit außen, Stange Richtung Hals'),$t('Ellbogen etwas zum Körper nehmen und die Stange zur unteren Brust führen.')]],
+ schraeg_lh:[[$t('Nur die halbe Bewegung'),$t('Stange bis zur oberen Brust senken. Lieber weniger Gewicht und den ganzen Weg.')],[$t('Die Stange wandert Richtung Hals'),$t('Zur oberen Brust senken, die Ellbogen bleiben leicht unter der Stange.')]],
+ bank_kh:[[$t('Hanteln zu tief abgelassen'),$t('Nur senken, bis du eine leichte Dehnung spürst, etwa auf Höhe der Brust.')],[$t('Eine Seite drückt schneller'),$t('Beide Hanteln gleich schnell bewegen. Die schwächere Seite gibt das Tempo vor.')]],
+ schraeg_kh:[[$t('Die Hanteln wandern Richtung Kopf'),$t('Neben die obere Brust senken, Ellbogen leicht zum Körper.')],[$t('Hohlkreuz, der Rücken hebt ab'),$t('Po und Schultern bleiben am Polster, Bauch anspannen.')]],
+ butterfly:[[$t('Die Schultern kommen nach vorn'),$t('Rücken und Schultern bleiben am Polster, die Brust bleibt raus.')],[$t('Das Gewicht schnellt zurück'),$t('Langsam zurückführen, etwa doppelt so lang wie das Zusammenführen.')]],
+ crossover:[[$t('Der Oberkörper drückt mit'),$t('Ruhig stehen bleiben, nur die Arme bewegen sich.')],[$t('Die Arme gehen zu weit nach hinten'),$t('Nur so weit öffnen, bis du eine leichte Dehnung in der Brust spürst.')]],
+ brustpresse:[[$t('Die Schultern lösen sich vom Polster'),$t('Schulterblätter bleiben hinten, nur die Arme strecken sich.')],[$t('Nur die halbe Bewegung'),$t('Griffe bis neben die Brust zurückkommen lassen.')]],
+ dips_b:[[$t('Zu tief abgesenkt'),$t('Nur so tief, bis die Oberarme etwa waagerecht sind.')],[$t('Die Beine schwingen mit'),$t('Beine ruhig halten, Bauch fest. Kein Schwung holen.')]],
+ liegestuetz:[[$t('Die Hüfte hängt durch'),$t('Bauch und Po anspannen, von Kopf bis Ferse eine gerade Linie.')],[$t('Der Po ragt nach oben'),$t('Hüfte senken, bis der Körper gerade ist.')]],
+ kreuzheben:[[$t('Der Rücken wird rund'),$t('Brust raus, Bauch fest. Rundet er sich trotzdem, nimm weniger Gewicht.')],[$t('Die Stange ist weit vom Körper weg'),$t('Stange dicht an Schienbein und Oberschenkel entlangführen.')]],
+ klimmzug:[[$t('Schwung mit den Beinen'),$t('Beine ruhig halten und aus dem Rücken ziehen. Zu schwer? Nimm ein Band.')],[$t('Nur die halbe Bewegung'),$t('Unten aushängen, oben das Kinn über die Stange bringen.')]],
+ latzug:[[$t('Weit nach hinten lehnen'),$t('Oberkörper fast aufrecht lassen. Geht es nur mit Schwung, ist es zu schwer.')],[$t('In den Nacken ziehen'),$t('Stange vor dem Kopf zur oberen Brust ziehen.')]],
+ lh_rudern:[[$t('Der Oberkörper richtet sich auf'),$t('Vorgebeugt bleiben, nur die Arme ziehen.')],[$t('Der Rücken wird rund'),$t('Brust raus, Blick schräg nach unten, Bauch fest.')]],
+ kh_rudern:[[$t('Die Hantel wird hochgerissen'),$t('Ruhig ziehen und langsam ablassen, der Oberkörper bleibt still.')],[$t('Der Rücken wird rund'),$t('Rücken gerade wie eine Tischplatte halten, Bauch fest.')]],
+ kabelrudern:[[$t('Vor und zurück schaukeln'),$t('Aufrecht sitzen bleiben, nur Arme und Schulterblätter arbeiten.')],[$t('Die Ellbogen stehen weit ab'),$t('Ellbogen nah am Körper nach hinten führen.')]],
+ tbar:[[$t('Der Rücken wird rund'),$t('Brust raus, Bauch fest. Sonst weniger Gewicht nehmen.')],[$t('Der Oberkörper richtet sich auf'),$t('Im gleichen Winkel bleiben und nicht mit dem Rücken ziehen.')]],
+ pullover:[[$t('Die Ellbogen beugen sich'),$t('Arme fast gestreckt lassen, sonst übernimmt der Trizeps.')],[$t('Der Oberkörper drückt mit'),$t('Ruhig stehen, die Bewegung kommt aus den Schultern.')]],
+ hyper:[[$t('Oben ins Hohlkreuz'),$t('Nur heben, bis der Körper eine gerade Linie ist.')],[$t('Mit Schwung'),$t('Langsam senken und heben, oben kurz halten.')]],
+ sd_lh:[[$t('Nach hinten lehnen'),$t('Bauch und Po fest anspannen und aufrecht bleiben. Sonst weniger Gewicht.')],[$t('Die Stange wird nach vorn gedrückt'),$t('Senkrecht nach oben drücken, am Ende ist die Stange über dem Kopf.')]],
+ sd_kh:[[$t('Hohlkreuz'),$t('Rücken an die Lehne, Bauch fest.')],[$t('Nur die obere Hälfte'),$t('Hanteln jedes Mal bis auf Schulterhöhe senken.')]],
+ arnold:[[$t('Zu schnell'),$t('Langsam drehen und drücken, ohne Schwung.')],[$t('Nach hinten lehnen'),$t('Rücken an die Lehne, Bauch fest.')]],
+ seitheben:[[$t('Schwung aus dem Oberkörper'),$t('Ruhig stehen und leichtere Hanteln nehmen.')],[$t('Zu hoch gehoben'),$t('Auf Schulterhöhe ist Schluss, die Schultern bleiben unten.')]],
+ seitheben_k:[[$t('Zu hoch gehoben'),$t('Auf Schulterhöhe ist Schluss, die Schulter bleibt unten.')],[$t('Mit Schwung'),$t('Langsam heben und senken, der Oberkörper bleibt ruhig.')]],
+ facepull:[[$t('Die Ellbogen hängen tief'),$t('Ellbogen auf Schulterhöhe halten und zum Gesicht ziehen.')],[$t('Nach hinten lehnen'),$t('Aufrecht stehen bleiben und weniger Gewicht nehmen.')]],
+ revfly:[[$t('Das Gewicht fällt zurück'),$t('Langsam zurückführen, das Gewicht setzt nicht ab.')],[$t('Die Brust löst sich vom Polster'),$t('Die Brust bleibt am Polster, nur die Arme öffnen sich.')]],
+ curl_lh:[[$t('Schwung aus der Hüfte'),$t('Aufrecht bleiben. Hilft nur Schwung, ist es zu schwer.')],[$t('Die Ellbogen wandern nach vorn'),$t('Ellbogen bleiben seitlich am Körper.')]],
+ curl_kh:[[$t('Schwung aus der Hüfte'),$t('Aufrecht bleiben. Hilft nur Schwung, ist es zu schwer.')],[$t('Unten nicht gestreckt'),$t('Arme unten fast ganz strecken, dann neu beugen.')]],
+ hammer:[[$t('Schwung aus der Hüfte'),$t('Aufrecht bleiben. Hilft nur Schwung, ist es zu schwer.')],[$t('Die Hände drehen mit'),$t('Die Daumen zeigen die ganze Zeit nach oben.')]],
+ scott:[[$t('Unten fallen lassen'),$t('Langsam ablassen und kurz vor der Streckung bremsen.')],[$t('Der Körper zieht mit'),$t('Oberarme und Brust bleiben am Polster.')]],
+ curl_k:[[$t('Nach hinten lehnen'),$t('Aufrecht stehen bleiben und weniger Gewicht nehmen.')],[$t('Die Ellbogen wandern nach vorn'),$t('Ellbogen bleiben seitlich am Körper.')]],
+ konz:[[$t('Nur die halbe Bewegung'),$t('Arm unten fast strecken und ganz nach oben beugen.')],[$t('Der Oberkörper richtet sich auf'),$t('Vorgebeugt bleiben, nur der Unterarm bewegt sich.')]],
+ tri_kabel:[[$t('Die Ellbogen wandern nach vorn'),$t('Ellbogen bleiben am Körper, nur die Unterarme bewegen sich.')],[$t('Mit dem Körper drücken'),$t('Aufrecht bleiben und nicht über den Griff lehnen.')]],
+ french:[[$t('Die Ellbogen wandern nach außen'),$t('Ellbogen schulterbreit halten, sie zeigen nach oben.')],[$t('Die Oberarme bewegen sich mit'),$t('Oberarme bleiben still, nur die Ellbogen beugen sich.')]],
+ tri_oh:[[$t('Hohlkreuz'),$t('Bauch fest und leicht nach vorn lehnen.')],[$t('Die Ellbogen wandern nach außen'),$t('Oberarme nah am Kopf halten.')]],
+ dips_t:[[$t('Zu tief abgesenkt'),$t('Nur so tief, bis die Oberarme etwa waagerecht sind.')],[$t('Nach vorn kippen, Ellbogen außen'),$t('Aufrecht bleiben, Ellbogen eng am Körper.')]],
+ eng_bank:[[$t('Zu eng gegriffen'),$t('Etwa schulterbreit greifen, das schont die Handgelenke.')],[$t('Ellbogen weit außen'),$t('Ellbogen nah am Körper führen.')]],
+ squat:[[$t('Die Knie fallen nach innen'),$t('Knie nach außen drücken, in Richtung der Zehen.')],[$t('Der Oberkörper kippt nach vorn'),$t('Brust raus, Bauch fest. Sonst weniger Gewicht nehmen.')]],
+ frontsquat:[[$t('Die Ellbogen sinken'),$t('Ellbogen hoch halten, dann bleibt der Oberkörper aufrecht.')],[$t('Die Knie fallen nach innen'),$t('Knie nach außen drücken, in Richtung der Zehen.')]],
+ beinpresse:[[$t('Die Knie fallen nach innen'),$t('Knie nach außen drücken, in Richtung der Zehen.')],[$t('Zu tief, der Po hebt ab'),$t('Nur so tief, wie Po und Rücken am Polster bleiben.')]],
+ hacken:[[$t('Die Knie fallen nach innen'),$t('Knie nach außen drücken, in Richtung der Zehen.')],[$t('Nur die halbe Bewegung'),$t('Tief gehen, solange die Fersen stehen bleiben. Lieber weniger Gewicht.')]],
+ beinstrecker:[[$t('Mit Schwung, der Po hebt ab'),$t('Langsam strecken, der Po bleibt auf dem Sitz.')],[$t('Die Beine werden nicht gestreckt'),$t('Bis fast ganz nach oben strecken und kurz halten.')]],
+ bulgarian:[[$t('Das Knie fällt nach innen'),$t('Das Knie bleibt über dem Fuß und zeigt zu den Zehen.')],[$t('Weit nach vorn kippen'),$t('Oberkörper fast aufrecht lassen.')]],
+ ausfall:[[$t('Der Schritt ist zu kurz'),$t('Größerer Schritt, das vordere Knie bleibt etwa über dem Fuß.')],[$t('Weit nach vorn kippen'),$t('Oberkörper aufrecht lassen, Bauch fest.')]],
+ rdl:[[$t('Der Rücken wird rund'),$t('Brust raus, nur so tief, wie der Rücken gerade bleibt.')],[$t('Die Knie beugen zu stark'),$t('Knie nur leicht beugen, die Hüfte schiebt nach hinten.')]],
+ bb_liegend:[[$t('Die Hüfte hebt ab'),$t('Hüfte ins Polster drücken und weniger Gewicht nehmen.')],[$t('Das Gewicht fällt zurück'),$t('Langsam zurückführen, das Gewicht setzt nicht ab.')]],
+ bb_sitzend:[[$t('Der Rücken löst sich von der Lehne'),$t('Hinten anlehnen und an den Griffen festhalten.')],[$t('Nur die halbe Bewegung'),$t('Fersen so weit wie möglich nach unten ziehen.')]],
+ hipthrust:[[$t('Oben ins Hohlkreuz'),$t('Oben den Po anspannen, Rippen unten lassen, Blick nach vorn.')],[$t('Die Hüfte kommt nicht ganz hoch'),$t('Heben, bis Knie, Hüfte und Schultern eine Linie sind.')]],
+ abduktor:[[$t('Das Gewicht schnellt zurück'),$t('Langsam zurückführen, das Gewicht setzt nicht ab.')],[$t('Der Oberkörper wippt mit'),$t('Ruhig sitzen bleiben, der Rücken bleibt an der Lehne.')]],
+ kickback:[[$t('Bein zu hoch, Hohlkreuz'),$t('Nur strecken, bis der Po anspannt. Der Rücken bleibt gerade.')],[$t('Weit nach vorn kippen'),$t('Nur leicht vorbeugen und ruhig bleiben.')]],
+ wade_st:[[$t('Kurzes, schnelles Wippen'),$t('Ganz hoch und ganz tief, oben und unten kurz halten.')],[$t('Die Knie beugen mit'),$t('Beine fast gestreckt lassen, nur die Fußgelenke arbeiten.')]],
+ wade_si:[[$t('Kurzes, schnelles Wippen'),$t('Ganz hoch und ganz tief, oben und unten kurz halten.')],[$t('Die Fersen gehen nicht tief genug'),$t('Fersen langsam ganz nach unten senken.')]],
+ crunch_k:[[$t('Die Hüfte wippt nach hinten'),$t('Die Hüfte bleibt ruhig, nur der Rücken rollt sich ein.')],[$t('Mit den Armen ziehen'),$t('Die Hände bleiben neben dem Kopf, der Bauch zieht.')]],
+ beinheben:[[$t('Schwingen'),$t('Ruhig hängen und langsam senken. Zu schwer? Knie anwinkeln.')],[$t('Das Becken rollt nicht ein'),$t('Beine höher heben und das Becken dabei einrollen.')]],
+ abroller:[[$t('Der Rücken hängt durch'),$t('Bauch und Po fest, nur so weit rollen, wie der Rücken gerade bleibt.')],[$t('Der Po bleibt hinten'),$t('Die Hüfte geht mit nach vorn, der Körper wird lang.')]],
+};
+const fehler=id=>Object.hasOwn(FEHLER,id)?FEHLER[id]:[];
 /* Ersatzübungen, wenn ein Gerät besetzt ist: für denselben Muskel, die ähnlichste zuerst, möglichst an einem anderen Gerät.
    Neue Übung in PRE: hier einen Eintrag ergänzen. Eigene Übungen haben keinen, für sie sucht ersatzFuer() nach dem Muskel. */
 const ERSATZ=Object.fromEntries(Object.entries({
@@ -1746,7 +1807,7 @@ const muText=({st,f='',k=[]})=>{const l=MUSKELN.filter((_,i)=>st[i]>0).map(na),F
 const lookNr=l=>[l.st.join(''),l.f||'',(l.k||[]).join()].join('|');
 /* Ferrito in 3D (docs/kilo3d.js): zeichnet dasselbe Aussehen auf dem Gerät, gezeichnet, mit allen Muskeln und jeder Kleidung. Kommt erst, wenn ein Ferrito zu sehen ist. Geht es nicht (altes Gerät, offline), zeichnet muFigur wie bisher. */
 let k3=null,k3Aus=0;
-const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?13').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
+const k3Da=()=>Date.now()<k3Aus?Promise.reject():k3||(k3=import('./kilo3d.js?14').then(async m=>{await m.bereit({farben:KILOFARBEN,stoffe:STOFFE,zeug:KILOZEUG,ruhig:()=>RUHIG.matches});return m}).catch(e=>{k3=null;k3Aus=Date.now()+3e4;throw e}));
 const k3Gross=c=>Math.round(Math.max(120,Math.min(900,(c.clientWidth||240)*Math.min(devicePixelRatio||1,2.5))));
 const kiloStark=(l,{von=null,cls='kilo'}={})=>{queueMicrotask(muMalen);const n=lookNr(l),v=von&&lookNr(von);return `<canvas class="${cls} mu" width="${KN}" height="${KN}" role="img" aria-label="${muText(l)}" data-mu="${n}"${v&&v!==n?` data-von="${v}"`:''}></canvas>`};
 // Ferrito in einer Bewegung, mit Aussehen nr: 'st/…' ist ein Sticker mit weißem Rand. Ohne 3D steht dort das fertige blaue Bild
@@ -1755,7 +1816,7 @@ const kiloBew=(n,nr,{cls='',alt='',still}={})=>{if(Date.now()<k3Aus)return kiloB
 // Ferrito macht eine Übung aus der Auswahl vor (docs/uebung.js), pl: Scheiben je Seite. Geht 3D nicht, bleibt im Training das Bild mit den Gewichten
 let uebWeg=false;
 const uebDa=id=>!uebWeg&&Date.now()>=k3Aus&&Object.hasOwn(TECHNIK,id);
-const kiloUeb=(id,{pl=[20],kh=1.3,h=0}={})=>{queueMicrotask(muMalen);return $t`<canvas class="ueb" width="1" height="1" role="img" aria-label="Ferrito macht die Übung vor" data-a="uebNoch" data-mu="${lookNr(meinLook())}" data-ueb="${esc(id)}" data-pl="${pl.join()}" data-kh="${kh}"${h?` style="height:${h}px"`:''}></canvas>`};
+const kiloUeb=(id,{pl=[20],kh=1.3,h=0,alle=0}={})=>{queueMicrotask(muMalen);return $t`<canvas class="ueb" width="1" height="1" role="img" aria-label="Ferrito macht die Übung vor" data-a="uebNoch"${alle?' data-alle="1"':''} data-mu="${lookNr(meinLook())}" data-ueb="${esc(id)}" data-pl="${pl.join()}" data-kh="${kh}"${h?` style="height:${h}px"`:''}></canvas>`};
 // Dasselbe Bild? Dann bleibt die Leinwand stehen und Ferrito macht ohne Neustart weiter
 const uebGleich=(a,b)=>!!a&&!!b&&!!a.dataset.k3&&['ueb','pl','kh'].every(k=>a.dataset[k]===b.dataset[k])&&a.style.height===b.style.height;
 const muBild={},muFertig=new Map;
@@ -1780,7 +1841,7 @@ function muMalen(){
     try{
       const m=await k3Da();if(!c.isConnected)return;
       const n=c.dataset.bew||'',u=c.dataset.ueb,rv=v&&!RUHIG.matches?v:null,rand=n.startsWith('st/');
-      await new Promise((ok,schief)=>m.zeig(c,{...(u?{ueb:u,pl:c.dataset.pl?c.dataset.pl.split(',').map(Number):[],kh:+c.dataset.kh,hoch:c.clientHeight/(c.clientWidth||1)||.62}:{}),bew:rand?n.slice(3):n||'stand',rand,look:k,von:rv,gr:k3Gross(c),einmal:!!c.dataset.einmal,gleich:c.classList.contains('gleich'),dann:()=>{c.dataset.k3=1;c.dataset.da=rv||k;ok()},wechsel:()=>{c.dataset.da=k;c.classList.add('auf')},schief}));
+      await new Promise((ok,schief)=>m.zeig(c,{...(u?{ueb:u,pl:c.dataset.pl?c.dataset.pl.split(',').map(Number):[],kh:+c.dataset.kh,hoch:c.clientHeight/(c.clientWidth||1)||.62,alle:!!c.dataset.alle,fe:c.dataset.fe?+c.dataset.fe:null}:{}),bew:rand?n.slice(3):n||'stand',rand,look:k,von:rv,gr:k3Gross(c),einmal:!!c.dataset.einmal,gleich:c.classList.contains('gleich'),dann:()=>{c.dataset.k3=1;c.dataset.da=rv||k;ok()},wechsel:()=>{c.dataset.da=k;c.classList.add('auf')},schief}));
     }catch(e){delete c.dataset.k3;const n=c.dataset.bew;if(c.dataset.ueb){uebWeg=true;const r=c.closest('#rod');r?wSync():c.remove();return}if(!c.isConnected)return;n?c.outerHTML=kiloBild(n,c.className,c.getAttribute('aria-label')?esc(c.getAttribute('aria-label')):'',c.dataset.einmal):muAlt(c,k,v)}
   });
 }
@@ -3424,7 +3485,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['p_puls',$t('Cardio eintragen'),()=>A.caNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),...(S.settings.coach&&S.settings.form?[['blitz',$t('Tagesform'),()=>A.form()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['p_puls',$t('Cardio eintragen'),()=>A.caNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),...(S.settings.coach&&S.settings.form?[['blitz',$t('Tagesform'),()=>A.form()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()],['hilfe',$t('Technik-Tipps'),()=>A.techListe()]]],
     [$t('Essen'),(S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]).concat(A.routine?[['glas',$t('Kreatin, Eiweiß, Wasser'),()=>A.routine()]]:[])],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['gross',$t('Kraftwerte'),()=>A.kwAuf()],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['p_flamme',$t('Aufwärmen'),()=>{const q=S.current&&wPos();if(q&&aufFrei(q.en)){go('workout');A.auf({})}else{A.sub({v:'plates'});const e=$('#aufl');if(e)e.scrollIntoView({block:'center'})}}],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -3812,7 +3873,19 @@ A.ersatzWeg=d=>{
 };
 A.exMove=d=>{const a=S.current.entries;const i=+d.e,j=i+(+d.v);[a[i],a[j]]=[a[j],a[i]];UI.ei=j;save();closeSheet(true);render()};
 A.exDel=async d=>{const en=cur(d);closeSheet(true);if(en.sets.some(s=>s.done)&&!await ask($t('Diese Übung hat schon abgehakte Sätze. Trotzdem entfernen?'),$t('Entfernen'),true))return;const i=itemIdOf(en);if(i)(S.current.weg=S.current.weg||[]).push(i);S.current.entries.splice(+d.e,1);UI.ei=UI.si=null;save();render()};
-const techTxt=id=>{const t=technik(id);return t?$t`${uebDa(id)?kiloUeb(id):''}<div class="tech">${['Start',$t('Bewegung'),$t('Achte auf')].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
+// „So geht die Übung“: Ferrito macht sie vor, darunter Start, Bewegung und worauf man achtet. Daneben die zwei häufigsten Fehler: Ein Tipp, und Ferrito macht den Fehler vor, der Text sagt, wie es besser geht
+const techTeil=(id,fe)=>{const t=technik(id),f=fehler(id)[fe];return f?$t`<div class="tech"><h4 class="b bad">So nicht</h4><p><b>${f[0]}</b></p><h4 class="b">Besser so</h4><p>${f[1]}</p></div>`:`<div class="tech">${['Start',$t('Bewegung'),$t('Achte auf')].map((n,i)=>`<h4 class="b">${n}</h4><p>${t[i]}</p>`).join('')}</div>`};
+const techTxt=id=>{const t=technik(id),f=fehler(id);return t?$t`<div class="tk" data-id="${esc(id)}">${uebDa(id)?`<div class="vor">${kiloUeb(id,{alle:1})}${f.length?`<b class="marke">${$t('Richtig')}</b>`:''}</div>`:''}${f.length?`<div class="chips fe">${[$t('Richtig'),...f.map((x,i)=>$t`Fehler ${i+1}`)].map((n,i)=>`<button class="chip ${i?'':'on'}" data-a="techFe" data-v="${i-1}" aria-pressed="${!i}">${n}</button>`).join('')}</div>`:''}<div class="tt" aria-live="polite">${techTeil(id,-1)}</div></div><p class="sm mu" style="margin-top:18px">Neu für dich? Fang leicht an und lass dir die Übung im Gym zeigen. Bei Schmerzen hör auf.</p>`:''};
+A.techFe=(d,el)=>{
+  const k=el.closest('.tk'),id=k&&k.dataset.id,fe=+d.v;if(!technik(id)||!(fe>=-1&&fe<fehler(id).length))return;
+  k.querySelectorAll('.fe .chip').forEach(b=>{const an=+b.dataset.v===fe;b.classList.toggle('on',an);b.setAttribute('aria-pressed',an)});
+  const t=k.querySelector('.tt');if(!t.style.minHeight)t.style.minHeight=t.offsetHeight+'px';t.innerHTML=techTeil(id,fe); // gleiche Höhe wie „Richtig“, sonst springen die Knöpfe
+  const m=k.querySelector('.marke'),c=k.querySelector('canvas.ueb');if(m){m.textContent=fe<0?$t('Richtig'):$t('So nicht');m.classList.toggle('bad',fe>=0)}
+  if(c){c.dataset.fe=fe;c.setAttribute('aria-label',fe<0?$t('Ferrito macht die Übung vor'):$t('Ferrito macht den Fehler vor'));k3Da().then(m=>m.fehler(c,fe)).catch(()=>0)}
+};
+// Alle Übungen mit Anleitung, nach Muskel. Steht unter „Mehr“
+A.techListe=()=>{const g=new Map;PRE.forEach(([id,n,m])=>{if(technik(id))g.set(m,[...(g.get(m)||[]),[id,n]])});
+  sheet($t('Technik-Tipps'),$t`<p class="mu" style="margin-bottom:6px">Ferrito macht jede Übung vor und zeigt die zwei häufigsten Fehler.</p>`+[...g].map(([m,l])=>`<h4 class="lbl">${esc(na(m))}</h4><div class="list">${l.map(([id,n])=>`<button class="li" data-a="exTech" data-v="${esc(id)}"><span class="grow"><b>${esc(na(n))}</b></span>${ic('right')}</button>`).join('')}</div>`).join(''))};
 A.uebNoch=(d,c)=>{k3Da().then(m=>m.nochmal(c)).catch(()=>0)};
 A.exTech=d=>{if(technik(d.v))sheet(esc(na(exById(d.v).name)),techTxt(d.v)+$t('<button class="btn pri full" style="margin-top:20px" data-a="close">Verstanden</button>'))};
 A.exHist=d=>{delete SUB.stats;UI.statEx=cur(d).exId;UI.statTab='ex';closeSheet(true);go('stats')};
@@ -5195,7 +5268,7 @@ const TOUR=[
   {id:'alles',t:$t('Alles finden'),x:[$t('Tipp unten auf den runden Knopf in der Mitte, dort steht das Wichtigste.'),$t('Schieb nach oben, darunter findest du alles andere.'),$t('Dein Profil öffnest du oben rechts mit deinem Bild.')],
     b:()=>`<div class="fach">${[['stats',$t('Fortschritt')],['smile',$t('Dein Ferrito')],['star',$t('Level')]].map(([i,t])=>`<div>${i==='smile'?kiloStark(meinLook()):`<i>${ic(i)}</i>`}<span>${t}</span></div>`).join('')}</div>`,
     k:$t('„Mehr“ öffnen'),geh:()=>{go('home');A.alles()}},
-  {id:'training',t:$t('Trainieren'),x:[$t('Ferrito sagt dir vor jedem Satz, was heute drin ist.'),$t('Satz geschafft? Tipp auf „Satz fertig“.'),$t('Ferrito macht dir die Übung vor. Mehr steht unter „So geht’s“.')],
+  {id:'training',t:$t('Trainieren'),x:[$t('Ferrito sagt dir vor jedem Satz, was heute drin ist.'),$t('Satz geschafft? Tipp auf „Satz fertig“.'),$t('Ferrito macht die Übung vor. „So geht’s“ zeigt häufige Fehler.')],
     b:()=>$t`<div class="coach" style="margin:0"><small>Ferrito</small><p><b>Letztes Mal 60 kg × 10 geschafft.</b> Heute ${fw(62.5)} kg × 8.</p></div><div class="sets"><div class="kopf"><span>Satz</span><span>Letztes Mal</span><span>Heute</span></div>${tourSatz(1,'60 kg × 10',fw(62.5)+' × 10','done')}${tourSatz(2,'60 kg × 9',fw(62.5)+' × 9','cur')}</div><div><div class="btn pri full fertig">Satz 2 fertig</div></div>`,
     k:$t('Training aussuchen'),geh:()=>{if(S.plans.length){go('home');A.chooseDay()}else go('plans')}},
   {id:'form',t:$t('Tagesform'),x:[$t('Vor dem Training tippst du an, wie Schlaf und Energie sind.'),$t('Nach einer schlechten Nacht gibt es weniger Gewicht, aber nur für heute.'),$t('Ändern kannst du es jederzeit unter „Mehr“.')],
@@ -5306,7 +5379,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,jung,ERSATZ,moPodest,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,moLohn,monatStand,MONAT,moAlle:()=>S.monate,moMerk:x=>{if(S.monate.some(y=>y.id===x.id))return false;S.monate.push(x);save();return true},duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,jung,ERSATZ,FEHLER,moPodest,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,moLohn,monatStand,MONAT,moAlle:()=>S.monate,moMerk:x=>{if(S.monate.some(y=>y.id===x.id))return false;S.monate.push(x);save();return true},duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,nachMe,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+stangeWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`+formWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -8078,7 +8151,7 @@ const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', '
 // Schaltet jeder selbst ein, „Alles einschalten“ lässt sie aus: Nicht jeder nimmt Kreatin, und Wasser meldet sich mehrmals am Tag.
 const ROUTINE = ['kreatin', 'eiweiss', 'wasser'], SCHALTER = [...ARTEN, ...ROUTINE], WASSER = [2, 3, 4], ZEITEN = ['zeit', 'kreatinZ', 'eiweissZ', 'wasserAb', 'wasserBis'];
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-11';
+const NEU = '2027-01-02-12';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
