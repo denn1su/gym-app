@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='25';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='26';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -601,6 +601,8 @@ main:has(.cbar){padding-bottom:calc(96px + var(--sb))}main:has(.zit:not([hidden]
 .cbar textarea:focus{border-color:var(--acc)}
 
 /* ---- Verlauf ---- */
+.kwz{display:block;width:100%;padding:14px 0;border-bottom:1px solid var(--line);text-align:left}.kwz .row{gap:12px;align-items:baseline}.kwz .row>.grow{min-width:0;overflow-wrap:anywhere}.kwz .d{font-size:30px;line-height:1.05;white-space:nowrap}.kwz small{font-size:15px;color:var(--mu);text-align:right}.kwz .i{align-self:center}
+.kiwt{width:min(46%,170px);margin:0 auto}.kiwt>*{display:block;width:100%;height:auto}.kwk{margin:0 0 20px;padding:12px 14px;border:0;border-radius:4px;background:var(--s1)}.kwb{display:flex;gap:4px;margin:10px 0}.kwb i{flex:1;height:14px;background:var(--s3)}.kwb b{display:block;height:100%;background:var(--acc)}
 .chart svg{width:100%;height:auto;display:block}
 .mbar{display:grid;grid-template-columns:100px minmax(0,1fr) 34px;gap:8px;align-items:center;height:42px;font-size:16px;font-weight:700}
 .mbar .bars i{flex:1;height:26px;background:var(--s1)}
@@ -1917,8 +1919,8 @@ const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statT
 const TABS=[['home',$t('Start','Seite'),'home'],['plans',$t('Pläne'),'plans'],['history',$t('Kalender'),'cal']];
 // Leiste: zwei Felder, der runde Knopf, zwei Felder. Was kein eigenes Feld hat (Profil, oben rechts), bekommt keine Markierung.
 const platz=t=>{const i=TABS.findIndex(x=>x[0]===t);return i<0?2:i<2?i:i+1};
-const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),fotos:$t('Fotos'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',fotos:'stats',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),fotos:$t('Fotos'),werte:$t('Kraftwerte'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',fotos:'stats',werte:'stats',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
 const tabVon=r=>{while(SUB[r])r=SUB[r];return r==='stats'?'history':r};
@@ -2663,7 +2665,7 @@ function statEx(){
   if(eigeneUeb(id))h+=$t`<button class="link" style="margin-top:6px" data-a="exEdit" data-v="${esc(id)}">Name ändern oder löschen</button>`;
   if(!ses.length)return h+$t`<div class="empty" style="margin-top:20px">Für diese Übung gibt es nur Aufwärmsätze.</div>`;
   const heavy=Math.max(...ses.map(s=>s.top)),noW=heavy===0,y=s=>noW?s.reps:s.be,best=Math.max(...ses.map(y));
-  h+=`<div class="row" style="align-items:flex-end;margin:22px 0 24px"><div class="grow"><div class="sm b">${noW?$t('Meiste Wiederholungen'):$t('Geschätztes Maximum')}</div><div class="d num" style="font-size:min(68px,17vw);white-space:nowrap">${fw(Math.round(best*10)/10)} ${noW?$t('Wdh.'):'kg'}</div></div>${ses.length>1?diff(y(ses[0]),y(ses[ses.length-1]),ses[0].t,noW?$t('Wdh.'):'kg'):''}</div>${chart(ses.map(s=>({x:s.t,y:y(s)})))}`;
+  h+=`<div class="row" style="align-items:flex-end;margin:22px 0 24px"><div class="grow"><div class="sm b">${noW?$t('Meiste Wiederholungen'):$t('Geschätztes Maximum')}</div><div class="d num" style="font-size:min(68px,17vw);white-space:nowrap">${fw(Math.round(best*10)/10)} ${noW?$t('Wdh.'):'kg'}</div></div>${ses.length>1?diff(y(ses[0]),y(ses[ses.length-1]),ses[0].t,noW?$t('Wdh.'):'kg'):''}</div>${kwKarte(id)}${chart(ses.map(s=>({x:s.t,y:y(s)})))}`;
   if(!noW)h+=$t`<div class="li" style="margin-top:14px"><span class="grow">Höchstes Gewicht</span><b>${fw(heavy)} kg</b></div>`;
   h+=$t`<h2 class="lbl">Letzte Trainings</h2><div class="list">${ses.slice(-8).reverse().map(s=>`<div class="li" style="min-height:52px"><span class="grow b">${dDE(s.t,{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'})}</span><span class="sm">${plural(s.n,$t('Satz'),$t('Sätze'))}</span><b class="num">${s.bs.w?fw(s.bs.w)+' kg × '+s.bs.r:s.bs.r+$t(' Wdh.')}</b></div>`).join('')}</div>`;
   h+=zuwachs(S.workouts,i=>`data-a="exStat" data-v="${esc(i)}"`);
@@ -2671,6 +2673,65 @@ function statEx(){
   if(rs.length)h+=$t`<h2 class="lbl">Neueste Rekorde</h2><div class="list">${rs.map(r=>`<div class="li"><span class="grow"><b>${esc(na(exById(r.exId).name))}</b><small>${dDE(r.t,{day:'2-digit',month:'2-digit',year:'2-digit'})}, ${r.kind==='1RM'?$t('geschätztes Maximum'):$t('höchstes Gewicht')}</small></span><b style="white-space:nowrap">${esc(r.txt.split('→').pop().trim())}</b></div>`).join('')}</div>`;
   return h;
 }
+/* ---- Kraftwerte ----
+   Geschätztes Maximum je Übung und, bei Übungen mit der Langhantel, wo man damit für sein Körpergewicht steht. Alles wird auf dem Gerät gerechnet,
+   nichts davon wird gespeichert oder geht an Freunde. Maßstab (100 %) ist der mittlere Wert aus Kraftdreikampf-Wettkämpfen (van den Hoek 2024, 18 bis 35 Jahre).
+   KW: m und w = Vielfaches des Körpergewichts, gilt bei ref kg, für andere Gewichte mit dem Exponenten 2/3 umgerechnet (Folland 2008).
+   von = Anteil an einer der drei Wettkampf-Übungen, von Eisento festgelegt. STUFEN = ab wie viel Prozent, ebenfalls. ALTER = Alter und Anteil, dazwischen gleitend.
+   Wer etwas ändert, ändert auch „Maximalkraft und Einordnung“ im Fenster „Gesundheit“. Test: server/tests/kraftwerte.js */
+const KW={bank:{m:1.56,w:.96},squat:{m:2.28,w:1.72},kreuzheben:{m:2.63,w:2.06},schraeg_lh:{von:'bank',f:.8},sd_lh:{von:'bank',f:.65},lh_rudern:{von:'bank',f:.8},frontsquat:{von:'squat',f:.8},rdl:{von:'kreuzheben',f:.75}},
+  KWREF={m:85,w:65},KWALTER=[[35,1],[47,.92],[69,.75],[85,.53]],STUFEN=[[0,$t('Am Anfang')],[40,$t('Geübt')],[60,$t('Fortgeschritten')],[80,$t('Stark')],[100,$t('Sehr stark')]],KWWO=12;
+const kwAlter=a=>{if(a==null||a<=35)return 1;for(let i=1;i<KWALTER.length;i++){const[a0,f0]=KWALTER[i-1],[a1,f1]=KWALTER[i];if(a<=a1)return f0+(f1-f0)*(a-a0)/(a1-a0)}return .53};
+// 100 % in kg für eine Übung, null ohne Einordnung
+function kwMass(id){
+  const k=KW[id],kg=lastW(),{sex,bday}=S.me;if(!k||!okW(kg)||!SEX.some(x=>x[0]===sex))return null;
+  const b=k.von?KW[k.von]:k,g=x=>b[x]*KWREF[x]*(kg/KWREF[x])**(2/3);
+  return (k.f||1)*kwAlter(ageOf(bday))*(sex==='d'?(g('m')+g('w'))/2:g(sex));
+}
+// Bester Satz der zwölf Wochen bis zum letzten Training dieser Übung. Sätze über 12 Wiederholungen schätzen schlecht und zählen nur, wenn es keine anderen gibt.
+// Bei Übungen mit dem Körpergewicht passt die Formel nicht, dort zählen Zusatzgewicht und Wiederholungen.
+function kraftwerte(){
+  const m=new Map();
+  S.workouts.forEach(w=>w.entries.forEach(e=>doneParts(e).forEach(s=>{if(s.r>0){if(!m.has(e.exId))m.set(e.exId,[]);m.get(e.exId).push({t:w.start,w:s.w||0,r:s.r})}})));
+  return [...m].map(([id,l])=>{
+    const ex=exById(id),ger=gerOf(ex),t=Math.max(...l.map(s=>s.t));l=l.filter(s=>s.t>=t-KWWO*7*DAY);
+    const kg=l.filter(s=>s.w>0),frei=ger==='kg'||!kg.length,kurz=kg.filter(s=>s.r<=12);
+    const s=(frei?l:kurz.length?kurz:kg).reduce((a,b)=>(frei?b.w-a.w||b.r-a.r:e1(b.w,b.r)-e1(a.w,a.r))>=0?b:a);
+    return{id,ex,ger,t,s,frei,grob:!frei&&!kurz.length,max:frei?0:e1(s.w,s.r)};
+  }).sort((a,b)=>b.t-a.t);
+}
+const kwJung=()=>{const a=ageOf(S.me.bday);return a!=null&&a<18};
+// Stufe für eine Zeile aus kraftwerte(). Zählt nur mit der Langhantel, an Maschinen ist jedes Gewicht anders.
+function kwStufe(x){
+  if(!x||x.frei||x.grob||x.ger!=='lh'||kwJung())return null;
+  const g=kwMass(x.id);if(!g)return null;
+  const p=x.max/g*100;let i=0;while(i<4&&p>=STUFEN[i+1][0])i++;
+  return{p,i,n:STUFEN[i][1],fehlt:i<4?Math.ceil((g*STUFEN[i+1][0]/100-x.max)*2)/2:0,balken:STUFEN.map(([v],j)=>j<i||i===4?1:j>i?0:(p-v)/(STUFEN[j+1][0]-v))};
+}
+const kwBalken=b=>`<span class="kwb" aria-hidden="true">${b.map(x=>`<i><b style="width:${Math.round(x*100)}%"></b></i>`).join('')}</span>`;
+const kwBis=q=>q.i<4?$t`Noch ${fw(Math.max(.5,q.fehlt))} kg bis „${STUFEN[q.i+1][1]}“`:$t('Auf dem Niveau von Wettkämpfen');
+const kwZeile=(name,wert,q,at)=>`<${at?'button':'div'} class="kwz" ${at||''}><span class="row"><b class="grow">${esc(name)}</b><span class="d num">${wert}</span></span>${kwBalken(q.balken)}<span class="row"><b>${q.n}</b><small class="grow">${kwBis(q)}</small></span></${at?'button':'div'}>`;
+const kwKg=x=>fw(Math.round(x.max*10)/10)+' kg';
+// Was für die Einordnung noch fehlt
+const kwFehlt=()=>[...(SEX.some(x=>x[0]===S.me.sex)?[]:[$t('Geschlecht')]),...(okW(lastW())?[]:[$t('Gewicht')])];
+// Unter „Fortschritt“ bei der einzelnen Übung
+function kwKarte(id){
+  const x=KW[id]&&kraftwerte().find(y=>y.id===id),q=kwStufe(x);
+  return q?`<button class="kwz kwk" data-a="kwAuf"><span class="row"><b class="grow">${$t('Für dein Körpergewicht')}</b>${ic('right')}</span>${kwBalken(q.balken)}<span class="row"><b>${q.n}</b><small class="grow">${kwBis(q)}</small></span></button>`:$t`<button class="link" style="margin-bottom:10px" data-a="kwAuf">Alle Kraftwerte</button>`;
+}
+V.werte=()=>{
+  const l=kraftwerte();
+  if(!l.length)return $t`<div class="empty">Nach deinem ersten Training steht hier, wie viel du bei jeder Übung ungefähr einmal schaffst.</div>${kilo('st/heben')}`;
+  const auf=x=>`data-a="exStat" data-von="werte" data-v="${esc(x.id)}"`,q=l.map(x=>[x,kwStufe(x)]).filter(x=>x[1]),da=new Set(q.map(x=>x[0].id)),rest=l.filter(x=>!da.has(x.id)),f=kwFehlt(),kann=l.some(x=>KW[x.id]&&x.ger==='lh'&&!x.frei&&!x.grob);
+  let h='';
+  if(q.length)h+=$t`<h2 class="lbl" style="margin-top:0">Für dein Körpergewicht<span class="r num">${fw(lastW())} kg</span></h2>${q.map(([x,s])=>kwZeile(na(x.ex.name),kwKg(x),s,auf(x))).join('')}`;
+  else if(kwJung())h+=$t('<p style="margin-bottom:20px">Unter 18 ordnet Eisento deine Kraft nicht ein, weil du noch wächst.</p>');
+  else if(f.length&&kann)h+=$t`<div class="urteil" style="margin-bottom:24px"><p class="b">Wo stehst du für dein Körpergewicht?</p><p>Dafür fehlt noch: ${und(f)}. Freunde sehen es nicht.</p><button class="btn pri full" style="margin-top:14px" data-a="kwMe">Meine Daten eintragen</button></div>`;
+  else h+=$t('<p style="margin-bottom:20px">Eine Einordnung gibt es für Übungen mit der Langhantel, zum Beispiel Bankdrücken, Kniebeuge und Kreuzheben.</p>');
+  const z=UI.kwAlle?rest:rest.slice(0,10);
+  if(rest.length)h+=$t`<h2 class="lbl"${q.length?'':' style="margin-top:0"'}>${q.length?$t('Weitere Übungen'):$t('Geschätztes Maximum')}</h2>${z.map(x=>pz(na(x.ex.name),`${x.frei?x.s.w?$t('Meistes Zusatzgewicht'):$t('Meiste Wiederholungen'):(x.grob?$t('Grob geschätzt aus '):$t('Aus ','Satz'))+fw(x.s.w)+' kg × '+x.s.r+(x.ger==='kh'?$t(' je Hantel'):'')}, ${dDE(x.s.t,{day:'numeric',month:'short'}).replace(' ','\u00a0')}`,x.frei?x.s.w?`+${fw(x.s.w)} kg × ${x.s.r}`:x.s.r+$t(' Wdh.'):kwKg(x),auf(x))).join('')}${rest.length>10?`<button class="link" style="margin-top:6px" data-a="mehrZeigen" data-v="kwAlle">${UI.kwAlle?$t('Weniger zeigen'):$t('Alle zeigen')}</button>`:''}`;
+  return h+`<p class="sm mu" style="margin-top:20px">${$t`Geschätzt aus deinem besten Satz der letzten ${KWWO} Wochen mit jeder Übung. Das ist keine Aufforderung, es allein zu versuchen.`}${q.length?' '+$t('Der Vergleich ist grob: Der volle Balken entspricht dem Mittel bei Wettkämpfen im Kraftdreikampf.'):''}</p>`+rechLink();
+};
 function statMus(){
   const ws=wkStart(Date.now());const cnt={};MUSCLES.forEach(m=>cnt[m]=0);
   S.workouts.filter(w=>w.start>=ws).forEach(w=>w.entries.forEach(e=>{const m=exById(e.exId).muscle;if(cnt[m]==null)cnt[m]=0;cnt[m]+=e.sets.filter(s=>s.done&&isWork(s)).length}));
@@ -3309,7 +3370,7 @@ const alles=()=>{
   return[
     [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),...(S.settings.coach&&S.settings.form?[['blitz',$t('Tagesform'),()=>A.form()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
     [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
-    [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
+    [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['gross',$t('Kraftwerte'),()=>A.kwAuf()],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['p_flamme',$t('Aufwärmen'),()=>{const q=S.current&&wPos();if(q&&aufFrei(q.en)){go('workout');A.auf({})}else{A.sub({v:'plates'});const e=$('#aufl');if(e)e.scrollIntoView({block:'center'})}}],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
     [$t('Du und Eisento'),[['me',$t('Profil'),()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me',$t('Meine Daten'),sub('me')]]),...(A.shOpen?[['users',$t('Was Freunde sehen'),()=>A.shOpen()]]:[]),...(A.blAuf?[['sperre',$t('Blockierte Personen'),()=>A.blAuf()]]:[]),...(V.push?[['bell',$t('Mitteilungen'),sub('push')]]:[]),['zahnrad',$t('Einstellungen'),sub('settings')],['globus',$t('Sprache'),()=>{A.sub({v:'settings'});$('#spr').scrollIntoView({block:'center'})}],['box',$t('Daten sichern'),sub('backup')],
       ...k.map(([a,v,i,t])=>[i,t===$t('Anmelden oder registrieren')?$t('Anmelden'):t,()=>A[a]({v})]),...(kp.einr?[['check',$t('Einrichtung'),()=>{A.sub({v:'settings'});A.suAll()}]]:[]),...(instOffen()?[['app',$t('Als App installieren'),sub('inst')]]:[]),['calc',$t('Gesundheit'),()=>A.rechnung()],['hilfe',$t('So geht Eisento'),()=>A.tour()]]],
@@ -4152,7 +4213,11 @@ const trainWeg=id=>{
 A.hDel=async d=>{if(!await ask($t('Dieses Training löschen?'),$t('Löschen'),true))return;const z=trainWeg(d.v);if(!z)return;save();freigabeNeu();go('history');weg($t('Training gelöscht'),z)};
 A.hWeg=d=>{const z=trainWeg(d.v);if(!z)return;save();freigabeNeu();render();weg($t('Training gelöscht'),z)};
 // Aus einem Training heraus führt der Zurück-Pfeil wieder dorthin
-A.exStat=d=>{if(d.von)SUB.stats='hdetail';else delete SUB.stats;UI.statEx=d.v;UI.statTab='ex';go('stats')};
+// Von den Kraftwerten aus darf „werte“ nicht selbst wieder unter „stats“ liegen, sonst drehen sich die Wege im Kreis.
+A.exStat=d=>{if(d.von==='werte'){if(SUB.werte==='stats')SUB.werte='history';SUB.stats='werte'}else if(d.von)SUB.stats='hdetail';else delete SUB.stats;UI.statEx=d.v;UI.statTab='ex';go('stats')};
+// Zu den fehlenden Angaben und danach zurück zu den Kraftwerten
+A.kwMe=()=>{A.sub({v:'me'});SUB.me='werte';render()};
+A.kwAuf=()=>{delete SUB.stats;UI.kwAlle=false;A.sub({v:'werte'})};
 A.stTab=d=>{delete SUB.stats;if(d.v==='cal')return go('history');UI.statTab=d.v;go('stats')};
 A.mon=d=>{UI.mon=Math.min(12,UI.mon+(+d.v));render()};
 const okW=v=>v&&v>=20&&v<=400;
@@ -4199,7 +4264,8 @@ function meStore(){
   if(wt&&fw(w)!==fw(lastW()))addW(w);
   save();freigabeNeu();return true;
 }
-A.meSave=()=>{if(meStore()){toast($t('Gespeichert'));go('tools')}};
+const nachMe=()=>go(SUB.me==='werte'?'werte':'tools');
+A.meSave=()=>{if(meStore()){toast($t('Gespeichert'));nachMe()}};
 // Getippte Messwerte, leere Felder mit dem letzten Wert. MS: der Eintrag, der gerade geändert wird
 let MS=null;
 const msWerte=()=>Object.fromEntries(MEAS.map(([k])=>{const i=$('#ms_'+k),x=i?i.value.trim():'';return[k,x?pn(x):(MS||lastM(k)||{})[k]]}));
@@ -4380,6 +4446,7 @@ const QUELLEN={
   mifflin:['Mifflin, St Jeor 1990','https://pubmed.ncbi.nlm.nih.gov/2305711/'],dge:['DGE 2015','https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Energie-2015.pdf'],
   morton:['Morton 2018','https://pubmed.ncbi.nlm.nih.gov/28698222/'],helms:['Helms 2014','https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/'],iraki:['Iraki 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/'],
   navyM:['Hodgdon, Beckett 1984 (1)','https://apps.dtic.mil/sti/pdfs/ADA143890.pdf'],navyW:['Hodgdon, Beckett 1984 (2)','https://apps.dtic.mil/sti/pdfs/ADA146456.pdf'],
+  hoek:['van den Hoek 2024','https://pubmed.ncbi.nlm.nih.gov/39060209/'],folland:['Folland 2008','https://pubmed.ncbi.nlm.nih.gov/18172672/'],
   acsm:['ACSM 2009','https://pubmed.ncbi.nlm.nih.gov/19204579/'],garber:['ACSM 2011','https://pubmed.ncbi.nlm.nih.gov/21694556/'],craven:['Craven 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/'],saw:['Saw 2016','https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708'],ribeiro:['Ribeiro 2020','https://pubmed.ncbi.nlm.nih.gov/32971729/'],bell:['Bell 2023','https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/'],
   who:['WHO','https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight'],nice:['NICE NG246','https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity'],
 };
@@ -4402,8 +4469,9 @@ A.rechnung=()=>{
   +d($t('Tempo beim Gewicht'),$t('<p>Verglichen wird dein mittleres Gewicht zweier Monate. Als gutes Tempo gelten beim Abnehmen etwa 0,5 bis 1 % deines Gewichts pro Woche, beim Zunehmen 0,25 bis 0,5 %. Die Werte stammen aus dem Kraftsport.</p>')+quellen('helms','iraki'))
   +d($t('Ferrito als Coach'),$t`<p>Mehr Gewicht: Hast du mit dem schwersten Gewicht in jedem Satz das obere Ziel geschafft, schlägt Ferrito einen Gewichtsschritt mehr vor. Sonst ist das Ziel eine Wiederholung mehr als beim letzten Mal.</p><p>Im Training: Liegt ein Satz unter dem Ziel, schlägt er etwa 5 % weniger vor, bei zwei Wiederholungen über dem Ziel einen Schritt mehr.</p><p>Hängst du ${COACH.fest}-mal beim selben Gewicht, ohne mehr Wiederholungen zu schaffen, schlägt er 10 % weniger vor.</p><p>Pause: Den Hinweis gibt es, wenn dieselbe Muskelgruppe in den letzten ${COACH.frisch} Stunden dran war, und nach ${COACH.reihe} Trainingstagen am Stück.</p><p>Leichte Woche: nach ${COACH.wochen} Wochen am Stück mit mindestens ${COACH.proWoche} Trainings, oder wenn du in zwei Trainings nacheinander bei mehreren Übungen schwächer warst. Sie dauert ${COACH.tage} Tage, mit etwa 10 % weniger Gewicht und ab drei Sätzen einem weniger.</p><p>Tagesform: Schlaf und Energie zählen gleich viel. Ist beides unten, nimmt Ferrito ${Math.round((1-COACH.formF[0])*100)} % weniger Gewicht, ist eins unten und das andere in der Mitte, ${Math.round((1-COACH.formF[1])*100)} %. Gesteigert wird an solchen Tagen nicht. Ist beides oben, darfst du im letzten Satz mehr Wiederholungen machen. In Studien sank die Leistung nach zu wenig Schlaf im Mittel um etwa 7,5 %, reine Maximalkraft nur um etwa 3 %, mit großen Unterschieden.</p><p>Die genauen Grenzen hat Eisento festgelegt. Es sind Vorschläge, kein Trainingsplan vom Fachmann: Bei Schmerzen, Krankheit oder nach einer Verletzung gilt ärztlicher Rat.</p>`+quellen('acsm','garber','bell','craven','saw'))
   +d($t('Aufwärmsätze'),$t`<p>Gerechnet wird mit dem Gewicht deines ersten Satzes. Mit der Langhantel oder SZ-Stange: ${AUF.leer}-mal die leere Stange, dann etwa 50 % mit 5 und 80 % mit 3 Wiederholungen. Ab ${AUF.ab} kg sind es etwa 45 % mit 5, 65 % mit 3 und 85 % mit 2.</p><p>An anderen Geräten: etwa 50 % mit 8 und 80 % mit 4 Wiederholungen. Bei Übungen mit Körpergewicht und Zusatzgewicht zuerst 5 ohne.</p><p>Eisento nimmt Gewichte in der Nähe, für die du wenig Scheiben brauchst. Die Pause danach dauert höchstens ${AUF.pause} Sekunden. In einer Studie halfen Sätze mit 40 und 80 % des Trainingsgewichts beim Bankdrücken. Die genauen Stufen hat Eisento festgelegt.</p>`+quellen('ribeiro'))
-  +d($t('Maximalkraft'),$t('<p>Gewicht × (1 + Wiederholungen ÷ 30), die Formel von Epley. Ein geschätztes Maximum ist keine Aufforderung, es allein zu versuchen.</p>'))
-  +$t('<p class="sm mu" style="margin-top:20px">Unter 18 zeigt Eisento kein Kalorienziel, keinen BMI und kein geschätztes Körperfett. Die Quellen öffnen sich im Browser.</p>')+'</div>');
+  +d($t('Maximalkraft und Einordnung'),$t('<p>Gewicht × (1 + Wiederholungen ÷ 30), die Formel von Epley. Ein geschätztes Maximum ist keine Aufforderung, es allein zu versuchen.</p>')
+   +$t`<p>Für dein Körpergewicht: 100 % ist der mittlere Wert aus Wettkämpfen im Kraftdreikampf mit 18 bis 35 Jahren. Bei Männern mit ${KWREF.m} kg sind das ${fw(KW.bank.m)}-mal das Körpergewicht beim Bankdrücken, ${fw(KW.squat.m)}-mal bei der Kniebeuge und ${fw(KW.kreuzheben.m)}-mal beim Kreuzheben, bei Frauen mit ${KWREF.w} kg ${fw(KW.bank.w)}, ${fw(KW.squat.w)} und ${fw(KW.kreuzheben.w)}. Bei „Divers“ gilt der Mittelwert.</p><p>Für andere Gewichte rechnet Eisento mit (Gewicht ÷ ${KWREF.m} oder ${KWREF.w}) hoch 2/3, ab 35 Jahren sinkt der Maßstab mit dem Alter.</p><p>Stufen: Geübt ab ${STUFEN[1][0]} %, Fortgeschritten ab ${STUFEN[2][0]} %, Stark ab ${STUFEN[3][0]} %, Sehr stark ab ${STUFEN[4][0]} %. Die Stufen, die Bezugsgewichte und die Anteile für Schrägbankdrücken, Schulterdrücken, Rudern, Frontkniebeuge und rumänisches Kreuzheben hat Eisento festgelegt.</p>`+quellen('hoek','folland'))
+  +$t('<p class="sm mu" style="margin-top:20px">Unter 18 zeigt Eisento kein Kalorienziel, keinen BMI, kein geschätztes Körperfett und keine Einordnung der Kraft. Die Quellen öffnen sich im Browser.</p>')+'</div>');
 };
 
 /* ---- Lebensmittel suchen ---- */
@@ -5046,6 +5114,9 @@ const TOUR=[
   {id:'fortschritt',t:$t('Fortschritt'),x:[$t('Nach jedem Training siehst du, wo du stärker geworden bist.'),$t('Tipp auf den runden Knopf und dann auf „Fortschritt“. Daneben stehen Muskeln und Körper.'),$t('Vertippt? Tipp bei „Körper“ auf den Eintrag und ändere ihn.')],
     b:()=>$t`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:$t('Fortschritt ansehen'),geh:()=>{UI.statTab='ex';go('stats')}},
+  {id:'kraftwerte',t:$t('Kraftwerte'),x:[$t('Eisento schätzt, wie viel du bei jeder Übung einmal schaffst.'),$t('Bei Übungen mit der Langhantel siehst du, wo du für dein Körpergewicht stehst.'),$t('Tipp auf den runden Knopf und dann auf „Kraftwerte“. Freunde sehen das nicht.')],
+    b:()=>`<div><div class="kiwt">${kilo('st/heben','')}</div>${kwZeile($t('Bankdrücken'),'85 kg',{i:2,n:STUFEN[2][1],fehlt:12,balken:[1,1,.4,0,0]})}</div>`,
+    k:$t('Kraftwerte ansehen'),geh:()=>{go('home');A.kwAuf()}},
   {id:'level',t:$t('Level'),x:[$t('Für Trainings, Sätze und Rekorde gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.'),$t('Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.')],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:$t('Mein Level ansehen'),geh:()=>{go('home');A.level()}},
@@ -5126,7 +5197,7 @@ window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
 window.EISEN={V,A,ERSATZ,moPodest,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,moLohn,monatStand,MONAT,moAlle:()=>S.monate,moMerk:x=>{if(S.monate.some(y=>y.id===x.id))return false;S.monate.push(x);save();return true},duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
-  meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+stangeWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`+formWahl(),kopf:t=>head('h1',t,60,150),
+  meForm,meStore,nachMe,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+stangeWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`+formWahl(),kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
 // Früher geplante Trainings hießen automatisch wie der Plan. Einmal auf den neuen Namen umstellen, eigene Namen bleiben.
 function neueNamen(){S.planned.forEach(x=>{const o=x.auto==null&&tpDayOf(x);if(!o)return;x.auto=0;if(x.name===o.p.name||x.name===(o.p.name+': '+o.d.name).slice(0,60)){x.name=tpName(o.p,o.d);x.auto=1}})}
@@ -6116,7 +6187,7 @@ const SCHRITT = {
     save: () => saveProfile(X.pub.username, { bio: val('pfBio').trim().slice(0, 200) }, crop ? zuschnitt() : undefined) },
   ziel: { t: $t('Dein Ziel'), h: () => chips('pfGoal', $t('Was willst du erreichen?'), X.prof.goal, GOALS) + chips('pfExp', $t('Wie viel Erfahrung hast du?'), X.prof.experience, LEVELS),
     save: () => { if (val('pfGoal') === 'abnehmen') E.abnehmen(); return saveProfile(X.pub.username, { goal: val('pfGoal'), experience: val('pfExp') }); } },
-  koerper: { t: $t('Dein Körper'), h: () => E.meForm(X.prof.goal === 'abnehmen') + $t('<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst. Eisento schätzt daraus Kalorien und Körperfett, das ersetzt keinen ärztlichen Rat.</p>'), save: () => { if (X.prof.goal === 'abnehmen') E.abnehmen(); return E.meStore(); } },
+  koerper: { t: $t('Dein Körper'), h: () => E.meForm(X.prof.goal === 'abnehmen') + $t('<p class="sm mu" style="margin-top:18px">Alter, Größe und Gewicht sehen Freunde nur, wenn du sie freigibst. Eisento schätzt daraus Kalorien, Körperfett und wie stark du für dein Gewicht bist, das ersetzt keinen ärztlichen Rat.</p>'), save: () => { if (X.prof.goal === 'abnehmen') E.abnehmen(); return E.meStore(); } },
   training: { t: $t('Dein Training'), h: () => E.trainWahl(), save: () => {} },
   plan: { t: $t('Dein Plan'), h: () => $t`<p>Such dir einen aus. Du kannst danach alles ändern.</p>${E.tplList('suTpl')}` },
   app: { t: $t('Als App'), h: () => V.inst(), save: () => {} },
@@ -6284,9 +6355,9 @@ const F = {
   },
   async profile() {
     if (!E.meStore()) return;
-    if (!profNeu() && X.pub) { toast($t('Gespeichert')); go('tools'); return; }
+    if (!profNeu() && X.pub) { toast($t('Gespeichert')); E.nachMe(); return; }
     await saveProfile(typedName(), { bio: val('pfBio').trim().slice(0, 200), goal: val('pfGoal'), experience: val('pfExp') });
-    clear(); await load(); toast($t('Gespeichert')); go('tools');
+    clear(); await load(); toast($t('Gespeichert')); E.nachMe();
   },
   // Ein Schritt der Einrichtung: speichern und weiter
   async setup() {
@@ -7894,7 +7965,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-8';
+const NEU = '2027-01-02-9';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
