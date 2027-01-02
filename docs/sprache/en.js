@@ -1567,7 +1567,6 @@ texte:{
 "Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.":"Tap the face next to the plus in a chat. Your own Ferrito is on every one.",
 "Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.":"Use a suggested text, write your own or leave it out.",
 "Such unter 20.000 Lebensmitteln oder scann den Barcode.":"Search 20,000 foods or scan the barcode.",
-"Auf der Startseite trägst du mit dem Plus gleich etwas ein.":"The plus on the home page logs something right away.",
 "Haferflocken</b>":"Rolled oats</b>",
 "Kalorien öffnen":"Open calories",
 "Die Glocke":"The bell",
@@ -2697,5 +2696,13 @@ texte:{
 "Tage|Zahl":"Days",
 "Kilo":"Kilos",
 "Aus der Challenge aussteigen? Deine Zahlen werden bei allen Freunden gelöscht, und dieser Monat zählt für dich nicht. Du kannst jederzeit wieder einsteigen.":"Leave the challenge? Your numbers are deleted for all friends, and this month won’t count for you. You can join again at any time.",
-"Du bist ausgestiegen":"You’ve left the challenge"
+"Du bist ausgestiegen":"You’ve left the challenge",
+"Für welchen Tag?":"For which day?",
+"Anderer Tag":"Another day",
+"Für gestern eintragen":"Add for yesterday",
+"Für {0} eintragen":"Add for {0}",
+"Das geht bis zu einem Jahr zurück":"You can go back up to one year",
+"Gestern vergessen? Jetzt nachtragen":"Forgot yesterday? Add it now",
+"Essen nachtragen":"Add past meals",
+"Vergessen? Wähl beim Eintragen oben einen anderen Tag.":"Forgot something? Pick another day at the top when adding."
 }});

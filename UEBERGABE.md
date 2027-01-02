@@ -1,6 +1,6 @@
 # Übergabe: EISENTO (Gym-App)
 
-**Stand: 31.12.2026**
+**Stand: 02.01.2027**
 
 Mit dieser Datei kann jemand die App weiterführen, der sie noch nicht kennt: du selbst, eine andere Person oder Claude in einem anderen Konto. Sie wird bei jeder größeren Änderung mitgepflegt (Regel in `CLAUDE.md`).
 
@@ -147,6 +147,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
   - Kamera auf dem iPhone: iOS vergisst die Erlaubnis in Apps vom Home-Bildschirm beim Schließen, das lässt sich nicht ändern ([WebKit 327237](https://bugs.webkit.org/show_bug.cgi?id=327237)). Solange die App offen ist, behält `kamWeg()` den Zugriff zwischen zwei Scans und schaltet die Kamera über `mediaSession.setCameraActive` aus (ab iOS 18.4). Geht das nicht, endet der Zugriff wie überall sonst.
   - Getränke: eigener Abschnitt mit Litern am Tag, Mengen in ml, übliche Größen je Getränk (`GROESSEN`: Glas, Dose, Flasche, Tasse), ein Glas Wasser mit einem Tipp. Getränke landen von selbst dort, jede andere Mahlzeit ist wählbar.
   - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
+  - Nachtragen: Beim Eintragen stehen oben „Heute“, „Gestern“ und „Anderer Tag“ (`essTagWahl()`, höchstens ein Jahr zurück). Der Knopf nennt den Tag, wenn es nicht heute ist. Direkt für gestern über „Mehr“ und auf der Kalorienseite, wenn gestern leer ist (`A.fNach`).
   - Tagesauswertung (`V.ftag`, `tagUrteil()`): alle Werte eines Tages und ob er zum Ziel passt: gut, fast oder nicht gut. Beim Abnehmen zählt vor allem zu viel, beim Zunehmen zu wenig, unter 75 % des Ziels ist immer zu wenig. Unter 18 und ohne Ziel gibt es nur Zahlen. Zu finden über „Tag auswerten“ im Tagebuch.
   - Info einmal am Tag mit allen Werten (`tagInfo()`), als Mitteilung um 20, 21 (Standard) oder 22 Uhr oder morgens um 8 für den Tag davor, und als Eintrag in der Glocke (`kalorien()`), dort auch ohne Konto. Nach drei Tagen ohne Eintrag hört sie auf.
   - Fenster „Gesundheit“ (`A.rechnung`): Hinweis, dass alles Schätzungen sind und keinen Arzt ersetzen, der eigene Rechenweg mit den eigenen Zahlen und alle Formeln mit Quellen (`QUELLEN`). Apple (Richtlinie 1.4.1) und Google verlangen das. Zu finden in den Einstellungen, unter „Mehr“ und über „So wird gerechnet“ beim Tagesziel, bei der Auswertung und beim Körper. **Wer eine Formel oder Grenze ändert, ändert auch den Text dort.** Google verlangt zusätzlich in der Store-Beschreibung den Satz, dass Eisento kein Medizinprodukt ist.
@@ -339,6 +340,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 02.01.2027: Essen für vergangene Tage nachtragen, mit Tagesauswahl beim Eintragen. Keine Änderung bei Google nötig
 - 31.12.2026: Tests erreichen nie die echte Anmeldung, Datenbank oder das Mail-Skript (`sperre()` in `server/tests/pw.js`), auch wenn der Emulator fehlt. Tests mit eigenem Playwright rufen `sperre()` selbst auf. Keine Änderung an der App
 - 31.12.2026: „Gerät besetzt?“: Ersatzübungen für denselben Muskel im laufenden Training, nur für heute, der Plan bleibt. Seite in der Tour, neuer Test `server/tests/ersatz.js`. Keine Änderung bei Google nötig
 - 31.12.2026: Monats-Challenge: Rangliste mit allen Freunden, die mitmachen, Münzen für die ersten drei Plätze. Neue Liste `monate` in den Daten, Seite in der Tour, Datenschutztext ergänzt. Neuer Test `server/tests/challenge.js`. Keine Änderung bei Google nötig
