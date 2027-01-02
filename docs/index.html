@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='23';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='24';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -814,6 +814,7 @@ const P={
  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
  copyplan:'<path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/>',
  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
+ glas:'<path d="M5 3h14l-2 18H7zM6 10c2-1.500 4-1.500 6 0s4 1.500 6 0"/>',
  food:'<path d="M5 3v6l2.500 2L10 9V3M7.500 3v18M17 21V3l-3 4v7h3"/>',
  scan:'<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7.500 8v8M12 8v8M16.500 8v8"/>',
  hilfe:'<path d="M8 9V5h8v6l-4 2v3"/><path stroke-width="3.500" d="M12 20h.01"/>',
@@ -3199,7 +3200,7 @@ const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
     [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
-    [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
+    [$t('Essen'),(S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]).concat(A.routine?[['glas',$t('Kreatin, Eiweiß, Wasser'),()=>A.routine()]]:[])],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
     [$t('Du und Eisento'),[['me',$t('Profil'),()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me',$t('Meine Daten'),sub('me')]]),...(A.shOpen?[['users',$t('Was Freunde sehen'),()=>A.shOpen()]]:[]),...(A.blAuf?[['sperre',$t('Blockierte Personen'),()=>A.blAuf()]]:[]),...(V.push?[['bell',$t('Mitteilungen'),sub('push')]]:[]),['zahnrad',$t('Einstellungen'),sub('settings')],['globus',$t('Sprache'),()=>{A.sub({v:'settings'});$('#spr').scrollIntoView({block:'center'})}],['box',$t('Daten sichern'),sub('backup')],
@@ -4368,7 +4369,7 @@ V.food=()=>{
   }).join('');
   const tage=Array.from({length:7},(_,i)=>{const x=tagPlus(h,i-6);return{x,v:summe(amTag(x)).kcal}}),voll=tage.filter(x=>x.v&&x.x!==h),mx=Math.max(z||0,1,...tage.map(x=>x.v));
   if(voll.length)o+=$t`<h2 class="lbl">7 Tage<span class="r num">Schnitt ${kcalT(avg(voll.map(x=>x.v)))} kcal</span></h2><div class="k7"${z?` style="--z:${(z/mx).toFixed(3)}"`:''}>${tage.map(x=>`<button data-a="fZu" data-v="${x.x}" class="${x.x===d?'on':''}" aria-label="${tagName(x.x)}, ${kcalT(x.v)} kcal"><i style="--h:${(x.v/mx*100).toFixed(1)}%"></i><span>${dDE(tagT(x.x),{weekday:'short'}).replace('.','')}</span></button>`).join('')}</div>${z?$t`<p class="sm mu" style="margin-top:8px">Die Linie ist dein Ziel. Tage ohne Eintrag zählen nicht zum Schnitt.</p>`:''}`;
-  return o+`<div class="list" style="margin-top:28px">${l.length?zeile(['fTagInfo','','calc',$t('Tag auswerten')]):''}${zeile(['sub','diet','sliders',jung()?$t('Einstellungen'):$t('Tagesziel')])}${zeile(['fDishes','','food',$t('Meine Gerichte')])}</div>`;
+  return o+`<div class="list" style="margin-top:28px">${l.length?zeile(['fTagInfo','','calc',$t('Tag auswerten')]):''}${zeile(['sub','diet','sliders',jung()?$t('Einstellungen'):$t('Tagesziel')])}${zeile(['fDishes','','food',$t('Meine Gerichte')])}${A.routine?zeile(['routine','','glas',$t('Kreatin, Eiweiß, Wasser')]):''}</div>`;
 };
 // Vorschlag und Felder. Getippte Werte bleiben beim Umschalten des Alltags stehen, bis man den Vorschlag übernimmt.
 const vorTxt=a=>{
@@ -4819,6 +4820,21 @@ function pushListe(c,alt=[]){
       const o=tagInfo(d,h);l.push({at:+t,tag:'essen-'+d,title:o.title,body:o.body,go:'essen:'+d,knopf:o.leer?$t('Eintragen'):$t('Auswertung ansehen'),k:$t('Kalorien'),g:o.g,z:o.z});
     }
   }
+  // Kreatin, Eiweiß und Wasser schaltet jeder selbst ein. Nur Zukünftiges, dazu Fälliges, das schon abgelegt war: Sonst käme gleich nach dem Einschalten Vergangenes.
+  // Die Kennung bleibt gleich, damit eine neue Erinnerung die alte ersetzt. Was heute eingetragen ist, steht nur bei heute.
+  const routine=(k,zeit,plus,f)=>{for(let i=-1;i<14;i++){
+    const d=new Date();d.setDate(d.getDate()+i);const[h,m]=zeit.split(':').map(Number);d.setHours(h,m+plus,0,0);const at=+d;
+    if(at>jetzt||at>jetzt-125*6e4&&alt.some(y=>y.tag===k&&y.at===at)){const o=f(tag(at)===tag(jetzt),d);if(o)l.push({at,tag:k,...o})}
+  }};
+  const heut=summe(amTag(tag(jetzt))),ewZiel=S.diet.on&&!jung()?S.diet.ew:null;
+  if(c.kreatin&&!jung())routine('kreatin',c.kreatinZ,0,()=>({title:$t('Zeit für dein Kreatin'),body:$t('Auch an Tagen ohne Training.'),go:'home'}));
+  // Ist das Ziel im Kalorientracker heute erreicht, kommt für heute nichts mehr.
+  if(c.eiweiss)routine('eiweiss',c.eiweissZ,0,h=>h&&ewDa(tag(jetzt))?null:{title:$t('Denk an dein Eiweiß'),body:h&&ewZiel&&heut.ew>=1?$t`Heute eingetragen: ${Math.round(heut.ew)} von ${ewZiel} g.`:$t('Zum Beispiel mit Quark, Eiern, Fisch oder Bohnen.'),go:'trinken'});
+  if(c.wasser){
+    const min=z=>{const[h,m]=z.split(':').map(Number);return h*60+m},bis=(min(c.wasserBis)-min(c.wasserAb)+1440)%1440,da=S.diet.on?literT(amTag(tag(jetzt)).filter(x=>x.tr)):'';
+    const spruch=[$t('Ein Glas geht immer.'),$t('Kurz aufstehen, ein Glas trinken, weiter.'),$t('Stell dir gleich das nächste Glas hin.')];
+    for(let p=0,i=0;p<=bis;p+=c.wasserH*60,i++)routine('wasser',c.wasserAb,p,h=>({title:$t('Trink einen Schluck Wasser'),body:h&&da?$t`Heute eingetragen: ${da}.`:spruch[i%3],go:'trinken'}));
+  }
   // Rückblick am Ersten um 10 Uhr, im Januar der vom Jahr. Gehört zum Schalter „Erfolge“.
   if(c.erfolge)[jetzt,(d=>+new Date(d.getFullYear(),d.getMonth(),0))(new Date())].forEach(t=>{
     const x=rkText(rkKey(t,new Date(t).getMonth()===11));if(!x||x.at<=jetzt-125*6e4)return;
@@ -4847,6 +4863,7 @@ function pushGo(z){
   if(was==='glocke'){setTimeout(()=>A.glocke(),0);return}
   if(was==='konto'){A.tab({v:'tools'});return}
   if(was==='essen'){infoAuf(id||'');return}
+  if(was==='trinken'){if(S.diet.on){UI.fd=null;A.sub({v:'food'})}else go('home');return}
   if(was==='rueck'){rkAuf(id||'');return}
   if(was==='termin'){go('home');if(tpById(id))A.tpOpen({v:id})}
   else if(was==='woche'){const d=new Date(),m=new Date(wkStart(Date.now()));m.setDate(m.getDate()+7);UI.mon=(m.getFullYear()-d.getFullYear())*12+m.getMonth()-d.getMonth();go('history')}
@@ -4923,6 +4940,9 @@ const TOUR=[
   {id:'essen',t:$t('Kalorien'),x:[$t('Such Essen oder scann es. Trag es in Stück oder Gramm ein.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
     b:()=>$t`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:$t('Kalorien öffnen'),geh:()=>{go('home');A.sub({v:'food'})}},
+  {id:'kreatin',t:$t('Erinnern'),x:[$t('Lass dich an Kreatin, Eiweiß und Wasser erinnern.'),$t('Tipp auf den runden Knopf und dann auf „Kreatin, Eiweiß, Wasser“.'),$t('Von selbst ist nichts davon an. Dafür brauchst du ein Konto.')],
+    b:()=>`<div class="card"><b>${$t('Trink einen Schluck Wasser')}</b><br>${$t('Ein Glas geht immer.')}</div><div class="einb">${kilo('st/wasser','')}</div>`,
+    k:$t('Erinnerungen einstellen'),geh:()=>{go('home');if(A.routine)A.routine()}},
   {id:'glocke',t:$t('Die Glocke'),x:[$t('Oben links steht, was dich betrifft und was neu ist.'),$t('Ist Eisento offen, klingen Nachrichten nach Hantelscheiben.')],
     b:()=>`<div><div style="position:relative;width:62px;margin-bottom:12px">${ic('bell','gro')}<i class="nz" style="position:absolute;top:0;right:0;font-style:normal">2</i></div></div>${[[$t('Max lädt dich ein'),$t('Push, Freitag um 18:00 Uhr')],[$t('Neu in EISENTO'),$t('Sieh dir an, wie es geht')]].map(([a,b])=>`<div class="card" style="margin-bottom:8px"><b>${a}</b><br>${b}</div>`).join('')}`,
     k:$t('Glocke öffnen'),geh:()=>{go('home');if(A.glocke)A.glocke()}},
@@ -4968,7 +4988,7 @@ A.toWeg=()=>{tourMerk({ok:1});render();if(window.EISEN.nachTour)window.EISEN.nac
 window.__eisenBack=()=>{if($('#bd')){closeSheet();return true}if(UI.voll){A.uVoll();return true}if(UI.r==='setup'){A.suBack();return true}if(UI.r==='tour'){if(TO&&TO.i)A.toBack();else A.toEnd();return true}if(SUB[UI.r]){A.back();return true}if(UI.r!=='home'){go('home');return true}return false};
 window.__eisenSave=()=>save();
 // Bausteine für den Block "Konto und Freunde" weiter unten
-window.EISEN={V,A,ERSATZ,moPodest,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,moLohn,monatStand,MONAT,moAlle:()=>S.monate,moMerk:x=>{if(S.monate.some(y=>y.id===x.id))return false;S.monate.push(x);save();return true},duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
+window.EISEN={V,A,jung,ERSATZ,moPodest,essCode,fw,fk,tagWahl,gerPasst,ztStand,readZtStand,readZtUeb,ztJetzt,startMit,ztPlan,ztPlanWeg,ztTermin,tpLive:(id,name)=>liveMit(tpById(id))===name,spracheWahl,UEBUNGEN:PRE.map(x=>x[0]),kopfBild,muskeln,muskelZiel,muFigur,kiloStark,kiloBew,kiloStufen,lookNr,meinLook,kiloLook,KILOFARBEN,KILOZEUG,STOFFE,kiloHat,muenzen,muZahl,DUELL,DUMUENZ,duLohn,duStand,moLohn,monatStand,MONAT,moAlle:()=>S.monate,moMerk:x=>{if(S.monate.some(y=>y.id===x.id))return false;S.monate.push(x);save();return true},duAlle:()=>S.duelle,duMerk:x=>{if(S.duelle.some(y=>y.id===x.id))return false;S.duelle.push(x);save();return true},EINST,meMess,meStore,meBehalten,einstKnopf,profMarke,UI,lvScheibe,lvMedaille,levelTxt:g=>$t`${lvRang(g)[1]}, Level ${lvZahl(g)}`,kilo,TABS,HAUPT,TITLES,SUB,P,$,esc,ic,sheet,closeSheet,ask,toast,go,render,planPayload,importPlan,freundKopf,profKopf,fit,nameFit,terminPayload,uebungen,readTermin,addTermin,terminSent,tpWhen,meInfo,trainingPayload,shareOnly,shareInfo,readTraining,freundTraining,freundFenster,freundDetail,trainWoche,datenStand,readDaten,datenZeilen,KARTE,koerperTxt,alteZusagen,zusage,zusageAus,antwortOffen,neueZeit,ablehnen,angebot,angebotWeg:id=>{S.angebote=S.angebote.filter(y=>y.id!==id);save()},alteFassung:id=>(tpById(id)||{}).alt||[],lesen:()=>S.settings.gelesen,verdeckt:()=>S.settings.filter,onlineAn:()=>S.settings.online,teilbar,gemeinsam,hatTermin:id=>!!tpById(id),
   daten:{offen:()=>BESITZER,verzeichnis,abgleich,lese:o=>migrate(o),text:()=>JSON.stringify(S),leer:()=>!gefuellt(S),stand,oeffne,verschiebe,laeuft:()=>!!S.current,andere:()=>Object.keys(localStorage).filter(k=>k.startsWith(KEY+':')).map(k=>k.slice(KEY.length+1))},freigabeNeu,ton,toene:()=>S.settings.sound,plural,copy,pushListe,pushGo,infoJetzt,infoAuf,rkFertig,rkAuf,IOS,alsApp,instApp:instOffen,TOUR,tourAuf,tourHat,tourDran,tourStart,tourTiefe:()=>TO?TO.i+1:1,
   meForm,meStore,abnehmen:()=>{S.me.aim='down';save()},tplList,wegZeile,tplPlan,trainWahl:()=>pauseWahl()+schrittWahl()+`<div class="field">${tg('coach',$t('Ferrito als Coach'))}</div>`,kopf:t=>head('h1',t,60,150),
   stand:()=>({koerper:!!(S.me.bday&&S.me.sex&&S.me.h&&lastW()),plan:!!S.plans.length,trainiert:!!S.workouts.length,laeuft:!!S.current})};
@@ -5653,7 +5673,7 @@ const PRIVACY = [
   [$t('Rückblick'), $t('Das Bild zu deinem Monat oder Jahr entsteht auf deinem Gerät. Du wählst, was darauf steht, Körperdaten sind nie dabei. Es verlässt dein Gerät erst, wenn du es teilst, und geht dann an die App, die du dafür auswählst. Sind Mitteilungen für Erfolge an, meldet sich dein Gerät am Ersten des Monats, der Server kennt davon nur die Uhrzeit.')],
   [$t('Fortschrittsfotos'), $t('Fotos von deinem Fortschritt liegen verschlüsselt nur auf deinem Gerät. Sie sind nicht in der Sicherung im Konto, Freunde, Betreiber und Google bekommen sie nie. Aufnahmeort und Kameradaten entfernt die App beim Speichern. Ein Foto verlässt dein Gerät nur, wenn du es selbst teilst, dann unverschlüsselt an die App, die du auswählst, oder wenn du alle Fotos als Datei sicherst. Diese Datei ist mit deinem Passwort verschlüsselt. Löschst du ein Foto oder alle Daten in der App, ist es auf diesem Gerät weg.')],
   [$t('Privater Kalender'), $t('Geplante Trainings bleiben auf deinem Gerät, solange du sie nicht sicherst, freigibst oder verschickst. Trägst du eins in deinen Kalender ein oder verschickst es, gehen Name, Tag, Uhrzeit und beim Eintragen auch die Übungen an den Dienst, den du dafür auswählst, zum Beispiel Apple oder Google.')],
-  [$t('Mitteilungen'), $t('Erst wenn du Mitteilungen erlaubst, werden sie eingeschaltet, dann alle Arten auf einmal. Jede einzelne kannst du in den Einstellungen ausschalten. Dafür speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du alle Mitteilungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bei Freundschaften, Konto, Anmeldungen und Updates merkt sich der Server, welche davon du eingeschaltet hast und welche Version der App du benutzt. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.')],
+  [$t('Mitteilungen'), $t('Erst wenn du Mitteilungen erlaubst, werden sie eingeschaltet, dann alle Arten auf einmal. Nur Kreatin, Eiweiß und Wasser schaltest du selbst ein. Jede einzelne kannst du in den Einstellungen ausschalten. Dafür speichert der Server die Push-Adresse deines Geräts, dein Konto und die nächsten Zeitpunkte, an denen du erinnert wirst. Der Betreiber und Google könnten diese Uhrzeiten sehen. Worum es geht, erfahren sie nicht: Die Nachricht ist leer, den Text setzt dein Gerät selbst ein. Zugestellt wird sie vom Dienst deines Browsers, zum Beispiel Apple, Google, Mozilla oder Microsoft. Jeder Zeitpunkt wird nach dem Senden gelöscht, alles zusammen, wenn du alle Mitteilungen ausschaltest, dich abmeldest oder dein Konto löschst. Meldest du dich auf demselben Gerät wieder an, gehen sie weiter. Bei Freundschaften, Konto, Anmeldungen und Updates merkt sich der Server, welche davon du eingeschaltet hast und welche Version der App du benutzt. Bist du dabei offline, wird es spätestens beim nächsten Zeitpunkt gelöscht. Mitteilungen über Erfolge entstehen nur auf deinem Gerät.')],
   [$t('Freigabe'), $t('Der Betreiber bekommt bei der Anmeldung eine E-Mail mit deiner Adresse, deinem Wunschnamen und deiner Nachricht und entscheidet, ob du zugelassen wirst. Bis dahin wird auch die Sprache deiner App gespeichert, damit die Antwort in ihr kommt. Er kann weitere Personen als Admins einsetzen. Admins sehen E-Mail-Adresse, Benutzername, Anmeldedatum und offene Anfragen, lassen Konten zu und können Konten löschen. Die E-Mail mit deiner Anfrage bleibt im Postfach der App, bis sie dort gelöscht wird. Auf Wunsch geschieht das sofort.')],
   [$t('Ohne Internet'), $t('Damit du Freunde und Chats auch ohne Internet siehst, liegt der letzte Stand verschlüsselt auf deinem Gerät. Beim Abmelden wird er gelöscht.')],
   [$t('Wer verarbeitet die Daten?'), $t('Google (Firebase und Gmail) speichert die Daten und verschickt die E-Mails. Die Anmeldung läuft über Rechenzentren in den USA. Google ist nach dem EU-US-Datenschutzrahmen zertifiziert. Google speichert dabei auch IP-Adressen, nach eigenen Angaben für einige Wochen.')],
@@ -7735,18 +7755,20 @@ E.msg = msg;
 'use strict';
 const E = window.EISEN; if (!E || !E.server) return;
 const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
-const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
+const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, kreatin: false, eiweiss: false, wasser: false, kreatinZ: '09:00', eiweissZ: '18:00', wasserAb: '09:00', wasserBis: '21:00', wasserH: 3, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
+// Schaltet jeder selbst ein, „Alles einschalten“ lässt sie aus: Nicht jeder nimmt Kreatin, und Wasser meldet sich mehrmals am Tag.
+const ROUTINE = ['kreatin', 'eiweiss', 'wasser'], SCHALTER = [...ARTEN, ...ROUTINE], WASSER = [2, 3, 4], ZEITEN = ['zeit', 'kreatinZ', 'eiweissZ', 'wasserAb', 'wasserBis'];
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-6';
+const NEU = '2027-01-02-7';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
 const STUNDEN = [[20, $t('20 Uhr')], [21, $t('21 Uhr')], [22, $t('22 Uhr')], [8, $t('Morgens um 8')]];
-const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} if (!/^\d\d:\d\d$/.test(o.zeit)) o.zeit = AUS.zeit; if (!STUNDEN.some(x => x[0] === o.essenH)) o.essenH = AUS.essenH; return o; };
+const lies = () => { let o = { ...AUS }; try { o = { ...AUS, ...JSON.parse(localStorage.getItem(PKEY)) }; } catch (e) {} ZEITEN.forEach(k => { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(o[k])) o[k] = AUS[k]; }); if (!WASSER.includes(o.wasserH)) o.wasserH = AUS.wasserH; if (!STUNDEN.some(x => x[0] === o.essenH)) o.essenH = AUS.essenH; return o; };
 let c = lies(), key = '', kann = false, err = '', bald = false, busy = false;
 const merk = o => { c = { ...lies(), ...o }; try { localStorage.setItem(PKEY, JSON.stringify(c)); } catch (e) {} };
-const an = () => ARTEN.some(k => c[k]);
+const an = () => SCHALTER.some(k => c[k]);
 // Mit der Erlaubnis geht alles an. je: was ein Konto auf diesem Gerät dazu entschieden hat. aus: bewusst ausgeschaltet, das bleibt so.
 // alles: mit „Alles einschalten“ zugestimmt, dann gehen auch später dazugekommene Arten von selbst an. g: schon einmal gefragt.
 const je = () => { const o = c.je && Object.hasOwn(c.je, E.uid()) && c.je[E.uid()] || {}; return { ...o, aus: Array.isArray(o.aus) ? o.aus : [] }; };
@@ -7796,7 +7818,7 @@ async function abgleichen() {
   c = lies(); const uid = E.uid();
   if (!uid) { if (an()) await ruhen(); return; }
   // Wieder da: Die Erinnerungen dieses Kontos gehen von selbst weiter.
-  if (!an() && c.ruht && c.ruht.uid === uid && geht && Notification.permission === 'granted') merk({ ...Object.fromEntries(ARTEN.map(k => [k, c.ruht[k] === true])), ruht: null });
+  if (!an() && c.ruht && c.ruht.uid === uid && geht && Notification.permission === 'granted') merk({ ...Object.fromEntries(SCHALTER.map(k => [k, c.ruht[k] === true])), ruht: null });
   if (!an()) return;
   if (!fehlt().length) { if (!je().alles && !je().aus.length) setJe({ alles: 1 }); }
   else if (je().alles) merk(Object.fromEntries(fehlt().map(k => [k, true])));
@@ -7805,8 +7827,12 @@ async function abgleichen() {
   // Was sw.js kurz vor der Zeit schon gezeigt hat, nicht noch einmal einplanen.
   const da = new Set(await holen('gezeigt')), alt = await holen('liste'), uids = E.uids(), jetzt = Date.now();
   // Andere Konten, die auf diesem Gerät angemeldet sind, behalten ihre Erinnerungen.
-  const andere = alt.filter(x => x.u && x.u !== uid && uids.includes(x.u) && x.at > jetzt - 125 * 6e4);
-  const l = E.pushListe(c, alt.filter(x => !x.u || x.u === uid)).map(x => ({ ...x, u: uid })).concat(andere).filter(x => x.at < jetzt + 60 * 864e5).sort((a, b) => a.at - b.at).slice(0, 30);
+  // Kreatin, Eiweiß und Wasser gelten je Gerät und stehen schon in der eigenen Liste.
+  const andere = alt.filter(x => x.u && x.u !== uid && !ROUTINE.includes(x.tag) && uids.includes(x.u) && x.at > jetzt - 125 * 6e4);
+  // Der Server nimmt 30 Zeitpunkte. Zwölf davon bleiben für alles andere frei, damit häufiges Wasser kein Training verdrängt.
+  const voll = E.pushListe(c, alt.filter(x => !x.u || x.u === uid)).map(x => ({ ...x, u: uid })).concat(andere).filter(x => x.at < jetzt + 60 * 864e5).sort((a, b) => a.at - b.at);
+  const oft = voll.filter(x => ROUTINE.includes(x.tag)), sonst = voll.filter(x => !ROUTINE.includes(x.tag)), frei = 30 - Math.min(oft.length, 30 - Math.min(12, sonst.length));
+  const l = sonst.slice(0, frei).concat(oft.slice(0, 30 - Math.min(frei, sonst.length))).sort((a, b) => a.at - b.at);
   const neu = JSON.stringify(l), anders = neu !== stand; if (anders) await ablegen('liste', l.map(x => ({ ...nurText(x), image: x.image })));
   const kommt = l.filter(x => x.at > jetzt && !da.has(x.tag + x.at)); naechste = kommt[0] || null;
   const t = [...new Set(kommt.map(x => Math.round(x.at / 6e4)))], s = c.sent, m = jetzt / 6e4, fern = await fernListe(sub), arten = Object.keys(fern).join('');
@@ -7817,7 +7843,7 @@ async function abgleichen() {
     E.chatGeraete();
   }
   // Die Bilder brauchen am längsten und kommen deshalb zuletzt.
-  if (anders) { if (!E.IOS) { const fertig = []; for (const x of l) fertig.push(!x.image && x.k && fertig.length < 10 ? await mitBild(x) : { ...nurText(x), image: x.image }); await ablegen('liste', fertig); } stand = neu; }
+  if (anders) { if (!E.IOS) { const fertig = []; for (const x of l) fertig.push(!x.image && x.k && fertig.filter(y => y.image).length < 10 ? await mitBild(x) : { ...nurText(x), image: x.image }); await ablegen('liste', fertig); } stand = neu; }
   if (UI.r === 'push' && !document.activeElement.matches('input')) render();
 }
 // Für jede eingeschaltete Art eine Nachricht, die das Gerät für sich selbst verschlüsselt. Darin steht nur ein Kennwort, das sw.js wiedererkennt.
@@ -7840,10 +7866,10 @@ async function geraet() {
   return key ? anmelden().catch(() => null) : null;
 }
 // Nach dem Abmelden: alles aus wie bei beenden(), aber gemerkt, was dieses Konto eingeschaltet hatte.
-async function ruhen(uid = c.sent && c.sent.uid) { const r = { uid, ...Object.fromEntries(ARTEN.map(k => [k, c[k]])) }; await beenden(); if (uid) merk({ ruht: r }); }
+async function ruhen(uid = c.sent && c.sent.uid) { const r = { uid, ...Object.fromEntries(SCHALTER.map(k => [k, c[k]])) }; await beenden(); if (uid) merk({ ruht: r }); }
 // Alles aus: beim Server austragen, solange die Anmeldung noch gilt, und die Push-Adresse ungültig machen.
 async function beenden() {
-  merk({ ...Object.fromEntries(ARTEN.map(k => [k, false])), sent: null, arten: null }); stand = ''; naechste = null;
+  merk({ ...Object.fromEntries(SCHALTER.map(k => [k, false])), sent: null, arten: null }); stand = ''; naechste = null;
   if (!geht) return;
   const r = await navigator.serviceWorker.getRegistration(), sub = r && await r.pushManager.getSubscription();
   await caches.delete('push-eisen');
@@ -7920,19 +7946,27 @@ V.push = () => {
   if (!key) { schluessel(); return $t('<p class="mu" role="status">Lädt …</p>'); }
   const sw = (k, n, d) => `<button class="toggle" role="switch" aria-checked="${!!c[k]}" data-a="puTog" data-v="${k}"><span class="grow">${n}<small>${d}</small></span><span class="sw ${c[k] ? 'on' : ''}"></span></button>`;
   const chips = (k, l) => `<div class="chips" style="margin:14px 0 18px">${l.map(([v, n]) => `<button class="chip ${c[k] === v ? 'on' : ''}" aria-pressed="${c[k] === v}" data-a="puSet" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const uhr = (k, n) => `<label class="field" style="margin:0 0 18px"><span>${n}</span><input type="time" data-pz="${k}" value="${c[k]}"></label>`;
+  if (hin) { hin = false; setTimeout(() => { const x = $('#puEss'); if (x) x.scrollIntoView({ block: 'start' }); }, 60); }
   return (c.weg ? $t('<div class="empty" style="margin-bottom:14px">Dein Gerät hat die Erinnerungen beendet. Schalte sie hier wieder ein.</div>') : '') +
     (alle().every(k => c[k]) ? '' : $t`<button class="btn pri full" style="margin-bottom:10px" data-a="puAlle">${ic('bell')}Alles einschalten</button>`) +
     sw('vor', $t('Vor dem Training'), $t('Kurzfristig geplant? Dann kommt sie später')) + (c.vor ? chips('min', [[30, $t('30 Min.')], [60, $t('1 Std.')], [120, $t('2 Std.')], [180, $t('3 Std.')]]) : '') +
-    sw('woche', $t('Woche planen'), $t('Nur, wenn die nächste Woche noch leer ist')) + (c.woche ? chips('tag', TAGE) + $t`<label class="field" style="margin:0 0 18px"><span>Uhrzeit</span><input type="time" id="puZeit" value="${c.zeit}"></label>` : '') +
+    sw('woche', $t('Woche planen'), $t('Nur, wenn die nächste Woche noch leer ist')) + (c.woche ? chips('tag', TAGE) + $t`<label class="field" style="margin:0 0 18px"><span>Uhrzeit</span><input type="time" id="puZeit" data-pz="zeit" value="${c.zeit}"></label>` : '') +
     sw('chat', $t('Nachrichten'), $t('Wenn dir ein Freund schreibt, etwas schickt oder zusagt')) +
     sw('erfolge', $t('Erfolge'), $t('Rekorde, Level und runde Zahlen gleich nach dem Training, am Ersten dein Rückblick')) +
     sw('essen', $t('Kalorien'), $t('Einmal am Tag, ob es zu deinem Ziel passt. Nur mit Kalorientracker')) + (c.essen ? chips('essenH', STUNDEN) + (c.essenH < 12 ? $t('<p class="sm mu" style="margin:-6px 0 18px">Morgens geht es um den Tag davor.</p>') : '') : '') +
     (kann ? sw('freunde', $t('Freundschaften'), $t('Neue Anfragen und angenommene')) + sw('konto', $t('Dein Konto'), $t('Neues Passwort angefordert, Admin-Rechte geändert')) +
       (E.istAdmin() ? sw('admin', $t('Anmeldungen und Meldungen'), $t('Wenn jemand auf deine Freigabe wartet oder gemeldet wurde')) : '') + sw('neu', $t('Updates'), $t('Bei jeder neuen Version, mit dem, was neu ist')) : '') +
+    `<h2 class="lbl" id="puEss" style="scroll-margin-top:calc(var(--st) + 90px)">${$t('Kreatin, Eiweiß, Wasser')}</h2>${E.kilo('st/wasser', 'kilo kl')}<p class="sm mu" style="margin:10px 0 6px">${$t('Schalte ein, was du brauchst. Öffnest du Eisento zwei Tage lang nicht, können diese Erinnerungen pausieren.')}</p>` +
+    (E.jung() ? '' : sw('kreatin', $t('Kreatin'), $t('Einmal am Tag')) + (c.kreatin ? '<div style="height:14px"></div>' + uhr('kreatinZ', $t('Uhrzeit')) + `<p class="sm mu" style="margin:-6px 0 18px">${$t('Nur für Erwachsene. Bist du krank, schwanger oder nimmst Medikamente, frag vorher deine Ärztin oder deinen Arzt.')}</p>` : '')) +
+    sw('eiweiss', $t('Eiweiß'), $t('Einmal am Tag. Hast du dein Ziel im Kalorientracker erreicht, bleibt sie aus')) + (c.eiweiss ? '<div style="height:14px"></div>' + uhr('eiweissZ', $t('Uhrzeit')) : '') +
+    sw('wasser', $t('Wasser'), $t('Mehrmals am Tag')) + (c.wasser ? chips('wasserH', WASSER.map(n => [n, $t`Alle ${n} Std.`])) + `<div class="two">${uhr('wasserAb', $t('Von'))}${uhr('wasserBis', $t('Bis'))}</div>` : '') +
     (an() ? $t`<button class="btn full" style="margin-top:22px" data-a="puTest">${ic('bell')}Test senden</button>` : '') +
     (naechste && c.sent ? $t`<p class="sm" style="margin-top:14px">Nächste Erinnerung: ${esc(new Date(naechste.at).toLocaleString($t.l, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} Uhr<br><span class="mu">${esc(naechste.title)}</span></p>` : '') +
     $t('<p class="sm mu" style="margin-top:18px">Mitteilungen klingen mit dem Ton deines Handys. Der Eisento-Ton kommt nur, solange die App offen ist.</p><p class="sm mu" style="margin-top:10px">Der Server kennt nur dein Gerät und die Uhrzeiten. Worum es bei Erinnerungen geht, weiß nur dein Handy. Nachrichten von Freunden kommen verschlüsselt an.</p>');
 };
+let hin = false;
+A.routine = () => { hin = true; if (UI.r === 'push') render(); else A.sub({ v: 'push' }); };
 const alle = () => ARTEN.filter(k => !FERN[k] || (kann && (k !== 'admin' || E.istAdmin())));
 A.puLaden = () => { err = ''; render(); };
 A.puAlle = async () => { const l = alle().filter(k => !c[k]); await schalten(l); if (l.every(k => c[k])) setJe({ g: 1, alles: 1, aus: [] }); };
@@ -7948,7 +7982,7 @@ async function schalten(l) {
       await anmelden(); setJe({ aus: je().aus.filter(k => !l.includes(k)) }); merk({ ...Object.fromEntries(l.map(k => [k, true])), weg: false, ruht: null }); if (UI.r === 'push' || $('[data-a=puTog]')) render();
       await abgleich();
     } else {
-      setJe({ g: 1, aus: [...je().aus, d.v] }); merk({ [d.v]: false }); render();
+      setJe({ g: 1, ...(ARTEN.includes(d.v) ? { aus: [...je().aus, d.v] } : {}) }); merk({ [d.v]: false }); render();
       if (an()) await abgleich(); else await beenden();
     }
   } catch (e) {
@@ -7958,7 +7992,7 @@ async function schalten(l) {
   } finally { busy = false; if (UI.r === 'push' || (UI.r === 'setup' && $('[data-a=puTog]'))) render(); }
 }
 A.puSet = d => { merk({ [d.k]: +d.v }); render(); E.pushNeu(); };
-document.addEventListener('change', e => { if (e.target.id === 'puZeit' && /^\d\d:\d\d$/.test(e.target.value)) { merk({ zeit: e.target.value }); E.pushNeu(); } });
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.pz; if (ZEITEN.includes(k) && /^\d\d:\d\d$/.test(e.target.value)) { merk({ [k]: e.target.value }); E.pushNeu(); } });
 A.puTest = async () => {
   if (busy) return; busy = true;
   try {
@@ -7967,7 +8001,7 @@ A.puTest = async () => {
     await E.server('pushTest', { sub: sub.endpoint }); toast($t('Test ist unterwegs'));
   } catch (e) { toast(E.msg(e.code)); } finally { busy = false; }
 };
-E.EINST.push = () => $t`<button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Mitteilungen</b><small>${an() ? [c.vor && 'Training', c.woche && $t('Woche planen'), c.chat && $t('Nachrichten'), c.erfolge && $t('Erfolge'), c.essen && $t('Kalorien'), c.freunde && $t('Freundschaften'), c.konto && $t('Konto'), c.admin && $t('Anmeldungen'), c.neu && $t('Updates')].filter(Boolean).join(', ') : $t('Aus')}</small></div>${ic('right')}</button>`;
+E.EINST.push = () => $t`<button class="tool" data-a="sub" data-v="push"><div class="ic">${ic('bell')}</div><div class="grow"><b>Mitteilungen</b><small>${an() ? [c.vor && 'Training', c.woche && $t('Woche planen'), c.chat && $t('Nachrichten'), c.erfolge && $t('Erfolge'), c.essen && $t('Kalorien'), c.kreatin && !E.jung() && $t('Kreatin'), c.eiweiss && $t('Eiweiß'), c.wasser && $t('Wasser'), c.freunde && $t('Freundschaften'), c.konto && $t('Konto'), c.admin && $t('Anmeldungen'), c.neu && $t('Updates')].filter(Boolean).join(', ') : $t('Aus')}</small></div>${ic('right')}</button>`;
 // Beim Abmelden enden die Erinnerungen auf diesem Gerät. Meldet sich dasselbe Konto wieder an, gehen sie weiter.
 const abmelden = A.acOut;
 A.acOut = async d => { if (an()) { clearTimeout(zeit); await Promise.race([kette, new Promise(ok => setTimeout(ok, 4000))]); await ruhen(E.uid()).catch(() => {}); } abmelden(d); };
@@ -7981,6 +8015,7 @@ if (geht) {
     if (tag.startsWith('erfolg-')) return r === 'history' || (r === 'hdetail' && E.UI.histId === id);
     if (tag.startsWith('rueck-')) return r === 'rueck';
     if (tag.startsWith('essen-')) return r === 'food' || r === 'ftag';
+    if (ROUTINE.includes(tag)) return r === 'home' || r === 'food';
     if (tag.startsWith('chat-')) return id ? r === 'chat' && E.chatMit() === id : r === 'friends' || r === 'chat';
     if (tag === 'art-a') return r === 'admin';
     if (tag === 'art-f' || tag === 'art-g') return r === 'friends';
