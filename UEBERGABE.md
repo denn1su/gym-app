@@ -196,6 +196,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
 
 ### Worauf man achten muss
 
+- Leitsatz: „Eisen bewegt man zusammen.“, auf Englisch “Move iron together.” Er steht unter dem Namen auf dem Startbild, solange es keinen Plan gibt, und auf der ersten Seite der Tour.
 - Schreibweise: **EISENTO** im Logo, in Überschriften, als App-Name und in Titeln von Mitteilungen, **Eisento** im Fließtext.
 - Namen: Die App hieß bis 31.12.2026 EISEN, das Maskottchen Kilo. Im Code stehen die alten Namen weiter (`window.EISEN`, `eisen.*`, `kilo()`, `meinKilo`, `img/kilo/`), ebenso `EISEN1:` und `EISENBACKUP1:`. **Nicht umbenennen**, sonst gehen Trainings, Anmeldungen, Codes und Sticker verloren. Auf den fertigen Bildern für Geräte ohne 3D (`img/kilo/start-*`) steht noch „EISEN“.
 - Abstand oben: iOS zeichnet bei installierten Apps ab Version 26 den oberen Rand weich, tiefer als die Statusleiste (gemessen auf einem Handy mit 390 Punkten Breite: bis 82 bei 47). `--ob` sagt, ab wo oben etwas stehen darf, gesetzt über `html.weich`. Neue Köpfe und Fenster ganz oben beginnen mit `max(var(--st) + …px, var(--ob))`. Auf Android und im Browser ist `--ob` null. Prüft `server/tests/abstand.js`.
@@ -340,7 +341,8 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
-- 02.01.2027: Ferrito auf der Startseite: Er kommt von außen herein, trainiert, macht anderes, dreht Runden und geht wieder, jedes Mal anders. Test `server/tests/kilo3d.js` erweitert, Text der ersten Tour-Seite angepasst. Keine Änderung bei Google nötig
+- 02.01.2027: Ferrito auf der Startseite: Er kommt von außen herein, trainiert, macht anderes, dreht Runden und geht wieder, jedes Mal anders. Test `server/tests/kilo3d.js` erweitert. Keine Änderung bei Google nötig
+- 02.01.2027: Leitsatz „Eisen bewegt man zusammen.“ / “Move iron together.” auf dem Startbild ohne Plan und auf der ersten Seite der Tour. Keine Änderung bei Google nötig
 - 02.01.2027: Gerichte von McDonald’s, Burger King, KFC und Subway in der Lebensmittelsuche, Internetsuche verzeiht Tippfehler und läuft auf Wunsch immer mit. Keine Änderung bei Google nötig
 - 02.01.2027: Gelesene Chats bleiben nach einer neuen Anmeldung und auf anderen Geräten gelesen. Neuer Test `server/tests/gelesen.js`. Keine Änderung bei Google nötig
 - 02.01.2027: Essen für vergangene Tage nachtragen, mit Tagesauswahl beim Eintragen. Keine Änderung bei Google nötig

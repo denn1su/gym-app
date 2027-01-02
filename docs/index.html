@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='21';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='22';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -277,7 +277,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .hero.bild>canvas{-webkit-mask:linear-gradient(#000 72%,transparent 96%),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 72%,transparent 96%),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .hero.bild>.row{position:relative;justify-content:space-between}
 .hero .v{position:absolute;left:max(14px,calc(50vw - 306px));bottom:14px;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.84;white-space:pre;text-shadow:0 0 18px #0008}
-.hero.bild .strips{position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
+.hero.bild .strips{font-size:min(16px,4.7vw);position:absolute;right:max(16px,calc(50vw - 304px));bottom:14px;text-align:right}
 .hero .card{background:#0C0D0F8C}
 .hero.ende{min-height:300px}
 .ek{margin-top:52px}.ek h1{position:relative}.ek .kilo{position:absolute;width:min(40%,230px);right:-14px;bottom:-14px}
@@ -656,6 +656,7 @@ main.to{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:calc
 .tipp{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;min-height:60px;max-width:300px;background:var(--s1);border-radius:4px}.tipp i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--s2)}.tipp i.hier,.tipp>b{background:var(--c);color:#fff}.tipp>b{padding:7px 12px;border-radius:18px}.tipp img{border-radius:10px}
 .to .kn{display:grid;gap:8px;margin-top:16px}
 .to .tb>.kilo{width:min(100%,300px);max-height:44vh}.to .tb>canvas.kilo{width:min(100%,300px,32vh)}.to .stkg :is(img,canvas){width:100%;aspect-ratio:1}.to .stkg{grid-template-columns:repeat(3,1fr)}
+.to .tb>.leit{zoom:1;margin-top:12px;font-size:17px;text-align:center}.to .tb:has(.leit)>:is(canvas,img).kilo{width:min(300px,30vh)}
 .to svg.gro{width:56px;height:56px}
 .wi{display:grid;gap:8px}.wi>div{display:flex;align-items:center;gap:14px;background:var(--s2);border-radius:4px;padding:14px 16px;font-weight:700}.wi svg{color:var(--acc)}
 .toz{display:flex;align-items:center;background:var(--a);margin-top:18px;border-radius:4px;padding-right:6px}.toz .tool{border:0;padding-left:16px}
@@ -2119,7 +2120,7 @@ V.home=()=>{
   }else if(S.plans.length){
     h=bild('',$t('Nichts geplant'),[])+$t`<button class="btn pri full" data-a="tpNew">Training planen</button><button class="btn full" style="margin-top:10px" data-a="chooseDay">Jetzt trainieren</button>`;
   }else{
-    h=bild('','EISENTO',[$t('Dein Trainingsbuch')])+$t`${tplDa().length?$t`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}`:''}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
+    h=bild('','EISENTO',[$t('Eisen bewegt man zusammen.')])+$t`${tplDa().length?$t`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}`:''}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
   const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
   h+=coachHome()+(c?'':tourZeile()||instZeile());
@@ -4785,8 +4786,8 @@ const tourSatz=(n,a,j,c)=>`<div class="set ${c}"><span class="nr">${n}</span><sp
 // Siegertreppchen der Monats-Challenge: in der Mitte der Erste. name kommt schon mit esc()
 const moPodest=l=>`<div class="pod">${[1,0,2].map(i=>l[i]).filter(Boolean).map(x=>`<div class="p${x.platz}">${x.b}<span class="dun">${x.name}</span><span class="d">${x.z}</span><i class="d">${x.platz}</i></div>`).join('')}</div>`;
 const TOUR=[
-  {id:'start',t:$t('Willkommen'),x:[$t('Ich bin Ferrito und zeig dir kurz, wie Eisento funktioniert.'),$t('Nur ein paar Seiten, jederzeit abbrechen.'),$t('Mich triffst du auf der Startseite und in jeder Pause.')],
-    b:()=>kilo('hi'),
+  {id:'start',t:$t('Willkommen'),x:[$t('Ich bin Ferrito und zeig dir kurz, wie Eisento funktioniert.'),$t('Nur ein paar Seiten, jederzeit abbrechen.'),$t('Danach triffst du mich in der Pause und wenn du etwas schaffst.')],
+    b:()=>kilo('hi')+`<p class="strips leit"><span>${$t('Eisen bewegt man zusammen.')}</span></p>`,
     k:$t('Später'),geh:()=>go('home')},
   {id:'sprache',t:$t('Sprache'),lesen:1,x:[$t('Umschalten geht jederzeit in den Einstellungen.'),$t('Freunde sehen Übungen und Pläne in ihrer eigenen Sprache.')],
     b:()=>kilo('dabei')+spracheWahl()},
@@ -7659,7 +7660,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-4';
+const NEU = '2027-01-02-5';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
