@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='27';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='28';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -305,6 +305,7 @@ input[type=date],input[type=time]{min-width:0;padding-left:12px;padding-right:8p
 .cell.tp.off{background:none;color:var(--tx);box-shadow:inset 0 0 0 2px var(--k)}
 .cell.tp.now{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 2px var(--tx)}
 .cell.tp.off.now{box-shadow:inset 0 0 0 2px var(--k),0 0 0 2px var(--tx)}
+.cell.on svg.i.mitc{position:absolute;right:3px;top:4px;width:16px;height:16px;stroke-width:3}
 .cell.tp>svg{position:absolute;right:3px;top:4px;width:20px;height:20px}
 /* Geplantes Training als Karte in seiner Farbe */
 .tpc{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;background:var(--k);color:#fff;text-align:left}
@@ -960,7 +961,7 @@ const doneParts=en=>en.sets.filter(s=>s.done&&isWork(s)).flatMap(parts);
 const KEY='eisen.v1',BKEY='eisen.daten',keyOf=o=>o?KEY+':'+o:KEY;
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let BESITZER=lies(BKEY)||'';
-function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,coach:true,form:true,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level']},exercises:[],plans:[],activePlanId:null,workouts:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],monate:[],coach:{von:0,bis:0,spaeter:0,ruhe:0,form:null},diet:{on:false,kcal:null,ew:null,alltag:'',netz:false}}}
+function fresh(){return{v:1,updatedAt:0,settings:{name:'',rest:90,setMin:5,timer:true,step:2.5,bar:20,plates:[25,20,15,10,5,2.5,1.25],sound:true,vibrate:true,gelesen:true,online:true,filter:true,hintSeen:false,coach:true,form:true,tplWeg:[],kilo:{f:'blau',k:[]},bild:['tr','kg','rek','level'],bildC:true},exercises:[],plans:[],activePlanId:null,workouts:[],cardio:[],planned:[],serien:[],angebote:[],current:null,body:[],meas:[],me:{bday:'',sex:'',h:null,aim:''},foods:[],dishes:[],eaten:[],kaeufe:[],duelle:[],monate:[],coach:{von:0,bis:0,spaeter:0,ruhe:0,form:null},diet:{on:false,kcal:null,ew:null,alltag:'',netz:false}}}
 /* Duelle mit Freunden: Was zählt, und bis wohin eine Zahl von einem Freund glaubhaft ist. Der Rest steht im Block „Duelle“ beim Chat.
    Gezählt werden Trainings, die zwischen Start und Ende des Duells begonnen haben. Körpergewicht steckt in keiner der Zahlen. */
 const DUELL={tage:8,kg:3e6,saetze:2000};
@@ -981,7 +982,7 @@ const tag=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth
 const NR=/^(trainings?tag|tag|day|training|workout|einheit|session)?\s*([a-z]|\d{1,2})?(\s*\(Kopie\))*$/i;
 // Eine Sicherung kann von jemand anderem stammen. Freitext steht nur in diesen Feldern und wird überall mit esc() angezeigt.
 // Alle anderen Texte (Kennungen, Satzarten) landen auch in Attributen und dürfen deshalb keine HTML-Zeichen enthalten.
-const FREITEXT=new Set(['name','planName','note','mit','marke','sitz','lehne','polster','kabel','ablage','sicher','bank','griff','fuss','sonst']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr','saetzeT','edT']);
+const FREITEXT=new Set(['name','planName','note','mit','marke','sitz','lehne','polster','kabel','ablage','sicher','bank','griff','fuss','sonst']),ZAHL=new Set(['t','start','end','w','r','rpe','rest','repMin','repMax','weight','min','updatedAt','h','fat','waist','neck','hip','chest','arm','leg','kcal','ew','kh','fe','g','port','ml','por','tr','saetzeT','edT','km']);
 function clean(v,k){
   if(Array.isArray(v))return v.map(x=>clean(x,k));
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__').map(([n,x])=>[clean(n),clean(x,n)]));
@@ -989,6 +990,21 @@ function clean(v,k){
   if(FREITEXT.has(k))return typeof v==='string'?v.slice(0,2000):'';
   if(typeof v==='string')return v.replace(/[<>"'`&]/g,'');
   return v===undefined?null:v;
+}
+/* ---- Cardio von Hand ----
+   Ein Eintrag in S.cardio: id, t (Zeitpunkt), a (Art), min, dazu km und kcal oder null. kcal steht nur dort, wenn es jemand selbst eingetragen hat.
+   Art: Kennung, Name, mit Strecke, MET ohne Strecke (0: keine Schätzung), MET nach Tempo als [ab km/h, MET].
+   Die MET-Werte stammen aus dem Adult Compendium of Physical Activities 2024. Kennungen stehen in den Daten: nicht ändern, nur ergänzen.
+   Wer einen Wert ändert, prüft den Abschnitt „Cardio“ im Fenster „Gesundheit“. */
+const GEHT=[[0,2.8],[4,3],[4.5,3.8],[5.6,4.8],[6.4,5.5],[7.2,7]];
+const CARDIO=[['lauf',$t('Laufen'),1,7.5,[...GEHT.slice(0,-1),[7,7.8],[8,8.5],[9.6,9.3],[10.7,10.5],[11.2,11],[12,11.8],[12.8,12],[13.8,12.5],[14.4,13],[16,14.8]]],['gehen',$t('Gehen'),1,3.8,GEHT],['rad',$t('Radfahren'),1,6.8,[[0,4],[16,6.8],[19.3,8],[22.5,10],[25.7,12]]],['ergo',$t('Ergometer'),1,6.8],['stepper',$t('Stepper'),0,9.3],['cross',$t('Crosstrainer'),1,5],['rudern',$t('Rudern'),1,5],['schwimm',$t('Schwimmen'),1,5.8],['sonst',$t('Anderes'),1,0]];
+const caArt=a=>CARDIO.find(x=>x[0]===a)||CARDIO[CARDIO.length-1];
+const CAMAX={min:1440,km:1000,kcal:10000};
+// Aus Sicherungen und vom eigenen Speicher: nur, was hineingehört. Arten, die diese Fassung nicht kennt, bleiben stehen und heißen „Anderes“.
+function cardioOk(l){
+  const da=new Set(),z=(v,max)=>typeof v==='number'&&v>0&&v<=max?v:null;
+  return l.filter(x=>typeof x.id==='string'&&/^[\w-]{3,40}$/.test(x.id)&&!da.has(x.id)&&da.add(x.id)&&typeof x.a==='string'&&/^[a-z]{2,12}$/.test(x.a)&&Number.isFinite(x.t)&&x.t>0&&x.t<1e14&&z(x.min,CAMAX.min)).slice(-5000)
+    .map(x=>({id:x.id,t:x.t,a:x.a,min:Math.max(1,Math.round(x.min)),km:z(x.km,CAMAX.km),kcal:z(x.kcal,CAMAX.kcal)})).sort((a,b)=>a.t-b.t);
 }
 // Geräte-Notizen einer Übung (ein): kurze Texte je Einstellung. Ohne eine einzige bleibt nichts übrig.
 function einOk(q){
@@ -1057,7 +1073,7 @@ function migrate(s){
   s.exercises=s.exercises.filter(e=>e.id&&e.name);s.exercises.forEach(e=>{if(e.ein===undefined)return;const x=einOk(e.ein);if(x)e.ein=x;else delete e.ein});
   s.plans.forEach(p=>{p.days=objs(p.days);p.days.forEach(d=>{d.items=objs(d.items);d.items.forEach(i=>{i.sets=Math.max(1,Math.min(50,Math.round(+i.sets)||3));if(i.auf)i.auf=1;else delete i.auf;if(i.saetze){i.saetze=objs(i.saetze).slice(0,50);i.saetze.forEach(x=>{if(!'NWDF'.includes(x.type||'-'))x.type='N';if(x.drops)x.drops=objs(x.drops)})}})})});
   const okT=w=>{w.entries=objs(w.entries);w.entries.forEach(e=>{e.sets=objs(e.sets);if(e.next)e.next=objs(e.next);ersOk(e);if(e.auf)e.auf=1;else delete e.auf;e.sets.concat(e.next||[]).forEach(x=>{if(x.drops)x.drops=objs(x.drops);parts(x).forEach(y=>{if(y.tw!==undefined&&!(Number.isFinite(y.tw)&&y.tw>0&&y.tw<=2000))delete y.tw});if('auf'in x&&(x.type!=='W'||x.auf!==2&&x.auf!==1))delete x.auf})});if(w.weg&&!Array.isArray(w.weg))w.weg=[];if(w.prs)w.prs=objs(w.prs);return w.start!=null};
-  s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
+  s.workouts=s.workouts.filter(okT);s.current=objs([s.current]).filter(okT)[0]||null;s.cardio=cardioOk(s.cardio);s.body=s.body.filter(x=>x.t!=null&&x.w!=null);s.meas=s.meas.filter(x=>x.t!=null);
   s.planned=s.planned.filter(x=>x.t>Date.now()-30*DAY);s.planned.forEach(x=>{
     for(const k of['mit','ja','nein','alt'])if(!Array.isArray(x[k]))x[k]=k==='mit'?[]:undefined;if(typeof x.live!=='string')delete x.live;x.name=x.name||'Training';x.min=x.min||60;if(x.items)x.items=okItems(x.items);x.c=x.c|0;
     // Früher hieß ein geplantes Training wie der Tag, also auch „Tag 1“.
@@ -1108,7 +1124,7 @@ function save(){
 window.__eisenExport=()=>JSON.stringify(BESITZER?{...S,konto:BESITZER}:S);
 
 /* --- Daten je Konto --- */
-const gefuellt=s=>!!s&&!!(s.workouts.length||s.plans.length||s.planned.length||s.body.length||s.meas.length||s.current||s.eaten.length||s.dishes.length||s.foods.length||s.diet.on||s.exercises.some(e=>e.custom&&!e.weg)||Object.values(s.me).some(Boolean));
+const gefuellt=s=>!!s&&!!(s.workouts.length||s.cardio.length||s.plans.length||s.planned.length||s.body.length||s.meas.length||s.current||s.eaten.length||s.dishes.length||s.foods.length||s.diet.on||s.exercises.some(e=>e.custom&&!e.weg)||Object.values(s.me).some(Boolean));
 // Stand eines Kontos, das gerade nicht offen ist. null, wenn es dort nichts gibt.
 const stand=o=>{const x=lies(keyOf(o));if(!x||!x.v)return null;const s=migrate(x);return gefuellt(s)||foZahl(o)?s:null};
 // Wie viele Fortschrittsfotos ein Konto auf diesem Gerät hat. Die Fotos selbst liegen in einer eigenen Datenbank (Block „Fortschrittsfotos“).
@@ -1122,7 +1138,7 @@ function vereint(a,b){
     const c={...b.current,end:Date.now(),prs:[]};c.entries=c.entries.map(({org,offen,...e})=>({...e,sets:e.sets.filter(s=>s.done&&s.r!=null)})).filter(e=>e.sets.length);
     if(c.entries.length&&!w.some(x=>x.id===c.id))w.push(c);
   }
-  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),serien:dazu('serien','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),kaeufe:dazu('kaeufe','id'),duelle:dazu('duelle','id'),monate:dazu('monate','id'),diet:a.diet.on?a.diet:b.diet,
+  return{...b,...a,exercises:dazu('exercises','id'),plans:dazu('plans','id'),planned:dazu('planned','id'),serien:dazu('serien','id'),angebote:dazu('angebote','id'),workouts:w.sort((x,y)=>x.start-y.start),cardio:dazu('cardio','id').sort((x,y)=>x.t-y.t),body:dazu('body','t'),meas:dazu('meas','t'),foods:dazu('foods','id'),dishes:dazu('dishes','id'),eaten:dazu('eaten','id'),kaeufe:dazu('kaeufe','id'),duelle:dazu('duelle','id'),monate:dazu('monate','id'),diet:a.diet.on?a.diet:b.diet,
     activePlanId:a.activePlanId||b.activePlanId,current:a.current||b.current,me:Object.fromEntries(Object.keys({...b.me,...a.me}).map(k=>[k,a.me[k]||b.me[k]]))};
 }
 // Öffnet die Daten eines Kontos ('' = ohne Konto). "still": ein anderer Tab hat schon gewechselt und gespeichert.
@@ -1131,7 +1147,7 @@ function oeffne(o,still){
   if(!still)save();
   BESITZER=o;if(!still)try{o?localStorage.setItem(BKEY,JSON.stringify(o)):localStorage.removeItem(BKEY)}catch(e){}
   S=load();neueNamen();timer=null;alarmUntil=0;plateTarget=null;
-  Object.assign(UI,{planId:null,histId:null,we:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined,rk:null,fo:null});foSchluss();
+  Object.assign(UI,{planId:null,histId:null,we:null,ca:null,statEx:null,sum:null,mon:0,dayIx:0,wId:null,ei:null,si:null,pi:null,dev:undefined,fd:null,fm:null,fz:null,fi:null,fq:'',fa:undefined,rk:null,fo:null});foSchluss();
   if(['fadd','dish','diet','ftag'].includes(UI.r))UI.r='food';
   if(['plan','hdetail','wedit','workout','summary'].includes(UI.r))UI.r='home';
   if(window.EISEN&&window.EISEN.pushNeu)window.EISEN.pushNeu();
@@ -1176,7 +1192,7 @@ function abgleich(R,B,leer){
     }
     FELDER.forEach(k=>{const b=B[k]||{};N[k]={...R[k],...L[k]};for(const n in R[k])if(pruefsumme(L[k][n])===b[n]||(b[n]===undefined&&(L[k][n]==null||L[k][n]==='')))N[k][n]=R[k][n]});
     EINZELN.forEach(k=>{const b=(B.x||{})[k];N[k]=pruefsumme(L[k])===b||(b===undefined&&L[k]==null)?R[k]:L[k]});
-    N.workouts.sort((x,y)=>x.start-y.start);
+    N.workouts.sort((x,y)=>x.start-y.start);N.cardio.sort((x,y)=>x.t-y.t);
   }
   if(N.current&&N.workouts.some(w=>w.id===N.current.id))N.current=null;
   serienAuf(N);
@@ -1572,14 +1588,17 @@ function vergleich(w){
 /* ---- Level ----
    Wird immer aus den gespeicherten Trainings gerechnet und nirgends abgelegt, so passt es nach Ändern, Löschen, Sicherung und Kontowechsel von selbst.
    Gewicht zählt nicht, sonst wären Anfänger im Nachteil. Je Tag gibt es eine Obergrenze, damit sich zu viel Training nicht lohnt. Eine Pause kostet nichts. */
-const LV={tag:100,satz:5,saetze:30,rekord:25,rekorde:5,woche:50};
+const LV={tag:100,satz:5,saetze:30,rekord:25,rekorde:5,woche:50,cardio:5,ab:10};
 /* Jeder Rang hat 100 Level. Danach geht es im nächsten wieder bei Level 1 los. Nach dem zehnten heißt es Mythos 2, Mythos 3 und so weiter, ein Ende gibt es nicht.
    Jeder Rang hat einen eigenen Rahmen in seiner Farbe, höhere sind aufwendiger. In jedem Rang gibt es dieselben Zwischenschritte: ab diesem Level eine neue Scheibe in eigener Farbe. */
 const RANG=[[$t('Neuling'),'#8B93A0'],[$t('Athlet'),'#B98A62'],[$t('Kraftpaket'),'#E8ECF2'],[$t('Maschine'),'#E2BE55'],[$t('Gladiator'),'#3FBF7F'],[$t('Champion'),'#5B8CFF'],[$t('Koloss'),'#A873F0'],[$t('Gigant'),'#F0596A'],[$t('Legende'),'#5FE0E6'],[$t('Mythos'),'#FFE9A8']];
 const STUFE=[[1,$t('Roheisen'),'#363B43'],[10,$t('Gusseisen'),'#646D7B'],[25,$t('Schmiedeeisen'),'#1C7544'],[40,$t('Stahl'),'#3A50D9'],[55,$t('Edelstahl'),'#7439BD'],[70,$t('Titan'),'#B0242C'],[85,$t('Wolfram'),'#D5DBE4']];
-function punkte(l=S.workouts){
-  const tage=new Map(),wo=new Set();let p=0;
+// Cardio (c): Ein Tag zählt ab LV.ab Minuten als Trainingstag, je LV.cardio Minuten wie ein Satz und mit derselben Obergrenze am Tag.
+function punkte(l=S.workouts,c=S.cardio){
+  const tage=new Map(),wo=new Set(),ca=new Map();let p=0;
   l.forEach(w=>{const n=nSets(w);if(!n)return;const k=sod(w.start),x=tage.get(k)||[0,0];x[0]+=n;x[1]+=(w.prs||[]).length;tage.set(k,x);wo.add(wkStart(w.start))});
+  c.forEach(x=>{const k=sod(x.t);ca.set(k,(ca.get(k)||0)+x.min)});
+  ca.forEach((m,k)=>{if(m<LV.ab)return;const x=tage.get(k)||[0,0];x[0]+=Math.floor(m/LV.cardio);tage.set(k,x);wo.add(wkStart(k))});
   tage.forEach(([n,r])=>{p+=LV.tag+LV.satz*Math.min(LV.saetze,n)+LV.rekord*Math.min(LV.rekorde,r)});
   wo.forEach(t=>{if(wo.has(wkStart(t-3*DAY)))p+=LV.woche});
   return p;
@@ -1612,9 +1631,10 @@ function lvScheibe(g,{ring=null,gross=false,mini=false,von=null,zahl=lvZahl(g)}=
 }
 const lvProz=l=>Math.round(l.hat/l.von*100);
 // Das Level als Medaille: ohne Angabe das eigene mit Ring, sonst das eines Freundes (g aus readTraining). Ohne Level leer.
-const lvMedaille=g=>{if(g==null&&!S.workouts.length||g===0)return '';const l=g==null?levelAus(punkte()):{g};return `<span class="med">${lvScheibe(l.g,{mini:true,ring:g==null?lvProz(l):null})}</span>`};
+const hatTr=()=>S.workouts.length>0||S.cardio.length>0;
+const lvMedaille=g=>{if(g==null&&!hatTr()||g===0)return '';const l=g==null?levelAus(punkte()):{g};return `<span class="med">${lvScheibe(l.g,{mini:true,ring:g==null?lvProz(l):null})}</span>`};
 // Oben rechts im Bild der Startseite, wie in Spielen: nur Zahl und Ring, alles Weitere nach einem Tipp
-const lvMarke=()=>{if(!S.workouts.length&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
+const lvMarke=()=>{if(!hatTr()&&!S.plans.length)return '';const l=levelAus(punkte());return `<button class="lvm" data-a="level">${lvScheibe(l.g,{ring:lvProz(l)})}</button>`};
 // Am Ende eines Trainings: Der Ring läuft vom alten zum neuen Stand, nach einem Aufstieg fällt die neue Scheibe herein und er beginnt von vorn.
 function lvEnde(w){
   const{plus,a,b}=levelPlus(w);if(plus<=0)return '';
@@ -1704,7 +1724,7 @@ const meinG=()=>levelAus(punkte()).g;
    So kann nichts doppelt entstehen, auch nicht mit mehreren Geräten oder nach dem Löschen und Wiederherstellen von Trainings. Reicht es danach nicht mehr für die Käufe, steht dort 0, gekaufte Teile bleiben.
    Nur Spielmünzen, kein echtes Geld. ALT: Bis zu diesem Tag gab es Kleidung nach Level. Wer ein Teil damit schon frei hatte, behält es. */
 const MUENZEN=100,ALT=Date.UTC(2026,11,29,23);
-const altG=()=>levelAus(punkte(S.workouts.filter(w=>w.start<ALT))).g;
+const altG=()=>levelAus(punkte(S.workouts.filter(w=>w.start<ALT),[])).g;
 const kiloHat=(k,alt=altG())=>S.kaeufe.some(x=>x.id===k)||KILOZEUG.some(q=>q[0]===k&&q[3]>0&&q[3]<=alt);
 // Dazu kommen gewonnene Duelle: 100 für den Sieg, 50 bei Gleichstand. Hat keiner trainiert, gibt es nichts.
 const DUMUENZ=100,duLohn=x=>x.ich>x.er?DUMUENZ:x.ich===x.er&&x.ich?DUMUENZ/2:0;
@@ -1920,8 +1940,8 @@ const UI={r:'home',voll:false,stack:[],planId:null,histId:null,statEx:null,statT
 const TABS=[['home',$t('Start','Seite'),'home'],['plans',$t('Pläne'),'plans'],['history',$t('Kalender'),'cal']];
 // Leiste: zwei Felder, der runde Knopf, zwei Felder. Was kein eigenes Feld hat (Profil, oben rechts), bekommt keine Markierung.
 const platz=t=>{const i=TABS.findIndex(x=>x[0]===t);return i<0?2:i<2?i:i+1};
-const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),fotos:$t('Fotos'),werte:$t('Kraftwerte'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
-const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',fotos:'stats',werte:'stats',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
+const TITLES={home:$t('Start','Seite'),plans:$t('Pläne'),history:$t('Kalender'),stats:$t('Fortschritt'),tools:$t('Profil'),plan:'Plan',hdetail:$t('Training'),wedit:$t('Ändern'),plates:$t('Scheibenrechner'),orm:$t('Maximalkraft'),timer:$t('Pausentimer'),settings:$t('Einstellungen'),backup:$t('Daten sichern'),me:$t('Meine Daten'),inst:$t('Als App'),level:$t('Level'),rueck:$t('Rückblick'),cardio:'Cardio',fotos:$t('Fotos'),werte:$t('Kraftwerte'),kilo:$t('Dein Ferrito'),food:$t('Kalorien'),fadd:$t('Eintragen'),diet:$t('Tagesziel'),ftag:$t('Auswertung'),dishes:$t('Gerichte'),dish:$t('Gericht')};
+const SUB={plan:'plans',hdetail:'history',wedit:'hdetail',plates:'tools',orm:'tools',timer:'tools',settings:'tools',backup:'settings',me:'settings',inst:'settings',level:'home',rueck:'history',cardio:'history',fotos:'stats',werte:'stats',kilo:'home',food:'home',fadd:'food',diet:'food',ftag:'food',dishes:'food',dish:'dishes'};
 // Hauptseiten und der Reiter, unter dem eine Seite gerade offen ist
 const HAUPT=['home','plans','history','stats','friends','tools'];
 const tabVon=r=>{while(SUB[r])r=SUB[r];return r==='stats'?'history':r};
@@ -2147,8 +2167,9 @@ const wegZeile=(h,a,v,name,zu)=>$t`<div class="wr${zu?' zu':''}"><div class="ri"
 const byDay=()=>{const m={};S.workouts.forEach(w=>{m[sod(w.start)]=w});return m};
 const WD=`<div class="wd" aria-hidden="true">${[$t('Mo'),$t('Di'),$t('Mi'),$t('Do'),$t('Fr'),$t('Sa'),$t('So')].map(d=>`<span>${d}</span>`).join('')}</div>`;
 const dayCell=(t,m)=>{
-  const w=m[t],n=String(new Date(t).getDate()).padStart(2,'0'),day=dDE(t,{day:'numeric',month:'long'}),today=sod(Date.now());
-  if(w){const q=fertig(w);return `<button class="cell on" style="--k:${q.k}" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(na(w.name))}"><small>${n}</small>${q.i}</button>`}
+  const ca=caAm(t),w=m[t],n=String(new Date(t).getDate()).padStart(2,'0'),day=dDE(t,{day:'numeric',month:'long'}),today=sod(Date.now());
+  if(w){const q=fertig(w);return `<button class="cell on" style="--k:${q.k}" data-a="hOpen" data-v="${w.id}" aria-label="${day}, ${esc(na(w.name))}${ca.length?' + Cardio':''}"><small>${n}</small>${q.i}${ca.length?ic('p_puls','mitc'):''}</button>`}
+  if(ca.length&&!(t===today&&plannedOn(t).length))return `<button class="cell on ${t===today?'now':''}" style="--k:${CAFARBE}" data-a="caTag" data-v="${t}" aria-label="${day}, ${esc([...new Set(ca.map(x=>caArt(x.a)[1]))].join(', '))}"><small>${n}</small>${ic('p_puls')}</button>`;
   if(t<today)return $t`<button class="cell" data-a="ntNeu" data-v="${t}" aria-label="${day}, Training nachtragen"><small>${n}</small></button>`;
   const x=plannedOn(t);
   return `<button class="cell ${x.length?'tp':''} ${t===today?'now':''}" ${x.length?`style="--k:${farbe(x[0])}"`:''} data-a="tpDay" data-v="${t}" aria-label="${day}, ${x.length?$t('geplant: ')+esc(x.map(y=>na(y.name)).join(', ')):$t('Training planen')}"><small>${n}</small>${x.length?tpIc(x[0])+hm(x[0].t):''}</button>`;
@@ -2230,10 +2251,10 @@ V.home=()=>{
   }else{
     h=bild('','EISENTO',[$t('Eisen bewegt man zusammen.')])+$t`${tplDa().length?$t`<h2 class="lbl">Plan aussuchen</h2><p class="mu sm">Du kannst danach alles ändern.</p>${tplList()}`:''}<div style="display:grid;gap:10px;margin-top:20px"><button class="btn" data-a="newPlan">Eigenen Plan erstellen</button><button class="btn" data-a="startFree">Ohne Plan trainieren</button></div>`;
   }
-  const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,m=byDay();
+  const ws=wkStart(now),n=S.workouts.filter(w=>w.start>=ws).length,cw=S.cardio.filter(x=>x.t>=ws).length,m=byDay();
   h+=coachHome()+(c?'':tourZeile()||instZeile());
   if(c?S.diet.on:S.workouts.length||S.plans.length||S.diet.on)h+=`<div class="stand">${essHome()}</div>`;
-  h+=$t`<h2 class="lbl">Diese Woche<span class="r">${plural(n,$t('Training'),$t('Trainings'))}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+erste;
+  h+=$t`<h2 class="lbl">Diese Woche<span class="r">${[n||!cw?plural(n,$t('Training'),$t('Trainings')):'',cw?`${cw}× Cardio`:''].filter(Boolean).join(', ')}</span></h2>${WD}<div class="cal">${Array.from({length:7},(_,i)=>dayCell(sod(ws+i*DAY+3*36e5),m)).join('')}</div>`+erste;
   const r=records(1)[0];
   if(r)h+=$t`<div class="li" style="border:0;border-top:1px solid var(--line);margin-top:22px"><span class="grow"><small>Letzter Rekord, ${dDE(r.t,{day:'2-digit',month:'2-digit'})}</small><b>${esc(na(exById(r.exId).name))}</b></span><b>${esc(r.txt.split('→')[0].trim())}</b></div>`;
   return h;
@@ -2483,15 +2504,15 @@ const monStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMon
 V.history=()=>{
   serienAuf(S);
   const d=monStart(),y=d.getFullYear(),mo=d.getMonth(),days=new Date(y,mo+1,0).getDate(),pad=(d.getDay()+6)%7,m=byDay();
-  const ws=S.workouts.filter(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===mo}).reverse();
+  const ws=S.workouts.filter(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===mo}).reverse(),cs=S.cardio.filter(x=>{const q=new Date(x.t);return q.getFullYear()===y&&q.getMonth()===mo});
   let h=subNav()+$t`<div class="blatt"><button class="ib" data-a="mon" data-v="-1" aria-label="Vorheriger Monat">${ic('left')}</button><h2 class="d" aria-live="polite">${dDE(d,{month:'long',year:'numeric'})}</h2><button class="ib" data-a="mon" data-v="1" aria-label="Nächster Monat" ${UI.mon<12?'':'disabled'}>${ic('right')}</button></div>`+WD+`<div class="cal">${'<span></span>'.repeat(pad)}${Array.from({length:days},(_,i)=>dayCell(new Date(y,mo,i+1).getTime(),m)).join('')}</div>`;
   const tp=S.planned.filter(x=>{const q=new Date(x.t);return q.getFullYear()===y&&q.getMonth()===mo&&x.t>=sod(Date.now())&&!m[sod(x.t)]}).sort((a,b)=>a.t-b.t);
   if(UI.mon>=0)h+=$t`<button class="btn full" style="margin-top:16px" data-a="tpNew">${ic('plus')}Training planen</button>`;
-  if(UI.mon<=0)h+=$t`<button class="btn full" style="margin-top:${UI.mon<0?16:10}px" data-a="ntNeu">${ic('edit')}Training nachtragen</button>`;
+  if(UI.mon<=0)h+=$t`<button class="btn full" style="margin-top:${UI.mon<0?16:10}px" data-a="ntNeu">${ic('edit')}Training nachtragen</button><button class="btn full" style="margin-top:10px" data-a="caNeu">${ic('p_puls')}Cardio eintragen</button>`;
   if(tp.length)h+=$t`<h2 class="lbl">Geplant</h2>${tp.map(x=>tpCard(x,dDE(x.t,{weekday:'short',day:'numeric',month:'long'})+(serieOf(x)?', '+WOCHEN[serieOf(x).wo-1][2]:'')+mitTxt(x),'button',`data-a="tpOpen" data-v="${esc(x.id)}"`)).join('')}`;
-  if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':$t('Trainings')}<br>${UI.mon<0?$t('in diesem Monat'):$t('bis heute')}</span></div>`+(ws.length?$t`<button class="btn full" style="margin-top:16px" data-a="rkOpen" data-v="${rkKey(+d)}">${ic('foto')}Rückblick als Bild</button>`:'');
-  h+=`<div style="margin-top:22px">${ws.map(w=>wegZeile(`<button class="li" data-a="hOpen" data-v="${w.id}"><span class="sm b" style="width:74px;flex:none">${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow">${esc(na(w.name))}</b><span class="sm num">${mins(w)}</span><b class="num" style="white-space:nowrap">${fk(vol(w))}</b></button>`,'hWeg',w.id,na(w.name))).join('')}</div>`;
-  if(!S.workouts.length)h+=$t`<div class="empty">Dein erstes Training taucht hier auf.</div>${kilo('curl')}`;
+  if(UI.mon<=0)h+=`<div class="count"><b class="num">${ws.length}</b><span>${ws.length===1?'Training':$t('Trainings')}<br>${UI.mon<0?$t('in diesem Monat'):$t('bis heute')}${cs.length?`<br>+ ${cs.length}× Cardio, ${caDauer(caSumme(cs))}`:''}</span></div>`+(ws.length||cs.length?$t`<button class="btn full" style="margin-top:16px" data-a="rkOpen" data-v="${rkKey(+d)}">${ic('foto')}Rückblick als Bild</button>`:'');
+  h+=`<div style="margin-top:22px">${[...ws.map(w=>[w.start,w]),...cs.map(x=>[x.t,null,x])].sort((a,b)=>b[0]-a[0]).map(([,w,x])=>x?caZeile(x):wegZeile(`<button class="li" data-a="hOpen" data-v="${w.id}"><span class="sm b" style="width:74px;flex:none">${dDE(w.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><b class="grow">${esc(na(w.name))}</b><span class="sm num">${mins(w)}</span><b class="num" style="white-space:nowrap">${fk(vol(w))}</b></button>`,'hWeg',w.id,na(w.name))).join('')}</div>`;
+  if(!hatTr())h+=$t`<div class="empty">Dein erstes Training taucht hier auf.</div>${kilo('curl')}`;
   return h;
 };
 /* ---- Rückblick ----
@@ -2500,7 +2521,7 @@ V.history=()=>{
    UI.rk: der Zeitraum, '2026-12' oder '2026'. */
 const rkKey=(t,jahr)=>{const d=new Date(t),y=String(d.getFullYear());return jahr?y:y+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const rkVon=k=>{const[y,m]=k.split('-').map(Number);return m?[+new Date(y,m-1,1),+new Date(y,m,1)]:[+new Date(y,0,1),+new Date(y+1,0,1)]};
-const rkAlle=jahr=>[...new Set(S.workouts.map(w=>rkKey(w.start,jahr)))].sort();
+const rkAlle=jahr=>[...new Set([...S.workouts.map(w=>w.start),...S.cardio.map(x=>x.t)].map(t=>rkKey(t,jahr)))].sort();
 const rkTitel=k=>k.length>4?dDE(rkVon(k)[0],{month:'long',year:'numeric'}):k;
 // In der ersten Woche geht es um den Monat oder das Jahr davor, sonst um den laufenden Zeitraum, falls es dort schon ein Training gibt.
 function rkWahl(jahr){
@@ -2509,18 +2530,18 @@ function rkWahl(jahr){
 }
 const rkName=()=>window.EISEN.meinName&&window.EISEN.meinName()||S.settings.name||'';
 function rkDaten(k){
-  const[a,b]=rkVon(k),jahr=k.length<5,l=S.workouts.filter(w=>w.start>=a&&w.start<b),zeig=S.settings.bild,hat=x=>zeig.includes(x),wo=[...new Set(l.map(w=>wkStart(w.start)))].sort((x,y)=>x-y);
+  const[a,b]=rkVon(k),jahr=k.length<5,l=S.workouts.filter(w=>w.start>=a&&w.start<b),cl=S.settings.bildC?S.cardio.filter(x=>x.t>=a&&x.t<b):[],zeig=S.settings.bild,hat=x=>zeig.includes(x),wo=[...new Set(l.map(w=>wkStart(w.start)))].sort((x,y)=>x-y);
   let serie=0,n=0;wo.forEach((t,i)=>{n=i&&wkStart(t-3*DAY)===wo[i-1]?n+1:1;serie=Math.max(serie,n)});
   // Je Übung das schwerste Gewicht im Zeitraum und das davor. Wer sie erst hier begonnen hat, wird mit seinem ersten Training verglichen.
   const vor=new Map(),best=new Map(),schwer=e=>Math.max(0,...doneParts(e).filter(x=>x.r).map(x=>x.w||0));
   S.workouts.forEach(w=>{if(w.start<b)w.entries.forEach(e=>{const v=schwer(e);if(!v)return;if(w.start<a)vor.set(e.exId,Math.max(vor.get(e.exId)||0,v));else{if(!vor.has(e.exId))vor.set(e.exId,v);best.set(e.exId,Math.max(best.get(e.exId)||0,v))}})});
   const alle=[...best].map(([id,v])=>({id,v,d:Math.round((v-vor.get(id))*100)/100})),neu=alle.filter(x=>x.d>0).sort((x,y)=>y.d-x.d||y.v-x.v).slice(0,3),top=neu.length?neu:alle.sort((x,y)=>y.v-x.v).slice(0,3);
   const name=id=>na(exById(id).name),ohne=t=>t.replace(/ \([^)]*\)$/,''),kurzN=top.map(x=>ohne(name(x.id)));
-  const kg=l.reduce((s,w)=>s+vol(w),0),saetze=l.reduce((s,w)=>s+nSets(w),0),rek=l.reduce((s,w)=>s+(w.prs||[]).length,0),lv=levelAus(punkte(S.workouts.filter(w=>w.start<b))).g;
+  const kg=l.reduce((s,w)=>s+vol(w),0),saetze=l.reduce((s,w)=>s+nSets(w),0),rek=l.reduce((s,w)=>s+(w.prs||[]).length,0),lv=levelAus(punkte(S.workouts.filter(w=>w.start<b),S.cardio.filter(x=>x.t<b))).g;
   return{
     kopf:jahr?k:dDE(a,{month:'long'}),neben:jahr?'':String(new Date(a).getFullYear()),oben:hat('name')&&rkName()||(jahr?$t('Mein Jahr'):$t('Mein Monat')),
-    zahl:hat('tr')?[String(l.length),l.length===1?$t('Training'):$t('Trainings')]:null,
-    werte:[hat('kg')&&(kg?[fk(kg),$t('bewegt')]:saetze&&[String(saetze),saetze===1?$t('Satz'):$t('Sätze')]),hat('rek')&&rek&&[String(rek),rek===1?$t('Rekord'):$t('Rekorde')],hat('tr')&&serie>1&&[String(serie),$t('Wochen am Stück')]].filter(Boolean),
+    zahl:!l.length&&cl.length?[String(cl.length),$t(cl.length===1?'Cardio-Einheit':'Cardio-Einheiten')]:hat('tr')?[String(l.length),l.length===1?$t('Training'):$t('Trainings')]:null,
+    werte:[hat('kg')&&(kg?[fk(kg),$t('bewegt')]:saetze&&[String(saetze),saetze===1?$t('Satz'):$t('Sätze')]),hat('rek')&&rek&&[String(rek),rek===1?$t('Rekord'):$t('Rekorde')],cl.length&&[caDauer(caSumme(cl)),'Cardio'],hat('tr')&&serie>1&&[String(serie),$t('Wochen am Stück')]].filter(Boolean),
     liste:hat('rek')&&top.length?[neu.length?$t('Stärker geworden'):$t('Schwerste Gewichte'),top.map((x,i)=>[kurzN.filter(n=>n===kurzN[i]).length>1?name(x.id):kurzN[i],fw(x.v)+' kg',neu.length?'+'+fw(x.d):''])]:null,
     level:hat('level')?lv:0,look:lookNr(meinLook()),bew:jahr||rek?'pokal':'stark',
   };
@@ -2592,7 +2613,7 @@ async function rkMalen(k,sig,d){
 }
 const rkGeht=f=>{try{return !!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
 V.rueck=()=>{
-  if(!S.workouts.length)return $t`<div class="empty">Nach deinem ersten Training entsteht hier dein Rückblick, ein fertiges Bild zum Teilen.</div>${kilo('curl')}`;
+  if(!hatTr())return $t`<div class="empty">Nach deinem ersten Training entsteht hier dein Rückblick, ein fertiges Bild zum Teilen.</div>${kilo('curl')}`;
   const alle=[...rkAlle(false),...rkAlle(true)];if(!alle.includes(UI.rk))UI.rk=rkWahl(false);
   const k=UI.rk,jahr=k.length<5,l=rkAlle(jahr),i=l.indexOf(k),d=rkDaten(k),sig=k+$t.s+BESITZER+JSON.stringify(d),da=rkBild&&rkBild.sig===sig?rkBild:null,teil=da&&da.file&&rkGeht(da.file),zeig=S.settings.bild;
   if(!da)queueMicrotask(()=>rkMalen(k,sig,d));
@@ -2601,12 +2622,45 @@ V.rueck=()=>{
 <div class="blatt">${pfeil(-1,$t('Zeitraum davor'),'left')}<h2 class="d" aria-live="polite">${rkTitel(k)}</h2>${pfeil(1,$t('Zeitraum danach'),'right')}</div>
 ${da&&!da.url?$t('<div class="empty">Das Bild ließ sich nicht erstellen. Öffne die Seite noch einmal.</div>'):`<button class="rkb" data-a="rkGross" aria-label="${$t('Bild groß ansehen')}" ${da?'':'disabled'}>${da?`<img src="${da.url}" alt="${esc([d.oben,rkTitel(k),d.zahl&&d.zahl.join(' '),...d.werte.map(x=>x.join(' '))].filter(Boolean).join(', '))}">`:$t('<span role="status">Bild entsteht …</span>')}</button>`}
 <button class="btn pri full" data-a="${teil||!da?'rkTeil':'rkSichern'}" ${da&&da.file?'':'disabled'}>${teil||!da?ic('share')+$t('Teilen'):ic('foto')+$t('Bild speichern')}</button>${teil&&!IOS?$t`<button class="btn full" style="margin-top:10px" data-a="rkSichern">${ic('foto')}Bild speichern</button>`:''}
-<h2 class="lbl">Auf dem Bild</h2><div class="chips">${chip('tr',$t('Trainings'))}${chip('kg',$t('Bewegtes Gewicht'))}${chip('rek',$t('Rekorde'))}${chip('level',$t('Level'))}${rkName()?chip('name',$t('Dein Name')):''}</div><p class="sm mu" style="margin-top:14px">Das Bild entsteht auf deinem Handy. Es geht erst hinaus, wenn du es teilst. Körperdaten stehen nie darauf.</p>`;
+<h2 class="lbl">Auf dem Bild</h2><div class="chips">${chip('tr',$t('Trainings'))}${chip('kg',$t('Bewegtes Gewicht'))}${chip('rek',$t('Rekorde'))}${chip('level',$t('Level'))}${S.cardio.length?`<button class="chip ${S.settings.bildC?'on':''}" aria-pressed="${S.settings.bildC}" data-a="rkCardio">Cardio</button>`:''}${rkName()?chip('name',$t('Dein Name')):''}</div><p class="sm mu" style="margin-top:14px">Das Bild entsteht auf deinem Handy. Es geht erst hinaus, wenn du es teilst. Körperdaten stehen nie darauf.</p>`;
 };
 // Für Glocke und Mitteilung: In den ersten sieben Tagen ist der Monat davor fertig, im Januar auch das Jahr.
-const rkText=k=>{const[a,b]=rkVon(k),n=S.workouts.filter(w=>w.start>=a&&w.start<b).length;return n?{k,at:b+10*36e5,title:k.length>4?$t`Dein Rückblick für ${dDE(a,{month:'long'})} ist fertig`:$t`Dein Rückblick ${k} ist fertig`,body:$t`${plural(n,$t('Training'),$t('Trainings'))} auf einem Bild. Sieh es dir an und teil es, wenn du magst.`,n}:null};
+const rkText=k=>{const[a,b]=rkVon(k),n=S.workouts.filter(w=>w.start>=a&&w.start<b).length,c=S.cardio.filter(x=>x.t>=a&&x.t<b).length;return n||c?{k,at:b+10*36e5,title:k.length>4?$t`Dein Rückblick für ${dDE(a,{month:'long'})} ist fertig`:$t`Dein Rückblick ${k} ist fertig`,body:$t`${n?plural(n,$t('Training'),$t('Trainings')):`${c}× Cardio`} auf einem Bild. Sieh es dir an und teil es, wenn du magst.`,n}:null};
 const rkFertig=t=>{const d=new Date(t);if(d.getDate()>7)return [];d.setDate(0);return[rkText(rkKey(d)),d.getMonth()===11?rkText(rkKey(d,true)):null].filter(x=>x&&x.at<=t)};
 function rkAuf(k){if(/^\d{4}(-\d\d)?$/.test(k)&&rkAlle(k.length<5).includes(k))A.rkOpen({v:k});else A.rkOpen({})}
+
+/* ---- Cardio: Seite, Zeilen und Formular. Die Daten beschreibt CARDIO weiter oben. ----
+   UI.ca hält die Eingaben für einen neuen Eintrag, damit ein Neuzeichnen der Seite nichts verwirft. Geändert wird in einem eigenen Fenster. */
+const CAFARBE='#0B6E7C';
+const caAm=t=>S.cardio.filter(x=>sod(x.t)===t);
+const caSumme=l=>l.reduce((a,x)=>a+x.min,0);
+const caDauer=m=>m<60?m+$t(' Min.'):`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}${$t(' Std.')}`;
+// Geschätzte Kalorien: MET × Gewicht × Stunden, mit dem Gewicht von damals. null ohne Gewicht, unter 18 und bei „Anderes“.
+function caKcal(x){
+  const a=caArt(x.a),b=sorted(S.body),g=(b.filter(y=>sod(y.t)<=sod(x.t)).pop()||b[0]||{}).w;if(!g||!a[3]||jung()||!(x.min>0))return null;
+  const v=a[2]&&x.km?x.km/x.min*60:0,met=v&&a[4]?a[4].filter(y=>y[0]<=v).pop()[1]:a[3];return Math.round(met*g*x.min/60/5)*5;
+}
+// Beim Laufen und Gehen zählt die Zeit je Kilometer, sonst das Tempo
+const caTempo=x=>{
+  if(!x.km)return '';const s=Math.round(x.min*60/x.km);
+  return x.a==='lauf'||x.a==='gehen'?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} min/km`:`${fw(Math.round(x.km/x.min*600)/10)} km/h`;
+};
+const caInfo=x=>{const k=x.kcal||caKcal(x);return[x.km&&fw(x.km)+' km',caTempo(x),k&&(x.kcal?'':$t('etwa '))+kcalT(k)+' kcal'].filter(Boolean).join(', ')};
+const caZeile=x=>{const n=caArt(x.a)[1],i=caInfo(x);return wegZeile(`<button class="li" data-a="caEdit" data-v="${x.id}"><span class="sm b" style="width:74px;flex:none">${dDE(x.t,{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span class="grow"><b>${n}</b>${i?`<small class="num">${i}</small>`:''}</span><b class="num" style="white-space:nowrap">${caDauer(x.min)}</b></button>`,'caWeg',x.id,n)};
+const caForm=(x,ok)=>$t`<div class="caf"><div class="chips" role="group" aria-label="Art">${CARDIO.map(([k,n])=>`<button class="chip ${k===x.a?'on':''}" type="button" aria-pressed="${k===x.a}" data-a="caArt" data-v="${k}">${n}</button>`).join('')}</div>
+<div class="two"><label class="field"><span>${$t('Minuten','Cardio')}</span><input name="min" class="num" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(x.min)}" placeholder="30"></label><label class="field" ${caArt(x.a)[2]?'':'hidden'}><span>Strecke in km</span><input name="km" class="num" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(x.km)}" placeholder="–"></label></div>
+<div class="two"><label class="field"><span>Kalorien</span><input name="kcal" class="num" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(x.kcal)}" placeholder="${caPh(x)}"></label><label class="field"><span>Tag</span><input name="d" type="date" min="2000-01-01" max="${tag(Date.now())}" value="${esc(x.d)}"></label></div>
+<button class="btn pri full" style="margin-top:20px" type="button" data-a="caOk">${ok}</button></div>`;
+const caPh=x=>{const k=caKcal({a:x.a,min:pn(x.min),km:pn(x.km),t:vonTag(x.d)||Date.now()});return k?$t`etwa ${kcalT(k)}`:'–'};
+const caEntwurf=t=>({a:S.cardio.length?caArt(S.cardio[S.cardio.length-1].a)[0]:'lauf',min:'',km:'',kcal:'',d:tag(t||Date.now())});
+const caLies=f=>({a:f.querySelector('.chip.on').dataset.v,...Object.fromEntries(['min','km','kcal','d'].map(k=>[k,f.querySelector(`[name=${k}]`).value]))});
+V.cardio=()=>{
+  const ws=wkStart(Date.now()),x=UI.ca||(UI.ca=caEntwurf()),wo=Array.from({length:8},(_,i)=>{const s=wkStart(ws-(7-i)*7*DAY+3*DAY),e=wkStart(s+10*DAY);return{s,v:caSumme(S.cardio.filter(y=>y.t>=s&&y.t<e))}}),max=Math.max(1,...wo.map(w=>w.v)),l=[...S.cardio].reverse(),n=UI.caAlle?l.length:20;
+  let h=caForm(x,$t('Eintragen'))+`<p class="sm mu" style="margin-top:12px">${jung()?'':lastW()?$t('Lässt du die Kalorien leer, schätzt Eisento sie.'):$t('Trag unter „Körper“ dein Gewicht ein, dann schätzt Eisento die Kalorien.')} ${$t('Cardio zählt für dein Level. Freunde sehen die Einträge nicht.')}</p>`;
+  if(!l.length)return h+`<div class="einb">${kilo('st/lauf','')}</div>`;
+  h+=$t`<h2 class="lbl">Diese Woche<span class="r">${caDauer(wo[7].v)}</span></h2><div aria-hidden="true"><div style="display:flex;align-items:flex-end;gap:6px;height:110px">${wo.map((w,i)=>`<div style="flex:1;height:${w.v?Math.max(2,w.v/max*100):0}%;background:${i===7?'var(--c)':'var(--s3)'}"></div>`).join('')}</div><div style="display:flex;gap:6px;margin-top:6px">${wo.map(w=>`<span style="flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--mu)">${dDE(w.s,{day:'numeric',month:'numeric'})}</span>`).join('')}</div></div><h2 class="lbl">Einträge</h2>${l.slice(0,n).map(caZeile).join('')}`;
+  return h+(l.length>n?$t`<button class="btn full" style="margin-top:12px" data-a="mehrZeigen" data-v="caAlle">Alle ${l.length} zeigen</button>`:'');
+};
 
 V.hdetail=()=>{
   const w=S.workouts.find(x=>x.id===UI.histId);if(!w){UI.r='history';return V.history()}
@@ -3028,7 +3082,7 @@ V.level=()=>{
   return $t`<div class="lvb">${pf(-1,'left',$t('Vorherige Scheibe'))}<div class="lvg">${lvScheibe(g,{ring:x===mein?lvProz(l):x<mein?100:0,gross:true})}</div>${pf(1,'right',$t('Nächste Scheibe'))}</div><div class="lvt" aria-live="polite"><div class="d">${z}</div><p class="mu">${bis}</p><button class="link${x===mein?' aus':''}" data-a="lvSeh" data-v="${mein}">Zu meiner Scheibe</button></div>${muSeite()}
 <h2 class="lbl" style="margin:18px 0 20px">${esc(name)}<span class="r">Rang ${k+1}</span></h2><div class="rge">${STUFE.map((q,i)=>{const v=k*STUFE.length+i,a=ab+q[0]-1;return knopf(v,`${v>mein?'zu':v===mein?'jetzt':''}${v===x?' an':''}`,lvScheibe(a),q[1],v===mein?$t('Jetzt'):v>mein?$t`Ab Level ${q[0]}`:$t('Geschafft'))}).join('')}</div>
 <h2 class="lbl" style="margin-bottom:6px">Alle Ränge</h2><p class="mu" style="margin-bottom:20px">Jeder hat 100 Level und einen eigenen Rahmen. Tipp darauf, um seine Scheiben zu sehen.</p><div class="rge ra">${R.map(i=>knopf(i===jetzt?mein:i*STUFE.length,`${i>jetzt?'zu':i===jetzt?'jetzt':''}${i===k?' an':''}`,lvScheibe(i===jetzt?l.g:i*100+(i<jetzt?100:1),{zahl:i>jetzt?'':i===jetzt?l.n:100}),lvRang(i*100+1)[1],i===jetzt?$t('Dein Rang'):i>jetzt?$t`Rang ${i+1}`:$t('Geschafft'))).join('')}</div>
-<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz($t('Training'),$t('einmal am Tag'),'+'+LV.tag)}${pz($t('Satz'),$t`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz($t('Neuer Rekord'),$t`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz($t('Dranbleiben'),$t('jede weitere Woche in Folge'),'+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Jedes Level bringt dir ${MUENZEN} Münzen für Ferritos Kleidung, ein gewonnenes Duell oder Platz 1 in der Monats-Challenge ${DUMUENZ}.</p><p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,$t('Punkt'),$t('Punkte'))}.</p></details>`;
+<details class="mehr"><summary>So steigst du auf${ic('down')}</summary>${pz($t('Training'),$t('einmal am Tag'),'+'+LV.tag)}${pz($t('Satz'),$t`ohne Aufwärmen, bis ${LV.saetze} am Tag`,'+'+LV.satz)}${pz($t('Neuer Rekord'),$t`bis ${LV.rekorde} am Tag`,'+'+LV.rekord)}${pz('Cardio',$t`je ${LV.cardio} Minuten, ab ${LV.ab} zählt der Tag als Training`,'+'+LV.cardio)}${pz($t('Dranbleiben'),$t('jede weitere Woche in Folge'),'+'+LV.woche)}<p class="sm mu" style="margin-top:12px">Jedes Level bringt dir ${MUENZEN} Münzen für Ferritos Kleidung, ein gewonnenes Duell oder Platz 1 in der Monats-Challenge ${DUMUENZ}.</p><p class="sm mu" style="margin-top:12px">Nach Level 100 geht es im nächsten Rang bei Level 1 weiter. Alle bisherigen Trainings zählen mit, eine Pause kostet dich nichts. Bis zum nächsten Level fehlen dir ${plural(l.von-l.hat,$t('Punkt'),$t('Punkte'))}.</p></details>`;
 };
 let plateTarget=null;
 V.plates=()=>{
@@ -3117,6 +3171,7 @@ A.rkOpen=d=>{UI.rk=d&&d.v||rkWahl(false);A.sub({v:'rueck'})};
 A.rkArt=d=>{const jahr=d.v==='j',k=UI.rk;if((k.length<5)===jahr)return;UI.rk=jahr?k.slice(0,4):rkAlle(false).filter(x=>x.startsWith(k)).pop()||rkWahl(false);render()};
 A.rkGeh=d=>{const l=rkAlle(UI.rk.length<5),k=l[l.indexOf(UI.rk)+ +d.v];if(k){UI.rk=k;render()}};
 A.rkZeig=d=>{const l=S.settings.bild;if(!RKTEIL.includes(d.v))return;S.settings.bild=RKTEIL.filter(k=>k===d.v?!l.includes(k):l.includes(k));save();render()};
+A.rkCardio=()=>{S.settings.bildC=!S.settings.bildC;save();render()};
 A.rkGross=()=>{if(rkBild&&rkBild.url)sheet(rkTitel(UI.rk),`<img class="rkg" src="${rkBild.url}" alt="">`)};
 A.rkTeil=()=>{if(rkBild&&rkBild.file)navigator.share({files:[rkBild.file]}).catch(e=>{if(e.name!=='AbortError')toast($t('Teilen hat nicht geklappt'))})};
 A.rkSichern=()=>{if(!rkBild||!rkBild.url)return;const a=document.createElement('a');a.href=rkBild.url;a.download=rkBild.file.name;a.click();toast($t('Bild gespeichert'))};
@@ -3369,7 +3424,7 @@ A.sub=d=>{if(!Object.hasOwn(SUBSTD,d.v))SUBSTD[d.v]=SUB[d.v];SUB[d.v]=HAUPT.incl
 const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
-    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),...(S.settings.coach&&S.settings.form?[['blitz',$t('Tagesform'),()=>A.form()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
+    [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['p_puls',$t('Cardio eintragen'),()=>A.caNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),...(S.settings.coach&&S.settings.form?[['blitz',$t('Tagesform'),()=>A.form()]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
     [$t('Essen'),(S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]).concat(A.routine?[['glas',$t('Kreatin, Eiweiß, Wasser'),()=>A.routine()]]:[])],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['gross',$t('Kraftwerte'),()=>A.kwAuf()],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['p_flamme',$t('Aufwärmen'),()=>{const q=S.current&&wPos();if(q&&aufFrei(q.en)){go('workout');A.auf({})}else{A.sub({v:'plates'});const e=$('#aufl');if(e)e.scrollIntoView({block:'center'})}}],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
@@ -3411,9 +3466,9 @@ A.resume=()=>go('workout');
 A.startDay=d=>{closeSheet(true);if(S.current){toast($t('Es läuft schon ein Training'));go('workout');return}startWorkout(d.p,d.d,d.x)};
 A.startFree=()=>{closeSheet(true);if(S.current){go('workout');return}startWorkout(null,null)};
 const tagWahl=(a,frei)=>{const l=aktivePlaene();return `<div class="menu">${l.map(p=>(l.length>1&&!einTag(p)?`<h4 class="b" style="margin-top:20px;overflow-wrap:anywhere;color:var(--acc)">${esc(na(p.name))}</h4>`:'')+p.days.map(d=>`<button data-a="${a}" data-p="${p.id}" data-d="${d.id}">${einTag(p)?ic('p_'+planIcon(p)):dayIc(tpName(p,d))}<span class="grow" style="overflow-wrap:anywhere">${esc(na(tpName(p,d)))}<small class="mu" style="display:block;font-size:14px;font-weight:500">${d.items.length?esc(d.items.slice(0,2).map(i=>na(exById(i.exId).name)).join(', '))+(d.items.length>2?$t` und ${d.items.length-2} weitere`:''):$t('Noch keine Übungen')}</small></span></button>`).join('')).join('')}${frei}</div>`};
-A.chooseDay=()=>{window.EISEN.ztVor=null;sheet($t('Was trainierst du?'),tagWahl('startDay',$t`<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button>`))};
+A.chooseDay=()=>{window.EISEN.ztVor=null;sheet($t('Was trainierst du?'),tagWahl('startDay',$t`<button data-a="startFree">${ic('plus')}Ohne Plan trainieren</button><button data-a="caNeu">${ic('p_puls')}Cardio eintragen</button>`))};
 /* --- Nachtragen und ändern --- */
-A.ntNeu=d=>{UI.nt=+d.v||sod(Date.now());sheet($t('Was hast du trainiert?'),(+d.v?`<p class="b" style="color:var(--acc)">${dDE(UI.nt,{weekday:'long',day:'numeric',month:'long'})}</p>`:'')+tagWahl('ntTag',$t`<button data-a="ntTag">${ic('plus')}Ohne Plan</button>`))};
+A.ntNeu=d=>{UI.nt=+d.v||sod(Date.now());sheet($t('Was hast du trainiert?'),(+d.v?`<p class="b" style="color:var(--acc)">${dDE(UI.nt,{weekday:'long',day:'numeric',month:'long'})}</p>`:'')+tagWahl('ntTag',$t`<button data-a="ntTag">${ic('plus')}Ohne Plan</button><button data-a="caNeu" data-t="${UI.nt}">${ic('p_puls')}Cardio</button>`))};
 A.ntTag=d=>{
   closeSheet(true);const p=planById(d.p),g=p&&p.days.find(x=>x.id===d.d),min=g&&g.items.length?dayMin(g):60;
   // Vorschlag: die Sätze vom letzten Mal, sonst das Ziel aus dem Plan
@@ -4069,7 +4124,7 @@ function terminSent(id,name,zus){const x=tpById(id);if(!x)return;if(zus)x.zus=1;
 function freigabeNeu(){if(window.EISEN.neu)window.EISEN.neu()}
 // Was Freunde sehen, und zwar nur, was in "has" steht: train, termine, plan, erfolge, level, age, h, kg. Ziel und Erfahrung (goal, exp) ergänzt der Konto-Block.
 // Notizen, Anstrengung, Geburtstag und Messwerte sind nie dabei. Passt nicht alles hinein, fallen die ältesten Trainings weg.
-const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),level:S.workouts.length?levelAus(punkte()).g:null,kilo:(l=>({st:l.st,f:l.f,k:l.k}))(meinLook()),plan:aktivePlaene().map(p=>p.name).join(', ')});
+const shareInfo=()=>({age:ageOf(S.me.bday),h:S.me.h||null,kg:lastW(),level:hatTr()?levelAus(punkte()).g:null,kilo:(l=>({st:l.st,f:l.f,k:l.k}))(meinLook()),plan:aktivePlaene().map(p=>p.name).join(', ')});
 function trainingPayload(max,has){
   const x=[],ix=new Map(),nr=id=>{if(!ix.has(id)){ix.set(id,x.length);x.push(exById(id).name.slice(0,60))}return ix.get(id)};
   const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length,ab=sod(Date.now())-365*DAY,p=has.has('plan')&&activePlan(),w=[],o={v:1,x},f=shareInfo();
@@ -4211,6 +4266,38 @@ const trainWeg=id=>{
   const i=S.workouts.findIndex(w=>w.id===id);if(i<0)return null;const[w]=S.workouts.splice(i,1),ex=new Set(w.entries.map(e=>e.exId));rekordeNeu(i,ex);
   return()=>{if(S.workouts.some(x=>x.id===w.id))return;let k=S.workouts.findIndex(x=>x.start>w.start);if(k<0)k=S.workouts.length;S.workouts.splice(k,0,w);rekordeNeu(k,ex)};
 };
+/* --- Cardio --- */
+// Zur Seite, mit dem Tag aus dem Kalender. Was dort schon getippt ist, bleibt stehen.
+A.caNeu=d=>{closeSheet(true);const t=+d.t||0;if(!UI.ca)UI.ca=caEntwurf(t);else if(t)UI.ca.d=tag(t);else if(!UI.ca.min&&!UI.ca.km&&!UI.ca.kcal)UI.ca=caEntwurf();if(UI.r==='cardio')render();else A.sub({v:'cardio'});scrollTo(0,0)};
+A.caTag=d=>{
+  const t=+d.v,heute=t===sod(Date.now());
+  sheet(dDE(t,{day:'numeric',month:'long'}),`${caAm(t).map(x=>`<button class="li" data-a="caEdit" data-v="${x.id}"><span class="grow"><b>${caArt(x.a)[1]}</b><small class="num">${caInfo(x)}</small></span><b class="num">${caDauer(x.min)}</b></button>`).join('')}<div style="display:grid;gap:10px;margin-top:20px">${$t`<button class="btn" data-a="caNeu" data-t="${t}">${ic('p_puls')}Cardio eintragen</button>`}${heute?$t`<button class="btn" data-a="tpNew" data-t="${t}">${ic('plus')}Training planen</button>`:$t`<button class="btn" data-a="ntNeu" data-v="${t}">${ic('edit')}Training nachtragen</button>`}</div>`);
+};
+A.caEdit=d=>{
+  const x=S.cardio.find(y=>y.id===d.v);if(!x)return;
+  sheet($t('Cardio ändern'),caForm({a:caArt(x.a)[0],min:x.min,km:x.km?fw(x.km):'',kcal:x.kcal||'',d:tag(x.t)},$t('Speichern'))+$t`<button class="btn bad full" style="margin-top:12px" data-a="caWeg" data-v="${x.id}">${ic('trash')}Löschen</button>`);
+  const f=$('#bd .caf');f.dataset.id=x.id;f.dataset.art=x.a;bewahren();
+};
+const caNeuLesen=f=>{const x=caLies(f);if(!f.dataset.id)UI.ca=x;f.querySelector('[name=kcal]').placeholder=caPh(x)};
+A.caArt=(d,b)=>{const f=b.closest('.caf');f.querySelectorAll('.chip').forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});f.querySelector('[name=km]').parentNode.hidden=!caArt(d.v)[2];caNeuLesen(f)};
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('.caf');if(f)caNeuLesen(f)});
+A.caOk=(d,b)=>{
+  const f=b.closest('.caf'),q=caLies(f),alt=f.dataset.id?S.cardio.find(x=>x.id===f.dataset.id):null;if(f.dataset.id&&!alt){closeSheet(true);render();return}
+  const z=(v,k,ganz)=>{if(!String(v).trim())return null;const n=/^\s*\d+([.,]\d+)?\s*$/.test(v)?pn(v):NaN,w=ganz?Math.round(n):Math.round(n*100)/100;return w>0&&w<=CAMAX[k]?w:NaN};
+  const min=z(q.min,'min',1),km=caArt(q.a)[2]?z(q.km,'km'):null,kcal=z(q.kcal,'kcal',1);
+  if(!min){toast($t('Bitte prüfe die Minuten'));return}
+  if(km!==km){toast($t('Bitte prüfe die Strecke'));return}
+  if(kcal!==kcal){toast($t('Bitte prüfe die Kalorien'));return}
+  const heute=tag(Date.now()),t=alt&&q.d===tag(alt.t)?alt.t:q.d===heute?Date.now():/^\d{4}-\d\d-\d\d$/.test(q.d)?vonTag(q.d)+432e5:NaN;
+  if(!(t>=Date.UTC(2000,0,1))||q.d>heute){toast($t('Bitte prüfe den Tag'));return}
+  // Eine Art, die nur eine neuere Fassung kennt, bleibt beim Ändern erhalten
+  const x={id:alt?alt.id:uid(),t,a:alt&&q.a==='sonst'&&caArt(f.dataset.art)[0]==='sonst'?f.dataset.art:q.a,min,km,kcal},vor=punkte();
+  S.cardio=S.cardio.filter(y=>y.id!==x.id).concat(x).sort((a,b)=>a.t-b.t);save();freigabeNeu();
+  if(alt){closeSheet(true);render();toast($t('Gespeichert'));return}
+  UI.ca=null;const nach=punkte(),g=levelAus(nach);if(document.activeElement)document.activeElement.blur();render();
+  if(g.g>levelAus(vor).g){ton('level');toast($t`Level ${g.n} erreicht`,'st/jubel')}else toast(nach>vor?$t`Eingetragen, +${nach-vor} Punkte`:$t('Eingetragen'),'st/lauf');
+};
+A.caWeg=d=>{const x=S.cardio.find(y=>y.id===d.v);if(!x)return;closeSheet(true);S.cardio=S.cardio.filter(y=>y!==x);save();freigabeNeu();render();weg($t('Cardio gelöscht'),()=>{if(!S.cardio.some(y=>y.id===x.id))S.cardio=S.cardio.concat(x).sort((a,b)=>a.t-b.t)})};
 A.hDel=async d=>{if(!await ask($t('Dieses Training löschen?'),$t('Löschen'),true))return;const z=trainWeg(d.v);if(!z)return;save();freigabeNeu();go('history');weg($t('Training gelöscht'),z)};
 A.hWeg=d=>{const z=trainWeg(d.v);if(!z)return;save();freigabeNeu();render();weg($t('Training gelöscht'),z)};
 // Aus einem Training heraus führt der Zurück-Pfeil wieder dorthin
@@ -4441,14 +4528,14 @@ function zielVorschlag(alltag){
 
 /* ---- Gesundheit und Rechenwege ----
    Hinweis, dass alles Schätzungen sind, und wie jeder Gesundheitswert entsteht, mit Quellen. Apple und Google verlangen beides.
-   Ändert sich eine Formel oder Grenze (zielVorschlag, tagUrteil, fettAus, einordnung, urteil, e1), ändert sich auch der Text hier. */
+   Ändert sich eine Formel oder Grenze (caKcal, zielVorschlag, tagUrteil, fettAus, einordnung, urteil, e1), ändert sich auch der Text hier. */
 const rechLink=()=>$t('<button class="link" type="button" data-a="rechnung">So wird gerechnet</button>');
 const QUELLEN={
   mifflin:['Mifflin, St Jeor 1990','https://pubmed.ncbi.nlm.nih.gov/2305711/'],dge:['DGE 2015','https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Energie-2015.pdf'],
   morton:['Morton 2018','https://pubmed.ncbi.nlm.nih.gov/28698222/'],helms:['Helms 2014','https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/'],iraki:['Iraki 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/'],
   navyM:['Hodgdon, Beckett 1984 (1)','https://apps.dtic.mil/sti/pdfs/ADA143890.pdf'],navyW:['Hodgdon, Beckett 1984 (2)','https://apps.dtic.mil/sti/pdfs/ADA146456.pdf'],
   hoek:['van den Hoek 2024','https://pubmed.ncbi.nlm.nih.gov/39060209/'],folland:['Folland 2008','https://pubmed.ncbi.nlm.nih.gov/18172672/'],
-  acsm:['ACSM 2009','https://pubmed.ncbi.nlm.nih.gov/19204579/'],garber:['ACSM 2011','https://pubmed.ncbi.nlm.nih.gov/21694556/'],craven:['Craven 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/'],saw:['Saw 2016','https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708'],ribeiro:['Ribeiro 2020','https://pubmed.ncbi.nlm.nih.gov/32971729/'],bell:['Bell 2023','https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/'],
+  met:['Compendium 2024','https://pacompendium.com/wp-content/uploads/2024/01/2024-adult-compendium_1_2024.pdf'],acsm:['ACSM 2009','https://pubmed.ncbi.nlm.nih.gov/19204579/'],garber:['ACSM 2011','https://pubmed.ncbi.nlm.nih.gov/21694556/'],craven:['Craven 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/'],saw:['Saw 2016','https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708'],ribeiro:['Ribeiro 2020','https://pubmed.ncbi.nlm.nih.gov/32971729/'],bell:['Bell 2023','https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/'],
   who:['WHO','https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight'],nice:['NICE NG246','https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity'],
 };
 const quellen=(...k)=>`<p class="sm mu">${$t('Quellen')}: ${k.map(x=>`<a href="${QUELLEN[x][1]}" target="_blank" rel="noopener noreferrer" style="color:var(--acc);display:inline-block;padding:4px 0">${QUELLEN[x][0]}</a>`).join(', ')}</p>`;
@@ -4468,11 +4555,12 @@ A.rechnung=()=>{
   +d($t('Körperfett'),$t('<p>Formel der US-Marine aus deinen Umfängen in cm, log ist der Zehnerlogarithmus.</p><p>Männer: 495 ÷ (1,0324 − 0,19077 × log(Bauch − Hals) + 0,15456 × log(Größe)) − 450</p><p>Frauen: 495 ÷ (1,29579 − 0,35004 × log(Bauch + Hüfte − Hals) + 0,221 × log(Größe)) − 450</p><p>Bei „Divers“ siehst du die Spanne beider Formeln. Üblich sind 3 bis 4 Punkte Abweichung, im Einzelfall mehr.</p>')+quellen('navyM','navyW'))
   +d($t('BMI und Bauchumfang'),$t('<p>BMI: Gewicht in kg geteilt durch Größe in m im Quadrat. Als normal gelten 18,5 bis 25. Mit viel Muskeln passt er oft nicht, und für Menschen mit asiatischer, afrikanischer oder nahöstlicher Herkunft gelten teils niedrigere Grenzen.</p><p>Bauch geteilt durch Größe: Günstig ist 0,4 bis unter 0,5.</p>')+quellen('who','nice'))
   +d($t('Tempo beim Gewicht'),$t('<p>Verglichen wird dein mittleres Gewicht zweier Monate. Als gutes Tempo gelten beim Abnehmen etwa 0,5 bis 1 % deines Gewichts pro Woche, beim Zunehmen 0,25 bis 0,5 %. Die Werte stammen aus dem Kraftsport.</p>')+quellen('helms','iraki'))
+  +d('Cardio',$t('<p>Kalorien: MET-Wert × Gewicht in kg × Stunden, auf 5 gerundet. Der MET-Wert sagt, wie anstrengend etwas im Vergleich zum Sitzen ist. Beim Laufen, Gehen und Radfahren hängt er vom Tempo ab, wenn du die Strecke einträgst.</p><p>Der Ruheverbrauch ist darin enthalten. Der echte Wert hängt von Steigung, Widerstand und Fitness ab und kann deutlich abweichen. Trägst du selbst Kalorien ein, gelten sie.</p><p>Cardio ändert dein Kalorienziel nicht.</p>')+quellen('met'))
   +d($t('Ferrito als Coach'),$t`<p>Mehr Gewicht: Hast du mit dem schwersten Gewicht in jedem Satz das obere Ziel geschafft, schlägt Ferrito einen Gewichtsschritt mehr vor. Sonst ist das Ziel eine Wiederholung mehr als beim letzten Mal.</p><p>Im Training: Liegt ein Satz unter dem Ziel, schlägt er etwa 5 % weniger vor, bei zwei Wiederholungen über dem Ziel einen Schritt mehr.</p><p>Hängst du ${COACH.fest}-mal beim selben Gewicht, ohne mehr Wiederholungen zu schaffen, schlägt er 10 % weniger vor.</p><p>Pause: Den Hinweis gibt es, wenn dieselbe Muskelgruppe in den letzten ${COACH.frisch} Stunden dran war, und nach ${COACH.reihe} Trainingstagen am Stück.</p><p>Leichte Woche: nach ${COACH.wochen} Wochen am Stück mit mindestens ${COACH.proWoche} Trainings, oder wenn du in zwei Trainings nacheinander bei mehreren Übungen schwächer warst. Sie dauert ${COACH.tage} Tage, mit etwa 10 % weniger Gewicht und ab drei Sätzen einem weniger.</p><p>Tagesform: Schlaf und Energie zählen gleich viel. Ist beides unten, nimmt Ferrito ${Math.round((1-COACH.formF[0])*100)} % weniger Gewicht, ist eins unten und das andere in der Mitte, ${Math.round((1-COACH.formF[1])*100)} %. Gesteigert wird an solchen Tagen nicht. Ist beides oben, darfst du im letzten Satz mehr Wiederholungen machen. In Studien sank die Leistung nach zu wenig Schlaf im Mittel um etwa 7,5 %, reine Maximalkraft nur um etwa 3 %, mit großen Unterschieden.</p><p>Die genauen Grenzen hat Eisento festgelegt. Es sind Vorschläge, kein Trainingsplan vom Fachmann: Bei Schmerzen, Krankheit oder nach einer Verletzung gilt ärztlicher Rat.</p>`+quellen('acsm','garber','bell','craven','saw'))
   +d($t('Aufwärmsätze'),$t`<p>Gerechnet wird mit dem Gewicht deines ersten Satzes. Mit der Langhantel oder SZ-Stange: ${AUF.leer}-mal die leere Stange, dann etwa 50 % mit 5 und 80 % mit 3 Wiederholungen. Ab ${AUF.ab} kg sind es etwa 45 % mit 5, 65 % mit 3 und 85 % mit 2.</p><p>An anderen Geräten: etwa 50 % mit 8 und 80 % mit 4 Wiederholungen. Bei Übungen mit Körpergewicht und Zusatzgewicht zuerst 5 ohne.</p><p>Eisento nimmt Gewichte in der Nähe, für die du wenig Scheiben brauchst. Die Pause danach dauert höchstens ${AUF.pause} Sekunden. In einer Studie halfen Sätze mit 40 und 80 % des Trainingsgewichts beim Bankdrücken. Die genauen Stufen hat Eisento festgelegt.</p>`+quellen('ribeiro'))
   +d($t('Maximalkraft und Einordnung'),$t('<p>Gewicht × (1 + Wiederholungen ÷ 30), die Formel von Epley. Ein geschätztes Maximum ist keine Aufforderung, es allein zu versuchen.</p>')
    +$t`<p>Für dein Körpergewicht: 100 % ist der mittlere Wert aus Wettkämpfen im Kraftdreikampf mit 18 bis 35 Jahren. Bei Männern mit ${KWREF.m} kg sind das ${fw(KW.bank.m)}-mal das Körpergewicht beim Bankdrücken, ${fw(KW.squat.m)}-mal bei der Kniebeuge und ${fw(KW.kreuzheben.m)}-mal beim Kreuzheben, bei Frauen mit ${KWREF.w} kg ${fw(KW.bank.w)}, ${fw(KW.squat.w)} und ${fw(KW.kreuzheben.w)}. Bei „Divers“ gilt der Mittelwert.</p><p>Für andere Gewichte rechnet Eisento mit (Gewicht ÷ ${KWREF.m} oder ${KWREF.w}) hoch 2/3, ab 35 Jahren sinkt der Maßstab mit dem Alter.</p><p>Stufen: Geübt ab ${STUFEN[1][0]} %, Fortgeschritten ab ${STUFEN[2][0]} %, Stark ab ${STUFEN[3][0]} %, Sehr stark ab ${STUFEN[4][0]} %. Die Stufen, die Bezugsgewichte und die Anteile für Schrägbankdrücken, Schulterdrücken, Rudern, Frontkniebeuge und rumänisches Kreuzheben hat Eisento festgelegt.</p>`+quellen('hoek','folland'))
-  +$t('<p class="sm mu" style="margin-top:20px">Unter 18 zeigt Eisento kein Kalorienziel, keinen BMI, kein geschätztes Körperfett und keine Einordnung der Kraft. Die Quellen öffnen sich im Browser.</p>')+'</div>');
+  +$t('<p class="sm mu" style="margin-top:20px">Unter 18 zeigt Eisento kein Kalorienziel, keinen BMI, kein geschätztes Körperfett, keine Einordnung der Kraft und keine geschätzten Kalorien beim Cardio. Die Quellen öffnen sich im Browser.</p>')+'</div>');
 };
 
 /* ---- Lebensmittel suchen ---- */
@@ -5128,13 +5216,16 @@ const TOUR=[
   {id:'kalender',t:$t('Kalender'),x:[$t('Tipp auf einen Tag, um ein Training zu planen. Mit „Wiederholen“ steht es jede Woche da.'),$t('Etwas vergessen? Tipp auf einen vergangenen Tag und trag es nach.'),$t('Geplantes kannst du in den Kalender deines Handys übernehmen.')],
     b:()=>`<div>${WD}<div class="cal">${['','brust','','ruecken','','','beine','','','','','','',''].map((i,n)=>n===8?tourTag('09',TOENE[3][1],'brust','18:00'):n===10?tourTag('11',TOENE[0][1],'ruecken','18:00'):tourTag(String(n+1).padStart(2,'0'),i&&TOENE[artTon(i)][1],i)).join('')}</div></div>`,
     k:$t('Kalender öffnen'),geh:()=>{UI.mon=0;go('history')}},
+  {id:'cardio',t:'Cardio',x:[$t('Tipp auf den runden Knopf und dann auf „Cardio eintragen“.'),$t('Die Minuten reichen. Strecke und Kalorien kannst du dazuschreiben.'),$t('Es zählt für dein Level und steht im Kalender und im Rückblick.')],
+    b:()=>`<div class="einb" style="margin:0 auto 10px;height:min(230px,17vh)">${kilo('st/lauf','')}</div><div class="list">${[['lauf',32,5.2],['stepper',20,0]].map(([a,m,k])=>`<div class="li"><span class="grow"><b>${caArt(a)[1]}</b>${k?`<small class="num">${fw(k)} km, ${caTempo({a,min:m,km:k})}</small>`:''}</span><b class="num">${caDauer(m)}</b></div>`).join('')}</div>`,
+    k:$t('Cardio eintragen'),geh:()=>{go('home');A.caNeu({})}},
   {id:'fortschritt',t:$t('Fortschritt'),x:[$t('Nach jedem Training siehst du, wo du stärker geworden bist.'),$t('Tipp auf den runden Knopf und dann auf „Fortschritt“. Daneben stehen Muskeln und Körper.'),$t('Vertippt? Tipp bei „Körper“ auf den Eintrag und ändere ihn.')],
     b:()=>$t`<div><h2 class="lbl" style="margin-top:0">Bankdrücken</h2><div class="duel"><div><small>Letztes Mal</small><span class="d">60 kg</span></div><div class="h"><small>Heute</small><span class="d">62,5 kg</span></div></div></div><div class="urteil" style="margin-top:12px"><div class="d" style="margin:0">Stärker</div></div>`,
     k:$t('Fortschritt ansehen'),geh:()=>{UI.statTab='ex';go('stats')}},
   {id:'kraftwerte',t:$t('Kraftwerte'),x:[$t('Eisento schätzt, wie viel du bei jeder Übung einmal schaffst.'),$t('Bei Übungen mit der Langhantel siehst du, wo du für dein Körpergewicht stehst.'),$t('Tipp auf den runden Knopf und dann auf „Kraftwerte“. Freunde sehen das nicht.')],
     b:()=>`<div><div class="kiwt">${kilo('st/heben','')}</div>${kwZeile($t('Bankdrücken'),'85 kg',{i:2,n:STUFEN[2][1],fehlt:12,balken:[1,1,.4,0,0]})}</div>`,
     k:$t('Kraftwerte ansehen'),geh:()=>{go('home');A.kwAuf()}},
-  {id:'level',t:$t('Level'),x:[$t('Für Trainings, Sätze und Rekorde gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.'),$t('Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.')],
+  {id:'level',t:$t('Level'),x:[$t('Für Trainings, Sätze, Rekorde und Cardio gibt es Punkte. Alle 100 Level gibt es eine neue Medaille.'),$t('Tipp oben auf der Startseite auf deine Scheibe und sieh dir an, was noch kommt.')],
     b:()=>`<div class="lvg" style="width:210px;margin:0 auto">${lvScheibe(127,{ring:70,gross:true})}</div>`,
     k:$t('Mein Level ansehen'),geh:()=>{go('home');A.level()}},
   {id:'rueckblick',t:$t('Rückblick'),x:[$t('Dein Monat oder Jahr als fertiges Bild, mit deinem Ferrito.'),$t('Tipp auf den runden Knopf und dann auf „Rückblick“. Du wählst, was darauf steht.'),$t('Teil es, wo du magst. Ohne deinen Tipp geht nichts hinaus.')],
@@ -5399,10 +5490,10 @@ const herrenlos = () => ses && D.offen() === ses.uid && store.get(FREI) !== 1 ? 
 // Im Hintergrund nicht mitten in ein Training oder ein offenes Fenster platzen.
 const nachziehen = () => { if (ses && zugelassen(ses) && D.offen() !== ses.uid && !D.laeuft() && !$('#bd')) { zuordnen(); render(); fragen(); } };
 function loesen(uid) { if (D.offen() === uid) D.oeffne(''); D.verschiebe(uid, ''); }
-const menge = s => [[s.workouts.length, $t('Training'), $t('Trainings')], [s.plans.length, 'Plan', $t('Pläne')]].filter(x => x[0]).map(x => E.plural(...x)).join($t(' und ')) || $t('Daten');
+const menge = s => [[s.workouts.length, $t('Training'), $t('Trainings')], [s.cardio.length, $t('Cardio-Einheit'), $t('Cardio-Einheiten')], [s.plans.length, 'Plan', $t('Pläne')]].filter(x => x[0]).map(x => E.plural(...x)).join($t(' und ')) || $t('Daten');
 function fragen() {
   const s = herrenlos(); if (!s || $('#bd')) return;
-  sheet($t('Welches Konto?'), $t`<p style="margin-bottom:14px"><b>${menge(s)}</b> auf diesem Gerät ${s.workouts.length + s.plans.length === 1 ? $t('gehört') : $t('gehören')} noch zu keinem Konto. Ab jetzt hat jedes Konto seine eigenen Trainings, Pläne und Körperdaten. Tippe auf das richtige Konto.</p>` +
+  sheet($t('Welches Konto?'), $t`<p style="margin-bottom:14px"><b>${menge(s)}</b> auf diesem Gerät ${s.workouts.length + s.cardio.length + s.plans.length === 1 ? $t('gehört') : $t('gehören')} noch zu keinem Konto. Ab jetzt hat jedes Konto seine eigenen Trainings, Pläne und Körperdaten. Tippe auf das richtige Konto.</p>` +
     [{ ses, me }, ...konten().filter(k => zugelassen(k.ses))].map(k => { const n = k.me && k.me.username, t = n || k.ses.email; return `<div class="li"><button class="row grow" style="gap:14px;text-align:left" data-a="zuTo" data-v="${esc(k.ses.uid)}">${face(t, k.me && (k.me.big || k.me.pic), ' s')}<span class="grow"><b style="overflow-wrap:anywhere">${esc(t)}</b>${n ? `<small style="overflow-wrap:anywhere">${esc(k.ses.email)}</small>` : ''}</span>${ic('right')}</button></div>`; }).join('') +
     $t('<button class="btn full" style="margin-top:18px" data-a="zuFrei">Keinem Konto zuordnen</button><p class="sm mu" style="margin-top:14px">Ohne Konto siehst du sie nur, wenn du abgemeldet bist. Es wird nichts gelöscht.</p>'), setupStart);
 }
@@ -7987,7 +8078,7 @@ const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', '
 // Schaltet jeder selbst ein, „Alles einschalten“ lässt sie aus: Nicht jeder nimmt Kreatin, und Wasser meldet sich mehrmals am Tag.
 const ROUTINE = ['kreatin', 'eiweiss', 'wasser'], SCHALTER = [...ARTEN, ...ROUTINE], WASSER = [2, 3, 4], ZEITEN = ['zeit', 'kreatinZ', 'eiweissZ', 'wasserAb', 'wasserBis'];
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-10';
+const NEU = '2027-01-02-11';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
