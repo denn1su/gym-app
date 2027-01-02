@@ -146,6 +146,7 @@ Trainings, Pläne, Gewicht und Körpermaße liegen im Browser-Speicher des jewei
   - Barcode-Scanner (`A.fScan`, EAN und UPC) mit Eingabe der Nummer als Ersatz. Unbekannte Produkte trägt man einmal von der Packung ein, danach kennt sie das Gerät.
   - Kamera auf dem iPhone: iOS vergisst die Erlaubnis in Apps vom Home-Bildschirm beim Schließen, das lässt sich nicht ändern ([WebKit 327237](https://bugs.webkit.org/show_bug.cgi?id=327237)). Solange die App offen ist, behält `kamWeg()` den Zugriff zwischen zwei Scans und schaltet die Kamera über `mediaSession.setCameraActive` aus (ab iOS 18.4). Geht das nicht, endet der Zugriff wie überall sonst.
   - Getränke: eigener Abschnitt mit Litern am Tag, Mengen in ml, übliche Größen je Getränk (`GROESSEN`: Glas, Dose, Flasche, Tasse), ein Glas Wasser mit einem Tipp. Getränke landen von selbst dort, jede andere Mahlzeit ist wählbar.
+  - Menge in Stück, Scheibe, Löffel, Portion und so weiter oder in Gramm (`mengeSheet()`, `einheiten()`). Die Gewichte stehen in `STUECK`, es gilt die erste Zeile, die zum Anfang des deutschen Namens passt (`stName()`), sonst `STGRUPPE`. Quelle: Freiburger Ernährungsprotokoll und übliche Gewichte ohne Schale und Kern. Gerechnet wird immer in Gramm, `st: [Einheit, Gewicht]` merkt sich dazu die Einheit, geprüft in `stOk()`. Ändert jemand das Gewicht, bleibt es am Lebensmittel. Test: `server/tests/stueck.js`.
   - Eigene Lebensmittel, Gerichte mit Zutaten und Portionen, zuletzt Gegessenes mit einem Tipp, Mahlzeit vom Vortag übernehmen.
   - Nachtragen: Beim Eintragen stehen oben „Heute“, „Gestern“ und „Anderer Tag“ (`essTagWahl()`, höchstens ein Jahr zurück). Der Knopf nennt den Tag, wenn es nicht heute ist. Direkt für gestern über „Mehr“ und auf der Kalorienseite, wenn gestern leer ist (`A.fNach`).
   - Tagesauswertung (`V.ftag`, `tagUrteil()`): alle Werte eines Tages und ob er zum Ziel passt: gut, fast oder nicht gut. Beim Abnehmen zählt vor allem zu viel, beim Zunehmen zu wenig, unter 75 % des Ziels ist immer zu wenig. Unter 18 und ohne Ziel gibt es nur Zahlen. Zu finden über „Tag auswerten“ im Tagebuch.
@@ -341,6 +342,7 @@ Die Angaben in `EISEN_CONFIG` (Web-Schlüssel, Projektname, Skript-Adresse) sind
 
 ## Verlauf
 
+- 02.01.2027: Essen in Stück, Scheiben, Löffeln oder Portionen eintragen, mit ungefährem Gewicht, das sich ändern lässt. Neuer Test `server/tests/stueck.js`. Keine Änderung bei Google nötig
 - 02.01.2027: Ferrito auf der Startseite: Er kommt von außen herein, trainiert, macht anderes, dreht Runden und geht wieder, jedes Mal anders. Test `server/tests/kilo3d.js` erweitert. Keine Änderung bei Google nötig
 - 02.01.2027: Leitsatz „Eisen bewegt man zusammen.“ / “Move iron together.” auf dem Startbild ohne Plan und auf der ersten Seite der Tour. Keine Änderung bei Google nötig
 - 02.01.2027: Gerichte von McDonald’s, Burger King, KFC und Subway in der Lebensmittelsuche, Internetsuche verzeiht Tippfehler und läuft auf Wunsch immer mit. Keine Änderung bei Google nötig
