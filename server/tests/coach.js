@@ -18,7 +18,7 @@ const URL = process.env.APP || 'http://localhost:8098/';
     const satz = ([w, r]) => ({ w, r, type: 'N', rpe: null, done: true });
     await p.goto(URL); await act('useTpl', { v: 0 });
     const s0 = await S(), plan = s0.plans[0], tag = plan.days[0], it = tag.items[0], it2 = tag.items[1];
-    A.equal(s0.settings.coach, true); A.deepEqual(s0.coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0 });
+    A.equal(s0.settings.coach, true); A.deepEqual(s0.coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0, form: null });
     const en = (i, sets) => ({ id: 'e' + Math.random(), itemId: i.id, exId: i.exId, repMin: i.repMin, repMax: i.repMax, rest: 90, note: '', sets: sets.map(satz) });
     const wo = (id, t, entries, x = {}) => ({ id, planId: plan.id, dayId: tag.id, name: 'Tag', planName: plan.name, start: t, end: t + H, entries, prs: [], ...x });
     const start = async () => { await act('startDay', { p: plan.id, d: tag.id }); await p.waitForSelector('main.tr'); };
@@ -105,10 +105,10 @@ const URL = process.env.APP || 'http://localhost:8098/';
 
     // Kaputte Angaben aus einer Sicherung werden beim Laden geprüft
     s = await S(); s.coach = { von: '<img src=x onerror=alert(1)>', bis: -5, spaeter: {}, ruhe: 1e400 }; s.settings.coach = 'ja'; await set(s);
-    s = await S(); A.deepEqual(s.coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0 }); A.equal(s.settings.coach, true);
-    s.coach = [1, 2]; await set(s); A.deepEqual((await S()).coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0 });
+    s = await S(); A.deepEqual(s.coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0, form: null }); A.equal(s.settings.coach, true);
+    s.coach = [1, 2]; await set(s); A.deepEqual((await S()).coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0, form: null });
     // Eine leichte Woche ohne Ende gibt es nicht
-    s.coach = { von: T - 864e5, bis: T + 400 * 864e5, spaeter: 0, ruhe: 0 }; await set(s); A.deepEqual((await S()).coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0 }); A.doesNotMatch(await p.textContent('#app'), /Leichte Woche bis/);
+    s.coach = { von: T - 864e5, bis: T + 400 * 864e5, spaeter: 0, ruhe: 0 }; await set(s); A.deepEqual((await S()).coach, { von: 0, bis: 0, spaeter: 0, ruhe: 0, form: null }); A.doesNotMatch(await p.textContent('#app'), /Leichte Woche bis/);
 
     // Rechenweg steht im Fenster „Gesundheit“
     await act('rechnung'); A.match(await p.textContent('#bd'), /Ferrito als Coach.*Mehr Gewicht.*Leichte Woche: nach 6 Wochen.*ACSM 2009.*Bell 2023/s); await act('close');
