@@ -418,7 +418,7 @@ function imBuch(B,s,b,t,zeit){
 /* ---- Übungen vormachen ---- Bewegung, Hanteln und Geräte stehen in uebung.js */
 const SPIEL=8;let uSeit=['',0]; // acht Wiederholungen, dann ruht er, das schont den Akku
 let U=null,uLad=null;const uNetze=new Map;
-const uebung=()=>uLad||=import('./uebung.js?6').then(m=>U=m).catch(e=>{uLad=null;throw e});
+const uebung=()=>uLad||=import('./uebung.js?7').then(m=>U=m).catch(e=>{uLad=null;throw e});
 function uNetz(b,n){const k=n==='seil'||n==='arm'||n==='ende'?n:[b.ueb,n,b.pl,b.kh].join('|');if(!uNetze.has(k)){const m=U.netz(b.ueb,n,{pl:b.pl||[20],kh:b.kh});uNetze.set(k,{...Z.feld([[0,m.v,3],[1,m.n,3],[4,m.C,4],[5,m.E,3]],m.i)});
   if(uNetze.size>40){const[a,x]=uNetze.entries().next().value;uNetze.delete(a);Z.frei(x)}}else{const x=uNetze.get(k);uNetze.delete(k);uNetze.set(k,x)}return uNetze.get(k)}
 function uDinge(b,h){return U.sachen(b.ueb,h).map(([n,M])=>{const k=(i,j)=>M[(i+1)%3*4+(j+1)%3]*M[(i+2)%3*4+(j+2)%3]-M[(i+1)%3*4+(j+2)%3]*M[(i+2)%3*4+(j+1)%3],N=new Float32Array(9);let g=1e-9;for(let a=0;a<9;a++){N[a]=k(a/3|0,a%3);g=Math.max(g,Math.abs(N[a]))}return{...uNetz(b,n),modus:0,M,N:N.map(x=>x/g)}})}
@@ -461,15 +461,15 @@ const WEIT={jubel:.9,hampel:.94,schock:.95}; // springt hoch: Platz für die Hö
 function linseVon(j,rand){const z=j.z*(WEIT[j.id]||1);let mm=74*z,sy=j.sy??.472*(1-z)
  if(rand){mm*=330/360;sy=sy*330/360-.0639}else if(j!==atem)sy-=.05;return{...KAM,mm,sy}}
 async function lade(b){
- if(b.ueb){await uebung();if(!U.kennt(b.ueb))throw Error('Übung');b.lk=lookFuer(b.look,'uebung');const l=await look(b.lk);b.g=await Promise.all(['auf/froh','anstr/zaehne','zu/froh'].map(gesicht));b.l=l;b.j=atem;if(O.ruhig())b.fest??=U.DAUER*.27;return}
+ if(b.ueb){await uebung();if(!U.kennt(b.ueb))throw Error('Übung');b.lk=lookFuer(b.look,'uebung');const l=await look(b.lk);b.g=await Promise.all(['auf/froh','anstr/zaehne','zu/froh','gross/klein/sorge'].map(gesicht));b.l=l;b.j=atem;b.fix??=b.fest!=null;if(O.ruhig()&&!b.fix)b.fest=U.DAUER*U.standbild(b.ueb,b.fe);return}
  if(b.start){b.lk=b.look;const[s,l]=await Promise.all([szeneVon(b.start),look(b.lk)]);b.g=await Promise.all([gesicht('ernst'),gesicht('ernstzu')]);b.s3=s;b.l=l;b.j=atem;if(b.fest==null&&!b.dreh){vorladen(b,AUFTRITT);vorladen(b,[...TRAINING,...SONST],2)}return}
  b.lk=lookFuer(b.look,b.bew);b.lv=b.von&&lookFuer(b.von,b.bew);const[j,l,l2]=await Promise.all([bewegung(b.bew),look(b.lk),b.lv&&look(b.lv)]);b.l2=l2;b.g=await Promise.all(j.f.map(gesicht));b.j=j;b.l=l}
 const stelle=(h,fi,l,b)=>({ue:fi,faust:!/boxhand/.test(b.lk),mitte:h,haltung:{...h,q:fi.q,H:0,X:0,tief:0,yaw:0,roll:0,salto:0,fl:0,fr:0,fyl:0,fyr:0}});
 function zeichne(b,x,zeit,lagen){
  const c=b.c,n=c.width,j=b.j,alt=b.l2&&zeit-b.ab<1.5,l=alt?b.l2:b.l;if(b.l2&&!alt&&!b.um){b.um=true;b.wechsel&&b.wechsel()}if(l.weg)return false;
  if(b.ueb){if(b.seit==null){if(uSeit[0]!==b.ueb||zeit-uSeit[1]>SPIEL*U.DAUER)uSeit=[b.ueb,zeit];b.seit=uSeit[1]}
-  const v=b.fest??Math.min(zeit-b.seit,SPIEL*U.DAUER);b.ruht=b.fest==null&&v>=SPIEL*U.DAUER;const h=U.haltung(b.ueb,v),H=Math.round(n*(b.hoch||1)),t=(zeit+1)%4.7;
-  Z.mal({gr:n,hoch:b.hoch,haltung:{...RUHE,q:1+.006*Math.sin(zeit*2.2),vor:h.vor,kn:h.kopf},ue:h,faust:!/boxhand/.test(b.lk),koerper:l.koerper,kleider:l.kleider,dinge:uDinge(b,h),farbe:l.farbe,gesicht:b.g[h.h>.35&&h.h<.97?1:t<.15?2:0],kam:U.kamera(b.ueb,b.hoch||1),lagen:Math.min(lagen,16),zeit});
+  const v=b.fest??Math.min(zeit-b.seit,SPIEL*U.DAUER);b.ruht=b.fest==null&&v>=SPIEL*U.DAUER;const h=U.haltung(b.ueb,v,b.fe),H=Math.round(n*(b.hoch||1)),t=(zeit+1)%4.7;
+  Z.mal({gr:n,hoch:b.hoch,haltung:{...RUHE,q:1+.006*Math.sin(zeit*2.2),vor:h.vor,kn:h.kopf},ue:h,faust:!/boxhand/.test(b.lk),koerper:l.koerper,kleider:l.kleider,dinge:uDinge(b,h),farbe:l.farbe,gesicht:b.g[b.fe>=0?3:h.h>.35&&h.h<.97?1:t<.15?2:0],kam:U.kamera(b.ueb,b.hoch||1,b.alle),lagen:Math.min(lagen,16),zeit});
   const k=c.getContext('2d');k.globalCompositeOperation='copy';k.drawImage(Z.c,0,Z.gr-H,n,H,0,0,n,H);vorher.delete(b.s);vorher.set(b.s,c);return true}
  if(b.start){const s=b.s3,H=Math.round(n*b.hoch),k=c.getContext('2d');let w;
   if(b.fest!=null&&!b.dreh)w=aufDemWeg(s,b.fest);// „Bewegung reduzieren“: er steht an seinem Platz
@@ -513,5 +513,7 @@ export function zeig(c,o){
  if(auge){auge.unobserve(c);auge.observe(c)}else starte(b);return b}
 // Übung noch einmal vormachen
 export function nochmal(c){for(const b of B)if(b.c===c&&b.ruht){uSeit=['',0];b.seit=null;b.ruht=false}}
+// Häufigen Fehler vormachen (fe: Nummer in FALSCH, -1 heißt richtig). Die Bewegung beginnt von vorn
+export function fehler(c,fe){for(const b of B)if(b.c===c){b.fe=fe>=0?fe:null;uSeit=['',0];b.seit=null;b.ruht=false;if(b.fest!=null&&!b.fix&&U)b.fest=U.DAUER*U.standbild(b.ueb,b.fe)}}
 // Ein einzelnes Bild, etwa für die Kacheln der Kleidung
 export async function bild(c,o){await bereit();const b={c,still:.1,takte:[16,33],...o};B.add(b);try{await lade(b);if(!zeichne(b,b.still,b.zeit||0,b.lagen||16))throw Error('weg')}finally{B.delete(b)}return c}
