@@ -43,5 +43,16 @@ const X = '<img src=x onerror="window.PWN=1">', D = i => `2026-03-${String(i).pa
   const alt = await mk({}, [[D(2), 900, 40]]); ok('lange nichts eingetragen: keine Info', !(await liste(alt, 22)).length && !(await gl(alt)).length);
   const w = await mk({}, [[D(12), 0, 0]]); ok('nur Wasser: keine Bewertung', /noch nichts eingetragen/.test((await liste(w, 22))[0].title));
   const j = await mk({ bday: '2010-01-01' }, [[D(12), 900, 40]]); await j.evaluate(d => window.EISEN.infoAuf(d), D(12)); ok('unter 18: Seite ohne Bewertung', /Unter 18 bewertet/.test(await text(j)) && !/gut für dein Ziel/i.test(await text(j)));
+  // Nachtragen für gestern und einen anderen Tag
+  const n = await mk({}, [[D(12), 500, 20]], '12:00'), E = () => n.evaluate(() => JSON.parse(window.__eisenExport()).eaten.filter(x => x.id.length > 2)), rein = async () => { await n.fill('#fq', 'banane'); await n.click('#fres [data-a=fPick] >> nth=0'); await n.waitForSelector('#fmOk'); const t = await n.innerText('#fmOk'); if (process.env.SHOTS) { await n.waitForTimeout(400); await n.screenshot({ path: process.env.SHOTS + '/nach-menge.png' }) } await n.click('#fmOk'); return t };
+  await n.evaluate(() => window.EISEN.go('food')); await n.click('main [data-a=fNach]'); ok('„Gestern vergessen?“ wählt gestern', /Gestern/.test(await n.innerText('.chips .on'))); await n.waitForSelector('#fq'); if (process.env.SHOTS) await n.screenshot({ path: process.env.SHOTS + '/nach.png' });
+  ok('Knopf nennt gestern', /Für gestern/i.test(await rein())); ok('steht bei gestern', (await E()).length === 1 && (await E())[0].d === D(11) && /Gestern/.test(await text(n)));
+  await n.click('main [data-a=fAdd] >> nth=0'); await n.fill('#fq', 'ban'); await n.evaluate(d => { const i = document.querySelector('#fDat'); i.value = d; i.dispatchEvent(new Event('change', { bubbles: true })) }, D(3)); ok('anderer Tag gewählt, Suchwort bleibt', /3\. März/.test(await n.innerText('.chips .on')) && await n.inputValue('#fq') === 'ban');
+  ok('Knopf nennt den Tag', /Für 3\. März/i.test(await rein())); ok('steht beim anderen Tag', (await E())[1].d === D(3));
+  await n.click('main [data-a=fAdd] >> nth=0'); for (const d of [D(13), '2020-01-01']) await n.evaluate(d => { const i = document.querySelector('#fDat'); i.value = d; i.dispatchEvent(new Event('change', { bubbles: true })) }, d); ok('Zukunft und mehr als ein Jahr gehen nicht', /3\. März/.test(await n.innerText('.chips .on')));
+  await n.click('.chips :text("Heute")'); ok('zurück auf heute', /^Eintragen$/i.test(await rein()) && (await E())[2].d === D(12));
+  await n.evaluate(() => window.EISEN.go('food')); ok('kein Hinweis, wenn gestern etwas steht', await n.locator('main [data-a=fNach]').count() === 0);
+  await n.click('.tabs [data-a=alles]'); await n.click('[data-a=alGo][data-n="Essen nachtragen"]'); await n.waitForSelector('#fDat'); ok('über „Mehr“ mit zwei Tipps', /Gestern/.test(await n.innerText('.chips .on')));
+  await n.setViewportSize({ width: 320, height: 640 }); ok('320 px Nachtragen', await n.evaluate(() => document.documentElement.scrollWidth <= 320));
   ok('keine Fehler ' + errs.join(), !errs.length); await br.close();
 })().catch(e => { console.error(e.message.slice(0, 900)); process.exit(1) });

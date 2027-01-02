@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='18';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='19';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -726,6 +726,7 @@ input::-webkit-calendar-picker-indicator{filter:brightness(1.6)}
 .rge{display:flex;flex-wrap:wrap;justify-content:center;gap:26px 12px}.rge>button{width:calc((100% - 24px)/3);text-align:center;font-weight:700;font-size:min(15px,3.9vw);line-height:1.25}.rge .lvs{width:min(88px,80%);margin:8px auto 18px}
 .rge small{display:block;font-size:14px;font-weight:500;color:var(--mu)}.rge .zu{color:var(--mu)}.rge .zu:not(.an) .lvs{opacity:.55}.rge.ra .zu .lvs{opacity:1}.rge .jetzt small{color:var(--acc);font-weight:700}
 .lvk{display:flex;align-items:center;gap:18px;margin-top:26px}.lvk .lvs{width:128px}.lvk .d{font-size:min(44px,11.5vw)}.lvk p{margin-top:8px}
+.chip.dat{position:relative;overflow:hidden;display:inline-flex;align-items:center}.chip.dat input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0}
 .mehr summary{display:flex;align-items:center;gap:14px;min-height:60px;margin-top:30px;font-weight:700;font-size:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;cursor:pointer}.mehr+.mehr summary{margin-top:0;border-top:0}.gsd p+p{margin-top:12px}.gsd details>p:first-of-type{margin-top:16px}.gsd details>p:last-child{margin-bottom:20px}.gsd .lbl+.mehr summary{margin-top:0}.mehr summary::-webkit-details-marker{display:none}.mehr summary svg{margin-left:auto;color:var(--mu)}.mehr[open] summary svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:no-preference){.lvk .ri.an{animation:lvr 1s .35s cubic-bezier(.2,.8,.3,1) backwards}.lvk.auf .lvs{animation:lvs .4s ease-in backwards}}
 @keyframes lvr{from{stroke-dasharray:var(--von) 100}}@keyframes lvs{from{transform:scale(2.4);opacity:0}}
@@ -3195,7 +3196,7 @@ const alles=()=>{
   const sub=v=>()=>A.sub({v}),st=v=>()=>A.stTab({v}),kp=window.EISEN.profil?window.EISEN.profil():{zeilen:[]},k=kp.zeilen;
   return[
     [$t('Training'),[S.current?['play',$t('Weiter trainieren'),()=>go('workout')]:['play',$t('Jetzt trainieren'),()=>A.chooseDay()],['cal',$t('Training planen'),()=>A.tpNew({})],['edit',$t('Nachtragen'),()=>A.ntNeu({})],['plans',$t('Neuer Plan'),()=>A.addMenu()],...(A.ztNeu?[['live',$t('Live-Training'),()=>A.ztNeu({})]]:[]),...(A.duAuf?[['pokal',$t('Duelle'),()=>A.duAuf()],['krone',$t('Monats-Challenge'),()=>A.moAuf()]]:[]),...(S.current&&S.current.entries.some(e=>offeneSaetze(e).length)?[['swap',$t('Gerät besetzt?'),()=>{go('workout');const q=wPos();if(q.all)A.toEx({e:nextOpen(q.ei)});A.besetzt({})}]]:[]),['timer',$t('Leichte Woche'),()=>A.leicht()],['sliders',$t('Geräte-Notizen'),()=>A.einListe()]]],
-    [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
+    [$t('Essen'),S.diet.on?[['plus',$t('Essen eintragen'),()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})}],['scan',$t('Barcode scannen'),()=>{A.sub({v:'food'});A.fScan()}],['food',$t('Kalorien heute'),()=>{UI.fd=null;A.sub({v:'food'})}],['cal',$t('Essen nachtragen'),()=>A.fNach()],['heim',$t('Meine Gerichte'),()=>{A.sub({v:'food'});A.fDishes()}],['sliders',$t('Tagesziel'),()=>{A.sub({v:'food'});go('diet')}]]:[['food',$t('Kalorien zählen'),sub('food')]]],
     [$t('Fortschritt'),[['star',$t('Level'),()=>A.level()],['smile',$t('Dein Ferrito'),()=>A.kiloSeh()],['stats',$t('Fortschritt'),st('ex')],['foto',$t('Rückblick'),()=>A.rkOpen({})],['cam',$t('Fotos'),sub('fotos')],['push',$t('Muskeln'),st('mus')],['scale',$t('Gewicht eintragen'),()=>{A.stTab({v:'body'});const i=$('#bw');if(i){i.scrollIntoView({block:'center'});i.focus({preventScroll:true})}}],['mass',$t('Messwerte'),()=>{A.stTab({v:'body'});A.msOpen()}]]],
     [$t('Werkzeug'),[['plate',$t('Scheibenrechner'),sub('plates')],['calc',$t('Maximalkraft'),sub('orm')],...(S.settings.timer?[['timer',$t('Pausentimer'),sub('timer')]]:[])]],
     [$t('Du und Eisento'),[['me',$t('Profil'),()=>A.tab({v:'tools'})],...(kp.eins?[]:[['me',$t('Meine Daten'),sub('me')]]),...(A.shOpen?[['users',$t('Was Freunde sehen'),()=>A.shOpen()]]:[]),...(A.blAuf?[['sperre',$t('Blockierte Personen'),()=>A.blAuf()]]:[]),...(V.push?[['bell',$t('Mitteilungen'),sub('push')]]:[]),['zahnrad',$t('Einstellungen'),sub('settings')],['globus',$t('Sprache'),()=>{A.sub({v:'settings'});$('#spr').scrollIntoView({block:'center'})}],['box',$t('Daten sichern'),sub('backup')],
@@ -4280,7 +4281,7 @@ V.food=()=>{
   let o=$t`<section class="hero ess"><div class="row"><button class="ib" style="margin-left:-10px" data-a="back" aria-label="Zurück zur Startseite">${ic('left')}</button><h1 class="d grow r" style="font-size:44px">Kalorien</h1></div><div class="blatt"><button class="ib" data-a="fTag" data-v="-1" aria-label="Tag davor">${ic('left')}</button><b>${tagName(d)}</b><button class="ib" data-a="fTag" data-v="1" aria-label="Tag danach" ${d<h?'':'disabled'}>${ic('right')}</button></div>
 <div class="zahl num" style="${gross(kcalT(n.kcal)+' kcal',110)}">${kcalT(n.kcal)} kcal</div>${z?$t`<p class="b" style="margin-top:8px">von ${kcalT(z)}</p>`:''}${kBalken(n.kcal,z)}${z?`<p class="b" style="color:var(--acc)">${restT(n.kcal,z)}</p>`:''}
 <div class="stats" style="margin-top:22px">${[[n.ew,ew?$t`von ${ew} g Eiweiß`:$t('g Eiweiß')],[n.kh,$t('g Kohlenhydrate')],[n.fe,$t('g Fett')]].map(([v,t])=>`<div class="stat"><b class="num">${Math.round(v)}</b><small>${t}</small></div>`).join('')}</div></section>
-<div style="height:18px"></div><button class="btn pri full" data-a="fAdd">Eintragen</button><button class="btn full" style="margin-top:10px" data-a="fScan">${ic('scan')}Barcode scannen</button>${l.length?'':kilo('shake','kilo kl')}`;
+<div style="height:18px"></div><button class="btn pri full" data-a="fAdd">Eintragen</button><button class="btn full" style="margin-top:10px" data-a="fScan">${ic('scan')}Barcode scannen</button>${d===h&&S.eaten.length&&!amTag(tagPlus(h,-1)).length?$t`<button class="link" style="margin-top:8px" data-a="fNach">Gestern vergessen? Jetzt nachtragen</button>`:''}${l.length?'':kilo('shake','kilo kl')}`;
   o+=MAHL.map((m,i)=>{
     const x=l.filter(e=>abschnitt(e)===i),s=summe(x),g=!x.length&&amTag(tagPlus(d,-1)).some(e=>abschnitt(e)===i&&!e.sum),li=i===TR?literT(x):'';
     return $t`<div class="row mz"><h2 class="lbl grow">${m}${x.length?`<span class="r num">${li?li+', ':''}${kcalT(s.kcal)} kcal</span>`:''}</h2><button class="ib" data-a="fAdd" data-v="${i}" aria-label="${m} eintragen">${ic('plus')}</button></div>${x.map(e=>(z=>e.sum?z:wegZeile(z,'fDel',e.id,e.name))(`<button class="li" data-a="fEdit" data-v="${esc(e.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(na(e.name))}</b>${e.sum?'':`<small class="num">${mengeT(e)}</small>`}</span><b class="num">${kcalT(e.kcal*e.g/100)}</b></button>`)).join('')}${g?$t`<button class="link" data-a="fGestern" data-v="${i}">Wie am Tag davor</button>`:''}${i===TR?$t`<button class="btn sm full" style="margin-top:10px" data-a="fWasser">${ic('plus')}Glas Wasser, 200 ml</button>`:''}`;
@@ -4325,10 +4326,24 @@ function essListe(){
   else h+=$t`${offErr?`<p style="margin-bottom:12px">${offErr}</p>`:''}<button class="btn full" data-a="fNetz">Im Internet suchen</button>`;
   return h;
 }
+// Für welchen Tag: heute, gestern oder ein anderer. Älter als ein Jahr geht nicht, solche Tage bleiben nur als Summe.
+const nachAb=()=>tagPlus(tag(Date.now()),-365);
+const essTagWahl=()=>{
+  const h=tag(Date.now()),g=tagPlus(h,-1),d=essTag(),b=x=>`<button class="chip ${d===x?'on':''}" data-a="fTagW" data-v="${x}" aria-pressed="${d===x}">${tagName(x)}</button>`,and=d!==h&&d!==g;
+  return $t`<div class="chips" role="group" aria-label="Für welchen Tag?" style="margin-bottom:14px">${b(h)}${b(g)}<label class="chip dat ${and?'on':''}">${and?tagName(d):$t('Anderer Tag')}<input type="date" id="fDat" aria-label="Anderer Tag" min="${nachAb()}" max="${h}" value="${d}"></label></div>`;
+};
+const essTagSetz=d=>{const h=tag(Date.now());if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>h||d<nachAb())return false;UI.fd=d===h?null:d;return true};
+// Steht hinter „Eintragen“ und in der Meldung, damit niemand den falschen Tag erwischt
+const fuerTag=()=>{const d=essTag(),h=tag(Date.now());return d===h?'':d===tagPlus(h,-1)?$t('Für gestern eintragen'):$t`Für ${dDE(tagT(d),{day:'numeric',month:'long'})} eintragen`};
+A.fTagW=d=>{if(essTagSetz(d.v))render()};
+// Nachtragen für gestern, von der Kalorienseite und aus „Mehr“
+A.fNach=()=>{A.sub({v:'food'});essTagSetz(tagPlus(tag(Date.now()),-1));A.fAdd({})};
+document.addEventListener('change',e=>{if(e.target.id==='fDat'&&e.target.value){if(essTagSetz(e.target.value))render();else toast($t('Das geht bis zu einem Jahr zurück'))}});
+document.addEventListener('click',e=>{if(e.target.id==='fDat')try{e.target.showPicker()}catch(x){}});
 V.fadd=()=>{
   const was=UI.fz?$t('Zutat suchen'):UI.fm===TR?$t('Getränk suchen'):$t('Essen oder Getränk suchen');
   const da=()=>{if(UI.r==='fadd'&&$('#fres'))$('#fres').innerHTML=essListe()};if(!BLS)blsLaden().then(da);if(!PROD)prodLaden().then(da);
-  return $t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung. „Richtwert“ heißt: Die Werte sind für diese Biersorte geschätzt.</p>`;
+  return (UI.fz?'':essTagWahl())+$t`<input id="fq" type="search" enterkeyhint="search" value="${esc(UI.fq||'')}" placeholder="${was}" aria-label="${was}" maxlength="60" autocomplete="off"><div class="two" style="margin-top:10px"><button class="btn sm" data-a="fScan">${ic('scan')}Scannen</button><button class="btn sm" data-a="fEigen">Selbst eingeben</button></div>${UI.fz?'':$t`<button class="tool" style="margin-top:8px" data-a="fDishes"><div class="ic">${ic('food')}</div><div class="grow"><b>Meine Gerichte</b></div>${ic('right')}</button>`}<div id="fres">${essListe()}</div><p class="sm mu" style="margin-top:28px">Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (2025), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, gekürzt. Produkte: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Dort trägt jeder ein, vergleich im Zweifel mit der Packung. „Richtwert“ heißt: Die Werte sind für diese Biersorte geschätzt.</p>`;
 };
 V.dishes=()=>(S.dishes.length?[...S.dishes].sort((a,b)=>b.t-a.t).map(g=>`<button class="li" data-a="fDish" data-v="${esc(g.id)}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(g.name)}</b><small class="num">${g.items.length?$t`${kcalT(alsPortion(g).kcal)} kcal je Portion, ${plural(g.items.length,$t('Zutat'),$t('Zutaten'))}`:$t('Noch keine Zutaten')}</small></span>${ic('right')}</button>`).join(''):$t('<div class="empty">Leg ein Gericht mit seinen Zutaten an. Danach trägst du es mit einem Tipp ein.</div>')+kilo('shake','kilo kl'))+$t`<button class="btn pri full" style="margin-top:22px" data-a="fDishNeu">Neues Gericht</button>`;
 const dishById=id=>S.dishes.find(x=>x.id===id);
@@ -4434,7 +4449,7 @@ function essWahl(f){
   if(f.luecke)return eigenSheet({name:f.name,marke:f.marke,ml:f.ml,port:f.port,code:f.code},$t('Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Mal sind sie da.'));
   if(UI.fz){const z=dishById(UI.fz);if(!z||istDish(f))return;return mengeSheet(f,{g:startG(f),ok:$t('Hinzufügen'),fertig:g=>{merkFood(f,g);z.items.push({...kern(f),g});save();UI.fq='';UI.fi=z.id;UI.fz=null;go('dish')}})}
   const p=istDish(f)?alsPortion(f):f;
-  mengeSheet(p,{g:startG(f),m:mVor(f),ok:$t('Eintragen'),fertig:(g,m)=>{const ziel=eintragen(f,g,m);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast($t('Eingetragen'))}});
+  mengeSheet(p,{g:startG(f),m:mVor(f),ok:fuerTag()||$t('Eintragen'),fertig:(g,m)=>{const ziel=eintragen(f,g,m);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast($t('Eingetragen'))}});
 }
 // Eigenes Lebensmittel. v: Werte zum Ausfüllen, zum Beispiel aus einem Scan ohne Nährwerte
 function eigenSheet(v={},hinweis=''){
@@ -4554,7 +4569,7 @@ A.fTag=d=>{const h=tag(Date.now()),x=tagPlus(essTag(),+d.v);UI.fd=x>=h?null:x;re
 A.fZu=d=>{if(UI.r==='home')SUB.food='home';UI.fd=d.v===tag(Date.now())?null:d.v;go('food')};
 A.fAdd=d=>{UI.fz=d.z||null;UI.fm=d.v==null?null:+d.v;UI.fq='';offL=null;offErr='';if(d.h){UI.fd=null;SUB.food='home'}SUB.fadd=UI.fz?'dish':'food';TITLES.fadd=UI.fz?$t('Zutat'):UI.fm==null?$t('Eintragen'):MAHL[UI.fm];go('fadd')};
 A.fPick=d=>{const f=FL[+d.v];if(f)essWahl(f)};
-A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f);if(eintragen(f,g,m))toast(...EWZIEL);else toast(`${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:f),g})}`);$('#fres').innerHTML=essListe()};
+A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f);if(eintragen(f,g,m))toast(...EWZIEL);else toast(`${essTag()===tag(Date.now())?'':tagName(essTag())+', '}${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:f),g})}`);$('#fres').innerHTML=essListe()};
 A.fEigen=()=>eigenSheet({name:(UI.fq||'').trim(),ml:UI.fm===TR&&!UI.fz?1:0});
 // Mehrere Gläser am Tag bleiben eine Zeile
 A.essPlus=()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})};
@@ -4800,7 +4815,7 @@ const TOUR=[
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
-  {id:'essen',t:$t('Kalorien'),x:[$t('Such unter 20.000 Lebensmitteln oder scann den Barcode.'),$t('Auf der Startseite trägst du mit dem Plus gleich etwas ein.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
+  {id:'essen',t:$t('Kalorien'),x:[$t('Such unter 20.000 Lebensmitteln oder scann den Barcode.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
     b:()=>$t`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:$t('Kalorien öffnen'),geh:()=>{go('home');A.sub({v:'food'})}},
   {id:'glocke',t:$t('Die Glocke'),x:[$t('Oben links steht, was dich betrifft und was neu ist.'),$t('Ist Eisento offen, klingen Nachrichten nach Hantelscheiben.')],
@@ -7610,7 +7625,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2026-12-31-21';
+const NEU = '2027-01-02-1';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
