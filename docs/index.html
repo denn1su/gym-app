@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='22';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='23';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -634,7 +634,7 @@ main>button .kb{background:var(--s2)}main>button .kb i{background:var(--c)}
 .k7 .on{color:var(--tx)}.k7 .on i{background-image:linear-gradient(var(--c),var(--c))}
 .k7[style]::after{content:"";position:absolute;left:0;right:0;top:calc(130px*(1 - var(--z)));border-top:2px solid var(--tx);pointer-events:none}
 .scan{position:relative;aspect-ratio:4/3;max-height:46vh;width:100%;background:#000;overflow:hidden}
-.scan[hidden]{display:none}
+.scan[hidden]{display:none}#fmS[hidden]{display:none}
 .scan video{width:100%;height:100%;object-fit:cover;display:block}
 .scan i{position:absolute;inset:28% 8%;box-shadow:0 0 0 999px #0C0D0F80,inset 0 0 0 3px var(--acc)}
 main a{color:var(--acc)}
@@ -4112,9 +4112,9 @@ function nwOk(o,por){const x={};NW.forEach(k=>{const v=o[k];x[k]=typeof v==='num
 function essenOk(s){
   const menge=(v,d=100)=>typeof v==='number'&&v>0&&v<=100000?v:d,text=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',name=x=>x.name=text(x.name,80)||$t('Ohne Namen'),id=x=>typeof x.id==='string'&&x.id;
   const lm=x=>{name(x);Object.assign(x,nwOk(x,x.por));x.ml=x.ml?1:0};
-  s.foods=s.foods.filter(id);s.foods.forEach(x=>{lm(x);x.por=0;x.marke=text(x.marke,60);x.code=typeof x.code==='string'&&/^\d{8,14}$/.test(x.code)?x.code:'';x.port=menge(x.port,null);x.g=menge(x.g,null);x.tr=(x.tr==null?x.ml:x.tr)?1:0;x.t=typeof x.t==='number'?x.t:0});
-  s.dishes=s.dishes.filter(id);s.dishes.forEach(x=>{name(x);x.port=Math.min(100,menge(x.port,1));x.t=typeof x.t==='number'?x.t:0;x.items=objs(x.items);x.items.forEach(i=>{i.por=0;lm(i);i.g=menge(i.g)})});
-  s.eaten=s.eaten.filter(x=>id(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&[0,1,2,3].includes(x.m));s.eaten.forEach(x=>{x.por=x.por?1:0;lm(x);x.g=menge(x.g);x.tr=x.tr&&!x.sum?1:0;if(x.tr)x.m=3});
+  s.foods=s.foods.filter(id);s.foods.forEach(x=>{lm(x);x.por=0;x.marke=text(x.marke,60);x.code=typeof x.code==='string'&&/^\d{8,14}$/.test(x.code)?x.code:'';x.port=menge(x.port,null);x.g=menge(x.g,null);x.st=x.ml?null:stOk(x.st);x.tr=(x.tr==null?x.ml:x.tr)?1:0;x.t=typeof x.t==='number'?x.t:0});
+  s.dishes=s.dishes.filter(id);s.dishes.forEach(x=>{name(x);x.port=Math.min(100,menge(x.port,1));x.t=typeof x.t==='number'?x.t:0;x.items=objs(x.items);x.items.forEach(i=>{i.por=0;lm(i);i.g=menge(i.g);i.st=i.ml?null:stOk(i.st)})});
+  s.eaten=s.eaten.filter(x=>id(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&[0,1,2,3].includes(x.m));s.eaten.forEach(x=>{x.por=x.por?1:0;lm(x);x.g=menge(x.g);x.st=x.ml||x.por||x.sum?null:stOk(x.st);x.tr=x.tr&&!x.sum?1:0;if(x.tr)x.m=3});
   const d=objs([s.diet])[0]||{},z=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?Math.round(v):null;
   s.diet={on:d.on===true,kcal:z(d.kcal,KMIN,8000),ew:z(d.ew,10,400),alltag:ALLTAG.some(a=>a[0]===d.alltag)?d.alltag:'',netz:d.netz===true};
   // Tage, die älter als ein Jahr sind, bleiben als Tagessumme erhalten. Sonst wird der Speicher im Handy zu voll.
@@ -4128,7 +4128,7 @@ function essenOk(s){
 const nwVon=(x,g=x.g)=>Object.fromEntries(NW.map(k=>[k,x[k]*g/100]));
 const summe=l=>l.reduce((a,x)=>{const n=nwVon(x);NW.forEach(k=>a[k]+=n[k]);return a},{kcal:0,ew:0,kh:0,fe:0});
 const amTag=d=>S.eaten.filter(x=>x.d===d);
-const mengeT=x=>x.sum?'':x.por?`${fw(x.g/100)} ${x.g===100?$t('Portion'):$t('Portionen')}`:`${fw(x.g)} ${x.ml?'ml':'g'}`;
+const mengeT=x=>x.sum?'':x.st&&!x.por?`${stT(x.g,x.st)}, ${fw(x.g)} g`:x.por?`${fw(x.g/100)} ${x.g===100?$t('Portion'):$t('Portionen')}`:`${fw(x.g)} ${x.ml?'ml':'g'}`;
 // Abschnitt im Tagebuch: Stelle in MAHL und zurück
 const abschnitt=x=>x.tr?TR:x.m,mAls=m=>m===TR?{m:3,tr:1}:{m,tr:0};
 const literT=l=>{const v=l.reduce((a,x)=>a+(x.ml?x.g:0),0);return v?`${(v/1000).toLocaleString($t.l,{maximumFractionDigits:2})} l`:''};
@@ -4139,7 +4139,72 @@ const GROESSEN=[[/espresso|mokka|mocha/,[[$t('Tasse'),40],[$t('Doppelt'),80]]],[
   [/wein|\bwine\b|cider|sekt|prosecco|champagner|sherry|most\b|rotling|federweisser/,[[$t('Kleines Glas'),100],[$t('Glas'),200],[$t('Flasche'),750]]],
   [/milch\b|\bmilk\b|(oat|almond|soya|rice) drink|whey|(hafer|mandel|soja|reis|milch)drink|kefir|ayran|molke/,[[$t('Glas'),200],[$t('Großes Glas'),300],[$t('Schuss'),30],[$t('Flasche'),500]]]];
 const groessen=f=>{const n=falt(f.name),x=!/^cocktail|colabier|eistee|iced tea/.test(n)&&GROESSEN.find(g=>g[0].test(n));return x?x[1]:[[$t('Glas'),200],[$t('Dose'),330],[$t('Flasche'),500],[$t('Großes Glas'),300],[$t('Große Flasche'),1000]]};
-const startG=f=>istDish(f)||f.por?100:f.g||f.port||(f.tr?groessen(f)[0][1]:100);
+/* Mengen zum Zählen: Stück, Scheibe, Löffel. Gewichte nach dem Freiburger Ernährungsprotokoll und üblichen Gewichten ohne Schale und Kern.
+   Es gilt die erste Zeile in STUECK, die zum deutschen Namen passt, sonst die Gruppe aus dem Bundeslebensmittelschlüssel (STGRUPPE).
+   Gespeichert wird immer in Gramm, dazu als st: [Einheit, Gewicht]. Das Gewicht kann jeder ändern, es bleibt am Lebensmittel. */
+const EINHEIT={st:[$t('Stück'),$t('Stück','Mehrzahl')],sch:[$t('Scheibe','Brot'),$t('Scheiben','Brot')],el:[$t('EL'),$t('EL')],tl:[$t('TL'),$t('TL')],po:[$t('Portion'),$t('Portionen')],ha:[$t('Handvoll'),$t('Handvoll','Mehrzahl')],be:[$t('Becher','Joghurt'),$t('Becher','Mehrzahl')],ku:[$t('Kugel'),$t('Kugeln')],ri:[$t('Riegel'),$t('Riegel','Mehrzahl')],ze:[$t('Zehe'),$t('Zehen')],te:[$t('Teller'),$t('Teller','Mehrzahl')]};
+const STUECK=[
+  [/^(?!.*(eis|schokoladen-riegel)).*riegel/,'ri30'],[/^limburger|^romadur|^munster/,'sch30'],
+  // Getrocknet, Pulver, Mehl
+  [/(dattel|aprikose|pflaume|zwetschge).*(getrocknet|trocken)|\bdatteln?\b/,'st8'],[/feige.*(getrocknet|trocken)/,'st20'],[/(apfel|birne|banane|mango|ananas|rosine|sultanine|cranberr).*(getrocknet|trocken)|^(rosinen?|korinthen?|sultaninen?)\b|trockenfr|trockenobst|bananenchips/,'ha30 el15'],[/pulver|mehl\b|starke\b|paniermehl|semmelbrosel|^(?!.*schoko).*kakao\b|griess (roh|trocken)|protein\b.*(shake|iso)|whey/,'el10 tl4'],
+  // Fertige Gerichte vor den Zutaten
+  [/^(ham|cheese|chicken|fisch|gyros|tofu|veggie|gemuse|doppeldecker )?-?burger$|^(ham|cheese|chicken|fisch|gyros|tofu|veggie)burger(?!.*(rauch|speck|brot|bun|sauce|sosse|gurk|patt|national|hackbeef|pannf))/,'st150'],[/burger.*(bun|brotchen)|\bbuns?\b/,'st60'],[/burger.*patt|patties/,'st100'],[/doner(?!fleisch)|\bdurum\b(?! (wheat|weizen))|yufka/,'st350'],[/lahmacun|turkische pizza/,'st200'],[/wrap\b(?! ?(pur|natur))|burrito/,'st200'],[/hot ?dog/,'st150'],[/currywurst.*pommes/,'po350'],[/currywurst/,'po200'],
+  [/mini ?pizz/,'st30'],[/pizzabaguette|baguette.*(salami|champignon|uberback)/,'st125'],[/pizzabrotchen/,'st40'],[/pizza(?!teig|kase|sauce|sosse|tomat|gewurz)/,'st350'],[/flammkuchen/,'st250'],[/clubsandwich|sandwich(?! ?(toast|brot|scheib|creme))/,'st180'],
+  [/suppe(?!n(huhn|grun|kraut))|eintopf|bruhe\b|bouillon|kaltschale|gaisburger|borschtsch/,'te350'],[/auflauf|gratin|lasagne|risotto|paella|ragout|gulasch|geschnetzel|frikassee|curry\b(?!.*(sauce|sosse|ketchup|gewurz|wurst|pulver))|chili con|bolognese|stroganoff/,'po300'],
+  [/fruhlingsrolle/,'st60'],[/maultasche/,'st50'],[/kartoffeltasche/,'st70'],[/kloss|knodel|dampfnudel/,'st100'],[/rosti|kartoffelpuffer|reibekuchen|bratling/,'st75'],[/krokette/,'st25'],[/gnocchi|schupfnudel|spatzle/,'po200'],[/^(?!.*(biskuit|schoko)).*roulade/,'st170'],[/falafel/,'st20'],[/sushi(?!-reis| ingwer| reis)/,'st30'],
+  [/(wurst|fleisch|herings|kartoffel|nudel|reis|eier|obst|frucht|krabben|geflugel)salat/,'po200'],[/salat.*(dressing|mariniert|sahne)|salat\b.*gemischt|gemischter salat/,'po180'],
+  [/pommes/,'po150'],[/chips\b|flips|cracker|erdnussflips/,'ha25'],[/salzbrezel|salzstange/,'ha20'],[/popcorn/,'ha10'],
+  // Eier
+  [/wachtelei/,'st10'],[/(eigelb|eidotter)/,'st20'],[/eiklar|^eiweiss$/,'st33'],[/^(huhnerei|ei\b(?!-)|eier$|eier (poch|gek|hart|weich)|spiegelei\b|gekochtes ei)|^(frei|bio|boden).*\bei(er)?\b/,'st55'],[/^(enten|puten)ei\b/,'st70'],[/^ganseei\b/,'st140'],[/\bruhrei|omelett/,'po120'],
+  // Brot und Gebäck
+  [/reiswaffel|maiswaffel/,'st8'],[/knackebrot|knusperbrot/,'sch10'],[/zwieback/,'st10'],[/toastbrot|toast\b|toasties/,'sch25'],[/laugenstange|laugengeback|breze/,'st85'],[/croissant|hornchen(?!.*nudel)/,'st55'],[/milchbrotchen/,'st40'],[/aufbackbrotchen|brotchen|semmel\b|schrippe|weckle/,'st55'],[/baguette/,'sch25 st250'],[/tortilla(?!chip)|fladenbrot|wraps/,'st60'],[/pumpernickel/,'sch40'],[/brot\b|brot(?= |$)|stollen|hefezopf/,'sch45'],
+  [/waffel(?!schnitt|blatt|keks)/,'st40'],[/pfannkuchen \/|^pfannkuchen|eierkuchen|crepe|palatschinke/,'st100'],[/^berliner(?! (knack|art|leber))|krapfen/,'st65'],[/donut/,'st60'],[/muffin/,'st75'],[/brownie/,'st50'],[/schneck(e|ennudel).*(zimt|nuss|rosin|kuchen)|zimtschnecke|nussschnecke|plunder|apfeltasche|blatterteigtasche|windbeutel|eclair/,'st90'],[/lebkuchen|printen|eierlikorkugel|makrone|florentiner/,'st25'],
+  [/torte\b/,'st140'],[/(ruhr|marmor|sand|nuss|napf|zitronen|schoko|schokoladen|honig|mandel|kokos|rotwein)kuchen|gugelhupf|rehrucken/,'st70'],[/kuchen(?!boden)|strudel|tiramisu/,'st120'],[/biskuitrolle|biskuitroulade/,'sch60'],[/butterkeks|loffelbiskuit/,'st6'],[/doppelkeks|cookie/,'st20'],[/keks|platzchen|spritzgeback|baiser|heidesand|springerle|pfeffernuss|spekulatius/,'st10'],
+  // Süßes
+  [/schaumkuss|schokokuss|dickmann/,'st25'],[/eiskonfekt/,'st8'],[/am stiel|magnum/,'st80'],[/(speise|vanille|schokoladen|schoko|frucht|joghurt|erdbeer|walnuss|kaffee|karamell|creme|krem|rahm|sahne|cremesahne)eis\b|sorbet|eiscreme/,'ku50'],[/creme\b.*(nuss|nougat)|nuss.?nougat.?creme|nutella|peanut butter|schoko.?nuss.?creme|brotaufstrich|erdnussbutter|erdnusscreme|(erdnuss|mandel|cashew|nuss|cashewnuss|haselnuss)mus\b/,'el20 tl8'],
+  [/riegel/,'ri30'],[/praline|rumkugel|truffel-|weinbrand-|nougat|marzipan/,'st12'],[/schokolade(?!.*(pudding|eis|sauce|drink))/,'ri20 st100'],[/fruchtgummi|gummi|lakritz|marshmallow/,'ha30'],[/bonbon|karamelle|toffee/,'st5'],[/honig|konfiture|marmelade|gelee\b|pflaumenmus|kraut\b.*(apfel|birne)|(apfel|birnen)kraut|sirup|dicksaft|fruchtaufstrich/,'el20 tl8'],[/zucker\b|sussstoff|xylit/,'tl5 el12'],
+  // Aufstrich, Fett, Soße
+  [/butter\b(?!.*(keks|geback|milch|brot))|margarine|schmalz/,'tl5 el12'],[/(?<!ari|co|jo|\bc)ol\b|lebertran/,'el10 tl4'],[/mayonnaise|remoulade|salatcreme|aioli/,'el15 tl6'],[/\bsenf\b|ketchup|tomatenmark|meerrettich|ajvar|pesto|sojasauce|sojasosse|wasabi|harissa|sambal/,'tl6 el17'],[/essig/,'el12'],[/sauce|sosse|\bdip\b|dressing|guacamole|hummus/,'el18 po75'],
+  // Milchprodukte und Käse
+  [/schlagsahne|sahne\b|creme fraiche|schmand|sauerrahm|kondens(mager)?milch|sahneersatz/,'el12'],[/skyr/,'be150 el20'],[/joghurt|pudding\b|flammeri|quarkspeise|quarkzubereitung|dickmilch|mousse|dessert|(rote|frucht) ?grutze|milchreis|griessbrei/,'be150 el20'],[/quark\b/,'el30 po150'],[/mozzarella/,'st125 sch20'],[/harzer|handkase|sauermilchkase/,'st50'],[/schmelzkase|scheiblette/,'sch20'],[/parmesan|reibekase|gerieben/,'el8'],[/frischkase|mascarpone|ricotta|obatzt/,'el30'],[/feta|salzlakenkase|halloumi|grillkase/,'po75'],[/camembert|brie\b|weichkase/,'sch30'],[/^(?!.*(fleisch|leber)kase).*kase\b|gouda|edamer|emmentaler|tilsiter|butterkase|cheddar|bergkase/,'sch30'],
+  // Fleisch, Wurst, Fisch
+  [/^(wiener|frankfurter)(?!.*(boden|kranz|schnitzel|leber))|wiener (wurst|wurstchen)|debre|saitenwurst/,'st50'],[/nurnberger/,'st25'],[/cocktailwurst|miniwurst/,'st12'],[/weisswurst/,'st70'],[/bratwurst|bockwurst|knacker|knackwurst|krakauer|kasekrainer|rindswurst|bruhwurst|regensburger/,'st100'],[/landjager|cabanossi/,'st50'],[/leberwurst|teewurst|mettwurst|streichwurst|pastete|schmierwurst/,'el20 po30'],[/leberkase|fleischkase/,'sch100'],[/salami|zervelat|cervelat/,'sch10'],[/wurst|aufschnitt|mortadella|lyoner|bierschinken|sulze/,'sch20'],[/^(?!.*fullung).*schinken|lachsfleisch|speck\b|bacon/,'sch20'],
+  [/frikadelle|bulette|hacksteak|hackbeefsteak|fleischpflanz/,'st100'],[/nugget/,'st18'],[/schnitzel|cordon/,'st150'],[/kotelett/,'st150'],[/steak|medaillon/,'st180'],[/(hahnchen|huhn|poulet).*(flugel|wing)/,'st30'],[/(hahnchen|huhn|huhner).*(unterschenkel|unterkeule)/,'st75'],[/(hahnchen|huhn|huhner|poulet).*(schenkel|keule)/,'st170'],[/(hahnchen|huhn|huhner|poulet|puten|pute).*brust/,'st150'],[/hack\b|hackfleisch|tatar|mett\b/,'po125'],[/fischstabchen/,'st30'],[/garnele|shrimp/,'st10 po100'],[/rollmops|matjesfilet|heringsfilet|bismarck|brathering/,'st80'],[/rauchlachs|graved|lachs.*gerauchert/,'sch25'],[/filet/,'st150'],[/tofu/,'po100'],
+  // Nüsse und Kerne
+  [/walnuss/,'st5 ha25'],[/edelkastanie|marone/,'st8'],[/mandel\b|haselnuss|cashew|pistazie|erdnuss|paranuss|macadamia|pekannuss|nusse\b|^(?!(schwein|kalb|rind|schaf|lamm|hammel)).*nuss\b|studentenfutter/,'ha25 el10'],[/^(?!.*(grun|brust)).*kern\b|kerne\b|samen|sesam|mohn|kokosraspel|kokosflocken/,'el10'],[/olive/,'st4'],
+  // Beilagen und Frühstück
+  [/haferflocken|flocken|kleie/,'el10 po50'],[/musli|granola|crunchy|cerealien/,'el15 po50'],[/cornflakes|flakes|pops/,'po30'],[/porridge|brei\b/,'po250'],[/(teigwaren|nudel|spaghetti|penne|fusilli|makkaroni|reis(?!bein|el)|quinoa|bulgur|couscous|hirse|dinkel|linse|bohne|kichererbse|erbse|polenta).*(gekocht|gegart|gedunstet|gedampft|abgetropft|konserve|dose)/,'po180 el25'],[/teigwaren|nudel|spaghetti|penne|fusilli|makkaroni|tagliatelle|farfalle|tortellini|ravioli/,'po100'],[/^(reis|basmati|jasminreis|risottoreis|wildreis|quinoa|bulgur|couscous|hirse|linse|kichererbse)\b|(basmati|jasmin|langkorn|vollkorn|natur)reis/,'po60 el15'],[/kartoffelpuree|kartoffelbrei/,'po200'],
+  // Obst
+  [/(mus|mark|kompott)\b/,'po150 el20'],[/saft\b/,'el12'],[/^wassermelone/,'sch250'],[/^(honigmelone|netzmelone|melone)\b/,'sch120'],[/^ananas\b(?!.*(guave|jog))/,'sch80'],[/^apfel\b(?!-)/,'st135'],[/^birne\b/,'st150'],[/^(banane|kochbanane)\b/,'st115'],[/^orange\b/,'st150'],[/^(grapefruit|pampelmuse|pomelo)/,'st250'],[/^(mandarine|clementine|satsuma|tangerine)\b/,'st60'],[/^(zitrone)\b/,'st70'],[/^limette\b/,'st45'],[/^(kiwi)/,'st75'],[/^(pfirsich|nektarine)\b/,'st115'],[/^aprikose\b/,'st45'],[/^(pflaume|zwetschge|reineclaude)\b/,'st35'],[/^mirabelle/,'st10'],[/^(suss|sauer)?kirsche/,'st6 ha50'],[/^mango\b/,'st300'],[/^avocado\b/,'st140'],[/^papaya/,'po150'],[/^(feige|kaktusfeige)/,'st50'],[/^(kaki|quitte|granatapfel)/,'st170'],[/^(maracuja|passionsfrucht)/,'st20'],[/^litschi/,'st15'],[/^weintraube/,'st5 ha75'],[/^erdbeere/,'st15 ha75'],[/beere|cranberr|physalis/,'ha60'],
+  // Gemüse
+  [/rucola|^(feld|kopf|eisberg|schnitt|pfluck|zuckerhut|romana)salat|^(romischer salat|lollo|endivie)\b/,'po60'],[/salat\b/,'po150'],
+  [/^(kirsch|cherry|cocktail)tomate/,'st15'],[/getrocknete tomate|tomate getrocknet/,'st5'],[/^tomaten?\b(?!-)(?!.*(sauce|sosse|passier|gehackt|konserve))/,'st100'],[/^kartoffeln?\b|^(salz|pell|back|ofen)kartoffel/,'st85 po200'],[/susskartoffel/,'st250'],[/^(gemuse)?paprika/,'st160'],[/^(karotte|mohre)n?\b/,'st60'],[/^zucchini/,'st200'],[/^aubergine/,'st300'],[/^(salat)?gurke\b/,'st400 sch6'],[/(salz|gewurz|honig|senf|essig)gurke/,'st50'],[/cornichon/,'st8'],[/^(speisezwiebel|zwiebel)n?\b/,'st80'],[/schalotte/,'st25'],[/(fruhlings|lauch)zwiebel/,'st20'],[/rostzwiebel/,'el7'],[/^knoblauch/,'ze4'],[/^kohlrabi/,'st250'],[/^(porree|lauch)/,'st200'],[/^radieschen/,'st10'],[/^artischocke/,'st120'],[/maiskolben/,'st200'],[/^spargel/,'st50'],[/^champignon/,'st20'],[/^(petersilie|petersilienblatt|schnittlauch|basilikum|dill)\b|kresse/,'el4']
+].map(([r,l])=>[r,l.split(' ').map(x=>{const m=/^([a-z]+)([\d.]+)$/.exec(x);return[m[1],+m[2]]})]);
+// Was oben nicht steht, nach dem ersten Buchstaben der Kennung
+// Nur der Anfang des Namens zählt („Brot mit Käse“ ist Brot), dazu, ob es getrocknet oder gekocht ist
+const stName=s=>{const k=s.split(/ (?:mit|in|aus|von|vom|auf|fur|ohne|mind\.|max\.|gefullt|uberzogen|uberbacken)\b| ?[(,]/)[0].trim(),z=(s.match(/getrocknet|gekocht|gegart|gedunstet|gedampft|abgetropft|konserve/g)||[]).filter(x=>!k.includes(x));return[k,...z].join(' ')};
+const STGRUPPE={B:['sch',45],C:['po',60],D:['st',60],E:['po',100],F:['po',150],G:['po',200],H:['po',60],K:['po',200],M:['sch',30],Q:['el',10],R:['tl',5],S:['po',25],T:['po',150],U:['po',170],V:['po',170],W:['po',50],X:['po',200],Y:['po',200]};
+// Läuft schon beim Laden der Daten, also bevor EINHEIT da ist. Deshalb stehen die Kürzel hier noch einmal.
+function stOk(x){return Array.isArray(x)&&typeof x[0]==='string'&&/^(st|sch|el|tl|po|ha|be|ku|ri|ze|te)$/.test(x[0])&&typeof x[1]==='number'&&x[1]>0&&x[1]<=5000?[x[0],x[1]]:null}
+// Alle Einheiten für ein Lebensmittel, die erste ist vorgewählt. Gewicht 0 heißt: unbekannt, bitte eintragen.
+function einheiten(f){
+  if(f.por||f.ml||istDish(f))return[];
+  const n=f.de||BLSDE.get(f.id)||falt(f.name),t=(STUECK.find(x=>x[0].test(stName(n)))||[0,[]])[1].map(x=>[...x]),l=[],p=f.port&&f.port<=5000?f.port:0,kette=/^ox[1-9]\d\d$/.test(f.id||'');
+  if(f.st)l.push(f.st);
+  // Steht die Portion auf der Packung, wiegt das Stück so viel wie dort, wenn es ungefähr passt
+  if(kette&&p)l.push([/pommes|fries|salat|salad|salad ohne|box|dip\b|sauce|mayonnaise|sundae|fusion|flurry|\d+er\b|stuck|coleslaw|puree|cakes/.test(n)?'po':'st',p]);
+  else if(p){if(t.length&&/^(st|sch|ri|be|ku)$/.test(t[0][0])&&p!==100&&p>t[0][1]*.4&&p<t[0][1]*2.5)t[0][1]=p;else if(p!==100||!t.length)l.push(['po',p])}
+  l.push(...(kette?[]:t));const g=/^b([A-Z])/.exec(f.id||'');
+  if(!t.length&&g&&STGRUPPE[g[1]])l.push(STGRUPPE[g[1]]);
+  if(!kette&&(f.q==='off'||f.q==='own'||!l.length))l.push(['st',0]);
+  const da=new Set();return l.filter(x=>!da.has(x[0])&&da.add(x[0])).slice(0,4).map(x=>[...x]);
+}
+// Womit die Auswahl beginnt: wie beim letzten Mal, sonst mit einem Stück, einer Scheibe und so weiter. null heißt Gramm.
+const startE=f=>{if(f.g)return f.st||null;const e=einheiten(f)[0];return e&&e[1]&&!(e[0]==='po'&&f.q!=='bls'&&!/^ox[1-9]\d\d$/.test(f.id||''))?e:null};
+// Einheit mitten im Satz, im Englischen klein
+const einT=(k,n=1)=>{const x=EINHEIT[k][n===1?0:1];return $t.s==='de'?x:x.toLowerCase()};
+const stT=(g,[k,w])=>{const n=Math.round(g/w*100)/100;return`${fw(n)} ${einT(k,n)}`};
+const startG=f=>{if(istDish(f)||f.por)return 100;if(f.g)return f.g;const e=startE(f);return e?e[1]:f.port||(f.tr?groessen(f)[0][1]:100)};
 const essTag=()=>UI.fd||tag(Date.now());
 const tagName=d=>{const h=tag(Date.now());return d===h?$t('Heute'):d===tagPlus(h,-1)?$t('Gestern'):dDE(tagT(d),{weekday:'short',day:'numeric',month:'long'})};
 const mahlJetzt=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<10.5?0:h<14.5?1:h<17?3:h<21.5?2:3};
@@ -4195,9 +4260,9 @@ A.rechnung=()=>{
 
 /* ---- Lebensmittel suchen ---- */
 // Auszug aus dem Bundeslebensmittelschlüssel, liegt der App bei und funktioniert offline: [Kennung, Name, kcal, Eiweiß, Kohlenhydrate, Fett, 1 = Getränk]
-let BLS=null,blsLaedt=null;
+let BLS=null,blsLaedt=null;const BLSDE=new Map();
 const falt=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/['’´`]/g,'');
-function blsLaden(){return blsLaedt||(blsLaedt=Promise.all(['',...($t.s==='de'?[]:['.'+$t.s])].map(x=>fetch(`data/lebensmittel${x}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(!x)throw e}))).then(([l,nm])=>{if(nm&&nm.length===l.length)l.forEach((x,i)=>x[1]=nm[i]);BLS=l.map(([id,name,kcal,ew,kh,fe,ml])=>({id:'b'+id,name,kcal,ew,kh,fe,ml:ml||0,tr:ml||0,q:'bls',s:falt(name)}))}).catch(()=>{blsLaedt=null}))}
+function blsLaden(){return blsLaedt||(blsLaedt=Promise.all(['',...($t.s==='de'?[]:['.'+$t.s])].map(x=>fetch(`data/lebensmittel${x}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(!x)throw e}))).then(([l,nm])=>{l.forEach(x=>BLSDE.set('b'+x[0],falt(x[1])));if(nm&&nm.length===l.length)l.forEach((x,i)=>x[1]=nm[i]);BLS=l.map(([id,name,kcal,ew,kh,fe,ml])=>({id:'b'+id,name,kcal,ew,kh,fe,ml:ml||0,tr:ml||0,q:'bls',s:falt(name)}))}).catch(()=>{blsLaedt=null}))}
 /* Häufige Produkte und deutsche Biere aus Open Food Facts, liegen der App bei: [Barcode, Name, Marke, kcal, Eiweiß, Kohlenhydrate, Fett, Art, Portion].
    Art: 1 Getränk, 2 ml, 4 Bier, 8 Richtwert. Gebaut mit server/produkte.py. Fehlt die Datei, geht die Suche ohne sie weiter. */
 let PROD=null,PRODS=new Map(),prodLaedt=null;
@@ -4324,7 +4389,7 @@ const OFT=['N120000','N410100','N414000','N630000','N330000','N331000','N256000'
 const istDish=f=>Array.isArray(f.items);
 function essZeile(f,schnell){
   const i=FL.push(f)-1,p=istDish(f)?alsPortion(f):f,g=startG(f),kette=f.port&&/^ox[1-9]\d\d$/.test(f.id);
-  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${f.luecke?$t('Nährwerte fehlen noch'):kette?`${kcalT(f.kcal*f.port/100)} kcal, ${mengeT({...f,g:f.port})}`:$t`${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}`}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g})} eintragen">${ic('plus')}</button>`:''}</div>`;
+  return $t`<div class="row li" style="padding:0"><button class="row grow" style="text-align:left;min-height:58px;padding:9px 0" data-a="fPick" data-v="${i}"><span class="grow"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small class="num">${f.marke?esc(f.marke)+', ':''}${f.luecke?$t('Nährwerte fehlen noch'):kette?`${kcalT(f.kcal*f.port/100)} kcal, ${mengeT({...f,g:f.port,st:null})}`:$t`${kcalT(p.kcal)} kcal je ${p.por?$t('Portion'):p.ml?'100 ml':'100 g'}`}</small></span></button>${schnell?$t`<button class="ib" data-a="fSchnell" data-v="${i}" aria-label="${esc(f.name)}, ${mengeT({...p,g,st:p.por?null:startE(f)})} eintragen">${ic('plus')}</button>`:''}</div>`;
 }
 function essListe(){
   const q=(UI.fq||'').trim(),nurT=UI.fm===TR&&!UI.fz;FL=[];trinkNach();
@@ -4432,40 +4497,53 @@ const essHome=()=>{
 /* ---- Menge wählen, eintragen, ändern ---- */
 const mahlWahl=m=>$t`<div class="field"><span>Eintragen bei</span><div class="chips" id="fmM">${MAHL.map((x,i)=>`<button class="chip ${i===m?'on':''}" aria-pressed="${i===m}" data-m="${i}">${x}</button>`).join('')}</div></div>`;
 // f: Lebensmittel oder Portion. alt: Eintrag oder Zutat, die geändert wird. fertig(g, m), weg()
+// Lebensmittel lassen sich auch zählen: e ist die gewählte Einheit [Kürzel, Gewicht], null heißt Gramm oder Milliliter.
 function mengeSheet(f,{g,m,ok,weg,fertig}){
-  const st=f.por||f.ml?50:10,min=f.por?50:10,ein=f.por?$t('Portionen'):f.ml?'ml':'g',zeig=v=>f.por?fw(v/100):fw(v),gl=f.ml?groessen(f):[],wahl=f.por?[50,100,150,200]:f.ml?[...new Set([...(f.port?[f.port]:[]),...gl.map(x=>x[1])])].sort((a,b)=>a-b):[...new Set([f.port,50,100,150,200,250].filter(Boolean))].slice(0,6),wie=v=>{const n=f.ml&&gl.find(x=>x[1]===v);return n?n[0]+', ':!f.por&&v===f.port?$t('Portion, '):''};
-  sheet(esc(f.name),$t`<p class="mu num" style="margin-top:-8px">${f.marke?esc(f.marke)+', ':''}${kcalT(f.kcal)} kcal je ${f.por?$t('Portion'):f.ml?'100 ml':'100 g'}</p><div class="field"><span>Menge in ${f.por?$t('Portionen'):f.ml?$t('Milliliter'):$t('Gramm')}</span><div class="stepper"><button id="fmL" aria-label="Weniger">${ic('minus')}</button><input id="fmG" inputmode="decimal" class="num" value="${zeig(g)}" aria-label="Menge"><button id="fmR" aria-label="Mehr">${ic('plus')}</button></div></div><div class="chips" id="fmW" style="margin-top:10px">${wahl.map(v=>`<button class="chip" data-g="${v}">${wie(v)}${zeig(v)} ${f.por?'':ein}</button>`).join('')}</div>${m==null?'':mahlWahl(m)}<div id="fmN" class="num" aria-live="polite" style="margin-top:20px"></div><button class="btn pri full" style="margin-top:18px" id="fmOk">${ok}</button>${weg?$t`<button class="btn bad full" style="margin-top:12px" id="fmX">${ic('trash')}Entfernen</button>`:''}`);
-  const i=$('#fmG'),lies=()=>{const v=pn(i.value);return v==null?null:f.por?v*100:v},gut=v=>v>0&&v<=(f.por?5000:10000);
-  const show=()=>{const v=lies(),n=gut(v)?nwVon(f,v):null;$('#fmN').innerHTML=n?$t`<div class="d" style="font-size:44px">${kcalT(n.kcal)} kcal</div><p class="b sm">${gr(n.ew)} Eiweiß, ${gr(n.kh)} Kohlenhydrate, ${gr(n.fe)} Fett</p>`:$t('<p>Bitte eine Menge eintragen.</p>');document.querySelectorAll('#fmW .chip').forEach(b=>b.classList.toggle('on',+b.dataset.g===v))};
+  const min=f.por?50:10,ein=f.por?$t('Portionen'):f.ml?'ml':'g',zeig=v=>e?fw(Math.round(v/e[1]*100)/100):f.por?fw(v/100):fw(v),gl=f.ml?groessen(f):[],wahl=f.por?[50,100,150,200]:f.ml?[...new Set([...(f.port?[f.port]:[]),...gl.map(x=>x[1])])].sort((a,b)=>a-b):[...new Set([f.port,50,100,150,200,250].filter(Boolean))].slice(0,6),wie=v=>{const n=f.ml&&gl.find(x=>x[1]===v);return n?n[0]+', ':!f.por&&v===f.port?$t('Portion, '):''};
+  const el=einheiten(f);let e=f.g?f.st||null:startE(f);if(e)e=el.find(x=>x[0]===e[0])||null;
+  sheet(esc(f.name),$t`<p class="mu num" style="margin-top:-8px">${f.marke?esc(f.marke)+', ':''}${kcalT(f.kcal)} kcal je ${f.por?$t('Portion'):f.ml?'100 ml':'100 g'}</p>${el.length?$t`<div class="chips" id="fmE" role="group" aria-label="Menge wählen in" style="margin-top:14px">${[...el,['g']].map(x=>`<button class="chip" data-e="${x[0]}">${x[0]==='g'?$t('Gramm'):EINHEIT[x[0]][0]}</button>`).join('')}</div>`:''}<div class="field"><span id="fmT"></span><div class="stepper"><button id="fmL" aria-label="Weniger">${ic('minus')}</button><input id="fmG" inputmode="decimal" class="num" aria-label="Menge"><button id="fmR" aria-label="Mehr">${ic('plus')}</button></div></div><div class="chips" id="fmW" style="margin-top:10px"></div><label class="row" id="fmS" hidden style="margin-top:12px;gap:10px"><span class="grow" id="fmSt"></span><input id="fmSg" inputmode="decimal" class="num" style="width:92px;text-align:center"><span>g</span></label>${m==null?'':mahlWahl(m)}<div id="fmN" class="num" aria-live="polite" style="margin-top:20px"></div><button class="btn pri full" style="margin-top:18px" id="fmOk">${ok}</button>${weg?$t`<button class="btn bad full" style="margin-top:12px" id="fmX">${ic('trash')}Entfernen</button>`:''}`);
+  const i=$('#fmG'),s=$('#fmSg'),lies=()=>{const v=pn(i.value);return v==null?null:e?v*e[1]:f.por?v*100:v},gut=v=>v>0&&v<=(f.por?5000:10000);
+  const show=()=>{const v=lies(),n=gut(v)?nwVon(f,v):null;$('#fmN').innerHTML=n?$t`<div class="d" style="font-size:44px">${kcalT(n.kcal)} kcal</div><p class="b sm">${gr(n.ew)} Eiweiß, ${gr(n.kh)} Kohlenhydrate, ${gr(n.fe)} Fett</p>`:e&&!e[1]?$t`<p>Trag ein, wie viel 1 ${einT(e[0])} wiegt. Die App merkt es sich.</p>`:$t('<p>Bitte eine Menge eintragen.</p>');document.querySelectorAll('#fmW .chip').forEach(b=>b.classList.toggle('on',Math.abs((e?+b.dataset.g*e[1]:+b.dataset.g)-v)<.01&&v>0))};
   const setz=v=>{i.value=zeig(Math.max(min,Math.round(v*10)/10));show()};
-  $('#fmL').onclick=()=>setz((lies()||0)-st);$('#fmR').onclick=()=>setz((lies()||0)+st);i.oninput=show;i.onfocus=()=>setTimeout(()=>i.select(),0);
-  $('#fmW').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setz(+b.dataset.g)};
-  if(m!=null)$('#fmM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;m=+b.dataset.m;document.querySelectorAll('#fmM .chip').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)})};
-  const los=()=>{const v=lies();if(!gut(v)){toast($t('Bitte prüfe die Menge'));return}closeSheet(true);fertig(Math.round(v*10)/10,m)};
-  $('#fmOk').onclick=los;i.onkeydown=e=>{if(e.key==='Enter')los()};if(weg)$('#fmX').onclick=()=>{closeSheet(true);weg()};
-  show();
+  // Felder und Vorschläge für die gewählte Einheit
+  const form=v=>{
+    $('#fmT').textContent=$t`Menge in ${e?EINHEIT[e[0]][1]:f.por?$t('Portionen'):f.ml?$t('Milliliter'):$t('Gramm')}`;
+    $('#fmW').innerHTML=e?[.5,1,2,3,4].map(n=>`<button class="chip" data-g="${n}">${n===.5?'½':n}</button>`).join(''):wahl.map(v=>`<button class="chip" data-g="${v}">${wie(v)}${zeig(v)} ${f.por?'':ein}</button>`).join('');
+    document.querySelectorAll('#fmE .chip').forEach(c=>{const on=c.dataset.e===(e?e[0]:'g');c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
+    $('#fmS').hidden=!e;if(e){$('#fmSt').textContent=$t`1 ${einT(e[0])} wiegt etwa`;s.value=e[1]?fw(e[1]):''}
+    i.value=e&&!v?'1':zeig(v||f.port||100);show();
+  };
+  const schritt=r=>{if(!e)return setz((lies()||0)+r*(f.por||f.ml?50:10));const n=pn(i.value)||0;i.value=fw(r<0&&n<=1?.5:Math.max(.5,Math.round((n+r)*100)/100));show()};
+  $('#fmL').onclick=()=>schritt(-1);$('#fmR').onclick=()=>schritt(1);i.oninput=show;i.onfocus=()=>setTimeout(()=>i.select(),0);s.onfocus=()=>setTimeout(()=>s.select(),0);
+  $('#fmW').onclick=x=>{const b=x.target.closest('[data-g]');if(!b)return;if(e){i.value=fw(+b.dataset.g);show()}else setz(+b.dataset.g)};
+  s.oninput=()=>{const v=pn(s.value);e[1]=v>0&&v<=5000?v:0;show()};
+  if(el.length)$('#fmE').onclick=x=>{const b=x.target.closest('[data-e]');if(!b||b.dataset.e===(e?e[0]:'g'))return;const v=lies();e=el.find(y=>y[0]===b.dataset.e)||null;form(e?0:gut(v)?Math.round(v*10)/10:0)};
+  if(m!=null)$('#fmM').onclick=x=>{const b=x.target.closest('[data-m]');if(!b)return;m=+b.dataset.m;document.querySelectorAll('#fmM .chip').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)})};
+  const los=()=>{const v=lies();if(!gut(v)){toast(e&&!e[1]?$t('Trag noch das Gewicht ein'):$t('Bitte prüfe die Menge'));return}closeSheet(true);fertig(Math.round(v*10)/10,m,e?[e[0],e[1]]:null)};
+  $('#fmOk').onclick=los;i.onkeydown=s.onkeydown=x=>{if(x.key==='Enter')los()};if(weg)$('#fmX').onclick=()=>{closeSheet(true);weg()};
+  form(g);
 }
 const kern=f=>({name:f.name,ml:f.ml||0,...Object.fromEntries(NW.map(k=>[k,Math.round(f[k]*10)/10]))});
 // Merkt sich ein benutztes Lebensmittel mit der letzten Menge
-function merkFood(f,g){
+function merkFood(f,g,st=null){
   let x=S.foods.find(y=>y.id===f.id);
   if(!x){x={id:f.id,q:f.q,marke:f.marke||'',code:f.code||'',port:f.port||null,tr:f.tr||0,...kern(f)};S.foods.push(x)}
-  x.t=Date.now();x.g=g;
+  x.t=Date.now();x.g=g;x.st=st;
 }
 // Gibt zurück, ob damit das Eiweißziel des Tages erreicht ist
 const ewDa=d=>!jung()&&S.diet.ew>0&&summe(amTag(d)).ew>=S.diet.ew;
-function eintragen(f,g,m,d=essTag()){
+function eintragen(f,g,m,st=null,d=essTag()){
   const vor=ewDa(d);
-  if(istDish(f)){f.t=Date.now();f=alsPortion(f)}else merkFood(f,g);
-  S.eaten.push({id:uid(),d,...mAls(m),...kern(f),por:f.por?1:0,g});save();return !vor&&ewDa(d);
+  if(istDish(f)){f.t=Date.now();f=alsPortion(f)}else merkFood(f,g,st);
+  S.eaten.push({id:uid(),d,...mAls(m),...kern(f),por:f.por?1:0,g,st});save();return !vor&&ewDa(d);
 }
 const EWZIEL=[$t('Eiweißziel geschafft'),'stark'];
 const mVor=f=>UI.fm??(f.tr?TR:mahlJetzt());
 function essWahl(f){
   if(f.luecke)return eigenSheet({name:f.name,marke:f.marke,ml:f.ml,port:f.port,code:f.code},$t('Zu diesem Produkt fehlen die Nährwerte. Schreib sie von der Packung ab, beim nächsten Mal sind sie da.'));
-  if(UI.fz){const z=dishById(UI.fz);if(!z||istDish(f))return;return mengeSheet(f,{g:startG(f),ok:$t('Hinzufügen'),fertig:g=>{merkFood(f,g);z.items.push({...kern(f),g});save();UI.fq='';UI.fi=z.id;UI.fz=null;go('dish')}})}
+  if(UI.fz){const z=dishById(UI.fz);if(!z||istDish(f))return;return mengeSheet(f,{g:startG(f),ok:$t('Hinzufügen'),fertig:(g,_,st)=>{merkFood(f,g,st);z.items.push({...kern(f),g,st});save();UI.fq='';UI.fi=z.id;UI.fz=null;go('dish')}})}
   const p=istDish(f)?alsPortion(f):f;
-  mengeSheet(p,{g:startG(f),m:mVor(f),ok:fuerTag()||$t('Eintragen'),fertig:(g,m)=>{const ziel=eintragen(f,g,m);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast($t('Eingetragen'))}});
+  mengeSheet(p,{g:startG(f),m:mVor(f),ok:fuerTag()||$t('Eintragen'),fertig:(g,m,st)=>{const ziel=eintragen(f,g,m,st);UI.fq='';go('food');if(ziel)toast(...EWZIEL);else toast($t('Eingetragen'))}});
 }
 // Eigenes Lebensmittel. v: Werte zum Ausfüllen, zum Beispiel aus einem Scan ohne Nährwerte
 function eigenSheet(v={},hinweis=''){
@@ -4585,7 +4663,7 @@ A.fTag=d=>{const h=tag(Date.now()),x=tagPlus(essTag(),+d.v);UI.fd=x>=h?null:x;re
 A.fZu=d=>{if(UI.r==='home')SUB.food='home';UI.fd=d.v===tag(Date.now())?null:d.v;go('food')};
 A.fAdd=d=>{UI.fz=d.z||null;UI.fm=d.v==null?null:+d.v;UI.fq='';offL=null;offErr='';if(d.h){UI.fd=null;SUB.food='home'}SUB.fadd=UI.fz?'dish':'food';TITLES.fadd=UI.fz?$t('Zutat'):UI.fm==null?$t('Eintragen'):MAHL[UI.fm];go('fadd')};
 A.fPick=d=>{const f=FL[+d.v];if(f)essWahl(f)};
-A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f);if(eintragen(f,g,m))toast(...EWZIEL);else toast(`${essTag()===tag(Date.now())?'':tagName(essTag())+', '}${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:f),g})}`);$('#fres').innerHTML=essListe()};
+A.fSchnell=d=>{const f=FL[+d.v];if(!f)return;const g=startG(f),m=mVor(f),st=istDish(f)?null:startE(f);if(eintragen(f,g,m,st))toast(...EWZIEL);else toast(`${essTag()===tag(Date.now())?'':tagName(essTag())+', '}${MAHL[m]}: ${mengeT({...(istDish(f)?{por:1}:{...f,st}),g})}`);$('#fres').innerHTML=essListe()};
 A.fEigen=()=>eigenSheet({name:(UI.fq||'').trim(),ml:UI.fm===TR&&!UI.fz?1:0});
 // Mehrere Gläser am Tag bleiben eine Zeile
 A.essPlus=()=>{UI.fd=null;A.sub({v:'food'});A.fAdd({})};
@@ -4609,7 +4687,7 @@ A.fImmer=()=>{S.diet.netz=!S.diet.netz;save();$('#fres').innerHTML=essListe();if
 A.fDel=d=>{const x=S.eaten.find(y=>y.id===d.v);if(!x)return;S.eaten=S.eaten.filter(y=>y!==x);save();render();weg(x.name.length>24?$t('Gelöscht'):$t`${x.name} gelöscht`,()=>{if(!S.eaten.some(y=>y.id===x.id))S.eaten.push(x)})};
 A.fEdit=d=>{
   const x=S.eaten.find(y=>y.id===d.v);
-  if(!x||x.sum)return;mengeSheet(x,{g:x.g,m:abschnitt(x),ok:$t('Speichern'),weg:()=>A.fDel({v:x.id}),fertig:(g,m)=>{x.g=g;Object.assign(x,mAls(m));save();render()}});
+  if(!x||x.sum)return;mengeSheet(x,{g:x.g,m:abschnitt(x),ok:$t('Speichern'),weg:()=>A.fDel({v:x.id}),fertig:(g,m,st)=>{x.g=g;x.st=st;Object.assign(x,mAls(m));save();render()}});
 };
 A.fGestern=d=>{const t=essTag();amTag(tagPlus(t,-1)).filter(x=>abschnitt(x)===+d.v&&!x.sum).forEach(x=>S.eaten.push({...x,id:uid(),d:t}));save();render()};
 A.fAlltag=d=>{UI.fa=d.v;document.querySelectorAll('#fAl .chip').forEach(c=>{const on=c.dataset.v===d.v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});$('#fVo').innerHTML=vorTxt(d.v)};
@@ -4630,7 +4708,7 @@ A.fDishes=()=>go('dishes');
 A.fDish=d=>{UI.fi=d.v;go('dish')};
 A.fDishNeu=async()=>{const n=await input($t('Neues Gericht'),'',$t('z. B. Hähnchen mit Reis'));if(!n)return;const g={id:uid(),name:n,port:1,items:[],t:Date.now()};S.dishes.push(g);save();UI.fi=g.id;go('dish')};
 A.fDP=d=>{const g=dishById(UI.fi);g.port=Math.max(1,Math.min(50,Math.round(g.port)+(+d.v)));save();render()};
-A.fDI=d=>{const g=dishById(UI.fi),x=g.items[+d.v];if(x)mengeSheet(x,{g:x.g,ok:$t('Speichern'),weg:()=>{g.items=g.items.filter(y=>y!==x);save();render()},fertig:v=>{x.g=v;save();render()}})};
+A.fDI=d=>{const g=dishById(UI.fi),x=g.items[+d.v];if(x)mengeSheet(x,{g:x.g,ok:$t('Speichern'),weg:()=>{g.items=g.items.filter(y=>y!==x);save();render()},fertig:(v,_,st)=>{x.g=v;x.st=st;save();render()}})};
 A.fDishEss=()=>{UI.fz=null;UI.fm=null;if(!S.diet.on)return go('diet');essWahl(dishById(UI.fi))};
 A.fDishRen=async()=>{const g=dishById(UI.fi),n=await input($t('Umbenennen'),g.name);if(!n)return;g.name=n;save();render()};
 A.fDishDel=async()=>{const g=dishById(UI.fi);if(!await ask($t`„${esc(g.name)}“ wird gelöscht. Was du schon eingetragen hast, bleibt im Tagebuch.`,$t('Löschen'),true))return;S.dishes=S.dishes.filter(x=>x!==g);save();go('dishes')};
@@ -4842,7 +4920,7 @@ const TOUR=[
   {id:'sticker',t:$t('Sticker'),x:[$t('Tipp im Chat auf das Gesicht neben dem Plus. Auf jedem ist dein eigener Ferrito.'),$t('Nimm einen vorgeschlagenen Text, schreib einen eigenen oder lass ihn weg.')],
     b:()=>`<div class="stkg">${['hi','boxen','torte','pirat','pizza','weinen'].map(n=>kilo('st/'+n,'')).join('')}</div>`,
     k:$t('Zu den Freunden'),geh:()=>go('friends')},
-  {id:'essen',t:$t('Kalorien'),x:[$t('Such Lebensmittel und Fast Food oder scann den Barcode.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
+  {id:'essen',t:$t('Kalorien'),x:[$t('Such Essen oder scann es. Trag es in Stück oder Gramm ein.'),$t('Vergessen? Wähl beim Eintragen oben einen anderen Tag.'),$t('Einmal am Tag siehst du, ob es zu deinem Ziel passt. Das ist eine Schätzung und kein ärztlicher Rat.')],
     b:()=>$t`<div class="scan">${ic('scan')}</div><div class="card"><div class="row"><b class="grow">Haferflocken</b><b class="num">222 kcal</b></div><div class="kb" style="margin-bottom:0"><i style="width:62%;background:var(--c)"></i></div></div>`,
     k:$t('Kalorien öffnen'),geh:()=>{go('home');A.sub({v:'food'})}},
   {id:'glocke',t:$t('Die Glocke'),x:[$t('Oben links steht, was dich betrifft und was neu ist.'),$t('Ist Eisento offen, klingen Nachrichten nach Hantelscheiben.')],
@@ -7660,7 +7738,7 @@ const { V, A, UI, TITLES, SUB, $, esc, ic, toast, render } = E;
 const PKEY = 'eisen.push', AUS = { vor: false, woche: false, erfolge: false, essen: false, chat: false, freunde: false, konto: false, neu: false, admin: false, essenH: 21, min: 60, tag: 0, zeit: '18:00', sent: null, weg: false, ruht: null, arten: null, je: {} };
 const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', 'neu', 'admin'], STUNDE = 36e5;
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-5';
+const NEU = '2027-01-02-6';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt

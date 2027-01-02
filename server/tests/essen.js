@@ -43,7 +43,7 @@ function kamera(code) {
   // Suche und Eintragen
   await p.click('main [data-a=fAdd] >> nth=0'); await p.fill('#fq', 'apfel'); await p.waitForFunction(() => /Apfel/.test(document.querySelector('#fres').textContent));
   ok('Suche: Apfel roh zuerst', /^Apfel/.test(await p.textContent('#fres .li b'))); await shot('3-suche'); ok('beim Tippen keine Anfrage ins Internet', !netz.length);
-  await p.click('#fres [data-a=fPick] >> nth=0'); await p.fill('#fmG', '200'); await shot('4-menge'); await p.click('#fmM [data-m="0"]'); await p.click('#fmOk');
+  await p.click('#fres [data-a=fPick] >> nth=0'); await p.click('#fmE [data-e=g]'); await p.fill('#fmG', '200'); await shot('4-menge'); await p.click('#fmM [data-m="0"]'); await p.click('#fmOk');
   { const e = (await S()).eaten; ok('eingetragen', e.length === 1 && e[0].g === 200 && e[0].m === 0 && e[0].kcal > 40) }
   // Produktsuche
   offen = { hits: [{ code: '4001234567891', product_name: 'Skyr ' + X, brands: ['Marke' + X], nutriments: nw(63, 11, 4, .2), serving_quantity: '150' }, { code: X, product_name: 'kaputt', nutriments: nw(1, 1, 1, 1) }, { code: '4006381333931', product_name: 'Zu viel', nutriments: nw(9999, 1, 1, 1) }, null] };
@@ -54,7 +54,7 @@ function kamera(code) {
   // Scanner
   offen = { product: { product_name_de: 'Riegel', nutriments: { energy_100g: 1674, proteins_100g: '30', carbohydrates_100g: 35, fat_100g: 12 }, serving_quantity: 45 } };
   await p.click('[data-a=fScan]'); await p.waitForSelector('#fmG', { timeout: 20000 });
-  ok('Barcode gelesen, Portion und Kilojoule übernommen', /product\/4001234567891\.json/.test(netz[netz.length - 1].url()) && await p.inputValue('#fmG') === '45' && /400 kcal je 100 g/.test(await p.textContent('.sheet')));
+  ok('Barcode gelesen, Portion und Kilojoule übernommen', /product\/4001234567891\.json/.test(netz[netz.length - 1].url()) && await p.inputValue('#fmG') === '1' && await p.inputValue('#fmSg') === '45' && await p.textContent('#fmE .on') === 'Riegel' && /400 kcal je 100 g/.test(await p.textContent('.sheet')));
   await p.click('#fmOk'); let n = netz.length;
   await p.click('main [data-a=fScan]'); await p.waitForSelector('#fmG', { timeout: 20000 }); ok('bekanntes Produkt ohne Internet', netz.length === n); await p.evaluate(() => window.EISEN.closeSheet());
   // Unbekanntes Produkt: selbst eintragen
@@ -65,7 +65,7 @@ function kamera(code) {
   await k.fill('#feC', '10'); await k.click('#feOk'); await k.click('#fmOk'); await k.click('[data-a=fScan]'); await k.waitForSelector('#scN'); await k.fill('#scN', '4006381333931'); await k.click('#scOk'); ok('eigenes Produkt beim nächsten Scan bekannt', /Hausriegel/.test(await k.textContent('.sheet h3')));
   // Gericht
   await p.evaluate(() => window.EISEN.go('dishes')); await p.click('[data-a=fDishNeu]'); await p.fill('#inp', 'Reispfanne'); await p.click('#inpOk');
-  for (const [q, g] of [['reis', '300'], ['hähnchen', '400']]) { await p.click('[data-a=fAdd]'); await p.fill('#fq', q); await p.waitForSelector('#fres [data-a=fPick]'); await p.click('#fres [data-a=fPick] >> nth=0'); await p.fill('#fmG', g); await p.click('#fmOk') }
+  for (const [q, g] of [['reis', '300'], ['hähnchen', '400']]) { await p.click('[data-a=fAdd]'); await p.fill('#fq', q); await p.waitForSelector('#fres [data-a=fPick]'); await p.click('#fres [data-a=fPick] >> nth=0'); await p.click('#fmE [data-e=g]'); await p.fill('#fmG', g); await p.click('#fmOk') }
   await p.click('[data-a=fDP][data-v="1"]'); await shot('5-gericht');
   { const s = await S(), g = s.dishes[0]; ok('Gericht mit zwei Zutaten und zwei Portionen', g.items.length === 2 && g.port === 2 && s.eaten.length === 2);
     const soll = g.items.reduce((a, x) => a + x.kcal * x.g / 100, 0) / 2; await p.click('[data-a=fDishEss]'); await p.click('#fmM [data-m="2"]'); await p.click('#fmOk'); const e = (await S()).eaten.pop(); ok('Portion eingetragen', e.por === 1 && Math.abs(e.kcal - soll) < .1 && e.m === 2) }
