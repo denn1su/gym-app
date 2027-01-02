@@ -24,6 +24,16 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const heim = () => h.evaluate(() => { const c = document.querySelector('.hero.bild>canvas'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) n += q[i] > 200; return { voll: n / (q.length / 4), img: document.querySelector('.hero.bild>img').getAttribute('src'), nr: c.dataset.nr }; });
   const gesehen = new Set(); for (let i = 0; i < 5; i++) { await h.waitForFunction(() => { const c = document.querySelector('.hero.bild>canvas'); return c.dataset.da === c.dataset.nr && c.classList.contains('da'); }); const x = await heim(); A(x.voll > .01 && x.voll < .2, `${x.img}: ${x.voll}`); A(x.nr.startsWith(x.img.match(/start\/(\w+)\.webp/)[1])); gesehen.add(x.img); if (SHOTS) await h.screenshot({ path: `${SHOTS}/k3-heim${i}.png` }); await h.locator('.hero.bild>img').click({ position: { x: 300, y: 60 } }); }
   A.equal(gesehen.size, 5); await h.close();
+  // Drehbuch der Startseite: Ferrito ist zuerst draußen, kommt herein (gehen, joggen, springen), trägt beim Boxen rote Handschuhe und ist nach dem Abgang wieder weg
+  const d = await seite(); await d.goto(URL); await d.waitForSelector('.tabs');
+  const gemalt = (start, plan, t, rot_) => d.evaluate(async ({ start, plan, t, rot_ }) => { const m = await import('./kilo3d.js?13'); await m.bereit(); for (const a of plan) if (a[0] === 'akt') await m.ladeAkt(a[1]);
+    const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:200px'; document.body.append(c); await new Promise((dann, schief) => m.zeig(c, { bew: 'heim', start, look: '000000|blau|', hoch: .65, gr: 300, fest: t, einmal: true, dreh: { plan, akte: [], zuletzt: [], seit: 0 }, dann, schief }));
+    const q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, rot = 0; for (let i = 3; i < q.length; i += 4) { n += q[i] > 200; rot += q[i] > 200 && q[i - 3] > 150 && q[i - 1] < 90; } c.remove(); return rot_ ? rot : n / (q.length / 4); }, { start, plan, t, rot_ });
+  for (const [start, ein] of [['liegend', ['ein', 'gehen', 38]], ['kugel', ['ein', 'joggen', 0]], ['scheiben', ['ein', 'sprung']], ['stapel', ['ein', 'gehen', -30]], ['langhantel', ['ein', 'sprung']]]) {
+    A.equal(await gemalt(start, [ein], .02), 0, start + ': am Anfang draußen'); const da = await gemalt(start, [ein, ['warte', 9]], 12); A(da > .01 && da < .2, `${start}: steht im Bild, ${da}`); }
+  const ohne = await gemalt('kugel', [['warte', 1]], .5, 1), mit = await gemalt('kugel', [['warte', .1], ['akt', 'boxen']], 2, 1); A(ohne < 5 && mit > 40, `rote Boxhandschuhe: ${ohne} ${mit}`);
+  A.equal(await gemalt('kugel', [['warte', .1], ['aus', 'gehen', 0], ['weg', 5]], 9), 0, 'nach dem Abgang weg'); A.equal(await gemalt('scheiben', [['warte', .1], ['aus', 'sprung'], ['weg', 5]], 5), 0, 'abgesprungen');
+  await d.close();
   // Fehlen die Dateien, kommt das fertige Bild
   const q = await seite(); await q.route('**/img/kilo/3d/**', r => r.abort()); await q.goto(URL); await q.waitForSelector('.tabs'); await q.evaluate(() => window.EISEN.A.kiloSeh()); await q.waitForFunction(() => document.querySelector('canvas.mu')?.dataset.da); A.equal(await q.evaluate(() => document.querySelector('canvas.mu').dataset.k3 || ''), '');
   await q.close();
@@ -34,7 +44,7 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
   const u = await seite(); await u.addInitScript(() => { const s = sessionStorage.getItem('stand'); if (s) { localStorage.setItem('eisen.v1', s); sessionStorage.removeItem('stand'); } });
   await u.goto(URL); await u.waitForSelector('.tabs');
   const fehlt = await u.evaluate(async () => {
-    const U = await import('./uebung.js?5'), E = window.EISEN, aus = [];
+    const U = await import('./uebung.js?6'), E = window.EISEN, aus = [];
     for (const id of E.UEBUNGEN) {
       if (!U.kennt(id)) { aus.push(id + ' fehlt'); continue; }
       const da = new Set();
@@ -45,7 +55,7 @@ const kopf = f => { const b = zlib.gunzipSync(fs.readFileSync(f)); return JSON.p
     return aus;
   }); A.deepEqual(fehlt, []);
   // Hände: jede Übung hat zwei Fäuste, und keine Stange geht durch den Kopf
-  A.deepEqual(await u.evaluate(async () => { const U = await import('./uebung.js?5'), aus = [];
+  A.deepEqual(await u.evaluate(async () => { const U = await import('./uebung.js?6'), aus = [];
     for (const id of window.EISEN.UEBUNGEN) for (let i = 0; i < 12; i++) { const H = U.haltung(id, i / 24 * U.DAUER); if (H.B.length !== 7) aus.push(id + ' Fäuste'); if (!['lh', 'sz', 'zug'].includes(H.u.st)) continue;
       const p = H.p.bar || H.hand[0].map((x, k) => (x + H.hand[1][k]) / 2), fu = H.p.fu.length > 1 ? H.p.fu : [H.p.fu[0], [-H.p.fu[0][0], H.p.fu[0][1], H.p.fu[0][2]]], stoss = U.koerperform(H.p, H.M, fu);
       if (!H.p.S) for (let x = -.8; x <= .8; x += .2) if (Math.hypot(...stoss([x, p[1], p[2]], .03)) > .02) { aus.push(id + ' Stange im Körper'); break; } }

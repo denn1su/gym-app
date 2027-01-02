@@ -1518,7 +1518,7 @@ texte:{
 "Willkommen":"Welcome",
 "Ich bin Ferrito und zeig dir kurz, wie Eisento funktioniert.":"I’m Ferrito and I’ll quickly show you how Eisento works.",
 "Nur ein paar Seiten, jederzeit abbrechen.":"Just a few pages, stop whenever you like.",
-"Danach triffst du mich in der Pause und wenn du etwas schaffst.":"After that you’ll meet me during rests and when you achieve something.",
+"Mich triffst du auf der Startseite und in jeder Pause.":"You’ll meet me on the home screen and in every rest.",
 "Alles finden":"Find everything",
 "Tipp unten auf den runden Knopf in der Mitte, dort steht das Wichtigste.":"Tap the round button in the middle at the bottom, the most important things are there.",
 "Schieb nach oben, darunter findest du alles andere.":"Slide up to find everything else below.",
