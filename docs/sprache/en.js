@@ -650,7 +650,7 @@ texte:{
 "Jetzt trainieren":"Train now",
 "Letztes Mal":"Last time",
 "Nichts geplant":"Nothing planned",
-"Dein Trainingsbuch":"Your training log",
+"Eisen bewegt man zusammen.":"Move iron together.",
 "Plan aussuchen":"Choose a plan",
 "Du kannst danach alles ändern.":"You can change everything later.",
 "Eigenen Plan erstellen":"Create your own plan",
