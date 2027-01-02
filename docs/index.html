@@ -15,7 +15,7 @@
    Neue Sprache: eine Datei wie sprache/en.js und eine Zeile in SPRACHEN. Mehr dazu in UEBERGABE.md. */
 (function(){
 'use strict';
-const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='25';
+const SPRACHEN={de:['Deutsch','de-DE',','],en:['English','en-GB','.']},KEY='eisen.sprache',DATEI='26';
 const hat=Object.hasOwn;let s='';
 try{
   s=localStorage.getItem(KEY)||'';
@@ -7916,7 +7916,7 @@ const ARTEN = ['vor', 'woche', 'erfolge', 'essen', 'chat', 'freunde', 'konto', '
 // Schaltet jeder selbst ein, „Alles einschalten“ lässt sie aus: Nicht jeder nimmt Kreatin, und Wasser meldet sich mehrmals am Tag.
 const ROUTINE = ['kreatin', 'eiweiss', 'wasser'], SCHALTER = [...ARTEN, ...ROUTINE], WASSER = [2, 3, 4], ZEITEN = ['zeit', 'kreatinZ', 'eiweissZ', 'wasserAb', 'wasserBis'];
 // Kennung dieser Version, gleich wie in neu.json. Bei jeder Veröffentlichung beide ändern, dann melden sich alle Geräte mit dem Text von dort.
-const NEU = '2027-01-02-8';
+const NEU = '2027-01-02-9';
 // Meldungen, die das Mail-Skript auslöst: je Schalter die Arten in server/Code.gs. Die Texte dazu stehen in sw.js.
 const FERN = { freunde: 'fg', konto: 'rp', neu: 'u', admin: 'a' };
 // Wann die Auswertung der Kalorien kommt
