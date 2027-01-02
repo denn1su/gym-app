@@ -24,7 +24,7 @@ const [a,b]=await Promise.all([mk(),mk()]);
 await konto(a);await konto(b);const [ua,ub]=await Promise.all([fill(a,'anna@test.de','anna'),fill(b,'bob@test.de','bob')]);
 await tab(a,'friends');await a.fill('#frName','bob');await a.click('[type=submit]');await a.waitForSelector('text=Wartet auf Antwort');
 await tab(b,'friends');await b.click('[data-a=frAns][data-y="1"]');await b.waitForSelector('[data-a=frOpen]');
-await a.evaluate(()=>{const k='eisen.v1'+(d=>d?':'+JSON.parse(d):'')(localStorage.getItem('eisen.daten')),S=JSON.parse(window.__eisenExport());S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*864e5,end:Date.now()-i*864e5+36e5,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
+await a.evaluate(()=>{const k='eisen.v1'+(d=>d?':'+JSON.parse(d):'')(localStorage.getItem('eisen.daten')),S=JSON.parse(window.__eisenExport());S.updatedAt=Date.now()+1e6;S.workouts=[1,2].map(i=>({id:'w'+i,name:'Training '+i,planName:'P',start:Date.now()-i*6e4,end:Date.now()-i*6e4+3e4,prs:[],entries:[{id:'e'+i,exId:'bank',sets:[{type:'N',w:80,r:8,done:true}]}]}));localStorage.setItem(k,JSON.stringify(S));Storage.prototype.setItem=()=>{}});await a.reload();
 const frei=async p=>{await tab(p,'tools');await p.click('main [data-a=sub][data-v=settings]');await p.click('main [data-a=shOpen]');await p.waitForSelector('[data-a=shTog]')};
 await frei(a);await a.click('[data-a=shTog][data-v=train]');await a.waitForSelector('.toast:has-text("Gespeichert")');
 const slot=async()=>((await plans()).find(p=>p.id===`${ua}_${ub}_9`)||{}).enc,s1=await slot();
